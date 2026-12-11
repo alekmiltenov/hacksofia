@@ -13,7 +13,7 @@ The server uses port 3000 by default. To configure it, copy `.env.example` to `.
 Start PostgreSQL, apply the development migrations, and run tests from the repository root.
 
 ```sh
-docker compose up -d db
+docker compose up --wait db
 npm run db:migrate
 npm test
 ```

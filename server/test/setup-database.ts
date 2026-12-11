@@ -9,10 +9,8 @@ export default function setup() {
     loadEnvFile(envFile);
   }
 
-  const testUrl = process.env.TEST_DATABASE_URL;
-  const testDatabase = URL.parse(testUrl ?? '');
+  const testDatabase = URL.parse(process.env.TEST_DATABASE_URL ?? '');
   if (
-    !testUrl ||
     !testDatabase ||
     !['postgresql:', 'postgres:'].includes(testDatabase.protocol)
   ) {
@@ -21,12 +19,21 @@ export default function setup() {
     );
   }
 
-  const testName = decodeURIComponent(testDatabase.pathname.slice(1));
+  const testPath = testDatabase.pathname.replace(/^\/+|\/+$/g, '');
+  const testName = decodeURIComponent(testPath);
   const devDatabase = URL.parse(process.env.DATABASE_URL ?? '');
   const devName = decodeURIComponent(
-    devDatabase?.pathname.slice(1) || devDatabase?.username || '',
+    devDatabase?.pathname.replace(/^\/+|\/+$/g, '') ||
+      devDatabase?.username ||
+      '',
   );
-  if (!testName || testName === 'hacksofia' || testName === devName) {
+  if (
+    !testName ||
+    testName.includes('/') ||
+    devName.includes('/') ||
+    testName === 'hacksofia' ||
+    testName === devName
+  ) {
     throw new Error(
       'TEST_DATABASE_URL must name a database separate from the development database.',
     );
@@ -35,9 +42,11 @@ export default function setup() {
   const prismaCli = createRequire(import.meta.url).resolve(
     'prisma/build/index.js',
   );
+  testDatabase.pathname = '/' + testPath;
   execFileSync(process.execPath, [prismaCli, 'migrate', 'deploy'], {
-    env: { ...process.env, DATABASE_URL: testUrl },
+    cwd: new URL('..', import.meta.url),
+    env: { ...process.env, DATABASE_URL: testDatabase.href },
     stdio: 'inherit',
   });
-  process.env.DATABASE_URL = testUrl;
+  process.env.DATABASE_URL = testDatabase.href;
 }
