@@ -17,6 +17,7 @@ Field paths use dots for nesting and numeric array indexes. An empty path refers
 | HTTP status | Code                | When it occurs                                                                                  |
 | ----------- | ------------------- | ----------------------------------------------------------------------------------------------- |
 | 400         | `validation_failed` | Schema validation failed or the JSON body is malformed. Malformed JSON responses omit `fields`. |
+| 403         | `forbidden`         | A sign-out request with a cookie is missing a same-origin `Origin` header.                      |
 | 404         | `not_found`         | An API route or resource was not found.                                                         |
 | 413         | `payload_too_large` | The JSON body exceeds 100 KB (102,400 bytes).                                                   |
 | 500         | `internal_error`    | An unexpected error occurred. The response message is generic.                                  |
@@ -27,3 +28,22 @@ Field paths use dots for nesting and numeric array indexes. An empty path refers
 - No request body or parameters are required.
 - Returns `200 OK` with `{"status":"ok"}` when PostgreSQL responds.
 - Returns `503 Service Unavailable` with `{"error":"database_unavailable","message":"The database is temporarily unavailable."}` when the database check fails.
+
+## Sessions
+
+The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `SameSite=Lax`, with path `/`. Sessions expire 30 days after creation and are checked against PostgreSQL. The registration deadline only applies to new accounts. An absent deadline leaves registration open. At and after the deadline, account creation fails with `409 registration_closed`. Existing accounts can still sign in, and existing sessions remain active until expiry or revocation.
+
+### `GET /api/me`
+
+- Access is public. Send the session cookie to read your own profile. Send no body or an empty JSON object. No query parameters are accepted.
+- Returns `200 OK` with `{"user":null}` when the session is missing, invalid, expired, or revoked.
+- With a valid session, returns `200 OK` with `user`, `team: null`, `joinRequests: []`, and `invitations: []`. The user fields are `id`, `name`, `email`, `school`, `grade`, `skills`, `github`, `bio`, `tshirtSize`, `allergies`, `phone`, `locale`, and `role`. Unset profile fields are `null`, and skills default to `[]`.
+- `role` is `participant` or `admin`, or `master_admin` when the user's verified email matches the configured master admin address.
+- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed` and `500 internal_error`.
+
+### `POST /api/auth/sign-out`
+
+- Access is public. Requests with a cookie must send the configured site origin in the `Origin` header. Send no body or an empty JSON object. No query parameters are accepted.
+- Returns `200 OK` with `{"success":true}` and expires the session cookie. An active session is deleted from PostgreSQL, so replaying the old cookie cannot restore access. Other sessions are unaffected.
+- Returns the same success response for missing, expired, or already revoked sessions.
+- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `403 forbidden`, and `500 internal_error`.

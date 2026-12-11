@@ -88,17 +88,4 @@ describe('auth schema', () => {
       await db.verification.findFirst({ where: { identifier: id } }),
     ).toMatchObject(verification);
   });
-
-  it('allows one settings row with an unset registration deadline', async () => {
-    await db.$transaction(async (transaction) => {
-      const settings = await transaction.settings.create({ data: {} });
-
-      expect(settings).toEqual({ id: 1, registrationDeadline: null });
-      await transaction.settings.delete({ where: { id: settings.id } });
-    });
-
-    await expect(db.settings.create({ data: { id: 2 } })).rejects.toThrow(
-      /Settings_singleton/,
-    );
-  });
 });

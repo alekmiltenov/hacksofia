@@ -5,5 +5,10 @@ export default defineConfig({
     environment: 'node',
     globalSetup: './test/setup-database.ts',
     setupFiles: './test/disconnect-database.ts',
+    env: {
+      BETTER_AUTH_URL: 'https://hacksofia.example',
+      BETTER_AUTH_SECRET: 'test-only-hacksofia-auth-secret-1234',
+      MASTER_ADMIN_EMAIL: ' MASTER@Example.COM ',
+    },
   },
 });
