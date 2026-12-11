@@ -1,0 +1,6 @@
+AGENTS.md
+CLAUDE.md
+client/
+dist/
+coverage/
+package-lock.json
