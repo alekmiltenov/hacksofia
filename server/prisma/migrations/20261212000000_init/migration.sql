@@ -1,0 +1,1 @@
+-- The initial schema has no application tables.

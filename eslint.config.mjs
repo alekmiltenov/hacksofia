@@ -5,7 +5,12 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig([
-  globalIgnores(['**/dist/', '**/coverage/', 'client/']),
+  globalIgnores([
+    '**/dist/',
+    '**/coverage/',
+    'client/',
+    'server/src/generated/',
+  ]),
   js.configs.recommended,
   {
     languageOptions: { globals: globals.node },
@@ -16,7 +21,7 @@ export default defineConfig([
     extends: [tseslint.configs.recommendedTypeChecked],
     languageOptions: {
       parserOptions: {
-        projectService: { allowDefaultProject: ['server/vitest.config.ts'] },
+        projectService: true,
         tsconfigRootDir: import.meta.dirname,
       },
     },

@@ -11,6 +11,7 @@
     "dev": "npm run dev --workspace server",
     "build": "npm run build --workspace server",
     "start": "npm start --workspace server",
+    "db:migrate": "npm run db:migrate --workspace server",
     "test": "npm test --workspace server",
     "check": "npm run typecheck --workspace server && npm run lint && npm run format:check && npm test && npm run build",
     "lint": "eslint .",
@@ -24,6 +25,11 @@
       "prettier --write"
     ],
     "!(*.{js,cjs,mjs,ts,cts,mts})": "prettier --write --ignore-unknown"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.1"
+    }
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
