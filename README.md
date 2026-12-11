@@ -13,7 +13,8 @@ The server uses port 3000 by default. To configure it, copy `.env.example` to `.
 - `npm run dev` starts the server in watch mode.
 - `npm run build` compiles the server into `server/dist`.
 - `npm start` starts the compiled server; run `npm run build` first.
-- `npm run check` type-checks, lints, checks formatting, and builds the server.
+- `npm test` runs the server tests.
+- `npm run check` type-checks, lints, checks formatting, tests, and builds the server.
 - `npm run lint` checks lint rules. `npm run format` formats files and `npm run format:check` checks formatting.
 
 `npm ci` installs the pre-commit hook, which fixes lint and formatting issues in staged files.

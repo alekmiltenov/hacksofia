@@ -16,7 +16,7 @@ export default defineConfig([
     extends: [tseslint.configs.recommendedTypeChecked],
     languageOptions: {
       parserOptions: {
-        projectService: true,
+        projectService: { allowDefaultProject: ['server/vitest.config.ts'] },
         tsconfigRootDir: import.meta.dirname,
       },
     },
