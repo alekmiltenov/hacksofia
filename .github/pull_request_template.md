@@ -9,6 +9,7 @@ See `AGENTS.md` (sections 14 and 16) for review and merge rules.
 ## How it was tested
 
 ## Definition of done
+
 - [ ] every acceptance criterion in the issue is met
 - [ ] `npm run check` passes
 - [ ] tests cover the changed behaviour, including permission and error cases

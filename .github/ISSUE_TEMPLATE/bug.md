@@ -1,10 +1,10 @@
 ---
 name: Bug
 about: Something isn't working as expected
-title: ""
+title: ''
 labels:
   - bug
-assignees: ""
+assignees: ''
 ---
 
 See `AGENTS.md` (section 14) for workflow rules.
