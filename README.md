@@ -1,5 +1,7 @@
 # HackSofia
 
+[![CI](https://github.com/alekmiltenov/hacksofia/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/alekmiltenov/hacksofia/actions/workflows/ci.yml)
+
 Website of HackSofia 2027, a student hackathon in Sofia.
 
 Agents and contributors: read [AGENTS.md](AGENTS.md) first. Work is tracked in GitHub issues; see the pinned roadmap issue.
