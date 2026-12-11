@@ -1,0 +1,14 @@
+{
+  "name": "hacksofia",
+  "private": true,
+  "engines": {
+    "node": "24.x"
+  },
+  "workspaces": ["server"],
+  "scripts": {
+    "dev": "npm run dev --workspace server",
+    "build": "npm run build --workspace server",
+    "start": "npm start --workspace server",
+    "check": "npm run typecheck --workspace server && npm run build"
+  }
+}
