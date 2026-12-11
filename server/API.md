@@ -25,5 +25,5 @@ Field paths use dots for nesting and numeric array indexes. An empty path refers
 
 - Access is public.
 - No request body or parameters are required.
-- Returns `200 OK` with `{"status":"ok"}`.
-- There are no endpoint-specific error codes.
+- Returns `200 OK` with `{"status":"ok"}` when PostgreSQL responds.
+- Returns `503 Service Unavailable` with `{"error":"database_unavailable","message":"The database is temporarily unavailable."}` when the database check fails.

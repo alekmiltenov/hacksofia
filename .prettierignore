@@ -3,4 +3,5 @@ CLAUDE.md
 client/
 dist/
 coverage/
+server/src/generated/
 package-lock.json

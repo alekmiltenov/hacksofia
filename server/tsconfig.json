@@ -3,9 +3,8 @@
     "target": "ES2024",
     "module": "NodeNext",
     "strict": true,
-    "rootDir": "src",
     "outDir": "dist",
     "types": ["node"]
   },
-  "include": ["src"]
+  "include": ["src", "test", "prisma7.config.ts", "vitest.config.ts"]
 }
