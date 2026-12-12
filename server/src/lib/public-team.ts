@@ -14,6 +14,7 @@ export const publicTeamSelect = {
   projectDescription: true,
   repoUrl: true,
   websiteUrl: true,
+  track: { select: { id: true, nameBg: true, nameEn: true } },
   members: { select: publicProfileSelect, orderBy: { id: 'asc' } },
 } as const satisfies Prisma.TeamSelect;
 
@@ -24,6 +25,7 @@ export function serializePublicTeam(team: PublicTeam) {
     leaderId: team.leaderId,
     members: team.members.map(serializePublicProfile),
     mentor: null,
+    track: team.track,
     project: {
       title: team.projectTitle,
       description: team.projectDescription,

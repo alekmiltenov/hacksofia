@@ -11,6 +11,13 @@ export async function updateTeam(
   patch: z.infer<typeof teamPatch>,
 ) {
   return db.$transaction(async (tx) => {
+    // Lock the track before the team, matching the order of a track deletion.
+    const track =
+      typeof patch.trackId === 'string'
+        ? await tx.$queryRaw<
+            { id: string }[]
+          >`SELECT id FROM "Track" WHERE id = ${patch.trackId} FOR KEY SHARE`
+        : undefined;
     const team = await lockTeam(tx, id);
     if (!team) {
       throw new AppError(404, 'not_found', 'This team does not exist.');
@@ -20,11 +27,26 @@ export async function updateTeam(
     if (!isMember) {
       throw new AppError(403, 'forbidden', 'Only members can edit the team.');
     }
-    if (patch.name !== undefined && team.leaderId !== userId) {
+    if (
+      team.leaderId !== userId &&
+      (patch.name !== undefined || patch.trackId !== undefined)
+    ) {
       throw new AppError(
         403,
         'forbidden',
-        'Only the leader can rename the team.',
+        patch.name !== undefined
+          ? 'Only the leader can rename the team.'
+          : 'Only the leader can change the team track.',
+      );
+    }
+    if (track?.length === 0) {
+      throw new AppError(
+        400,
+        'validation_failed',
+        'The track does not exist.',
+        {
+          trackId: 'invalid',
+        },
       );
     }
     return tx.team.update({
