@@ -1,0 +1,139 @@
+import { Router } from 'express';
+import { rateLimit } from 'express-rate-limit';
+import { z } from 'zod';
+import { auth, authOrigin, isGoogleSignInEnabled } from '../lib/auth.js';
+import { AppError } from '../lib/errors.js';
+import { verifyTurnstile } from '../lib/turnstile.js';
+
+const signInRequest = z.strictObject({
+  turnstileToken: z.string().trim().min(1).max(2048),
+});
+const callbackFields = {
+  state: z.string().regex(/^[A-Za-z0-9_-]{32}$/),
+  iss: z
+    .enum(['https://accounts.google.com', 'accounts.google.com'])
+    .optional(),
+};
+const callbackQuery = z.union([
+  z.strictObject({
+    ...callbackFields,
+    code: z.string().min(1).max(4096),
+    scope: z.string().max(2048).optional(),
+    authuser: z
+      .string()
+      .regex(/^\d{1,10}$/)
+      .optional(),
+    prompt: z.string().max(100).optional(),
+    hd: z.string().max(253).optional(),
+  }),
+  z.strictObject({
+    ...callbackFields,
+    error: z.string().min(1).max(100),
+    error_description: z.string().max(1024).optional(),
+    error_uri: z.string().max(2048).optional(),
+  }),
+]);
+const callbackHeaders = {
+  'Cache-Control': 'no-store',
+  'Referrer-Policy': 'no-referrer',
+};
+const limitGoogleSignIn = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 600,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: (_req, res, next) => {
+    res.set(callbackHeaders);
+    next(new AppError(429, 'too_many_requests', 'Try again later.'));
+  },
+});
+
+export const googleSignIn = Router();
+
+if (isGoogleSignInEnabled) {
+  googleSignIn.post(
+    '/auth/sign-in/google',
+    limitGoogleSignIn,
+    async (req, res) => {
+      res.set(callbackHeaders);
+      z.strictObject({}).parse(req.query);
+      if (!req.is('application/json')) {
+        throw new AppError(400, 'validation_failed', 'The body must be JSON.');
+      }
+      const { turnstileToken } = signInRequest.parse(req.body);
+      if (req.get('Origin') !== authOrigin) {
+        throw new AppError(
+          403,
+          'forbidden',
+          'Start sign-in from the site origin.',
+        );
+      }
+      await verifyTurnstile(turnstileToken);
+
+      const { headers, response } = await auth.api.signInSocial({
+        body: { provider: 'google', callbackURL: '/', disableRedirect: true },
+        returnHeaders: true,
+      });
+      const cookies = headers.getSetCookie();
+      if (!response.url || cookies.length === 0) {
+        throw new Error(
+          'Google sign-in did not issue an authorization URL and state cookie.',
+        );
+      }
+      res.set('Set-Cookie', cookies).json({ url: response.url });
+    },
+  );
+
+  googleSignIn.get(
+    '/auth/callback/google',
+    limitGoogleSignIn,
+    async (req, res, next) => {
+      // HEAD requests must not consume OAuth state.
+      if (req.method !== 'GET') return next();
+      res.set(callbackHeaders);
+      if (
+        Number(req.get('Content-Length')) > 0 ||
+        req.get('Transfer-Encoding')
+      ) {
+        throw new AppError(
+          400,
+          'validation_failed',
+          'The callback takes no body.',
+        );
+      }
+      const query = callbackQuery.parse(req.query);
+      const result = await auth.api.callbackOAuth({
+        method: 'GET',
+        params: { id: 'google' },
+        query,
+        headers: new Headers({ cookie: req.headers.cookie ?? '' }),
+        asResponse: true,
+      });
+      const location = result.headers.get('Location');
+      const redirect = location && new URL(location, authOrigin);
+      const error = redirect && redirect.searchParams.get('error');
+      if ('code' in query && error === 'registration_closed') {
+        throw new AppError(409, error, 'Registration is closed.');
+      }
+      if (
+        result.status >= 500 ||
+        ('code' in query && error === 'internal_server_error')
+      ) {
+        throw new Error('Better Auth could not complete the Google callback.');
+      }
+      const cookies = result.headers.getSetCookie();
+      if (
+        !redirect ||
+        redirect.href !== `${authOrigin}/` ||
+        cookies.length === 0
+      ) {
+        throw new AppError(
+          403,
+          'forbidden',
+          'Google sign-in failed. Request an email sign-in link.',
+        );
+      }
+      return res.set('Set-Cookie', cookies).redirect(303, '/');
+    },
+  );
+}

@@ -18,7 +18,7 @@ Field paths use dots for nesting and numeric array indexes. An empty path refers
 | ----------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | 400         | `validation_failed` | Schema validation failed, JSON is malformed, or the body uses an unsupported media type, charset, or content encoding. |
 | 401         | `not_logged_in`     | The operation requires a valid session.                                                                                |
-| 403         | `forbidden`         | A sign-out request with a cookie is missing a same-origin `Origin` header.                                             |
+| 403         | `forbidden`         | The request fails an origin, authorization, or OAuth check.                                                            |
 | 404         | `not_found`         | An API route or resource was not found.                                                                                |
 | 413         | `payload_too_large` | The JSON body exceeds 100 KB (102,400 bytes).                                                                          |
 | 500         | `internal_error`    | An unexpected error occurred. The response message is generic.                                                         |
@@ -48,6 +48,22 @@ The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Sa
 - Errors are returned as JSON without redirects or new cookies. Malformed requests return `400 validation_failed`. Unknown, expired, or redeemed tokens return `400 invalid_sign_in_link`. A new account at or after the registration deadline returns `409 registration_closed`. Other errors include `413 payload_too_large` and `500 internal_error`.
 - The callback accepts 600 requests per minute per IP as resolved by Express. A `429 too_many_requests` response includes `Retry-After` in seconds.
 - The callback sets `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
+
+### `POST /api/auth/sign-in/google`
+
+- Access is public. Send JSON with `turnstileToken` only and the configured site origin in the `Origin` header. No query parameters are accepted.
+- Returns `200 OK` with `{"url":"https://accounts.google.com/..."}` and a short-lived OAuth state cookie. Navigate to `url` in the same browser so it can return the cookie on Google's callback.
+- Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` for a Google OAuth web client. Register `<BETTER_AUTH_URL origin>/api/auth/callback/google` as its authorized redirect URI. Leave both credentials unset to disable both Google routes.
+- Errors include `400 validation_failed`, `403 forbidden` for a missing or different origin, `403 turnstile_failed`, `404 not_found` when Google is disabled, `413 payload_too_large`, `503 turnstile_unavailable`, and `500 internal_error`.
+
+### `GET /api/auth/callback/google`
+
+- Access is public through Google's authorization redirect. Send no request body. The query requires `state` and either `code` or `error`. On success, the optional Google parameters are `iss`, `scope`, `authuser`, `prompt`, and `hd`. On refusal, the optional parameters are `iss`, `error_description`, and `error_uri`.
+- On success, returns `303 See Other` to `/` and sets the usual 30-day session cookie. Use `GET /api/me` to read the signed-in user.
+- The server uses Google's verified subject to recognize returning Google users, and matches first-time Google sign-ins to an existing verified account by trimmed, lowercased email. Signing in preserves the stored email, profile, and role.
+- Google sign-in requires a verified Gmail address or a verified Workspace address with a hosted-domain (`hd`) claim in the signed ID token. For other addresses, request and redeem a link using the email sign-in endpoints above. That proves control of the mailbox and signs the user in without linking Google. [Google's email authority rules](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)
+- Errors are returned as JSON. Invalid request inputs return `400 validation_failed`. A cancelled or rejected OAuth flow, invalid or expired state, or rejected Google identity returns `403 forbidden`. New accounts after registration closes return `409 registration_closed`. Other errors include `404 not_found` when Google is disabled, `413 payload_too_large`, and `500 internal_error`.
+- Both Google routes share a limit of 600 requests per minute per IP as resolved by Express. A `429 too_many_requests` response includes `Retry-After` in seconds. Both routes set `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
 
 ### `GET /api/me`
 
