@@ -135,6 +135,22 @@ For creation and rename, send JSON `{"name":"Team name"}`. The name must contain
 - `freeSpots` is `maxTeams` minus the number of teams that picked the mentor, never below 0. The list is empty until organizers add mentors.
 - Errors include `400 validation_failed`, `413 payload_too_large`, and `500 internal_error`.
 
+## Public judges
+
+### `GET /api/judges`
+
+- Access is public. Send no request body or query parameters.
+- Returns `200 OK` with `{"judges":[{"id","name","company","bioBg","bioEn","photoUrl","isVisible"}]}`, ordered by `name`. Only visible judges are listed, so `isVisible` is always `true`. Optional fields are `null` when unset; the frontend falls back to Bulgarian for `bioEn`. The list is empty until organizers add judges.
+- Errors include `400 validation_failed`, `413 payload_too_large`, and `500 internal_error`.
+
+## Public sponsors
+
+### `GET /api/sponsors`
+
+- Access is public. Send no request body or query parameters.
+- Returns `200 OK` with `{"sponsors":[{"id","name","tier","logoUrl","websiteUrl","isVisible"}]}`. Only visible sponsors are listed, so `isVisible` is always `true`. `tier` is `alpha`, `beta`, `gamma`, or `partner`; the list is ordered by tier in that order, then by `name`. Optional fields are `null` when unset. The list is empty until organizers add sponsors.
+- Errors include `400 validation_failed`, `413 payload_too_large`, and `500 internal_error`.
+
 ## Sessions
 
 The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `SameSite=Lax`, with path `/`. Sessions expire 30 days after creation and are checked against PostgreSQL. The registration deadline only applies to new accounts. An absent deadline leaves registration open. At and after the deadline, account creation fails with `409 registration_closed`. Existing accounts can still sign in, and existing sessions remain active until expiry or revocation.
