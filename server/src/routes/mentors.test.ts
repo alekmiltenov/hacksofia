@@ -13,21 +13,21 @@ describe('GET /api/mentors', () => {
   });
 
   it('returns visible mentors ordered by name with all public fields', async () => {
-    const [zed, ada] = await db.mentor.createManyAndReturn({
-      data: [
-        { name: 'Zed', expertiseBg: 'Бекенд' },
-        {
-          name: 'Ada',
-          company: 'Example Ltd',
-          expertiseBg: 'Изкуствен интелект',
-          expertiseEn: 'AI',
-          bioBg: 'Биография',
-          bioEn: 'Bio',
-          contact: 'Discord: @ada',
-          photoUrl: 'https://example.com/ada.png',
-          maxTeams: 3,
-        },
-      ],
+    const zed = await db.mentor.create({
+      data: { name: 'Zed', expertiseBg: 'Бекенд' },
+    });
+    const ada = await db.mentor.create({
+      data: {
+        name: 'Ada',
+        company: 'Example Ltd',
+        expertiseBg: 'Изкуствен интелект',
+        expertiseEn: 'AI',
+        bioBg: 'Биография',
+        bioEn: 'Bio',
+        contact: 'Discord: @ada',
+        photoUrl: 'https://example.com/ada.png',
+        maxTeams: 3,
+      },
     });
     await db.mentor.create({
       data: { name: 'Hidden', expertiseBg: 'Скрит', isVisible: false },
@@ -70,12 +70,14 @@ describe('GET /api/mentors', () => {
   });
 
   it('subtracts the teams that picked a mentor from freeSpots', async () => {
-    const [open, partial, full] = await db.mentor.createManyAndReturn({
-      data: [
-        { name: 'A open', expertiseBg: 'А', maxTeams: 2 },
-        { name: 'B partial', expertiseBg: 'Б', maxTeams: 2 },
-        { name: 'C full', expertiseBg: 'В', maxTeams: 1 },
-      ],
+    const open = await db.mentor.create({
+      data: { name: 'A open', expertiseBg: 'А', maxTeams: 2 },
+    });
+    const partial = await db.mentor.create({
+      data: { name: 'B partial', expertiseBg: 'Б', maxTeams: 2 },
+    });
+    const full = await db.mentor.create({
+      data: { name: 'C full', expertiseBg: 'В', maxTeams: 1 },
     });
     await createTeam(partial.id);
     await createTeam(full.id);
