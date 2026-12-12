@@ -18,7 +18,7 @@ Field paths use dots for nesting and numeric array indexes. An empty path refers
 | ----------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | 400         | `validation_failed` | Schema validation failed, JSON is malformed, or the body uses an unsupported media type, charset, or content encoding. |
 | 401         | `not_logged_in`     | The operation requires a valid session.                                                                                |
-| 403         | `forbidden`         | A sign-out request with a cookie is missing a same-origin `Origin` header.                                             |
+| 403         | `forbidden`         | The request fails an origin, authorization, or OAuth check.                                                            |
 | 404         | `not_found`         | An API route or resource was not found.                                                                                |
 | 413         | `payload_too_large` | The JSON body exceeds 100 KB (102,400 bytes).                                                                          |
 | 500         | `internal_error`    | An unexpected error occurred. The response message is generic.                                                         |

@@ -24,6 +24,11 @@ it('validates callback input, binds state to the browser, and consumes state onc
     .query({ ...query, callbackURL: '/elsewhere' })
     .expect(400);
   await request(app)
+    .get(callbackPath)
+    .query({ ...query, iss: 'https://other.example' })
+    .set('Cookie', cookie)
+    .expect(400);
+  await request(app)
     .head(callbackPath)
     .query(query)
     .set('Cookie', cookie)
@@ -71,6 +76,24 @@ it('requires a same-origin JSON start request with only a Turnstile token', asyn
     .send({ turnstileToken: 'challenge', provider: 'other' })
     .expect(400);
   expect(fetchProvider).not.toHaveBeenCalled();
+});
+
+it('does not start Google sign-in when Turnstile rejects the challenge', async () => {
+  fetchProvider.mockResolvedValueOnce(Response.json({ success: false }));
+
+  const response = await request(app)
+    .post(startPath)
+    .set('Origin', authOrigin)
+    .send({ turnstileToken: 'challenge' })
+    .expect(403);
+
+  expect(response.body).toEqual({
+    error: 'turnstile_failed',
+    message: 'The Turnstile challenge failed.',
+  });
+  expect(response.get('Set-Cookie')).toBeUndefined();
+  expect(response.get('Location')).toBeUndefined();
+  expect(fetchProvider).toHaveBeenCalledTimes(1);
 });
 
 it('returns a stable error and no session when Google sign-in is cancelled', async () => {

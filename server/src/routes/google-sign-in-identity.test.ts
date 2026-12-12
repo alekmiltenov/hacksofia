@@ -70,6 +70,7 @@ it.each([
   { email_verified: false },
   { email_verified: 'true' },
   { aud: 'wrong-audience' },
+  { iss: 'https://other.example' },
   { email: 'not-an-email' },
   { exp: 1 },
 ])('rejects invalid ID token claims %o', async (overrides) => {
@@ -78,6 +79,19 @@ it.each([
   expect(response.status).toBe(403);
   expect(response.body).toMatchObject({ error: 'forbidden' });
   expect(await db.user.findUnique({ where: { email } })).toBeNull();
+});
+
+it('does not link Google to an existing account with an unverified email', async () => {
+  await db.user.create({
+    data: { id: subject, email, name: '', emailVerified: false },
+  });
+  const response = await completeGoogle();
+
+  expect(response.status).toBe(403);
+  expect(response.body).toMatchObject({ error: 'forbidden' });
+  expect(response.get('Set-Cookie')).toBeUndefined();
+  expect(await db.account.count({ where: { userId: subject } })).toBe(0);
+  expect(await db.session.count({ where: { userId: subject } })).toBe(0);
 });
 
 it('requires email-link proof for a third-party address even when Google says it is verified', async () => {
