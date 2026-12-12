@@ -311,24 +311,41 @@ it.each(['decline', 'cancel'])(
   },
 );
 
-it('lists pending invitations with the team id and name in /api/me', async () => {
+it('lists pending invitations and join requests in GET and PATCH /api/me', async () => {
   const { id, createdAt } = await createInvitation();
   await db.invitation.create({
     data: { teamId: otherTeamId, userId: inviteeId, status: 'declined' },
   });
-  await request(app)
+  const { id: requestId } = await db.joinRequest.create({
+    data: { teamId: otherTeamId, userId: inviteeId },
+  });
+  const cookie = await login(inviteeId);
+  const expected = {
+    invitations: [
+      {
+        id,
+        createdAt: createdAt.toISOString(),
+        team: { id: teamId, name: teamName },
+      },
+    ],
+    joinRequests: [
+      {
+        id: requestId,
+        team: { id: otherTeamId, name: 'Other invitation test' },
+      },
+    ],
+  };
+  const read = await request(app)
     .get('/api/me')
-    .set('Cookie', await login(inviteeId))
-    .expect(200)
-    .expect(({ body }: { body: { invitations: unknown[] } }) => {
-      expect(body.invitations).toEqual([
-        {
-          id,
-          createdAt: createdAt.toISOString(),
-          team: { id: teamId, name: teamName },
-        },
-      ]);
-    });
+    .set('Cookie', cookie)
+    .expect(200);
+  const updated = await request(app)
+    .patch('/api/me')
+    .set('Cookie', cookie)
+    .send({ name: 'Updated Name' })
+    .expect(200);
+  expect(read.body).toMatchObject(expected);
+  expect(updated.body).toMatchObject(expected);
 });
 
 it('rate-limits invitation writes per IP', async () => {

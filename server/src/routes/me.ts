@@ -37,7 +37,12 @@ const privateUserSelect = {
     },
     orderBy: { createdAt: 'asc' },
   },
-} as const;
+  joinRequests: {
+    where: { status: 'pending' },
+    select: { id: true, team: { select: { id: true, name: true } } },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  },
+} satisfies Prisma.UserSelect;
 
 me.get('/me', async (req, res) => {
   res.set('Cache-Control', 'no-store');
@@ -70,14 +75,20 @@ me.patch('/me', async (req, res) => {
 
   empty.parse(req.query);
   const profile = profilePatch.parse(req.body);
-  // The account can be deleted after its session was read.
-  const [, user] = await db.$transaction([
-    db.user.updateMany({ where: { id: session.user.id }, data: profile }),
-    db.user.findUnique({
-      where: { id: session.user.id },
-      select: privateUserSelect,
-    }),
-  ]);
+  const userQuery = {
+    where: { id: session.user.id },
+    select: privateUserSelect,
+  };
+  // Prisma's updateManyAndReturn cannot select the pending requests relation.
+  const user =
+    Object.keys(profile).length === 0
+      ? await db.user.findUnique(userQuery)
+      : (
+          await db.$transaction([
+            db.user.updateMany({ where: userQuery.where, data: profile }),
+            db.user.findUnique(userQuery),
+          ])
+        )[1];
   if (!user) {
     throw new AppError(401, 'not_logged_in', 'Sign in to update your profile.');
   }
@@ -120,7 +131,7 @@ me.delete('/me', async (req, res) => {
 });
 
 function serializeMe(user: PrivateUser) {
-  const { emailVerified, team, invitations, ...profile } = user;
+  const { emailVerified, team, joinRequests, invitations, ...profile } = user;
   return {
     user: {
       ...profile,
@@ -134,7 +145,7 @@ function serializeMe(user: PrivateUser) {
     team: team
       ? { ...serializePublicTeam(team), inviteToken: team.inviteToken }
       : null,
-    joinRequests: [],
+    joinRequests,
     invitations,
   };
 }
