@@ -1,24 +1,14 @@
-import { Router, type ErrorRequestHandler, type RequestHandler } from 'express';
+import { Router, type ErrorRequestHandler } from 'express';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import {
   publicProfileSelect,
   serializePublicProfile,
 } from '../lib/public-profile.js';
+import { requireNoBody } from '../lib/require-no-body.js';
 import { peopleQuery, personParams, personQuery } from '../schemas/people.js';
 
 export const people = Router();
-
-const requireNoBody: RequestHandler = (req, _res, next) => {
-  if (
-    req.body !== undefined ||
-    Number(req.get('Content-Length')) > 0 ||
-    req.get('Transfer-Encoding')
-  ) {
-    throw new AppError(400, 'validation_failed', 'Send no request body.');
-  }
-  next();
-};
 
 people.get('/', requireNoBody, async (req, res) => {
   const { lookingForTeam } = peopleQuery.parse(req.query);
