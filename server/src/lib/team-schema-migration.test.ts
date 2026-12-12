@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import {
   cpSync,
   mkdirSync,
@@ -13,13 +14,15 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { expect, it } from 'vitest';
-import { PrismaClient } from '../generated/prisma/client.js';
+import { Prisma, PrismaClient } from '../generated/prisma/client.js';
 import { db } from './db.js';
 
 const TEAM_MIGRATION = '20261212110000_team_membership';
 
 it('preserves existing participants as teamless when migrating', async () => {
-  const schema = 'team_schema_upgrade_test';
+  const schema = `team_schema_upgrade_test_${randomUUID().replaceAll('-', '')}`;
+  // PostgreSQL cannot bind identifiers. The schema name comes from a UUID.
+  const schemaIdentifier = Prisma.raw(`"${schema}"`);
   const url = new URL(process.env.DATABASE_URL ?? '');
   url.searchParams.set('schema', schema);
   const upgradeDb = new PrismaClient({
@@ -59,7 +62,7 @@ it('preserves existing participants as teamless when migrating', async () => {
       };\n`,
     );
 
-    await db.$executeRaw`CREATE SCHEMA "team_schema_upgrade_test"`;
+    await db.$executeRaw`CREATE SCHEMA ${schemaIdentifier}`;
     try {
       deploy();
       const participant = {
@@ -68,7 +71,7 @@ it('preserves existing participants as teamless when migrating', async () => {
         email: 'existing@example.com',
       };
       await upgradeDb.$transaction([
-        upgradeDb.$executeRaw`SET LOCAL search_path TO "team_schema_upgrade_test"`,
+        upgradeDb.$queryRaw`SELECT set_config('search_path', ${schema}, true)`,
         upgradeDb.user.create({ data: participant, select: { id: true } }),
       ]);
       cpSync(join(migrations, TEAM_MIGRATION), join(staged, TEAM_MIGRATION), {
@@ -83,8 +86,11 @@ it('preserves existing participants as teamless when migrating', async () => {
       ).toMatchObject({ ...participant, role: 'participant', teamId: null });
       expect(await upgradeDb.team.count()).toBe(0);
     } finally {
-      await upgradeDb.$disconnect();
-      await db.$executeRaw`DROP SCHEMA "team_schema_upgrade_test" CASCADE`;
+      try {
+        await upgradeDb.$disconnect();
+      } finally {
+        await db.$executeRaw`DROP SCHEMA ${schemaIdentifier} CASCADE`;
+      }
     }
   } finally {
     rmSync(scratch, { recursive: true });
