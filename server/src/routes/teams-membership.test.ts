@@ -155,23 +155,28 @@ it('protects the leader account until other members leave or delete their accoun
 
 it.each([
   ['delete', ''],
+  ['patch', ''],
   ['post', '/leave'],
 ] as const)(
   'rechecks permissions for %s after a concurrent leadership change',
   async (method, suffix) => {
-    const cookie = await login(method === 'delete' ? leaderId : memberId);
+    const cookie = await login(method === 'post' ? memberId : leaderId);
     const response = await changeDuring(
       (tx) =>
         tx.team.update({ where: { id: teamId }, data: { leaderId: memberId } }),
-      () => change(method, `${path}${suffix}`, cookie),
+      () => {
+        const call = change(method, `${path}${suffix}`, cookie);
+        return method === 'patch' ? call.send({ name: 'Renamed' }) : call;
+      },
     );
     expect(response).toMatchObject(
-      method === 'delete'
-        ? { status: 403, body: { error: 'forbidden' } }
-        : { status: 409, body: { error: 'leader_must_transfer' } },
+      method === 'post'
+        ? { status: 409, body: { error: 'leader_must_transfer' } }
+        : { status: 403, body: { error: 'forbidden' } },
     );
     expect(await db.team.findUnique({ where: { id: teamId } })).toMatchObject({
       leaderId: memberId,
+      name: 'Cleanup test',
     });
     expect(await db.user.count({ where: { teamId } })).toBe(2);
   },
@@ -237,7 +242,11 @@ async function login(userId: string) {
   return `${session.name}=${session.value}`;
 }
 
-function change(method: 'post' | 'delete', url: string, cookie: string) {
+function change(
+  method: 'post' | 'patch' | 'delete',
+  url: string,
+  cookie: string,
+) {
   return request(app)
     [method](url)
     .set('Cookie', cookie)

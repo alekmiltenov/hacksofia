@@ -20,7 +20,10 @@ Field paths use dots for nesting and numeric array indexes. An empty path refers
 | 401         | `not_logged_in`        | The operation requires a valid session.                                                                                |
 | 403         | `forbidden`            | The request fails an origin, authorization, or OAuth check.                                                            |
 | 404         | `not_found`            | An API route or resource was not found.                                                                                |
+| 409         | `already_in_team`      | The caller already belongs to a team.                                                                                  |
 | 409         | `leader_must_transfer` | A leader with other members tried to leave or delete their account.                                                    |
+| 409         | `profile_incomplete`   | The caller needs to complete their profile before creating a team.                                                     |
+| 409         | `team_name_taken`      | Another team already uses the name, ignoring case.                                                                     |
 | 413         | `payload_too_large`    | The JSON body exceeds 100 KB (102,400 bytes).                                                                          |
 | 500         | `internal_error`       | An unexpected error occurred. The response message is generic.                                                         |
 
@@ -63,20 +66,33 @@ A public team contains `id`, `name`, `leaderId`, `members`, `mentor`, and `proje
 - Returns `200 OK` with `{"team":{...}}` containing the public team.
 - Errors include `400 validation_failed`, `404 not_found` for an unknown ID, `413 payload_too_large`, and `500 internal_error`.
 
-## Team membership
+## Team writes
 
-Both routes require a valid session cookie and the configured site origin in the `Origin` header. Send no request body or query parameters. The `id` parameter uses ASCII letters, digits, hyphens, and underscores.
+All team writes require a valid session cookie and the configured site origin in the `Origin` header. Send no query parameters. The `id` parameter uses ASCII letters, digits, hyphens, and underscores.
 
-Both routes can return `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for a missing or different origin or insufficient permissions, `404 not_found` for an unknown team ID, `413 payload_too_large`, or `500 internal_error` if the change fails and rolls back.
+These routes can return `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for a missing or different origin or insufficient permissions, `413 payload_too_large`, or `500 internal_error`. Routes with an `id` can also return `404 not_found` for an unknown team.
+
+For creation and rename, send JSON `{"name":"Team name"}`. The name must contain 3–40 Unicode code points after trimming. Both routes return `409 team_name_taken` when another team already has the name, ignoring case.
+
+### `POST /api/teams`
+
+- A teamless user with a complete profile creates the team and becomes its leader and first member in one transaction.
+- Returns `201 Created` with `{"team":{...}}` in the public team format. The invite token is kept private.
+- Returns `409 profile_incomplete` if the profile is incomplete or `409 already_in_team` if the caller already belongs to a team.
+
+### `PATCH /api/teams/:id`
+
+- Only the team leader can rename the team.
+- Returns `200 OK` with `{"team":{...}}` in the public team format.
 
 ### `POST /api/teams/:id/leave`
 
-- Only a member of the team can leave. Returns `204 No Content` when the caller becomes teamless. If the caller is the lone leader, the team is deleted in the same transaction.
+- Send no request body. Only a member of the team can leave. Returns `204 No Content` when the caller becomes teamless. If the caller is the lone leader, the team is deleted in the same transaction.
 - A leader whose team has other members gets `409 leader_must_transfer` and keeps their membership.
 
 ### `DELETE /api/teams/:id`
 
-- Only the team leader can delete the team. Returns `204 No Content` after deleting the team and making every member, including the leader, teamless. Members keep their accounts and sessions.
+- Send no request body. Only the team leader can delete the team. Returns `204 No Content` after deleting the team and making every member, including the leader, teamless. Members keep their accounts and sessions.
 
 ## Sessions
 
