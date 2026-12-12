@@ -10,21 +10,13 @@ export async function lockPendingInvitation(
 ) {
   const found = await tx.invitation.findUnique({
     where: { id },
-    select: { teamId: true },
+    select: { teamId: true, userId: true },
   });
-  // Every answer takes the team lock first, so it sees the status other answers committed.
-  // Joining another team cancels without that lock; accepting then fails in joinTeam's invitee check.
   const team = found && (await lockTeam(tx, found.teamId));
-  const invitation =
-    team &&
-    (await tx.invitation.findUnique({
-      where: { id },
-      select: { userId: true, status: true, user: { select: { name: true } } },
-    }));
-  if (!team || !invitation) {
+  if (!found || !team) {
     throw new AppError(404, 'not_found', 'This invitation does not exist.');
   }
-  if ((role === 'invitee' ? invitation.userId : team.leaderId) !== userId) {
+  if ((role === 'invitee' ? found.userId : team.leaderId) !== userId) {
     throw new AppError(
       403,
       'forbidden',
@@ -33,6 +25,17 @@ export async function lockPendingInvitation(
         : 'Only the leader can cancel this invitation.',
     );
   }
+  // Joining another team cancels invitations under the invitee lock.
+  const [invitee] = await tx.$queryRaw<
+    { name: string }[]
+  >`SELECT name FROM "user" WHERE id = ${found.userId} FOR UPDATE`;
+  const invitation = await tx.invitation.findUnique({
+    where: { id },
+    select: { status: true },
+  });
+  if (!invitee || !invitation) {
+    throw new AppError(404, 'not_found', 'This invitation does not exist.');
+  }
   if (invitation.status !== 'pending') {
     throw new AppError(
       409,
@@ -40,5 +43,5 @@ export async function lockPendingInvitation(
       'This invitation is no longer pending.',
     );
   }
-  return { team, name: invitation.user.name };
+  return { team, name: invitee.name };
 }

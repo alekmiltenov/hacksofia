@@ -92,67 +92,68 @@ invitations.post(
   },
 );
 
-const answerInvitation: RequestHandler = async (req, res) => {
-  res.set('Cache-Control', 'no-store');
-  const { id } = invitationParams.parse(req.params);
-  emptyTeamInput.parse(req.query);
-  const userId = await requireTeamUser(req);
-  const isAccepted = req.path.endsWith('/accept');
+const answerInvitation =
+  (isAccepted: boolean): RequestHandler =>
+  async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const { id } = invitationParams.parse(req.params);
+    emptyTeamInput.parse(req.query);
+    const userId = await requireTeamUser(req);
 
-  const { team, leader, name } = await db.$transaction(async (tx) => {
-    const { team, name } = await lockPendingInvitation(
-      tx,
-      id,
-      userId,
-      'invitee',
-    );
-    if (isAccepted) {
-      // This also cancels every pending invitation of the invitee, including this one.
-      await joinTeam(tx, team.id, userId);
-    }
-    await tx.invitation.update({
-      where: { id },
-      data: { status: isAccepted ? 'accepted' : 'declined' },
+    const { team, leader, name } = await db.$transaction(async (tx) => {
+      const { team, name } = await lockPendingInvitation(
+        tx,
+        id,
+        userId,
+        'invitee',
+      );
+      if (isAccepted) {
+        // This also cancels every pending invitation of the invitee, including this one.
+        await joinTeam(tx, team.id, userId);
+      }
+      await tx.invitation.update({
+        where: { id },
+        data: { status: isAccepted ? 'accepted' : 'declined' },
+      });
+      return {
+        team: await tx.team.findUniqueOrThrow({
+          where: { id: team.id },
+          select: publicTeamSelect,
+        }),
+        leader: await tx.user.findUniqueOrThrow({
+          where: { id: team.leaderId },
+          select: { email: true, locale: true },
+        }),
+        name,
+      };
     });
-    return {
-      team: await tx.team.findUniqueOrThrow({
-        where: { id: team.id },
-        select: publicTeamSelect,
-      }),
-      leader: await tx.user.findUniqueOrThrow({
-        where: { id: team.leaderId },
-        select: { email: true, locale: true },
-      }),
-      name,
-    };
-  });
 
-  await sendInvitationAnsweredEmail(
-    leader.email,
-    name,
-    team.name,
-    isAccepted,
-    leader.locale,
-  ).catch(() => {
-    logger.warn({ teamId: team.id }, 'Could not send invitation answer');
-  });
-  if (isAccepted) {
-    return res.json({ team: serializePublicTeam(team) });
-  }
-  return res.status(204).end();
-};
+    await sendInvitationAnsweredEmail(
+      leader.email,
+      name,
+      team.name,
+      isAccepted,
+      leader.locale,
+    ).catch(() => {
+      logger.warn({ teamId: team.id }, 'Could not send invitation answer');
+    });
+    if (isAccepted) {
+      return res.json({ team: serializePublicTeam(team) });
+    }
+    return res.status(204).end();
+  };
 
 invitations.post(
   '/invitations/:id/accept',
   limitInvitations,
   requireNoBody,
-  answerInvitation,
+  answerInvitation(true),
 );
 invitations.post(
   '/invitations/:id/decline',
   limitInvitations,
   requireNoBody,
-  answerInvitation,
+  answerInvitation(false),
 );
 
 invitations.post(

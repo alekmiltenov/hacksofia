@@ -71,11 +71,13 @@ me.patch('/me', async (req, res) => {
   empty.parse(req.query);
   const profile = profilePatch.parse(req.body);
   // The account can be deleted after its session was read.
-  await db.user.updateMany({ where: { id: session.user.id }, data: profile });
-  const user = await db.user.findUnique({
-    where: { id: session.user.id },
-    select: privateUserSelect,
-  });
+  const [, user] = await db.$transaction([
+    db.user.updateMany({ where: { id: session.user.id }, data: profile }),
+    db.user.findUnique({
+      where: { id: session.user.id },
+      select: privateUserSelect,
+    }),
+  ]);
   if (!user) {
     throw new AppError(401, 'not_logged_in', 'Sign in to update your profile.');
   }

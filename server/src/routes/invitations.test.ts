@@ -7,6 +7,7 @@ import { app } from '../app.js';
 import { auth, authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { logger } from '../lib/logger.js';
+import { joinTeam } from '../services/team-membership.js';
 
 const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const teamId = randomUUID();
@@ -165,7 +166,9 @@ it('lets the invitee accept, joins the team and emails the leader', async () => 
   await accept(id, leader).expect(403).expect(hasError('forbidden'));
   await accept(randomUUID(), invitee).expect(404);
 
-  const accepted = await accept(id, invitee).expect(200);
+  const accepted = await post(`/api/invitations/${id}/accept/`, invitee).expect(
+    200,
+  );
   const { team } = accepted.body as {
     team: { id: string; members: { id: string }[] };
   };
@@ -270,6 +273,43 @@ it('lets only the team leader cancel, without email', async () => {
     .expect(hasError('invitation_not_pending'));
   expect(sentEmails()).toEqual([]);
 });
+
+it.each(['decline', 'cancel'])(
+  'rejects %s after a concurrent join cancels the invitation',
+  async (action) => {
+    const { id } = await createInvitation();
+    const cookie = await login(action === 'decline' ? inviteeId : leaderId);
+    const {
+      promise: answer,
+      resolve,
+      reject,
+    } = Promise.withResolvers<request.Response>();
+
+    await db.$transaction(async (tx) => {
+      await joinTeam(tx, otherTeamId, inviteeId);
+      const [{ pid }] = await tx.$queryRaw<{ pid: number }[]>`
+      SELECT pg_backend_pid() AS pid`;
+      void post(`/api/invitations/${id}/${action}`, cookie).then(
+        resolve,
+        reject,
+      );
+      await vi.waitFor(async () => {
+        const [{ waiting }] = await db.$queryRaw<{ waiting: boolean }[]>`
+        SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+          WHERE ${pid}::int = ANY(pg_blocking_pids(pid))) AS waiting`;
+        expect(waiting).toBe(true);
+      });
+    });
+
+    const response = await answer;
+    expect(response.status).toBe(409);
+    hasError('invitation_not_pending')(response);
+    expect(await db.invitation.findUnique({ where: { id } })).toMatchObject({
+      status: 'cancelled',
+    });
+    expect(sentEmails()).toEqual([]);
+  },
+);
 
 it('lists pending invitations with the team id and name in /api/me', async () => {
   const { id, createdAt } = await createInvitation();

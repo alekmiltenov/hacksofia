@@ -63,6 +63,17 @@ describe('PATCH /api/me', () => {
     await patch({}).expect(200, expected);
   });
 
+  it('returns the profile saved by each concurrent update', async () => {
+    const { patch } = await signIn();
+    const names = ['First Name', 'Second Name'];
+    const responses = await Promise.all(
+      names.map((name) => patch({ name }).expect(200)),
+    );
+    for (const [index, response] of responses.entries()) {
+      expect(response.body).toMatchObject({ user: { name: names[index] } });
+    }
+  });
+
   it('preserves omitted optional fields and clears fields explicitly set to null', async () => {
     const { patch } = await signIn();
     const fields = {
