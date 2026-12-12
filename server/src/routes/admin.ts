@@ -1,0 +1,30 @@
+import { Router } from 'express';
+import { getRole, getSession } from '../lib/auth.js';
+import { db } from '../lib/db.js';
+import { AppError } from '../lib/errors.js';
+import { adminSettings } from './admin/settings.js';
+
+export const admin = Router();
+
+admin.use(async (req, _res, next) => {
+  const session = await getSession(req.headers.cookie);
+  const user = session
+    ? await db.user.findUnique({
+        where: { id: session.user.id },
+        select: { email: true, emailVerified: true, role: true },
+      })
+    : null;
+  if (!user) {
+    throw new AppError(
+      401,
+      'not_logged_in',
+      'Sign in to access the admin API.',
+    );
+  }
+  if (getRole(user) === 'participant') {
+    throw new AppError(403, 'forbidden', 'Admin access is required.');
+  }
+  next();
+});
+
+admin.use('/settings', adminSettings);

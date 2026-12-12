@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { db } from '../lib/db.js';
 import { requireNoBody } from '../lib/require-no-body.js';
-import { settingsQuery } from '../schemas/settings.js';
+import { settingsDefaults, settingsQuery } from '../schemas/settings.js';
 
 export const settings = Router();
 
@@ -11,24 +11,15 @@ settings.get('/', requireNoBody, async (req, res) => {
     where: { id: 1 },
     omit: { id: true },
   });
-  const isThemeRevealed = row?.themeRevealed ?? false;
+  const eventSettings = row ?? settingsDefaults;
   return res.json({
     settings: {
-      registrationDeadline: row?.registrationDeadline ?? null,
-      startsAt: row?.startsAt ?? null,
-      endsAt: row?.endsAt ?? null,
-      locationBg: row?.locationBg ?? null,
-      locationEn: row?.locationEn ?? null,
-      discordUrl: row?.discordUrl ?? null,
-      mentorSelectionOpensAt: row?.mentorSelectionOpensAt ?? null,
-      submissionDeadline: row?.submissionDeadline ?? null,
-      themeBg: isThemeRevealed ? (row?.themeBg ?? null) : null,
-      themeEn: isThemeRevealed ? (row?.themeEn ?? null) : null,
-      themeRevealed: isThemeRevealed,
+      ...eventSettings,
+      themeBg: eventSettings.themeRevealed ? eventSettings.themeBg : null,
+      themeEn: eventSettings.themeRevealed ? eventSettings.themeEn : null,
       // An empty banner means no banner.
-      bannerBg: row?.bannerBg || null,
-      bannerEn: row?.bannerEn || null,
-      leaderboardPublished: row?.leaderboardPublished ?? false,
+      bannerBg: eventSettings.bannerBg || null,
+      bannerEn: eventSettings.bannerEn || null,
     },
   });
 });
