@@ -6,18 +6,42 @@ export const teamParams = z.strictObject({ id });
 export const teamLeaderWrite = z.strictObject({ userId: id });
 export const teamMemberParams = teamParams.extend({ userId: id });
 export const inviteLinkParams = z.strictObject({ token: id.max(128) });
-export const teamWrite = z.strictObject({
-  name: z
+export const teamWrite = z.strictObject({ name: textBetween(3, 40) });
+
+const githubRepoUrl =
+  /^https:\/\/github\.com\/(?=[^/]{1,39}\/)[a-z\d]+(?:-[a-z\d]+)*\/(?!\.{1,2}$)[\w.-]{1,100}$/i;
+
+// Omitted keeps a value; null clears it.
+export const teamPatch = z
+  .strictObject({
+    name: teamWrite.shape.name,
+    projectTitle: textBetween(1, 80).nullable(),
+    projectDescription: textBetween(1, 2000).nullable(),
+    repoUrl: z.string().trim().regex(githubRepoUrl).nullable(),
+    websiteUrl: cleanText()
+      .regex(/^https:\/\//i)
+      .pipe(z.url({ protocol: /^https$/ }))
+      .nullable(),
+  })
+  .partial()
+  .refine((patch) => Object.keys(patch).length > 0);
+
+function cleanText() {
+  return z
     .string()
     .trim()
-    .refine((name) => name.isWellFormed() && !name.includes('\0'))
-    .superRefine((name, ctx) => {
-      const length = [...name].length;
-      if (length < 3) {
-        ctx.addIssue({ code: 'too_small', origin: 'string', minimum: 3 });
-      }
-      if (length > 40) {
-        ctx.addIssue({ code: 'too_big', origin: 'string', maximum: 40 });
-      }
-    }),
-});
+    .refine((text) => text.isWellFormed() && !text.includes('\0'));
+}
+
+// Length counts code points, so emoji and other astral characters count once.
+function textBetween(min: number, max: number) {
+  return cleanText().superRefine((text, ctx) => {
+    const length = [...text].length;
+    if (length < min) {
+      ctx.addIssue({ code: 'too_small', origin: 'string', minimum: min });
+    }
+    if (length > max) {
+      ctx.addIssue({ code: 'too_big', origin: 'string', maximum: max });
+    }
+  });
+}

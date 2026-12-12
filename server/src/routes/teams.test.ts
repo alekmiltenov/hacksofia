@@ -35,7 +35,12 @@ const teams = [
       lookingForTeam: false,
     })),
     mentor: null,
-    project: null,
+    project: {
+      title: 'Project title',
+      description: 'Project description',
+      repoUrl: 'https://github.com/owner/repo',
+      websiteUrl: 'https://example.com',
+    },
   },
   {
     id: `${prefix}-2`,
@@ -43,7 +48,12 @@ const teams = [
     leaderId: soloLeader.id,
     members: [{ ...soloLeader, lookingForTeam: false }],
     mentor: null,
-    project: null,
+    project: {
+      title: null,
+      description: null,
+      repoUrl: null,
+      websiteUrl: null,
+    },
   },
 ];
 const [team] = teams;
@@ -67,6 +77,12 @@ beforeAll(async () => {
           name,
           leaderId,
           inviteToken: id === team.id ? inviteToken : randomUUID(),
+          ...(id === team.id && {
+            projectTitle: team.project.title,
+            projectDescription: team.project.description,
+            repoUrl: team.project.repoUrl,
+            websiteUrl: team.project.websiteUrl,
+          }),
         },
       });
       await tx.user.updateMany({
