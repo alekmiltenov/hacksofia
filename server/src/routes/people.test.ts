@@ -23,6 +23,16 @@ const member = {
   github: null,
   bio: null,
 };
+const newParticipant = {
+  id: randomUUID(),
+  name: '',
+  school: null,
+  grade: null,
+  skills: [],
+  github: null,
+  bio: null,
+  lookingForTeam: true,
+};
 
 beforeAll(async () => {
   await db.$transaction(async (tx) => {
@@ -42,6 +52,13 @@ beforeAll(async () => {
     await tx.user.create({
       data: { ...member, email: `${member.id}@example.com` },
     });
+    await tx.user.create({
+      data: {
+        id: newParticipant.id,
+        name: newParticipant.name,
+        email: `${newParticipant.id}@example.com`,
+      },
+    });
     await tx.team.create({
       data: {
         id: teamId,
@@ -57,7 +74,9 @@ beforeAll(async () => {
 afterAll(async () => {
   await db.$transaction([
     db.team.deleteMany({ where: { id: teamId } }),
-    db.user.deleteMany({ where: { id: { in: [teamless.id, member.id] } } }),
+    db.user.deleteMany({
+      where: { id: { in: [teamless.id, member.id, newParticipant.id] } },
+    }),
   ]);
 });
 
@@ -69,6 +88,9 @@ describe('people', () => {
     await request(app)
       .get(`/api/people/${member.id}`)
       .expect(200, { person: { ...member, lookingForTeam: false } });
+    await request(app)
+      .get(`/api/people/${newParticipant.id}`)
+      .expect(200, { person: newParticipant });
   });
 
   it('lists public profiles with or without the teamless filter', async () => {
@@ -76,6 +98,7 @@ describe('people', () => {
     const { people } = all.body as { people: unknown[] };
     expect(people).toContainEqual({ ...teamless, lookingForTeam: true });
     expect(people).toContainEqual({ ...member, lookingForTeam: false });
+    expect(people).toContainEqual(newParticipant);
 
     const filtered = await request(app)
       .get('/api/people?lookingForTeam=true')
@@ -85,6 +108,7 @@ describe('people', () => {
       ...teamless,
       lookingForTeam: true,
     });
+    expect(teamlessPeople).toContainEqual(newParticipant);
     expect(teamlessPeople).not.toContainEqual(
       expect.objectContaining({ id: member.id }),
     );

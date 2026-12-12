@@ -32,7 +32,7 @@ Field paths use dots for nesting and numeric array indexes. An empty path refers
 
 ## Public profiles
 
-A public profile contains `id`, `name`, `school`, `grade`, `skills`, `github`, `bio`, and `lookingForTeam`. `school`, `grade`, `github`, and `bio` can be `null`. A new account can have an empty `name` and an empty `skills` array. `lookingForTeam` is `true` when the account belongs to no team.
+A public profile contains `id`, `name`, `school`, `grade`, `skills`, `github`, `bio`, and `lookingForTeam`. `school`, `grade`, `github`, and `bio` can be `null`. Profiles are available from signup, and a new account can have an empty `name` and `skills` array. All accounts use the same public fields and membership filter. `lookingForTeam` is `true` when the account belongs to no team. Creating or joining a team requires profile completion.
 
 ### `GET /api/people`
 
