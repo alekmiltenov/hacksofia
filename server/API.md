@@ -17,6 +17,7 @@ Field paths use dots for nesting and numeric array indexes. An empty path refers
 | HTTP status | Code                | When it occurs                                                                                                         |
 | ----------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | 400         | `validation_failed` | Schema validation failed, JSON is malformed, or the body uses an unsupported media type, charset, or content encoding. |
+| 401         | `not_logged_in`     | The operation requires a valid session.                                                                                |
 | 403         | `forbidden`         | A sign-out request with a cookie is missing a same-origin `Origin` header.                                             |
 | 404         | `not_found`         | An API route or resource was not found.                                                                                |
 | 413         | `payload_too_large` | The JSON body exceeds 100 KB (102,400 bytes).                                                                          |
@@ -37,9 +38,30 @@ The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Sa
 
 - Access is public. Send the session cookie to read your own profile. Send no body or an empty JSON object. No query parameters are accepted.
 - Returns `200 OK` with `{"user":null}` when the session is missing, invalid, expired, or revoked.
-- With a valid session, returns `200 OK` with `user`, `team: null`, `joinRequests: []`, and `invitations: []`. The user fields are `id`, `name`, `email`, `school`, `grade`, `skills`, `github`, `bio`, `tshirtSize`, `allergies`, `phone`, `locale`, and `role`. Unset profile fields are `null`, and skills default to `[]`.
+- With a valid session, returns `200 OK` with `user`, `team: null`, `joinRequests: []`, and `invitations: []`. The user fields are `id`, `name`, `email`, `school`, `grade`, `skills`, `github`, `bio`, `tshirtSize`, `allergies`, `phone`, `locale`, `role`, and `isProfileComplete`. The initial name may be empty, nullable profile fields default to `null`, and skills default to `[]`.
 - `role` is `participant` or `admin`, or `master_admin` when the user's verified email matches the configured master admin address.
+- `isProfileComplete` is `true` when the saved `name`, `school`, `grade`, `skills`, `tshirtSize`, and `phone` all meet the rules below.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed` and `500 internal_error`.
+
+### `PATCH /api/me`
+
+- Requires a valid session cookie. Send a JSON object with the fields to update. No query parameters are accepted.
+- Omitted fields keep their saved values. `{}` returns the current profile. Use `null` to clear `github`, `bio`, or `allergies`. Unknown fields and changes to identity, role, or team membership return `400 validation_failed`.
+- Returns `200 OK` with the same response shape as authenticated `GET /api/me`, including `user.isProfileComplete` computed from the saved profile.
+- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `413 payload_too_large`, and `500 internal_error`.
+
+| Field        | Accepted values                                                                                                                                    |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`       | 2–60 characters after trimming surrounding whitespace                                                                                              |
+| `school`     | 2–100 characters after trimming surrounding whitespace                                                                                             |
+| `grade`      | String `8` through `12` or `uni1` through `uni6`                                                                                                   |
+| `skills`     | Array of one or more keys from `frontend`, `backend`, `mobile`, `ai_ml`, `data`, `design`, `hardware`, `devops`, `gamedev`, `security`, `business` |
+| `github`     | 1–39 ASCII letters or digits with single hyphens allowed between them. Surrounding whitespace is trimmed. Can be `null`.                           |
+| `bio`        | Up to 300 characters or `null`                                                                                                                     |
+| `tshirtSize` | `XS`, `S`, `M`, `L`, `XL`, or `XXL`                                                                                                                |
+| `allergies`  | Up to 200 characters or `null`                                                                                                                     |
+| `phone`      | 7–15 digits after trimming surrounding whitespace. An optional leading `+` must be followed by a nonzero digit.                                    |
+| `locale`     | `bg` or `en`                                                                                                                                       |
 
 ### `POST /api/auth/sign-out`
 

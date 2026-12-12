@@ -54,7 +54,7 @@ describe('GET /api/me', () => {
       .set('Cookie', cookie)
       .expect('Cache-Control', 'no-store')
       .expect(200, {
-        user: { id: user.id, ...profile },
+        user: { id: user.id, ...profile, isProfileComplete: true },
         team: null,
         joinRequests: [],
         invitations: [],
@@ -151,6 +151,11 @@ describe('POST /api/auth/sign-out', () => {
       .get('/api/me')
       .set('Cookie', cookie)
       .expect(200, { user: null });
+    await request(app)
+      .patch('/api/me')
+      .set('Cookie', cookie)
+      .send({ name: 'Updated Name' })
+      .expect(401);
     expect(
       await db.session.findUnique({ where: { id: other.session.id } }),
     ).not.toBeNull();

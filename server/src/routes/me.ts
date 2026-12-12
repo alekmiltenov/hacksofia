@@ -1,11 +1,31 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import type { Prisma } from '../generated/prisma/client.js';
 import { getRole, getSession } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
+import { isProfileComplete, profilePatch } from '../schemas/profile.js';
+
+type PrivateUser = Prisma.UserGetPayload<{ select: typeof privateUserSelect }>;
 
 export const me = Router();
 const empty = z.strictObject({});
+const privateUserSelect = {
+  id: true,
+  name: true,
+  email: true,
+  emailVerified: true,
+  school: true,
+  grade: true,
+  skills: true,
+  github: true,
+  bio: true,
+  tshirtSize: true,
+  allergies: true,
+  phone: true,
+  locale: true,
+  role: true,
+} as const;
 
 me.get('/me', async (req, res) => {
   res.set('Cache-Control', 'no-store');
@@ -22,29 +42,36 @@ me.get('/me', async (req, res) => {
   const user = session
     ? await db.user.findUnique({
         where: { id: session.user.id },
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          emailVerified: true,
-          school: true,
-          grade: true,
-          skills: true,
-          github: true,
-          bio: true,
-          tshirtSize: true,
-          allergies: true,
-          phone: true,
-          locale: true,
-          role: true,
-        },
+        select: privateUserSelect,
       })
     : null;
 
-  if (!user) return res.json({ user: null });
+  return res.json(user ? serializeMe(user) : { user: null });
+});
 
+me.patch('/me', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const session = await getSession(req.headers.cookie);
+  if (!session) {
+    throw new AppError(401, 'not_logged_in', 'Sign in to update your profile.');
+  }
+
+  empty.parse(req.query);
+  const profile = profilePatch.parse(req.body);
+  const [user] = await db.user.updateManyAndReturn({
+    where: { id: session.user.id },
+    data: profile,
+    select: privateUserSelect,
+  });
+  if (!user) {
+    throw new AppError(401, 'not_logged_in', 'Sign in to update your profile.');
+  }
+  return res.json(serializeMe(user));
+});
+
+function serializeMe(user: PrivateUser) {
   const { emailVerified, ...profile } = user;
-  return res.json({
+  return {
     user: {
       ...profile,
       role: getRole({
@@ -52,9 +79,10 @@ me.get('/me', async (req, res) => {
         emailVerified,
         role: profile.role,
       }),
+      isProfileComplete: isProfileComplete(user),
     },
     team: null,
     joinRequests: [],
     invitations: [],
-  });
-});
+  };
+}
