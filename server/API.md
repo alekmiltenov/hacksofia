@@ -215,6 +215,14 @@ Send no request body or query parameters. IDs use ASCII letters, digits, hyphens
 - Both theme values are returned as stored regardless of `themeRevealed`. Empty banner strings are preserved. When the settings row is absent, nullable fields default to `null` and booleans to `false`.
 - Errors include `400 validation_failed` for bodies or query parameters (including repeated parameters), `401 not_logged_in` for a missing, invalid, expired, or revoked session, `403 forbidden` for participants, `413 payload_too_large`, and `500 internal_error`.
 
+### `PATCH /api/admin/settings`
+
+- Requires the same admin session as the GET endpoint and an `Origin` header exactly matching the origin of `BETTER_AUTH_URL`. Send no query parameters.
+- Send a nonempty JSON object containing any of the editable fields. Omitted fields keep their values. `null` clears any nullable field.
+- Dates accept ISO 8601 date-times with seconds and a timezone (`Z` or a numeric offset). `discordUrl` accepts an HTTPS URL or `null`. Location, theme, and banner fields accept strings or `null`, and an empty banner hides that language's banner. `themeRevealed` and `leaderboardPublished` accept booleans.
+- Returns `200 OK` with the updated `{"settings":{...}}` in the same shape as the admin GET and `Cache-Control: no-store`. The update and its before/after audit entry commit together. The first update has a `null` before snapshot when the singleton is absent.
+- Errors include `400 validation_failed` for invalid, empty, or unknown input, `401 not_logged_in` for an invalid or missing session, `403 forbidden` for participants or a missing or mismatched origin, `413 payload_too_large`, and `500 internal_error`.
+
 ## Public tracks
 
 ### `GET /api/tracks`

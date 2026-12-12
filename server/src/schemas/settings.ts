@@ -3,6 +3,39 @@ import type { Settings } from '../generated/prisma/client.js';
 
 export const settingsQuery = z.strictObject({});
 
+const nullableDate = z.iso
+  .datetime({ offset: true })
+  .transform((value) => new Date(value))
+  .nullable();
+const nullableText = z
+  .string()
+  .refine((value) => value.isWellFormed() && !value.includes('\0'))
+  .nullable();
+
+export const settingsPatch = z
+  .strictObject({
+    registrationDeadline: nullableDate,
+    startsAt: nullableDate,
+    endsAt: nullableDate,
+    locationBg: nullableText,
+    locationEn: nullableText,
+    discordUrl: z
+      .string()
+      .regex(/^https:\/\//i)
+      .pipe(z.url({ protocol: /^https$/ }))
+      .nullable(),
+    mentorSelectionOpensAt: nullableDate,
+    submissionDeadline: nullableDate,
+    themeBg: nullableText,
+    themeEn: nullableText,
+    themeRevealed: z.boolean(),
+    bannerBg: nullableText,
+    bannerEn: nullableText,
+    leaderboardPublished: z.boolean(),
+  })
+  .partial()
+  .refine((patch) => Object.keys(patch).length > 0);
+
 export const settingsDefaults = {
   registrationDeadline: null,
   startsAt: null,
