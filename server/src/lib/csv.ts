@@ -1,0 +1,14 @@
+const FORMULA_START = /^[=+\-@]/;
+
+export function toCsv(header: string[], rows: (string | number | null)[][]) {
+  const lines = [header, ...rows].map((row) => row.map(csvCell).join(','));
+  // The BOM makes Excel read the file as UTF-8, so Cyrillic shows correctly.
+  return '﻿' + lines.join('\r\n') + '\r\n';
+}
+
+function csvCell(value: string | number | null) {
+  if (value === null) return '';
+  // A leading quote stops spreadsheets from running user text as a formula.
+  const text = FORMULA_START.test(String(value)) ? `'${value}` : String(value);
+  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
