@@ -28,6 +28,15 @@ const privateUserSelect = {
   locale: true,
   role: true,
   team: { select: { ...publicTeamSelect, inviteToken: true } },
+  invitations: {
+    where: { status: 'pending' },
+    select: {
+      id: true,
+      createdAt: true,
+      team: { select: { id: true, name: true } },
+    },
+    orderBy: { createdAt: 'asc' },
+  },
   joinRequests: {
     where: { status: 'pending' },
     select: { id: true, team: { select: { id: true, name: true } } },
@@ -122,7 +131,7 @@ me.delete('/me', async (req, res) => {
 });
 
 function serializeMe(user: PrivateUser) {
-  const { emailVerified, team, joinRequests, ...profile } = user;
+  const { emailVerified, team, joinRequests, invitations, ...profile } = user;
   return {
     user: {
       ...profile,
@@ -137,6 +146,6 @@ function serializeMe(user: PrivateUser) {
       ? { ...serializePublicTeam(team), inviteToken: team.inviteToken }
       : null,
     joinRequests,
-    invitations: [],
+    invitations,
   };
 }
