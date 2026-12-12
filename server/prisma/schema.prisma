@@ -110,7 +110,20 @@ model Verification {
 }
 
 model Settings {
-  id                   Int       @id @default(1)
+  id                     Int       @id @default(1)
   // Registration is open when the row or deadline is absent.
-  registrationDeadline DateTime?
+  registrationDeadline   DateTime?
+  startsAt               DateTime?
+  endsAt                 DateTime?
+  locationBg             String?
+  locationEn             String?
+  discordUrl             String?
+  mentorSelectionOpensAt DateTime?
+  submissionDeadline     DateTime?
+  themeBg                String?
+  themeEn                String?
+  themeRevealed          Boolean   @default(false)
+  bannerBg               String?
+  bannerEn               String?
+  leaderboardPublished   Boolean   @default(false)
 }

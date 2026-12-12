@@ -108,6 +108,16 @@ For creation and rename, send JSON `{"name":"Team name"}`. The name must contain
 - Returns `404 not_found` if `userId` identifies no current member of this team, or `409 leader_must_transfer` if it identifies the current leader.
 - After the removal commits, the server attempts to email the removed member in their saved language. Delivery failure is logged and the response remains `204 No Content`. Delivery is attempted once per successful removal.
 
+## Public settings
+
+### `GET /api/settings`
+
+- Access is public. Send no request body or query parameters.
+- Returns `200 OK` with `{"settings":{...}}`. Dates are ISO 8601 strings. Every field is `null` until an organizer sets it, except the booleans, which default to `false`: `registrationDeadline`, `startsAt`, `endsAt`, `locationBg`, `locationEn`, `discordUrl`, `mentorSelectionOpensAt`, `submissionDeadline`, `themeBg`, `themeEn`, `themeRevealed`, `bannerBg`, `bannerEn`, and `leaderboardPublished`.
+- `themeBg` and `themeEn` are `null` until `themeRevealed` is `true`. An empty banner is returned as `null`, so the frontend shows a banner only when `bannerBg` or `bannerEn` is set. Pick the language field and fall back to Bulgarian.
+- When no settings exist yet, every field is `null` or `false`.
+- Errors include `400 validation_failed`, `413 payload_too_large`, and `500 internal_error`.
+
 ## Sessions
 
 The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `SameSite=Lax`, with path `/`. Sessions expire 30 days after creation and are checked against PostgreSQL. The registration deadline only applies to new accounts. An absent deadline leaves registration open. At and after the deadline, account creation fails with `409 registration_closed`. Existing accounts can still sign in, and existing sessions remain active until expiry or revocation.
