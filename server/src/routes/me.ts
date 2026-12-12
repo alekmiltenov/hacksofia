@@ -58,6 +58,7 @@ me.patch('/me', async (req, res) => {
 
   empty.parse(req.query);
   const profile = profilePatch.parse(req.body);
+  // The account can be deleted after its session was read.
   const [user] = await db.user.updateManyAndReturn({
     where: { id: session.user.id },
     data: profile,

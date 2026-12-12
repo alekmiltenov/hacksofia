@@ -111,6 +111,7 @@ describe('PATCH /api/me', () => {
     [{ grade: 8 }, 'grade', 'invalid'],
     [{ grade: 'uni7' }, 'grade', 'invalid'],
     [{ skills: [] }, 'skills', 'too_short'],
+    [{ skills: ['backend', 'backend'] }, 'skills', 'invalid'],
     [{ skills: ['backend', 'unknown'] }, 'skills.1', 'invalid'],
     [{ github: 'bad--handle' }, 'github', 'invalid'],
     [{ github: 'a'.repeat(40) }, 'github', 'too_long'],

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { User } from '../generated/prisma/client.js';
 
 const profileText = z.string().refine((value) => !value.includes('\0'));
 const requiredProfile = z.object({
@@ -33,7 +34,8 @@ const requiredProfile = z.object({
         'business',
       ]),
     )
-    .min(1),
+    .min(1)
+    .refine((skills) => new Set(skills).size === skills.length),
   tshirtSize: z.enum(['XS', 'S', 'M', 'L', 'XL', 'XXL']),
   phone: z
     .string()
@@ -56,6 +58,8 @@ export const profilePatch = z
   })
   .partial();
 
-export function isProfileComplete(profile: unknown) {
+export function isProfileComplete(
+  profile: Pick<User, keyof z.infer<typeof requiredProfile>>,
+) {
   return requiredProfile.safeParse(profile).success;
 }
