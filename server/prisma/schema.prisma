@@ -127,3 +127,9 @@ model Settings {
   bannerEn               String?
   leaderboardPublished   Boolean   @default(false)
 }
+
+model Track {
+  id     String  @id @default(uuid())
+  nameBg String
+  nameEn String?
+}
