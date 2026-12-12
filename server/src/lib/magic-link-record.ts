@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+// Recheck this prefix, record shape, and the callback hash when upgrading Better Auth from 1.7.30.
 export const MAGIC_LINK_PREFIX = 'magic-link:';
 const magicLinkRecord = z.strictObject({
   type: z.literal('magic-link'),
