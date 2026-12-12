@@ -53,11 +53,14 @@ model Team {
   name        String
   leaderId    String
   inviteToken String   @unique
+  mentorId    String?
   createdAt   DateTime @default(now())
   leader      User     @relation("TeamLeader", fields: [leaderId, id], references: [id, teamId], onDelete: NoAction, onUpdate: NoAction)
   members     User[]   @relation("TeamMembers")
+  mentor      Mentor?  @relation(fields: [mentorId], references: [id], onDelete: SetNull)
 
   @@index([leaderId])
+  @@index([mentorId])
 }
 
 model Session {
@@ -132,4 +135,19 @@ model Track {
   id     String  @id @default(uuid())
   nameBg String
   nameEn String?
+}
+
+model Mentor {
+  id          String  @id @default(uuid())
+  name        String
+  company     String?
+  expertiseBg String
+  expertiseEn String?
+  bioBg       String?
+  bioEn       String?
+  contact     String?
+  photoUrl    String?
+  maxTeams    Int     @default(1)
+  isVisible   Boolean @default(true)
+  teams       Team[]
 }

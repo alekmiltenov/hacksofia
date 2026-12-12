@@ -126,6 +126,15 @@ For creation and rename, send JSON `{"name":"Team name"}`. The name must contain
 - Returns `200 OK` with `{"tracks":[{"id","nameBg","nameEn"}]}`, ordered by `nameBg`. `nameEn` is `null` when no English name is set; the frontend falls back to Bulgarian. The list is empty until organizers create tracks.
 - Errors include `400 validation_failed`, `413 payload_too_large`, and `500 internal_error`.
 
+## Public mentors
+
+### `GET /api/mentors`
+
+- Access is public. Send no request body or query parameters.
+- Returns `200 OK` with `{"mentors":[{"id","name","company","expertiseBg","expertiseEn","bioBg","bioEn","contact","photoUrl","maxTeams","isVisible","freeSpots"}]}`, ordered by `name`. Only visible mentors are listed, so `isVisible` is always `true`. Optional fields are `null` when unset; the frontend falls back to Bulgarian for `expertiseEn` and `bioEn`.
+- `freeSpots` is `maxTeams` minus the number of teams that picked the mentor, never below 0. The list is empty until organizers add mentors.
+- Errors include `400 validation_failed`, `413 payload_too_large`, and `500 internal_error`.
+
 ## Sessions
 
 The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `SameSite=Lax`, with path `/`. Sessions expire 30 days after creation and are checked against PostgreSQL. The registration deadline only applies to new accounts. An absent deadline leaves registration open. At and after the deadline, account creation fails with `409 registration_closed`. Existing accounts can still sign in, and existing sessions remain active until expiry or revocation.
