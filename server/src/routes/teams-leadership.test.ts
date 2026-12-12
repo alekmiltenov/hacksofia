@@ -148,6 +148,7 @@ it('returns public team data and gives authority to the new leader', async () =>
       lookingForTeam: false,
     })),
     mentor: null,
+    track: null,
     project: {
       title: null,
       description: null,

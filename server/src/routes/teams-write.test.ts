@@ -47,7 +47,10 @@ it.each(['post', 'patch'] as const)(
       call(),
       call().send({}),
       call().send({ name: 123 }),
-      call().send({ name: 'Valid', trackId: 'track' }),
+      call().send({
+        name: 'Valid',
+        ...(method === 'post' ? { trackId: 'track' } : { mentorId: 'mentor' }),
+      }),
       call().send([{ name: 'Valid' }]),
       call().type('text').send('{"name":"Valid"}'),
       call().type('json').send('{'),
@@ -104,6 +107,7 @@ it('creates and renames a team at the Unicode length limits with a public respon
       { ...profile, id, github: null, bio: null, lookingForTeam: false },
     ],
     mentor: null,
+    track: null,
     project: {
       title: null,
       description: null,

@@ -35,6 +35,7 @@ const teams = [
       lookingForTeam: false,
     })),
     mentor: null,
+    track: null,
     project: {
       title: 'Project title',
       description: 'Project description',
@@ -48,6 +49,7 @@ const teams = [
     leaderId: soloLeader.id,
     members: [{ ...soloLeader, lookingForTeam: false }],
     mentor: null,
+    track: null,
     project: {
       title: null,
       description: null,

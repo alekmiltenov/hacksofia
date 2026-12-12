@@ -55,7 +55,7 @@ A public profile contains `id`, `name`, `school`, `grade`, `skills`, `github`, `
 
 ## Public teams
 
-A public team contains `id`, `name`, `leaderId`, `members`, `mentor`, and `project`. `leaderId` identifies one of the members. Each entry in `members` is a public profile with `lookingForTeam: false`. `mentor` is currently `null`. `project` is `{"title":...,"description":...,"repoUrl":...,"websiteUrl":...}`; each value is a string or `null` until a member sets it.
+A public team contains `id`, `name`, `leaderId`, `members`, `mentor`, `track`, and `project`. `leaderId` identifies one of the members. Each entry in `members` is a public profile with `lookingForTeam: false`. `mentor` is currently `null`. `track` contains `id`, `nameBg`, and `nameEn` (`null` when untranslated), or is `null` when no track is selected. Deleting a track clears the selection. `project` is `{"title":...,"description":...,"repoUrl":...,"websiteUrl":...}`; each value is a string or `null` until a member sets it.
 
 ### `GET /api/teams`
 
@@ -85,9 +85,10 @@ For creation, send JSON `{"name":"Team name"}`. The name must contain 3–40 Uni
 
 ### `PATCH /api/teams/:id`
 
-- Any team member can edit the project. Only the team leader can rename the team. Other users, including admins who are not members, get `403 forbidden`.
+- Any team member can edit the project. Only the team leader can rename the team or change its track. Other users, including admins who are not members, get `403 forbidden`.
 - Send a JSON object with at least one of the fields below and no others. An omitted field keeps its value, and `null` clears a project field. A request with any rejected field saves nothing.
   - `name`: leader only, same rules as creation.
+  - `trackId`: leader only, an existing track ID from `GET /api/tracks` or `null` to clear the selection. An unknown ID returns `400 validation_failed` with `fields: {"trackId":"invalid"}`.
   - `projectTitle`: 1–80 Unicode code points after trimming.
   - `projectDescription`: plain text, 1–2,000 Unicode code points after trimming. Line breaks are kept.
   - `repoUrl`: `https://github.com/<owner>/<repo>` with no trailing slash, extra path, query, or fragment. The owner uses letters, digits, and single hyphens, up to 39 characters. The repo uses letters, digits, `.`, `_`, and `-`, up to 100 characters. The server does not check that the repo exists or is public.

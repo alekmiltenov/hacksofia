@@ -64,6 +64,7 @@ model Team {
   leaderId           String
   inviteToken        String        @unique
   mentorId           String?
+  trackId            String?
   projectTitle       String?
   projectDescription String?
   repoUrl            String?
@@ -74,9 +75,11 @@ model Team {
   joinRequests       JoinRequest[]
   invitations        Invitation[]
   mentor             Mentor?       @relation(fields: [mentorId], references: [id], onDelete: SetNull)
+  track              Track?        @relation(fields: [trackId], references: [id], onDelete: SetNull)
 
   @@index([leaderId])
   @@index([mentorId])
+  @@index([trackId])
 }
 
 model JoinRequest {
@@ -178,6 +181,7 @@ model Track {
   id     String  @id @default(uuid())
   nameBg String
   nameEn String?
+  teams  Team[]
 }
 
 model Mentor {

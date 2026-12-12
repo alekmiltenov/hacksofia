@@ -15,6 +15,7 @@ const githubRepoUrl =
 export const teamPatch = z
   .strictObject({
     name: teamWrite.shape.name,
+    trackId: id.nullable(),
     projectTitle: textBetween(1, 80).nullable(),
     projectDescription: textBetween(1, 2000).nullable(),
     repoUrl: z.string().trim().regex(githubRepoUrl).nullable(),
