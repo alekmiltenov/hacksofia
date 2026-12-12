@@ -48,6 +48,13 @@ export const handleError: ErrorRequestHandler = (
     });
   }
 
+  if (type === 'charset.unsupported' || type === 'encoding.unsupported') {
+    return res.status(400).json({
+      error: 'validation_failed',
+      message: 'The JSON body uses an unsupported charset or content encoding.',
+    });
+  }
+
   if (type === 'entity.too.large') {
     return res.status(413).json({
       error: 'payload_too_large',

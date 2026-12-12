@@ -14,13 +14,13 @@ API errors return a JSON object with a stable `error` code and a human-readable 
 
 Field paths use dots for nesting and numeric array indexes. An empty path refers to the whole value being validated. Field codes are `too_short`, `too_long`, `unknown_field`, and `invalid`.
 
-| HTTP status | Code                | When it occurs                                                                                 |
-| ----------- | ------------------- | ---------------------------------------------------------------------------------------------- |
-| 400         | `validation_failed` | Schema validation failed, JSON is malformed, or a request body uses an unsupported media type. |
-| 403         | `forbidden`         | A sign-out request with a cookie is missing a same-origin `Origin` header.                     |
-| 404         | `not_found`         | An API route or resource was not found.                                                        |
-| 413         | `payload_too_large` | The JSON body exceeds 100 KB (102,400 bytes).                                                  |
-| 500         | `internal_error`    | An unexpected error occurred. The response message is generic.                                 |
+| HTTP status | Code                | When it occurs                                                                                                         |
+| ----------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 400         | `validation_failed` | Schema validation failed, JSON is malformed, or the body uses an unsupported media type, charset, or content encoding. |
+| 403         | `forbidden`         | A sign-out request with a cookie is missing a same-origin `Origin` header.                                             |
+| 404         | `not_found`         | An API route or resource was not found.                                                                                |
+| 413         | `payload_too_large` | The JSON body exceeds 100 KB (102,400 bytes).                                                                          |
+| 500         | `internal_error`    | An unexpected error occurred. The response message is generic.                                                         |
 
 ## `GET /api/health`
 
