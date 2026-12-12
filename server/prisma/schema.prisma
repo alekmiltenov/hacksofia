@@ -2,6 +2,7 @@ generator client {
   provider            = "prisma-client"
   output              = "../src/generated/prisma"
   importFileExtension = "js"
+  previewFeatures     = ["partialIndexes"]
 }
 
 datasource db {
@@ -16,6 +17,13 @@ enum Locale {
 enum Role {
   participant
   admin
+}
+
+enum JoinStatus {
+  pending
+  accepted
+  declined
+  cancelled
 }
 
 model User {
@@ -41,6 +49,8 @@ model User {
   teamId        String?
   team          Team?     @relation("TeamMembers", fields: [teamId], references: [id], onDelete: SetNull)
   ledTeams      Team[]    @relation("TeamLeader")
+  joinRequests  JoinRequest[]
+  invitations   Invitation[]
 
   @@unique([email])
   @@unique([id, teamId])
@@ -56,8 +66,37 @@ model Team {
   createdAt   DateTime @default(now())
   leader      User     @relation("TeamLeader", fields: [leaderId, id], references: [id, teamId], onDelete: NoAction, onUpdate: NoAction)
   members     User[]   @relation("TeamMembers")
+  joinRequests JoinRequest[]
+  invitations  Invitation[]
 
   @@index([leaderId])
+}
+
+model JoinRequest {
+  id        String     @id @default(uuid())
+  userId    String
+  teamId    String
+  status    JoinStatus @default(pending)
+  createdAt DateTime   @default(now())
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  team      Team       @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, teamId], where: { status: "pending" })
+  @@index([userId])
+  @@index([teamId])
+}
+
+model Invitation {
+  id        String     @id @default(uuid())
+  teamId    String
+  userId    String
+  status    JoinStatus @default(pending)
+  createdAt DateTime   @default(now())
+  team      Team       @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([teamId])
+  @@index([userId])
 }
 
 model Session {

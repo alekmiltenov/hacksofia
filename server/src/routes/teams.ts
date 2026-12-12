@@ -1,19 +1,14 @@
 import { randomBytes } from 'node:crypto';
-import {
-  Router,
-  type ErrorRequestHandler,
-  type Request,
-  type RequestHandler,
-} from 'express';
+import { Router, type ErrorRequestHandler, type RequestHandler } from 'express';
 import { z } from 'zod';
 import { Prisma } from '../generated/prisma/client.js';
-import { authOrigin, getSession } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { sendTeamRemovalEmail } from '../lib/email.js';
 import { AppError } from '../lib/errors.js';
 import { logger } from '../lib/logger.js';
 import { publicTeamSelect, serializePublicTeam } from '../lib/public-team.js';
 import { requireNoBody } from '../lib/require-no-body.js';
+import { requireTeamUser } from '../lib/require-team-user.js';
 import { isProfileComplete } from '../schemas/profile.js';
 import {
   emptyTeamInput,
@@ -227,18 +222,3 @@ const handleTeamError: ErrorRequestHandler = (
 };
 
 teams.use(handleTeamError);
-
-async function requireTeamUser(req: Request) {
-  const session = await getSession(req.headers.cookie);
-  if (!session) {
-    throw new AppError(401, 'not_logged_in', 'Sign in to manage your team.');
-  }
-  if (req.get('Origin') !== authOrigin) {
-    throw new AppError(
-      403,
-      'forbidden',
-      'Manage your team from the site origin.',
-    );
-  }
-  return session.user.id;
-}

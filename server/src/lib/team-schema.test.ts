@@ -114,6 +114,26 @@ describe('team schema', () => {
     ).toMatchObject({ leaderId: member.id, members: [{ id: member.id }] });
   });
 
+  it('limits pending requests per pair and deletes join rows with their user or team', async () => {
+    const team = await createTeam('first');
+    const first = { teamId: team.id, userId: (await createUser('first')).id };
+    const second = { teamId: team.id, userId: (await createUser('second')).id };
+    await db.joinRequest.createMany({
+      data: [first, second, { ...first, status: 'declined' }],
+    });
+    await expect(db.joinRequest.create({ data: first })).rejects.toMatchObject({
+      code: 'P2002',
+    });
+    await db.invitation.createMany({ data: [first, second] });
+
+    await db.user.delete({ where: { id: first.userId } });
+    expect(await db.joinRequest.count({ where: { teamId: team.id } })).toBe(1);
+    expect(await db.invitation.count({ where: { teamId: team.id } })).toBe(1);
+    await db.team.delete({ where: { id: team.id } });
+    expect(await db.joinRequest.count({ where: { teamId: team.id } })).toBe(0);
+    expect(await db.invitation.count({ where: { teamId: team.id } })).toBe(0);
+  });
+
   it('keeps participants and clears their memberships when a team is deleted', async () => {
     const team = await createTeam('first');
     const member = await createUser('member', team.id);

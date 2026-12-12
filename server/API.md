@@ -23,9 +23,11 @@ Field paths use dots for nesting and numeric array indexes. An empty path refers
 | 409         | `already_in_team`      | The caller already belongs to a team.                                                                                  |
 | 409         | `already_leader`       | The proposed leader is already leading the team.                                                                       |
 | 409         | `leader_must_transfer` | A leader tried to remove themselves, or tried to leave or delete their account while other members remain.             |
-| 409         | `profile_incomplete`   | The caller needs to complete their profile before creating a team.                                                     |
+| 409         | `profile_incomplete`   | The caller needs to complete their profile before creating or joining a team.                                          |
+| 409         | `team_full`            | The team already has five members.                                                                                     |
 | 409         | `team_name_taken`      | Another team already uses the name, ignoring case.                                                                     |
 | 413         | `payload_too_large`    | The JSON body exceeds 100 KB (102,400 bytes).                                                                          |
+| 429         | `too_many_requests`    | The request exceeded a rate limit.                                                                                     |
 | 500         | `internal_error`       | An unexpected error occurred. The response message is generic.                                                         |
 
 ## `GET /api/health`
@@ -108,6 +110,19 @@ For creation and rename, send JSON `{"name":"Team name"}`. The name must contain
 - Returns `404 not_found` if `userId` identifies no current member of this team, or `409 leader_must_transfer` if it identifies the current leader.
 - After the removal commits, the server attempts to email the removed member in their saved language. Delivery failure is logged and the response remains `204 No Content`. Delivery is attempted once per successful removal.
 
+### `POST /api/teams/:id/invite-link/reset`
+
+- Only the team leader can reset their team's invite link. Send no request body.
+- Returns `200 OK` with `{"inviteToken":"..."}`. The previous token is invalid immediately after the reset commits.
+- This route shares a limit of 600 requests per minute per IP as resolved by Express with `POST /api/join/:token`. A `429 too_many_requests` response includes `Retry-After` in seconds.
+
+### `POST /api/join/:token`
+
+- A teamless user with a complete profile can join using the current invite token. Send no request body. The token can contain up to 128 ASCII letters, digits, hyphens, and underscores.
+- Returns `200 OK` with `{"team":{...}}` in the public team format. Joining cancels all of the caller's pending join requests and invitations in the same transaction.
+- Returns `404 not_found` for an unknown or replaced token. Conflicts return `409 profile_incomplete`, `409 already_in_team`, or `409 team_full`.
+- This route shares the invite-link reset rate limit.
+
 ## Public settings
 
 ### `GET /api/settings`
@@ -165,7 +180,7 @@ The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Sa
 
 - Access is public. Send the session cookie to read your own profile. Send no body or an empty JSON object. No query parameters are accepted.
 - Returns `200 OK` with `{"user":null}` when the session is missing, invalid, expired, or revoked.
-- With a valid session, returns `200 OK` with `user`, `team`, `joinRequests: []`, and `invitations: []`. `team` contains the user's team in the public team format, or `null` when the user has no team. The user fields are `id`, `name`, `email`, `school`, `grade`, `skills`, `github`, `bio`, `tshirtSize`, `allergies`, `phone`, `locale`, `role`, and `isProfileComplete`. The initial name may be empty, nullable profile fields default to `null`, and skills default to `[]`.
+- With a valid session, returns `200 OK` with `user`, `team`, `joinRequests: []`, and `invitations: []`. `team` contains the public fields for the user's team plus its current `inviteToken`, or `null` when the user has no team. The user fields are `id`, `name`, `email`, `school`, `grade`, `skills`, `github`, `bio`, `tshirtSize`, `allergies`, `phone`, `locale`, `role`, and `isProfileComplete`. The initial name may be empty, nullable profile fields default to `null`, and skills default to `[]`.
 - `role` is `participant` or `admin`, or `master_admin` when the user's verified email matches the configured master admin address.
 - `isProfileComplete` is `true` when the saved `name`, `school`, `grade`, `skills`, `tshirtSize`, and `phone` all meet the rules below.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed` and `500 internal_error`.

@@ -47,6 +47,7 @@ const teams = [
   },
 ];
 const [team] = teams;
+const inviteToken = randomUUID();
 
 beforeAll(async () => {
   await db.$transaction(async (tx) => {
@@ -61,7 +62,12 @@ beforeAll(async () => {
     });
     for (const { id, name, leaderId, members } of teams) {
       await tx.team.create({
-        data: { id, name, leaderId, inviteToken: randomUUID() },
+        data: {
+          id,
+          name,
+          leaderId,
+          inviteToken: id === team.id ? inviteToken : randomUUID(),
+        },
       });
       await tx.user.updateMany({
         where: { id: { in: members.map((member) => member.id) } },
@@ -125,7 +131,7 @@ it('returns the saved membership on GET and PATCH /api/me', async () => {
       role: 'participant',
       isProfileComplete: true,
     },
-    team,
+    team: { ...team, inviteToken },
     joinRequests: [],
     invitations: [],
   };
@@ -153,7 +159,7 @@ it('returns the saved membership on GET and PATCH /api/me', async () => {
       ...expected,
       user: { ...expected.user, name },
       team: {
-        ...team,
+        ...expected.team,
         members: [team.members[0], { ...team.members[1], name }],
       },
     });

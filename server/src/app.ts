@@ -5,6 +5,7 @@ import { authRoutes } from './routes/auth.js';
 import { emailSignIn } from './routes/email-sign-in.js';
 import { googleSignIn } from './routes/google-sign-in.js';
 import { health } from './routes/health.js';
+import { inviteLinks } from './routes/invite-links.js';
 import { me } from './routes/me.js';
 import { people } from './routes/people.js';
 import { settings } from './routes/settings.js';
@@ -22,6 +23,7 @@ app.use('/api', googleSignIn);
 app.use('/api', me);
 app.use('/api/people', people);
 app.use('/api/settings', settings);
+app.use('/api', inviteLinks);
 app.use('/api/teams', teams);
 app.use('/api/tracks', tracks);
 app.use('/api', () => {
