@@ -10,6 +10,8 @@ export default defineConfig({
     env: {
       BETTER_AUTH_URL: 'https://hacksofia.example',
       BETTER_AUTH_SECRET: 'test-only-hacksofia-auth-secret-1234',
+      GOOGLE_CLIENT_ID: 'test-only-google-client-id',
+      GOOGLE_CLIENT_SECRET: 'test-only-google-client-secret',
       MASTER_ADMIN_EMAIL: ' MASTER@Example.COM ',
     },
   },
