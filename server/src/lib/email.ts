@@ -1,3 +1,5 @@
+import { getInvitationAnsweredEmail } from '../emails/invitation-answered.js';
+import { getInvitationReceivedEmail } from '../emails/invitation-received.js';
 import { getSignInEmail } from '../emails/sign-in.js';
 import { getTeamRemovalEmail } from '../emails/team-removal.js';
 import { AppError } from './errors.js';
@@ -15,10 +17,36 @@ export function sendTeamRemovalEmail(
   return sendEmail(to, getTeamRemovalEmail(teamName, locale), 'team removal');
 }
 
+export function sendInvitationReceivedEmail(
+  to: string,
+  teamName: string,
+  locale: string,
+) {
+  return sendEmail(
+    to,
+    getInvitationReceivedEmail(teamName, locale),
+    'invitation',
+  );
+}
+
+export function sendInvitationAnsweredEmail(
+  to: string,
+  name: string,
+  teamName: string,
+  isAccepted: boolean,
+  locale: string,
+) {
+  return sendEmail(
+    to,
+    getInvitationAnsweredEmail(name, teamName, isAccepted, locale),
+    'invitation answer',
+  );
+}
+
 async function sendEmail(
   to: string,
   email: { subject: string; text: string },
-  kind: 'sign-in' | 'team removal',
+  kind: 'sign-in' | 'team removal' | 'invitation' | 'invitation answer',
 ) {
   if (process.env.NODE_ENV === 'development') {
     logger.info({ to, ...email }, `Development ${kind} email`);
