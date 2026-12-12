@@ -5,7 +5,10 @@ import { db } from './db.js';
 const prefix = randomUUID().slice(0, 8);
 
 afterEach(async () => {
-  await db.user.deleteMany({ where: { id: { startsWith: prefix } } });
+  await db.$transaction([
+    db.team.deleteMany({ where: { leaderId: { startsWith: prefix } } }),
+    db.user.deleteMany({ where: { id: { startsWith: prefix } } }),
+  ]);
 });
 
 describe('team schema', () => {
@@ -77,7 +80,7 @@ describe('team schema', () => {
     await expect(
       db.team.update({
         where: { id: second.id },
-        data: { name: 'AB' },
+        data: { name: '🧩🧩' },
       }),
     ).rejects.toThrow(/Team_name_length/);
     await expect(
@@ -124,7 +127,7 @@ describe('team schema', () => {
     ).toHaveLength(2);
   });
 
-  it('allows member and leader accounts to be deleted without leaving orphaned teams', async () => {
+  it('allows a member to be deleted and preserves the team when leader deletion is rejected', async () => {
     const team = await createTeam('first');
     const member = await createUser('member', team.id);
     const remaining = await createUser('remaining', team.id);
@@ -134,11 +137,29 @@ describe('team schema', () => {
       leaderId: team.leaderId,
     });
 
-    await db.user.delete({ where: { id: team.leaderId } });
-    expect(await db.team.findUnique({ where: { id: team.id } })).toBeNull();
+    await expect(
+      db.user.delete({ where: { id: team.leaderId } }),
+    ).rejects.toMatchObject({ code: 'P2003' });
+    expect(await db.team.findUnique({ where: { id: team.id } })).toMatchObject({
+      leaderId: team.leaderId,
+    });
     expect(
       await db.user.findUnique({ where: { id: remaining.id } }),
-    ).toMatchObject({ teamId: null });
+    ).toMatchObject({ teamId: team.id });
+  });
+
+  it('allows intentional deletion of a lone leader and their team together', async () => {
+    const team = await createTeam('first');
+
+    await db.$transaction([
+      db.team.delete({ where: { id: team.id } }),
+      db.user.delete({ where: { id: team.leaderId } }),
+    ]);
+
+    expect(await db.team.findUnique({ where: { id: team.id } })).toBeNull();
+    expect(
+      await db.user.findUnique({ where: { id: team.leaderId } }),
+    ).toBeNull();
   });
 });
 
