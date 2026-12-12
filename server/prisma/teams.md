@@ -5,10 +5,15 @@ each team has a leader whose `teamId` points back to it. Create a team with the
 caller's `leaderId`, then assign its ID to the caller's `teamId` in the same
 transaction. The foreign key checks the final state at commit.
 
-Team deletion clears every member's `teamId`. A leader can be deleted only if
-the same transaction removes their leadership reference. Issue #35 adds the API
-rules for leadership transfer and allows deletion of a lone leader and their
-team together.
+Team deletion clears every member's `teamId`. The leave and self-delete routes
+return `409 leader_must_transfer` when the caller leads a team with other members.
+For a lone leader, both routes delete the team in the same transaction as the
+change. Issue #36 covers the separate leadership transfer endpoint.
+
+Lock the team row before checking leadership or member count and writing changes.
+When changing both team and user rows for an existing team, lock the team first.
+Account deletion rechecks membership after locking the user and retries if it
+changed while waiting.
 
 Participant routes must check profile completion, permissions, and teamlessness
 as applicable. Check teamlessness as part of the membership write so a concurrent
