@@ -28,6 +28,15 @@ const privateUserSelect = {
   locale: true,
   role: true,
   team: { select: { ...publicTeamSelect, inviteToken: true } },
+  invitations: {
+    where: { status: 'pending' },
+    select: {
+      id: true,
+      createdAt: true,
+      team: { select: { id: true, name: true } },
+    },
+    orderBy: { createdAt: 'asc' },
+  },
 } as const;
 
 me.get('/me', async (req, res) => {
@@ -61,15 +70,12 @@ me.patch('/me', async (req, res) => {
 
   empty.parse(req.query);
   const profile = profilePatch.parse(req.body);
-  const userQuery = {
+  // The account can be deleted after its session was read.
+  await db.user.updateMany({ where: { id: session.user.id }, data: profile });
+  const user = await db.user.findUnique({
     where: { id: session.user.id },
     select: privateUserSelect,
-  };
-  // The account can be deleted after its session was read.
-  const user =
-    Object.keys(profile).length === 0
-      ? await db.user.findUnique(userQuery)
-      : (await db.user.updateManyAndReturn({ ...userQuery, data: profile }))[0];
+  });
   if (!user) {
     throw new AppError(401, 'not_logged_in', 'Sign in to update your profile.');
   }
@@ -112,7 +118,7 @@ me.delete('/me', async (req, res) => {
 });
 
 function serializeMe(user: PrivateUser) {
-  const { emailVerified, team, ...profile } = user;
+  const { emailVerified, team, invitations, ...profile } = user;
   return {
     user: {
       ...profile,
@@ -127,6 +133,6 @@ function serializeMe(user: PrivateUser) {
       ? { ...serializePublicTeam(team), inviteToken: team.inviteToken }
       : null,
     joinRequests: [],
-    invitations: [],
+    invitations,
   };
 }
