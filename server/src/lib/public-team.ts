@@ -10,6 +10,10 @@ export const publicTeamSelect = {
   id: true,
   name: true,
   leaderId: true,
+  projectTitle: true,
+  projectDescription: true,
+  repoUrl: true,
+  websiteUrl: true,
   members: { select: publicProfileSelect, orderBy: { id: 'asc' } },
 } as const satisfies Prisma.TeamSelect;
 
@@ -20,6 +24,11 @@ export function serializePublicTeam(team: PublicTeam) {
     leaderId: team.leaderId,
     members: team.members.map(serializePublicProfile),
     mentor: null,
-    project: null,
+    project: {
+      title: team.projectTitle,
+      description: team.projectDescription,
+      repoUrl: team.repoUrl,
+      websiteUrl: team.websiteUrl,
+    },
   };
 }

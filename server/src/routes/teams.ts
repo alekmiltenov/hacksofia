@@ -14,16 +14,17 @@ import {
   emptyTeamInput,
   teamLeaderWrite,
   teamMemberParams,
+  teamPatch,
   teamParams,
   teamWrite,
 } from '../schemas/teams.js';
 import {
   deleteLoneLeaderTeam,
-  lockLeaderTeam,
   lockTeam,
   removeMember,
   transferLeadership,
 } from '../services/team-membership.js';
+import { updateTeam } from '../services/team-update.js';
 
 export const teams = Router();
 const nameConflict = z.object({
@@ -109,16 +110,8 @@ teams.patch('/:id', async (req, res) => {
   const { id } = teamParams.parse(req.params);
   emptyTeamInput.parse(req.query);
   const userId = await requireTeamUser(req);
-  const { name } = teamWrite.parse(req.body);
-
-  const team = await db.$transaction(async (tx) => {
-    await lockLeaderTeam(tx, id, userId, 'rename the team');
-    return tx.team.update({
-      where: { id },
-      data: { name },
-      select: publicTeamSelect,
-    });
-  });
+  const patch = teamPatch.parse(req.body);
+  const team = await updateTeam(id, userId, patch);
   return res.json({ team: serializePublicTeam(team) });
 });
 

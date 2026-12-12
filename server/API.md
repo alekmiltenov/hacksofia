@@ -55,7 +55,7 @@ A public profile contains `id`, `name`, `school`, `grade`, `skills`, `github`, `
 
 ## Public teams
 
-A public team contains `id`, `name`, `leaderId`, `members`, `mentor`, and `project`. `leaderId` identifies one of the members. Each entry in `members` is a public profile with `lookingForTeam: false`. `mentor` and `project` are currently `null`.
+A public team contains `id`, `name`, `leaderId`, `members`, `mentor`, and `project`. `leaderId` identifies one of the members. Each entry in `members` is a public profile with `lookingForTeam: false`. `mentor` is currently `null`. `project` is `{"title":...,"description":...,"repoUrl":...,"websiteUrl":...}`; each value is a string or `null` until a member sets it.
 
 ### `GET /api/teams`
 
@@ -75,7 +75,7 @@ All team writes require a valid session cookie and the configured site origin in
 
 These routes can return `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for a missing or different origin or insufficient permissions, `413 payload_too_large`, or `500 internal_error`. Routes with an `id` can also return `404 not_found` for an unknown team.
 
-For creation and rename, send JSON `{"name":"Team name"}`. The name must contain 3–40 Unicode code points after trimming. Both routes return `409 team_name_taken` when another team already has the name, ignoring case.
+For creation, send JSON `{"name":"Team name"}`. The name must contain 3–40 Unicode code points after trimming. Creation and rename return `409 team_name_taken` when another team already has the name, ignoring case.
 
 ### `POST /api/teams`
 
@@ -85,7 +85,14 @@ For creation and rename, send JSON `{"name":"Team name"}`. The name must contain
 
 ### `PATCH /api/teams/:id`
 
-- Only the team leader can rename the team.
+- Any team member can edit the project. Only the team leader can rename the team. Other users, including admins who are not members, get `403 forbidden`.
+- Send a JSON object with at least one of the fields below and no others. An omitted field keeps its value, and `null` clears a project field. A request with any rejected field saves nothing.
+  - `name`: leader only, same rules as creation.
+  - `projectTitle`: 1–80 characters after trimming.
+  - `projectDescription`: plain text, 1–2,000 characters after trimming. Line breaks are kept.
+  - `repoUrl`: `https://github.com/<owner>/<repo>` with no trailing slash, extra path, query, or fragment. The owner uses letters, digits, and single hyphens, up to 39 characters. The repo uses letters, digits, `.`, `_`, and `-`, up to 100 characters. The server does not check that the repo exists or is public.
+  - `websiteUrl`: any `https://` URL.
+- Text fields cannot contain NUL characters or unpaired surrogates. `400 validation_failed` lists the rejected fields in `fields`, for example `{"projectTitle":"too_long","repoUrl":"invalid"}`.
 - Returns `200 OK` with `{"team":{...}}` in the public team format.
 
 ### `POST /api/teams/:id/leave`

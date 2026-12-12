@@ -59,17 +59,21 @@ model User {
 }
 
 model Team {
-  id           String        @id @default(uuid())
-  name         String
-  leaderId     String
-  inviteToken  String        @unique
-  mentorId     String?
-  createdAt    DateTime      @default(now())
-  leader       User          @relation("TeamLeader", fields: [leaderId, id], references: [id, teamId], onDelete: NoAction, onUpdate: NoAction)
-  members      User[]        @relation("TeamMembers")
-  joinRequests JoinRequest[]
-  invitations  Invitation[]
-  mentor       Mentor?       @relation(fields: [mentorId], references: [id], onDelete: SetNull)
+  id                 String        @id @default(uuid())
+  name               String
+  leaderId           String
+  inviteToken        String        @unique
+  mentorId           String?
+  projectTitle       String?
+  projectDescription String?
+  repoUrl            String?
+  websiteUrl         String?
+  createdAt          DateTime      @default(now())
+  leader             User          @relation("TeamLeader", fields: [leaderId, id], references: [id, teamId], onDelete: NoAction, onUpdate: NoAction)
+  members            User[]        @relation("TeamMembers")
+  joinRequests       JoinRequest[]
+  invitations        Invitation[]
+  mentor             Mentor?       @relation(fields: [mentorId], references: [id], onDelete: SetNull)
 
   @@index([leaderId])
   @@index([mentorId])
