@@ -2,12 +2,64 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import { publicTeamSelect } from '../lib/public-team.js';
+import { isProfileComplete } from '../schemas/profile.js';
+
+const MAX_TEAM_SIZE = 5;
+
+export async function joinTeam(
+  tx: Prisma.TransactionClient,
+  id: string,
+  userId: string,
+  inviteToken?: string,
+) {
+  const team = await lockTeam(tx, id);
+  if (
+    !team ||
+    (inviteToken !== undefined && team.inviteToken !== inviteToken)
+  ) {
+    throw new AppError(
+      404,
+      'not_found',
+      'This team or invite link does not exist.',
+    );
+  }
+
+  // Serialize joins into different teams, team creation, and account deletion for this user.
+  await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${userId} FOR UPDATE`;
+  const user = await tx.user.findUnique({ where: { id: userId } });
+  if (!user) {
+    throw new AppError(401, 'not_logged_in', 'Sign in to manage your team.');
+  }
+  if (!isProfileComplete(user)) {
+    throw new AppError(
+      409,
+      'profile_incomplete',
+      'Complete your profile first.',
+    );
+  }
+  if (user.teamId !== null) {
+    throw new AppError(409, 'already_in_team', 'You already belong to a team.');
+  }
+  if ((await tx.user.count({ where: { teamId: id } })) >= MAX_TEAM_SIZE) {
+    throw new AppError(409, 'team_full', 'This team already has 5 members.');
+  }
+
+  await tx.user.update({ where: { id: userId }, data: { teamId: id } });
+  await tx.joinRequest.updateMany({
+    where: { userId, status: 'pending' },
+    data: { status: 'cancelled' },
+  });
+  await tx.invitation.updateMany({
+    where: { userId, status: 'pending' },
+    data: { status: 'cancelled' },
+  });
+}
 
 export async function lockTeam(tx: Prisma.TransactionClient, id: string) {
   // FOR UPDATE also conflicts with the foreign key lock taken by a new member.
   const [team] = await tx.$queryRaw<
-    { id: string; name: string; leaderId: string }[]
-  >`SELECT id, name, "leaderId" FROM "Team" WHERE id = ${id} FOR UPDATE`;
+    { id: string; name: string; leaderId: string; inviteToken: string }[]
+  >`SELECT id, name, "leaderId", "inviteToken" FROM "Team" WHERE id = ${id} FOR UPDATE`;
   return team;
 }
 

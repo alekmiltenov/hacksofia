@@ -5,6 +5,7 @@ const id = z.string().regex(/^[A-Za-z0-9_-]+$/);
 export const teamParams = z.strictObject({ id });
 export const teamLeaderWrite = z.strictObject({ userId: id });
 export const teamMemberParams = teamParams.extend({ userId: id });
+export const inviteLinkParams = z.strictObject({ token: id.max(128) });
 export const teamWrite = z.strictObject({
   name: z
     .string()

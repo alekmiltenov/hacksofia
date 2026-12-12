@@ -2,6 +2,7 @@ generator client {
   provider            = "prisma-client"
   output              = "../src/generated/prisma"
   importFileExtension = "js"
+  previewFeatures     = ["partialIndexes"]
 }
 
 datasource db {
@@ -18,29 +19,38 @@ enum Role {
   admin
 }
 
+enum JoinStatus {
+  pending
+  accepted
+  declined
+  cancelled
+}
+
 model User {
-  id            String    @id
+  id            String        @id
   name          String
   email         String
-  emailVerified Boolean   @default(false)
+  emailVerified Boolean       @default(false)
   image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
   sessions      Session[]
   accounts      Account[]
   school        String?
   grade         String?
-  skills        String[]  @default([])
+  skills        String[]      @default([])
   github        String?
   bio           String?
   tshirtSize    String?
   allergies     String?
   phone         String?
-  locale        Locale    @default(bg)
-  role          Role      @default(participant)
+  locale        Locale        @default(bg)
+  role          Role          @default(participant)
   teamId        String?
-  team          Team?     @relation("TeamMembers", fields: [teamId], references: [id], onDelete: SetNull)
-  ledTeams      Team[]    @relation("TeamLeader")
+  team          Team?         @relation("TeamMembers", fields: [teamId], references: [id], onDelete: SetNull)
+  ledTeams      Team[]        @relation("TeamLeader")
+  joinRequests  JoinRequest[]
+  invitations   Invitation[]
 
   @@unique([email])
   @@unique([id, teamId])
@@ -49,18 +59,47 @@ model User {
 }
 
 model Team {
-  id          String   @id @default(uuid())
-  name        String
-  leaderId    String
-  inviteToken String   @unique
-  mentorId    String?
-  createdAt   DateTime @default(now())
-  leader      User     @relation("TeamLeader", fields: [leaderId, id], references: [id, teamId], onDelete: NoAction, onUpdate: NoAction)
-  members     User[]   @relation("TeamMembers")
-  mentor      Mentor?  @relation(fields: [mentorId], references: [id], onDelete: SetNull)
+  id           String        @id @default(uuid())
+  name         String
+  leaderId     String
+  inviteToken  String        @unique
+  mentorId     String?
+  createdAt    DateTime      @default(now())
+  leader       User          @relation("TeamLeader", fields: [leaderId, id], references: [id, teamId], onDelete: NoAction, onUpdate: NoAction)
+  members      User[]        @relation("TeamMembers")
+  joinRequests JoinRequest[]
+  invitations  Invitation[]
+  mentor       Mentor?       @relation(fields: [mentorId], references: [id], onDelete: SetNull)
 
   @@index([leaderId])
   @@index([mentorId])
+}
+
+model JoinRequest {
+  id        String     @id @default(uuid())
+  userId    String
+  teamId    String
+  status    JoinStatus @default(pending)
+  createdAt DateTime   @default(now())
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  team      Team       @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, teamId], where: { status: "pending" })
+  @@index([userId])
+  @@index([teamId])
+}
+
+model Invitation {
+  id        String     @id @default(uuid())
+  teamId    String
+  userId    String
+  status    JoinStatus @default(pending)
+  createdAt DateTime   @default(now())
+  team      Team       @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([teamId])
+  @@index([userId])
 }
 
 model Session {

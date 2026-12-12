@@ -27,7 +27,7 @@ const privateUserSelect = {
   phone: true,
   locale: true,
   role: true,
-  team: { select: publicTeamSelect },
+  team: { select: { ...publicTeamSelect, inviteToken: true } },
 } as const;
 
 me.get('/me', async (req, res) => {
@@ -123,7 +123,9 @@ function serializeMe(user: PrivateUser) {
       }),
       isProfileComplete: isProfileComplete(user),
     },
-    team: team ? serializePublicTeam(team) : null,
+    team: team
+      ? { ...serializePublicTeam(team), inviteToken: team.inviteToken }
+      : null,
     joinRequests: [],
     invitations: [],
   };
