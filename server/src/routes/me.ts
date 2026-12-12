@@ -4,6 +4,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { auth, authOrigin, getRole, getSession } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
+import { publicTeamSelect, serializePublicTeam } from '../lib/public-team.js';
 import { isProfileComplete, profilePatch } from '../schemas/profile.js';
 import { deleteAccount } from '../services/delete-account.js';
 
@@ -26,6 +27,7 @@ const privateUserSelect = {
   phone: true,
   locale: true,
   role: true,
+  team: { select: publicTeamSelect },
 } as const;
 
 me.get('/me', async (req, res) => {
@@ -59,12 +61,15 @@ me.patch('/me', async (req, res) => {
 
   empty.parse(req.query);
   const profile = profilePatch.parse(req.body);
-  // The account can be deleted after its session was read.
-  const [user] = await db.user.updateManyAndReturn({
+  const userQuery = {
     where: { id: session.user.id },
-    data: profile,
     select: privateUserSelect,
-  });
+  };
+  // The account can be deleted after its session was read.
+  const user =
+    Object.keys(profile).length === 0
+      ? await db.user.findUnique(userQuery)
+      : (await db.user.updateManyAndReturn({ ...userQuery, data: profile }))[0];
   if (!user) {
     throw new AppError(401, 'not_logged_in', 'Sign in to update your profile.');
   }
@@ -107,7 +112,7 @@ me.delete('/me', async (req, res) => {
 });
 
 function serializeMe(user: PrivateUser) {
-  const { emailVerified, ...profile } = user;
+  const { emailVerified, team, ...profile } = user;
   return {
     user: {
       ...profile,
@@ -118,7 +123,7 @@ function serializeMe(user: PrivateUser) {
       }),
       isProfileComplete: isProfileComplete(user),
     },
-    team: null,
+    team: team ? serializePublicTeam(team) : null,
     joinRequests: [],
     invitations: [],
   };

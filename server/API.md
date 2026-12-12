@@ -46,6 +46,22 @@ A public profile contains `id`, `name`, `school`, `grade`, `skills`, `github`, `
 - Returns `200 OK` with `{"person":{...}}` containing the public profile.
 - Errors include `400 validation_failed`, `404 not_found` for an unknown ID, `413 payload_too_large`, and `500 internal_error`.
 
+## Public teams
+
+A public team contains `id`, `name`, `leaderId`, `members`, `mentor`, and `project`. `leaderId` identifies one of the members. Each entry in `members` is a public profile with `lookingForTeam: false`. `mentor` and `project` are currently `null`.
+
+### `GET /api/teams`
+
+- Access is public. Send no request body or query parameters.
+- Returns `200 OK` with `{"teams":[...]}` containing all public teams. An empty list is `{"teams":[]}`.
+- Errors include `400 validation_failed`, `413 payload_too_large`, and `500 internal_error`.
+
+### `GET /api/teams/:id`
+
+- Access is public. Send no request body or query parameters. The `id` path parameter uses ASCII letters, digits, hyphens, and underscores.
+- Returns `200 OK` with `{"team":{...}}` containing the public team.
+- Errors include `400 validation_failed`, `404 not_found` for an unknown ID, `413 payload_too_large`, and `500 internal_error`.
+
 ## Sessions
 
 The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `SameSite=Lax`, with path `/`. Sessions expire 30 days after creation and are checked against PostgreSQL. The registration deadline only applies to new accounts. An absent deadline leaves registration open. At and after the deadline, account creation fails with `409 registration_closed`. Existing accounts can still sign in, and existing sessions remain active until expiry or revocation.
@@ -85,7 +101,7 @@ The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Sa
 
 - Access is public. Send the session cookie to read your own profile. Send no body or an empty JSON object. No query parameters are accepted.
 - Returns `200 OK` with `{"user":null}` when the session is missing, invalid, expired, or revoked.
-- With a valid session, returns `200 OK` with `user`, `team: null`, `joinRequests: []`, and `invitations: []`. The user fields are `id`, `name`, `email`, `school`, `grade`, `skills`, `github`, `bio`, `tshirtSize`, `allergies`, `phone`, `locale`, `role`, and `isProfileComplete`. The initial name may be empty, nullable profile fields default to `null`, and skills default to `[]`.
+- With a valid session, returns `200 OK` with `user`, `team`, `joinRequests: []`, and `invitations: []`. `team` contains the user's team in the public team format, or `null` when the user has no team. The user fields are `id`, `name`, `email`, `school`, `grade`, `skills`, `github`, `bio`, `tshirtSize`, `allergies`, `phone`, `locale`, `role`, and `isProfileComplete`. The initial name may be empty, nullable profile fields default to `null`, and skills default to `[]`.
 - `role` is `participant` or `admin`, or `master_admin` when the user's verified email matches the configured master admin address.
 - `isProfileComplete` is `true` when the saved `name`, `school`, `grade`, `skills`, `tshirtSize`, and `phone` all meet the rules below.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed` and `500 internal_error`.
