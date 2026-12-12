@@ -21,3 +21,27 @@ export const teamWrite = z.strictObject({
       }
     }),
 });
+
+const projectText = z
+  .string()
+  .trim()
+  .refine((text) => text.isWellFormed() && !text.includes('\0'));
+const githubRepoUrl =
+  /^https:\/\/github\.com\/(?=[^/]{1,39}\/)[a-z\d]+(?:-[a-z\d]+)*\/(?!\.{1,2}$)[\w.-]{1,100}$/i;
+
+// Omitted keeps a value; null clears it.
+export const teamPatch = z
+  .strictObject({
+    name: teamWrite.shape.name,
+    projectTitle: projectText.min(1).max(80).nullable(),
+    projectDescription: projectText.min(1).max(2000).nullable(),
+    repoUrl: z.string().trim().regex(githubRepoUrl).nullable(),
+    websiteUrl: z
+      .string()
+      .trim()
+      .regex(/^https:\/\//i)
+      .pipe(z.url({ protocol: /^https$/ }))
+      .nullable(),
+  })
+  .partial()
+  .refine((patch) => Object.keys(patch).length > 0);

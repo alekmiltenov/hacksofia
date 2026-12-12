@@ -148,7 +148,12 @@ it('returns public team data and gives authority to the new leader', async () =>
       lookingForTeam: false,
     })),
     mentor: null,
-    project: null,
+    project: {
+      title: null,
+      description: null,
+      repoUrl: null,
+      websiteUrl: null,
+    },
   };
   await transfer(leader).expect(200, { team });
   await request(app).get(path).expect(200, { team });

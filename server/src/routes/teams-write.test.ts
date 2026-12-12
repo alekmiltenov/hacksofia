@@ -104,7 +104,12 @@ it('creates and renames a team at the Unicode length limits with a public respon
       { ...profile, id, github: null, bio: null, lookingForTeam: false },
     ],
     mentor: null,
-    project: null,
+    project: {
+      title: null,
+      description: null,
+      repoUrl: null,
+      websiteUrl: null,
+    },
   };
   expect(created.body).toEqual({ team });
 
