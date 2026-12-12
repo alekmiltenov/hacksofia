@@ -6,10 +6,12 @@ import { emailSignIn } from './routes/email-sign-in.js';
 import { googleSignIn } from './routes/google-sign-in.js';
 import { health } from './routes/health.js';
 import { inviteLinks } from './routes/invite-links.js';
+import { judges } from './routes/judges.js';
 import { me } from './routes/me.js';
 import { mentors } from './routes/mentors.js';
 import { people } from './routes/people.js';
 import { settings } from './routes/settings.js';
+import { sponsors } from './routes/sponsors.js';
 import { teams } from './routes/teams.js';
 import { tracks } from './routes/tracks.js';
 
@@ -22,10 +24,12 @@ app.use('/api', authRoutes);
 app.use('/api', emailSignIn);
 app.use('/api', googleSignIn);
 app.use('/api', me);
+app.use('/api/judges', judges);
 app.use('/api/mentors', mentors);
 app.use('/api/people', people);
 app.use('/api/settings', settings);
 app.use('/api', inviteLinks);
+app.use('/api/sponsors', sponsors);
 app.use('/api/teams', teams);
 app.use('/api/tracks', tracks);
 app.use('/api', () => {
