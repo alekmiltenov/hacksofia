@@ -80,6 +80,7 @@ For creation and rename, send JSON `{"name":"Team name"}`. The name must contain
 ### `POST /api/teams`
 
 - A teamless user with a complete profile creates the team and becomes its leader and first member in one transaction.
+- The same transaction marks the caller's pending join requests and invitations as `cancelled`. Earlier decisions and other users' items are preserved. If creation fails, the caller's pending items keep their original status.
 - Returns `201 Created` with `{"team":{...}}` in the public team format. The invite token is kept private.
 - Returns `409 profile_incomplete` if the profile is incomplete or `409 already_in_team` if the caller already belongs to a team.
 
