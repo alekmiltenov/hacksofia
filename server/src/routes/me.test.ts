@@ -131,7 +131,7 @@ describe('GET /api/me', () => {
 });
 
 describe('POST /api/auth/sign-out', () => {
-  it('revokes only the current session, expires its cookie and accepts an anonymous retry', async () => {
+  it('revokes only the current session and expires its cookie', async () => {
     const { cookie, session } = await signIn();
     const { test } = await testAuth.$context;
     const other = await test.login({ userId });
@@ -154,10 +154,18 @@ describe('POST /api/auth/sign-out', () => {
     expect(
       await db.session.findUnique({ where: { id: other.session.id } }),
     ).not.toBeNull();
-    await request(app)
-      .post('/api/auth/sign-out')
-      .expect(200, { success: true });
   });
+
+  it.each([undefined, 'https://other.example'])(
+    'does not expire a cookie when none was sent (origin %s)',
+    async (origin) => {
+      const logout = request(app).post('/api/auth/sign-out');
+      if (origin) logout.set('Origin', origin);
+      const response = await logout.expect(200, { success: true });
+
+      expect(response.get('Set-Cookie')).toBeUndefined();
+    },
+  );
 
   it.each([undefined, 'https://other.example'])(
     'rejects a cookie with origin %s',
@@ -205,6 +213,20 @@ describe('POST /api/auth/sign-out', () => {
 
     expect(response.body).toMatchObject({ error: 'not_found' });
   });
+});
+
+it.each([
+  ['get', '/api/me', 'text/plain'],
+  ['post', '/api/auth/sign-out', 'application/x-www-form-urlencoded'],
+] as const)('rejects a %s %s body of type %s', async (method, path, type) => {
+  const response = await request(app)
+    [method](path)
+    .type(type)
+    .send('unexpected=field')
+    .expect(400);
+
+  expect(response.body).toMatchObject({ error: 'validation_failed' });
+  expect(response.get('Set-Cookie')).toBeUndefined();
 });
 
 async function signIn(overrides?: {

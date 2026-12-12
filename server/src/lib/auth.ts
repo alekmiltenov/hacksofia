@@ -2,6 +2,7 @@ import { prismaAdapter } from '@better-auth/prisma-adapter';
 import { betterAuth } from 'better-auth';
 import { APIError } from 'better-auth/api';
 import { z } from 'zod';
+import { Prisma } from '../generated/prisma/client.js';
 import { db } from './db.js';
 import { logger } from './logger.js';
 
@@ -9,11 +10,42 @@ export const authOrigin = new URL(
   z.httpUrl().parse(process.env.BETTER_AUTH_URL),
 ).origin;
 const masterAdminEmail = process.env.MASTER_ADMIN_EMAIL;
+const registrationClosedError = z.object({
+  driverAdapterError: z.object({
+    cause: z.object({ originalCode: z.literal('HS001') }),
+  }),
+});
+
+const authDatabase = db.$extends({
+  query: {
+    user: {
+      async create({ args, query }) {
+        try {
+          return await query(args);
+        } catch (error) {
+          if (
+            error instanceof Prisma.PrismaClientKnownRequestError &&
+            registrationClosedError.safeParse(error.meta).success
+          ) {
+            throw APIError.from('CONFLICT', {
+              code: 'registration_closed',
+              message: 'Registration is closed.',
+            });
+          }
+          throw error;
+        }
+      },
+    },
+  },
+});
 
 export const auth = betterAuth({
   baseURL: authOrigin,
   secret: z.string().min(32).parse(process.env.BETTER_AUTH_SECRET),
-  database: prismaAdapter(db, { provider: 'postgresql', transaction: true }),
+  database: prismaAdapter(authDatabase, {
+    provider: 'postgresql',
+    transaction: true,
+  }),
   session: {
     expiresIn: 30 * 24 * 60 * 60,
     disableSessionRefresh: true,
@@ -25,21 +57,8 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
-        before: async (user) => {
-          const settings = await db.settings.findUnique({
-            where: { id: 1 },
-            select: { registrationDeadline: true },
-          });
-          const deadline = settings?.registrationDeadline;
-          if (deadline && deadline.getTime() <= Date.now()) {
-            throw APIError.from('CONFLICT', {
-              code: 'registration_closed',
-              message: 'Registration is closed.',
-            });
-          }
-
-          return { data: { email: normalizeEmail(user.email) } };
-        },
+        before: (user) =>
+          Promise.resolve({ data: { email: normalizeEmail(user.email) } }),
       },
     },
   },

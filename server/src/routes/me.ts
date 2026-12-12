@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { getRole, getSession } from '../lib/auth.js';
 import { db } from '../lib/db.js';
+import { AppError } from '../lib/errors.js';
 
 export const me = Router();
 const empty = z.strictObject({});
@@ -9,6 +10,12 @@ const empty = z.strictObject({});
 me.get('/me', async (req, res) => {
   res.set('Cache-Control', 'no-store');
   empty.parse(req.query);
+  if (
+    req.body === undefined &&
+    (Number(req.get('Content-Length')) > 0 || req.get('Transfer-Encoding'))
+  ) {
+    throw new AppError(400, 'validation_failed', 'The body must be JSON.');
+  }
   empty.optional().parse(req.body);
 
   const session = await getSession(req.headers.cookie);

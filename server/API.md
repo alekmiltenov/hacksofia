@@ -14,13 +14,13 @@ API errors return a JSON object with a stable `error` code and a human-readable 
 
 Field paths use dots for nesting and numeric array indexes. An empty path refers to the whole value being validated. Field codes are `too_short`, `too_long`, `unknown_field`, and `invalid`.
 
-| HTTP status | Code                | When it occurs                                                                                  |
-| ----------- | ------------------- | ----------------------------------------------------------------------------------------------- |
-| 400         | `validation_failed` | Schema validation failed or the JSON body is malformed. Malformed JSON responses omit `fields`. |
-| 403         | `forbidden`         | A sign-out request with a cookie is missing a same-origin `Origin` header.                      |
-| 404         | `not_found`         | An API route or resource was not found.                                                         |
-| 413         | `payload_too_large` | The JSON body exceeds 100 KB (102,400 bytes).                                                   |
-| 500         | `internal_error`    | An unexpected error occurred. The response message is generic.                                  |
+| HTTP status | Code                | When it occurs                                                                                 |
+| ----------- | ------------------- | ---------------------------------------------------------------------------------------------- |
+| 400         | `validation_failed` | Schema validation failed, JSON is malformed, or a request body uses an unsupported media type. |
+| 403         | `forbidden`         | A sign-out request with a cookie is missing a same-origin `Origin` header.                     |
+| 404         | `not_found`         | An API route or resource was not found.                                                        |
+| 413         | `payload_too_large` | The JSON body exceeds 100 KB (102,400 bytes).                                                  |
+| 500         | `internal_error`    | An unexpected error occurred. The response message is generic.                                 |
 
 ## `GET /api/health`
 
@@ -44,6 +44,6 @@ The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Sa
 ### `POST /api/auth/sign-out`
 
 - Access is public. Requests with a cookie must send the configured site origin in the `Origin` header. Send no body or an empty JSON object. No query parameters are accepted.
-- Returns `200 OK` with `{"success":true}` and expires the session cookie. An active session is deleted from PostgreSQL, so replaying the old cookie cannot restore access. Other sessions are unaffected.
-- Returns the same success response for missing, expired, or already revoked sessions.
+- Returns `200 OK` with `{"success":true}`. When a cookie is supplied with the configured origin, the response expires it and deletes any active session it identifies from PostgreSQL. Replaying the old cookie cannot restore access. Other sessions are unaffected.
+- Returns success for missing, expired, or already revoked sessions. Requests without a cookie receive no `Set-Cookie` header.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `403 forbidden`, and `500 internal_error`.

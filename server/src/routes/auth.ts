@@ -10,10 +10,18 @@ const empty = z.strictObject({});
 authRoutes.post('/auth/sign-out', async (req, res) => {
   res.set('Cache-Control', 'no-store');
   empty.parse(req.query);
+  if (
+    req.body === undefined &&
+    (Number(req.get('Content-Length')) > 0 || req.get('Transfer-Encoding'))
+  ) {
+    throw new AppError(400, 'validation_failed', 'The body must be JSON.');
+  }
   empty.optional().parse(req.body);
 
   const cookie = req.headers.cookie;
-  if (cookie && req.get('Origin') !== authOrigin) {
+  if (!cookie) return res.json({ success: true });
+
+  if (req.get('Origin') !== authOrigin) {
     throw new AppError(403, 'forbidden', 'Sign out from the site origin.');
   }
 
