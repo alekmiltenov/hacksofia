@@ -24,7 +24,7 @@ import {
   removeMember,
   transferLeadership,
 } from '../services/team-membership.js';
-import { updateTeam } from '../services/team-update.js';
+import { updateTeam } from './team-update.js';
 
 export const teams = Router();
 const nameConflict = z.object({

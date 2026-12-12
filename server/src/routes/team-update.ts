@@ -3,7 +3,7 @@ import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import { publicTeamSelect } from '../lib/public-team.js';
 import type { teamPatch } from '../schemas/teams.js';
-import { lockTeam } from './team-membership.js';
+import { lockTeam } from '../services/team-membership.js';
 
 export async function updateTeam(
   id: string,

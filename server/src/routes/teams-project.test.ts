@@ -149,6 +149,21 @@ it('trims text and accepts values at the length limits', async () => {
     });
 });
 
+it('counts title and description length in code points', async () => {
+  await patch(member.cookie, {
+    projectTitle: '🧩'.repeat(80),
+    projectDescription: '🧩'.repeat(2000),
+  }).expect(200);
+  const response = await patch(member.cookie, {
+    projectTitle: '🧩'.repeat(81),
+    projectDescription: '🧩'.repeat(2001),
+  }).expect(400);
+  expect((response.body as { fields: object }).fields).toEqual({
+    projectTitle: 'too_long',
+    projectDescription: 'too_long',
+  });
+});
+
 it('rejects non-members, including admins, without saving', async () => {
   const [outsider, admin] = await Promise.all([
     createUser(),
@@ -240,6 +255,16 @@ it('reports the invalid field names', async () => {
   expect((response.body as { fields: object }).fields).toEqual({
     projectTitle: 'too_long',
     repoUrl: 'invalid',
+  });
+});
+
+it('returns 400 for a website with a NUL, not a server error', async () => {
+  const response = await patch(member.cookie, {
+    websiteUrl: 'https://example.com/\u0000',
+  }).expect(400);
+  expect(response.body).toMatchObject({
+    error: 'validation_failed',
+    fields: { websiteUrl: 'invalid' },
   });
 });
 
