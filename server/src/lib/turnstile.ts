@@ -1,0 +1,39 @@
+import { z } from 'zod';
+import { AppError } from './errors.js';
+
+const verification = z.object({ success: z.boolean() });
+
+export async function verifyTurnstile(token: string) {
+  const unavailable = new AppError(
+    503,
+    'turnstile_unavailable',
+    'Could not verify the Turnstile challenge.',
+  );
+  const secret = process.env.TURNSTILE_SECRET_KEY;
+  if (!secret) throw unavailable;
+
+  const response = await fetch(
+    'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+    {
+      method: 'POST',
+      body: new URLSearchParams({ secret, response: token }),
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000),
+    },
+  ).catch(() => {
+    throw unavailable;
+  });
+  if (!response.ok) throw unavailable;
+
+  const result = verification.safeParse(
+    await response.json().catch(() => undefined),
+  );
+  if (!result.success) throw unavailable;
+  if (!result.data.success) {
+    throw new AppError(
+      403,
+      'turnstile_failed',
+      'The Turnstile challenge failed.',
+    );
+  }
+}
