@@ -6,6 +6,10 @@ export const settingsQuery = z.strictObject({});
 const nullableDate = z.iso
   .datetime({ offset: true })
   .transform((value) => new Date(value))
+  // Dates outside this range overflow the database column.
+  .refine(
+    (date) => date.getUTCFullYear() >= 1970 && date.getUTCFullYear() <= 9999,
+  )
   .nullable();
 const nullableText = z
   .string()
