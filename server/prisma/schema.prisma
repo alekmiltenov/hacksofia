@@ -27,28 +27,28 @@ enum JoinStatus {
 }
 
 model User {
-  id            String    @id
+  id            String        @id
   name          String
   email         String
-  emailVerified Boolean   @default(false)
+  emailVerified Boolean       @default(false)
   image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
   sessions      Session[]
   accounts      Account[]
   school        String?
   grade         String?
-  skills        String[]  @default([])
+  skills        String[]      @default([])
   github        String?
   bio           String?
   tshirtSize    String?
   allergies     String?
   phone         String?
-  locale        Locale    @default(bg)
-  role          Role      @default(participant)
+  locale        Locale        @default(bg)
+  role          Role          @default(participant)
   teamId        String?
-  team          Team?     @relation("TeamMembers", fields: [teamId], references: [id], onDelete: SetNull)
-  ledTeams      Team[]    @relation("TeamLeader")
+  team          Team?         @relation("TeamMembers", fields: [teamId], references: [id], onDelete: SetNull)
+  ledTeams      Team[]        @relation("TeamLeader")
   joinRequests  JoinRequest[]
   invitations   Invitation[]
 
@@ -59,17 +59,20 @@ model User {
 }
 
 model Team {
-  id          String   @id @default(uuid())
-  name        String
-  leaderId    String
-  inviteToken String   @unique
-  createdAt   DateTime @default(now())
-  leader      User     @relation("TeamLeader", fields: [leaderId, id], references: [id, teamId], onDelete: NoAction, onUpdate: NoAction)
-  members     User[]   @relation("TeamMembers")
+  id           String        @id @default(uuid())
+  name         String
+  leaderId     String
+  inviteToken  String        @unique
+  mentorId     String?
+  createdAt    DateTime      @default(now())
+  leader       User          @relation("TeamLeader", fields: [leaderId, id], references: [id, teamId], onDelete: NoAction, onUpdate: NoAction)
+  members      User[]        @relation("TeamMembers")
   joinRequests JoinRequest[]
   invitations  Invitation[]
+  mentor       Mentor?       @relation(fields: [mentorId], references: [id], onDelete: SetNull)
 
   @@index([leaderId])
+  @@index([mentorId])
 }
 
 model JoinRequest {
@@ -171,4 +174,19 @@ model Track {
   id     String  @id @default(uuid())
   nameBg String
   nameEn String?
+}
+
+model Mentor {
+  id          String  @id @default(uuid())
+  name        String
+  company     String?
+  expertiseBg String
+  expertiseEn String?
+  bioBg       String?
+  bioEn       String?
+  contact     String?
+  photoUrl    String?
+  maxTeams    Int     @default(1)
+  isVisible   Boolean @default(true)
+  teams       Team[]
 }
