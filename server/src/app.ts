@@ -6,6 +6,7 @@ import { emailSignIn } from './routes/email-sign-in.js';
 import { googleSignIn } from './routes/google-sign-in.js';
 import { health } from './routes/health.js';
 import { me } from './routes/me.js';
+import { people } from './routes/people.js';
 
 export const app = express();
 
@@ -16,6 +17,7 @@ app.use('/api', authRoutes);
 app.use('/api', emailSignIn);
 app.use('/api', googleSignIn);
 app.use('/api', me);
+app.use('/api/people', people);
 app.use('/api', () => {
   throw new AppError(404, 'not_found', 'This API route does not exist.');
 });
