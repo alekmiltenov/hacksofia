@@ -155,22 +155,27 @@ it('protects the leader account until other members leave or delete their accoun
 
 it.each([
   ['delete', ''],
+  ['delete', `/members/${memberId}`],
   ['patch', ''],
+  ['post', '/leader'],
   ['post', '/leave'],
 ] as const)(
-  'rechecks permissions for %s after a concurrent leadership change',
+  'rechecks permissions for %s %s after a concurrent leadership change',
   async (method, suffix) => {
-    const cookie = await login(method === 'post' ? memberId : leaderId);
+    const isLeave = suffix === '/leave';
+    const cookie = await login(isLeave ? memberId : leaderId);
     const response = await changeDuring(
       (tx) =>
         tx.team.update({ where: { id: teamId }, data: { leaderId: memberId } }),
       () => {
         const call = change(method, `${path}${suffix}`, cookie);
-        return method === 'patch' ? call.send({ name: 'Renamed' }) : call;
+        if (method === 'patch') return call.send({ name: 'Renamed' });
+        if (suffix === '/leader') return call.send({ userId: memberId });
+        return call;
       },
     );
     expect(response).toMatchObject(
-      method === 'post'
+      isLeave
         ? { status: 409, body: { error: 'leader_must_transfer' } }
         : { status: 403, body: { error: 'forbidden' } },
     );
@@ -179,6 +184,37 @@ it.each([
       name: 'Cleanup test',
     });
     expect(await db.user.count({ where: { teamId } })).toBe(2);
+  },
+);
+
+it.each([
+  ['post', '/leader'],
+  ['delete', `/members/${memberId}`],
+] as const)(
+  'rechecks the target for %s %s after a concurrent leave',
+  async (method, suffix) => {
+    const cookie = await login(leaderId);
+    const response = await changeDuring(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "Team" WHERE id = ${teamId} FOR UPDATE`;
+        await tx.user.update({
+          where: { id: memberId },
+          data: { teamId: null },
+        });
+      },
+      () => {
+        const call = change(method, `${path}${suffix}`, cookie);
+        return method === 'post' ? call.send({ userId: memberId }) : call;
+      },
+    );
+    expect(response).toMatchObject({
+      status: 404,
+      body: { error: 'not_found' },
+    });
+    expect(await db.team.findUnique({ where: { id: teamId } })).toMatchObject({
+      leaderId,
+    });
+    expect(await db.user.count({ where: { teamId } })).toBe(1);
   },
 );
 

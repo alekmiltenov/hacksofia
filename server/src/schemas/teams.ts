@@ -1,9 +1,10 @@
 import { z } from 'zod';
 
 export const emptyTeamInput = z.strictObject({});
-export const teamParams = z.strictObject({
-  id: z.string().regex(/^[A-Za-z0-9_-]+$/),
-});
+const id = z.string().regex(/^[A-Za-z0-9_-]+$/);
+export const teamParams = z.strictObject({ id });
+export const teamLeaderWrite = z.strictObject({ userId: id });
+export const teamMemberParams = teamParams.extend({ userId: id });
 export const teamWrite = z.strictObject({
   name: z
     .string()
