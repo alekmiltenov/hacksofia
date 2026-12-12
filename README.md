@@ -12,6 +12,8 @@ Use Node.js 24 LTS and npm. Run `npm ci` from the repository root.
 
 The server uses port 3000 by default. To configure it, copy `.env.example` to `.env` and edit the values.
 
+Set `BETTER_AUTH_URL` to the server's origin. Use `http://localhost:3000` for local development and the HTTPS site origin when deployed. Set `BETTER_AUTH_SECRET` to a random secret of at least 32 characters. To generate one, run `node -p "require('node:crypto').randomBytes(32).toString('base64url')"`. Set `MASTER_ADMIN_EMAIL` to the organizer's email address. Master access requires a verified account.
+
 Start PostgreSQL, apply the development migrations, and run tests from the repository root.
 
 ```sh

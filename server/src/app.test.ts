@@ -26,6 +26,35 @@ describe('API middleware', () => {
     });
   });
 
+  it.each([
+    ['get', '/api/me', 'Content-Type', 'application/json; charset=iso-8859-1'],
+    [
+      'post',
+      '/api/auth/sign-out',
+      'Content-Type',
+      'application/json; charset=iso-8859-1',
+    ],
+    ['get', '/api/me', 'Content-Encoding', 'unsupported'],
+    ['post', '/api/auth/sign-out', 'Content-Encoding', 'unsupported'],
+  ] as const)(
+    'returns a validation error for %s %s with unsupported %s',
+    async (method, path, header, value) => {
+      const response = await request(app)
+        [method](path)
+        .type('json')
+        .set(header, value)
+        .send('{}')
+        .expect(400);
+
+      expect(response.body).toEqual({
+        error: 'validation_failed',
+        message:
+          'The JSON body uses an unsupported charset or content encoding.',
+      });
+      expect(response.get('Set-Cookie')).toBeUndefined();
+    },
+  );
+
   it('rejects JSON larger than 100 KB', async () => {
     const response = await request(app)
       .post('/api/health')
