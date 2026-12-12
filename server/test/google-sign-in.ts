@@ -121,13 +121,18 @@ export async function completeGoogle(extraQuery?: { hd: string }) {
     });
 }
 
-export async function signInByEmail(email: string) {
+export async function requestEmailLink(email: string) {
   await request(app)
     .post('/api/auth/sign-in/magic-link')
     .send({ email, turnstileToken: 'challenge' })
     .expect(200);
   const link = new URL(emailLink);
-  return sessionCookie(await request(app).get(link.pathname + link.search));
+  return link.pathname + link.search;
+}
+
+export async function signInByEmail(email: string) {
+  const link = await requestEmailLink(email);
+  return sessionCookie(await request(app).get(link));
 }
 
 export function sessionCookie(response: TestResponse) {

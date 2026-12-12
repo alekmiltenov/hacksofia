@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@better-auth/core": "1.7.30",
     "@better-auth/prisma-adapter": "1.7.30",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
