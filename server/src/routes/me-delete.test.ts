@@ -130,10 +130,21 @@ it('deletes only the signed-in account and rejects old credentials after signup'
   await deleteMe(cookie).expect(401).expect(notLoggedIn);
 });
 
-it('rolls back link cleanup if PostgreSQL rejects the user deletion', async () => {
+it('rolls back team and link cleanup if PostgreSQL rejects the user deletion', async () => {
   const cookie = sessionCookie(await completeGoogle());
   const user = await db.user.findUniqueOrThrow({ where: { email } });
   const link = await requestEmailLink(email);
+  const team = await db.$transaction(async (tx) => {
+    const team = await tx.team.create({
+      data: {
+        name: 'Account rollback',
+        leaderId: user.id,
+        inviteToken: subject,
+      },
+    });
+    await tx.user.update({ where: { id: user.id }, data: { teamId: team.id } });
+    return team;
+  });
   await db.$executeRaw`CREATE FUNCTION reject_test_account_deletion() RETURNS trigger
     LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'test account deletion failure'; END; $$`;
   try {
@@ -148,11 +159,16 @@ it('rolls back link cleanup if PostgreSQL rejects the user deletion', async () =
         expect(headers['set-cookie']).toBeUndefined();
       });
     await expectUser(cookie, { id: user.id });
+    expect(await db.team.findUnique({ where: { id: team.id } })).toEqual(team);
+    expect(await db.user.findUnique({ where: { id: user.id } })).toMatchObject({
+      teamId: team.id,
+    });
     expect(await db.account.count({ where: { userId: user.id } })).toBe(1);
     expect(await db.session.count({ where: { userId: user.id } })).toBe(1);
     await request(app).get(link).expect(303);
   } finally {
     await db.$executeRaw`DROP FUNCTION reject_test_account_deletion() CASCADE`;
+    await db.team.deleteMany({ where: { id: team.id } });
   }
 });
 

@@ -14,14 +14,15 @@ API errors return a JSON object with a stable `error` code and a human-readable 
 
 Field paths use dots for nesting and numeric array indexes. An empty path refers to the whole value being validated. Field codes are `too_short`, `too_long`, `unknown_field`, and `invalid`.
 
-| HTTP status | Code                | When it occurs                                                                                                         |
-| ----------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| 400         | `validation_failed` | Schema validation failed, JSON is malformed, or the body uses an unsupported media type, charset, or content encoding. |
-| 401         | `not_logged_in`     | The operation requires a valid session.                                                                                |
-| 403         | `forbidden`         | The request fails an origin, authorization, or OAuth check.                                                            |
-| 404         | `not_found`         | An API route or resource was not found.                                                                                |
-| 413         | `payload_too_large` | The JSON body exceeds 100 KB (102,400 bytes).                                                                          |
-| 500         | `internal_error`    | An unexpected error occurred. The response message is generic.                                                         |
+| HTTP status | Code                   | When it occurs                                                                                                         |
+| ----------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 400         | `validation_failed`    | Schema validation failed, JSON is malformed, or the body uses an unsupported media type, charset, or content encoding. |
+| 401         | `not_logged_in`        | The operation requires a valid session.                                                                                |
+| 403         | `forbidden`            | The request fails an origin, authorization, or OAuth check.                                                            |
+| 404         | `not_found`            | An API route or resource was not found.                                                                                |
+| 409         | `leader_must_transfer` | A leader with other members tried to leave or delete their account.                                                    |
+| 413         | `payload_too_large`    | The JSON body exceeds 100 KB (102,400 bytes).                                                                          |
+| 500         | `internal_error`       | An unexpected error occurred. The response message is generic.                                                         |
 
 ## `GET /api/health`
 
@@ -61,6 +62,21 @@ A public team contains `id`, `name`, `leaderId`, `members`, `mentor`, and `proje
 - Access is public. Send no request body or query parameters. The `id` path parameter uses ASCII letters, digits, hyphens, and underscores.
 - Returns `200 OK` with `{"team":{...}}` containing the public team.
 - Errors include `400 validation_failed`, `404 not_found` for an unknown ID, `413 payload_too_large`, and `500 internal_error`.
+
+## Team membership
+
+Both routes require a valid session cookie and the configured site origin in the `Origin` header. Send no request body or query parameters. The `id` parameter uses ASCII letters, digits, hyphens, and underscores.
+
+Both routes can return `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for a missing or different origin or insufficient permissions, `404 not_found` for an unknown team ID, `413 payload_too_large`, or `500 internal_error` if the change fails and rolls back.
+
+### `POST /api/teams/:id/leave`
+
+- Only a member of the team can leave. Returns `204 No Content` when the caller becomes teamless. If the caller is the lone leader, the team is deleted in the same transaction.
+- A leader whose team has other members gets `409 leader_must_transfer` and keeps their membership.
+
+### `DELETE /api/teams/:id`
+
+- Only the team leader can delete the team. Returns `204 No Content` after deleting the team and making every member, including the leader, teamless. Members keep their accounts and sessions.
 
 ## Sessions
 
@@ -130,6 +146,7 @@ The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Sa
 
 - Requires a valid session cookie and the configured site origin in the `Origin` header. Send no request body or query parameters.
 - Returns `204 No Content` and expires the session cookie. One transaction deletes your profile, linked provider accounts, all sessions, and outstanding email sign-in links for your address. Previously issued cookies and links cannot sign in again.
+- If you are a lone leader, the same transaction also deletes your team. If you are a nonleader member, your account is removed and the team remains. A leader with other members gets `409 leader_must_transfer` and keeps their account and session.
 - A fresh sign-in after deletion can create a new account while registration is open. At or after the deadline, it returns `409 registration_closed`.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in` for a missing, invalid, expired, or revoked session, `403 forbidden` for a missing or different origin or the configured master admin account, `413 payload_too_large`, and `500 internal_error` if deletion fails and rolls back.
 
