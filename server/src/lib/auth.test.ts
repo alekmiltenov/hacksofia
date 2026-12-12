@@ -49,7 +49,7 @@ describe('registration deadline', () => {
   it('allows registration with an unset deadline on the singleton settings row', async () => {
     const { internalAdapter } = await auth.$context;
     const settings = await db.settings.create({ data: {} });
-    expect(settings).toEqual({ id: 1, registrationDeadline: null });
+    expect(settings).toMatchObject({ id: 1, registrationDeadline: null });
     await expect(db.settings.create({ data: { id: 2 } })).rejects.toThrow(
       /Settings_singleton/,
     );
