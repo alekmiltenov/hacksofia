@@ -14,23 +14,41 @@ const callbackQuery = z.strictObject({
 });
 const emptyQuery = z.strictObject({});
 
-type SignInRequest = z.infer<typeof signInRequest>;
+type SignInLocals = Pick<z.infer<typeof signInRequest>, 'email'>;
+
+// Several participants can share a school or hosting proxy.
+const IP_REQUESTS_PER_MINUTE = 600;
 
 const validateSignIn: RequestHandler<
   Record<string, never>,
   unknown,
   unknown,
   unknown,
-  SignInRequest
-> = (req, res, next) => {
+  SignInLocals
+> = async (req, res, next) => {
   res.set('Cache-Control', 'no-store');
   emptyQuery.parse(req.query);
   if (!req.is('application/json')) {
     throw new AppError(400, 'validation_failed', 'The body must be JSON.');
   }
-  Object.assign(res.locals, signInRequest.parse(req.body));
+  const { email, turnstileToken } = signInRequest.parse(req.body);
+  await verifyTurnstile(turnstileToken);
+  res.locals.email = email;
   next();
 };
+
+const rejectRateLimited: RequestHandler = (_req, res, next) => {
+  res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+  next(new AppError(429, 'too_many_requests', 'Try again later.'));
+};
+
+const limitSignInTraffic = rateLimit({
+  windowMs: 60 * 1000,
+  limit: IP_REQUESTS_PER_MINUTE,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: rejectRateLimited,
+});
 
 const limitSignIn = rateLimit({
   windowMs: 60 * 60 * 1000,
@@ -38,32 +56,27 @@ const limitSignIn = rateLimit({
   keyGenerator: (_req, res) => res.locals.email as string,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  handler: (_req, _res, next) => {
-    next(new AppError(429, 'too_many_requests', 'Try again later.'));
-  },
+  handler: rejectRateLimited,
 });
 
 const limitVerification = rateLimit({
   windowMs: 60 * 1000,
-  limit: 120,
+  limit: IP_REQUESTS_PER_MINUTE,
   skip: (req) => req.method !== 'GET',
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  handler: (_req, res, next) => {
-    res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
-    next(new AppError(429, 'too_many_requests', 'Try again later.'));
-  },
+  handler: rejectRateLimited,
 });
 
 export const emailSignIn = Router();
 
 emailSignIn.post(
   '/auth/sign-in/magic-link',
+  limitSignInTraffic,
   validateSignIn,
   limitSignIn,
-  async (_req, res: Response<unknown, SignInRequest>) => {
-    const { email, turnstileToken } = res.locals;
-    await verifyTurnstile(turnstileToken);
+  async (_req, res: Response<unknown, SignInLocals>) => {
+    const { email } = res.locals;
     await auth.api.signInMagicLink({ body: { email }, headers: new Headers() });
     res.json({ success: true });
   },

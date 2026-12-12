@@ -133,6 +133,12 @@ it('rejects query parameters and non-JSON sign-in requests', async () => {
 
 it.each([
   [200, { success: false }, 403, 'turnstile_failed'],
+  [
+    200,
+    { success: false, 'error-codes': ['invalid-input-secret'] },
+    503,
+    'turnstile_unavailable',
+  ],
   [200, { success: 'true' }, 503, 'turnstile_unavailable'],
   [500, { success: true }, 503, 'turnstile_unavailable'],
 ])(
@@ -165,7 +171,41 @@ it('returns a generic email delivery error when Resend rejects delivery', async 
     });
 });
 
-it('throttles the sixth request across spellings of the same email', async () => {
+it('does not count failed Turnstile challenges against the email limit', async () => {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    fetchProvider.mockResolvedValueOnce(Response.json({ success: false }));
+    await request(app)
+      .post(requestPath)
+      .send({ email, turnstileToken: 'challenge' })
+      .expect(403);
+  }
+
+  await requestLink(email);
+});
+
+it.each(['missing secret', 'network failure'])(
+  'returns a generic Turnstile service error on %s',
+  async (failure) => {
+    if (failure === 'missing secret') {
+      vi.stubEnv('TURNSTILE_SECRET_KEY', undefined);
+    } else {
+      fetchProvider.mockRejectedValueOnce(new Error('Private provider error'));
+    }
+
+    await request(app)
+      .post(requestPath)
+      .send({ email, turnstileToken: 'challenge' })
+      .expect(503, {
+        error: 'turnstile_unavailable',
+        message: 'Could not verify the Turnstile challenge.',
+      });
+    expect(fetchProvider).toHaveBeenCalledTimes(
+      failure === 'missing secret' ? 0 : 1,
+    );
+  },
+);
+
+it('throttles the sixth verified request across spellings of the same email', async () => {
   for (let attempt = 0; attempt < 5; attempt++) {
     await request(app)
       .post(requestPath)
@@ -178,7 +218,7 @@ it('throttles the sixth request across spellings of the same email', async () =>
     .expect('Retry-After', /^\d+$/)
     .expect(429);
   expect(limited.body).toMatchObject({ error: 'too_many_requests' });
-  expect(fetchProvider).toHaveBeenCalledTimes(10);
+  expect(fetchProvider).toHaveBeenCalledTimes(11);
   await request(app)
     .post(requestPath)
     .send({ email: `other@${domain}`, turnstileToken: 'challenge' })

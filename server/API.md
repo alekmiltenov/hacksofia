@@ -37,7 +37,7 @@ The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Sa
 
 - Access is public. Send JSON with `email` and `turnstileToken` only. No query parameters are accepted. The email is trimmed and lowercased before validation and throttling. Pass the Cloudflare Turnstile widget response as `turnstileToken`.
 - Returns `200 OK` with `{"success":true}` once the sign-in email has been sent or logged in development. The response is the same for new and existing addresses. Email uses the account's stored locale, or Bulgarian for a new address.
-- Each normalized address gets five validly formatted requests per one-hour window. A `429 too_many_requests` response includes `Retry-After` in seconds.
+- Each normalized address gets five requests with a successful Turnstile check per one-hour window. This endpoint also accepts 600 requests per minute per IP as resolved by Express. A `429 too_many_requests` response includes `Retry-After` in seconds.
 - Other errors are `400 validation_failed`, `403 turnstile_failed` for a rejected challenge, `413 payload_too_large`, `503 turnstile_unavailable`, `503 email_delivery_failed`, and `500 internal_error`.
 
 ### `GET /api/auth/magic-link/verify?token=...`
@@ -45,7 +45,7 @@ The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Sa
 - Access is public through the link sent by email. The token must be the only query parameter. Send no request body. Links expire after 15 minutes and can be redeemed once.
 - On success, the server verifies the email, creates the user if needed, sets the session cookie with a 30-day max age, and responds with `303 See Other` to `/` on the same origin. Use `GET /api/me` to read the signed-in user.
 - Errors are returned as JSON without redirects or new cookies. Malformed requests return `400 validation_failed`. Unknown, expired, or redeemed tokens return `400 invalid_sign_in_link`. A new account at or after the registration deadline returns `409 registration_closed`. Other errors include `413 payload_too_large` and `500 internal_error`.
-- The callback accepts 120 requests per minute per IP as resolved by Express. A `429 too_many_requests` response includes `Retry-After` in seconds.
+- The callback accepts 600 requests per minute per IP as resolved by Express. A `429 too_many_requests` response includes `Retry-After` in seconds.
 - The callback sets `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
 
 ### `GET /api/me`

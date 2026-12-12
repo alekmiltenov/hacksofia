@@ -1,7 +1,15 @@
 import { z } from 'zod';
 import { AppError } from './errors.js';
 
-const verification = z.object({ success: z.boolean() });
+const verification = z.object({
+  success: z.boolean(),
+  'error-codes': z.array(z.string()).optional(),
+});
+const serviceErrors = [
+  'missing-input-secret',
+  'invalid-input-secret',
+  'internal-error',
+];
 
 export async function verifyTurnstile(token: string) {
   const unavailable = new AppError(
@@ -28,7 +36,12 @@ export async function verifyTurnstile(token: string) {
   const result = verification.safeParse(
     await response.json().catch(() => undefined),
   );
-  if (!result.success) throw unavailable;
+  if (
+    !result.success ||
+    result.data['error-codes']?.some((code) => serviceErrors.includes(code))
+  ) {
+    throw unavailable;
+  }
   if (!result.data.success) {
     throw new AppError(
       403,
