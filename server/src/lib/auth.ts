@@ -1,9 +1,11 @@
 import { prismaAdapter } from '@better-auth/prisma-adapter';
 import { betterAuth } from 'better-auth';
 import { APIError } from 'better-auth/api';
+import { magicLink } from 'better-auth/plugins/magic-link';
 import { z } from 'zod';
 import { Prisma } from '../generated/prisma/client.js';
 import { db } from './db.js';
+import { sendSignInEmail } from './email.js';
 import { logger } from './logger.js';
 
 export const authOrigin = new URL(
@@ -54,6 +56,21 @@ export const auth = betterAuth({
   advanced: { useSecureCookies: true },
   telemetry: { enabled: false },
   logger: { log: (level, message) => logger[level](message) },
+  plugins: [
+    magicLink({
+      expiresIn: 15 * 60,
+      storeToken: 'hashed',
+      async sendMagicLink({ email, url }) {
+        const user = await db.user.findUnique({
+          where: { email },
+          select: { locale: true },
+        });
+        const link = new URL(url);
+        link.searchParams.delete('callbackURL');
+        await sendSignInEmail(email, link.href, user?.locale);
+      },
+    }),
+  ],
   databaseHooks: {
     user: {
       create: {
@@ -81,6 +98,6 @@ export function getRole(user: {
     : user.role;
 }
 
-function normalizeEmail(email: string) {
+export function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
 }
