@@ -9,12 +9,26 @@ import { z } from 'zod';
 import { Prisma } from '../generated/prisma/client.js';
 import { authOrigin, getSession } from '../lib/auth.js';
 import { db } from '../lib/db.js';
+import { sendTeamRemovalEmail } from '../lib/email.js';
 import { AppError } from '../lib/errors.js';
+import { logger } from '../lib/logger.js';
 import { publicTeamSelect, serializePublicTeam } from '../lib/public-team.js';
 import { requireNoBody } from '../lib/require-no-body.js';
 import { isProfileComplete } from '../schemas/profile.js';
-import { emptyTeamInput, teamParams, teamWrite } from '../schemas/teams.js';
-import { deleteLoneLeaderTeam, lockTeam } from '../services/team-membership.js';
+import {
+  emptyTeamInput,
+  teamLeaderWrite,
+  teamMemberParams,
+  teamParams,
+  teamWrite,
+} from '../schemas/teams.js';
+import {
+  deleteLoneLeaderTeam,
+  lockLeaderTeam,
+  lockTeam,
+  removeMember,
+  transferLeadership,
+} from '../services/team-membership.js';
 
 export const teams = Router();
 const nameConflict = z.object({
@@ -103,17 +117,7 @@ teams.patch('/:id', async (req, res) => {
   const { name } = teamWrite.parse(req.body);
 
   const team = await db.$transaction(async (tx) => {
-    const team = await lockTeam(tx, id);
-    if (!team) {
-      throw new AppError(404, 'not_found', 'This team does not exist.');
-    }
-    if (team.leaderId !== userId) {
-      throw new AppError(
-        403,
-        'forbidden',
-        'Only the leader can rename the team.',
-      );
-    }
+    await lockLeaderTeam(tx, id, userId, 'rename the team');
     return tx.team.update({
       where: { id },
       data: { name },
@@ -165,13 +169,45 @@ const removeTeamMembership: RequestHandler = async (req, res) => {
 teams.post('/:id/leave', requireNoBody, removeTeamMembership);
 teams.delete('/:id', requireNoBody, removeTeamMembership);
 
+teams.post('/:id/leader', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const { id } = teamParams.parse(req.params);
+  emptyTeamInput.parse(req.query);
+  const leaderId = await requireTeamUser(req);
+  const { userId } = teamLeaderWrite.parse(req.body);
+  const team = await transferLeadership(id, leaderId, userId);
+  return res.json({ team: serializePublicTeam(team) });
+});
+
+teams.delete('/:id/members/:userId', requireNoBody, async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const { id, userId } = teamMemberParams.parse(req.params);
+  emptyTeamInput.parse(req.query);
+  const leaderId = await requireTeamUser(req);
+  const { email, locale, teamName } = await removeMember(id, leaderId, userId);
+
+  await sendTeamRemovalEmail(email, teamName, locale).catch(() => {
+    logger.warn({ teamId: id }, 'Could not send team removal email');
+  });
+  return res.status(204).end();
+});
+
 const handleTeamError: ErrorRequestHandler = (
   error: unknown,
-  _req,
+  req,
   _res,
   next,
 ) => {
   if (error instanceof URIError && 'status' in error && error.status === 400) {
+    if (req.path.split('/')[2]?.toLowerCase() === 'members') {
+      return next(
+        new AppError(
+          400,
+          'validation_failed',
+          'A path parameter cannot be decoded.',
+        ),
+      );
+    }
     return next(
       new AppError(400, 'validation_failed', 'The team ID is invalid.', {
         id: 'invalid',

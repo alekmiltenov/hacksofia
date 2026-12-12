@@ -8,7 +8,7 @@ transaction. The foreign key checks the final state at commit.
 Team deletion clears every member's `teamId`. The leave and self-delete routes
 return `409 leader_must_transfer` when the caller leads a team with other members.
 For a lone leader, both routes delete the team in the same transaction as the
-change. Issue #36 covers the separate leadership transfer endpoint.
+change. A leadership transfer keeps both users' memberships.
 
 Lock the team row before checking leadership or member count and writing changes.
 When changing both team and user rows for an existing team, lock the team first.

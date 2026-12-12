@@ -1,22 +1,34 @@
 import { getSignInEmail } from '../emails/sign-in.js';
+import { getTeamRemovalEmail } from '../emails/team-removal.js';
 import { AppError } from './errors.js';
 import { logger } from './logger.js';
 
-export async function sendSignInEmail(
+export function sendSignInEmail(to: string, link: string, locale?: string) {
+  return sendEmail(to, getSignInEmail(link, locale), 'sign-in');
+}
+
+export function sendTeamRemovalEmail(
   to: string,
-  link: string,
-  locale?: string,
+  teamName: string,
+  locale: string,
 ) {
-  const email = getSignInEmail(link, locale);
+  return sendEmail(to, getTeamRemovalEmail(teamName, locale), 'team removal');
+}
+
+async function sendEmail(
+  to: string,
+  email: { subject: string; text: string },
+  kind: 'sign-in' | 'team removal',
+) {
   if (process.env.NODE_ENV === 'development') {
-    logger.info({ to, ...email }, 'Development sign-in email');
+    logger.info({ to, ...email }, `Development ${kind} email`);
     return;
   }
 
   const deliveryError = new AppError(
     503,
     'email_delivery_failed',
-    'Could not send the sign-in email.',
+    `Could not send the ${kind} email.`,
   );
   const { RESEND_API_KEY: apiKey, EMAIL_FROM: from } = process.env;
   if (process.env.NODE_ENV !== 'production' || !apiKey || !from) {

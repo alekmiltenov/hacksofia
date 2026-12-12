@@ -21,7 +21,8 @@ Field paths use dots for nesting and numeric array indexes. An empty path refers
 | 403         | `forbidden`            | The request fails an origin, authorization, or OAuth check.                                                            |
 | 404         | `not_found`            | An API route or resource was not found.                                                                                |
 | 409         | `already_in_team`      | The caller already belongs to a team.                                                                                  |
-| 409         | `leader_must_transfer` | A leader with other members tried to leave or delete their account.                                                    |
+| 409         | `already_leader`       | The proposed leader is already leading the team.                                                                       |
+| 409         | `leader_must_transfer` | A leader tried to remove themselves, or tried to leave or delete their account while other members remain.             |
 | 409         | `profile_incomplete`   | The caller needs to complete their profile before creating a team.                                                     |
 | 409         | `team_name_taken`      | Another team already uses the name, ignoring case.                                                                     |
 | 413         | `payload_too_large`    | The JSON body exceeds 100 KB (102,400 bytes).                                                                          |
@@ -93,6 +94,19 @@ For creation and rename, send JSON `{"name":"Team name"}`. The name must contain
 ### `DELETE /api/teams/:id`
 
 - Send no request body. Only the team leader can delete the team. Returns `204 No Content` after deleting the team and making every member, including the leader, teamless. Members keep their accounts and sessions.
+
+### `POST /api/teams/:id/leader`
+
+- Only the team leader can transfer leadership. Send JSON `{"userId":"member-id"}` with no other fields. `userId` uses ASCII letters, digits, hyphens, and underscores.
+- Returns `200 OK` with `{"team":{...}}` in the public team format. Both users stay on the team.
+- Returns `404 not_found` if `userId` identifies no current member of this team, or `409 already_leader` if it identifies the current leader.
+
+### `DELETE /api/teams/:id/members/:userId`
+
+- Only the team leader can remove a member. Send no request body. `userId` uses ASCII letters, digits, hyphens, and underscores.
+- Returns `204 No Content` after making the member teamless. Their account and sessions stay active.
+- Returns `404 not_found` if `userId` identifies no current member of this team, or `409 leader_must_transfer` if it identifies the current leader.
+- After the removal commits, the server attempts to email the removed member in their saved language. Delivery failure is logged and the response remains `204 No Content`. Delivery is attempted once per successful removal.
 
 ## Public settings
 
