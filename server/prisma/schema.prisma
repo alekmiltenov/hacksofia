@@ -151,3 +151,30 @@ model Mentor {
   isVisible   Boolean @default(true)
   teams       Team[]
 }
+
+model Judge {
+  id        String  @id @default(uuid())
+  name      String
+  company   String?
+  bioBg     String?
+  bioEn     String?
+  photoUrl  String?
+  isVisible Boolean @default(true)
+}
+
+// Declaration order is the display order: Postgres sorts enums by it.
+enum SponsorTier {
+  alpha
+  beta
+  gamma
+  partner
+}
+
+model Sponsor {
+  id         String      @id @default(uuid())
+  name       String
+  tier       SponsorTier
+  logoUrl    String?
+  websiteUrl String?
+  isVisible  Boolean     @default(true)
+}
