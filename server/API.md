@@ -30,6 +30,22 @@ Field paths use dots for nesting and numeric array indexes. An empty path refers
 - Returns `200 OK` with `{"status":"ok"}` when PostgreSQL responds.
 - Returns `503 Service Unavailable` with `{"error":"database_unavailable","message":"The database is temporarily unavailable."}` when the database check fails.
 
+## Public profiles
+
+A public profile contains `id`, `name`, `school`, `grade`, `skills`, `github`, `bio`, and `lookingForTeam`. `school`, `grade`, `github`, and `bio` can be `null`. A new account can have an empty `name` and an empty `skills` array. `lookingForTeam` is `true` when the account belongs to no team.
+
+### `GET /api/people`
+
+- Access is public. Send no request body. The optional query parameter `lookingForTeam` accepts the literal `true`. Unknown and repeated query parameters are rejected.
+- Returns `200 OK` with `{"people":[...]}` containing public profiles. With the filter, only profiles with `lookingForTeam: true` are returned. Without it, the list includes every profile. An empty result is `{"people":[]}`.
+- Errors include `400 validation_failed`, `413 payload_too_large`, and `500 internal_error`.
+
+### `GET /api/people/:id`
+
+- Access is public. Send no request body or query parameters. The `id` path parameter uses ASCII letters, digits, hyphens, and underscores.
+- Returns `200 OK` with `{"person":{...}}` containing the public profile.
+- Errors include `400 validation_failed`, `404 not_found` for an unknown ID, `413 payload_too_large`, and `500 internal_error`.
+
 ## Sessions
 
 The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `SameSite=Lax`, with path `/`. Sessions expire 30 days after creation and are checked against PostgreSQL. The registration deadline only applies to new accounts. An absent deadline leaves registration open. At and after the deadline, account creation fails with `409 registration_closed`. Existing accounts can still sign in, and existing sessions remain active until expiry or revocation.
