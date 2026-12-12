@@ -1,3 +1,4 @@
+import { getJoinRequestEmail } from '../emails/join-request.js';
 import { getSignInEmail } from '../emails/sign-in.js';
 import { getTeamRemovalEmail } from '../emails/team-removal.js';
 import { AppError } from './errors.js';
@@ -15,10 +16,23 @@ export function sendTeamRemovalEmail(
   return sendEmail(to, getTeamRemovalEmail(teamName, locale), 'team removal');
 }
 
+export function sendJoinRequestEmail(
+  to: string,
+  locale: string,
+  teamName: string,
+  status: 'pending' | 'accepted' | 'declined',
+) {
+  return sendEmail(
+    to,
+    getJoinRequestEmail(teamName, locale, status),
+    'join request',
+  );
+}
+
 async function sendEmail(
   to: string,
   email: { subject: string; text: string },
-  kind: 'sign-in' | 'team removal',
+  kind: 'sign-in' | 'team removal' | 'join request',
 ) {
   if (process.env.NODE_ENV === 'development') {
     logger.info({ to, ...email }, `Development ${kind} email`);
