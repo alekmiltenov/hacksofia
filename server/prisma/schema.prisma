@@ -38,9 +38,26 @@ model User {
   phone         String?
   locale        Locale    @default(bg)
   role          Role      @default(participant)
+  teamId        String?
+  team          Team?     @relation("TeamMembers", fields: [teamId], references: [id], onDelete: SetNull)
+  ledTeams      Team[]    @relation("TeamLeader")
 
   @@unique([email])
+  @@unique([id, teamId])
+  @@index([teamId])
   @@map("user")
+}
+
+model Team {
+  id          String   @id @default(uuid())
+  name        String
+  leaderId    String
+  inviteToken String   @unique
+  createdAt   DateTime @default(now())
+  leader      User     @relation("TeamLeader", fields: [leaderId, id], references: [id, teamId], onDelete: NoAction, onUpdate: NoAction)
+  members     User[]   @relation("TeamMembers")
+
+  @@index([leaderId])
 }
 
 model Session {
