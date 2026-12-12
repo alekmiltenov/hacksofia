@@ -1,6 +1,7 @@
 import express from 'express';
 import helmet from 'helmet';
 import { AppError, handleError } from './lib/errors.js';
+import { admin } from './routes/admin.js';
 import { authRoutes } from './routes/auth.js';
 import { emailSignIn } from './routes/email-sign-in.js';
 import { googleSignIn } from './routes/google-sign-in.js';
@@ -20,7 +21,12 @@ import { tracks } from './routes/tracks.js';
 export const app = express();
 
 app.use(helmet());
+app.use('/api/admin', (_req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 app.use(express.json({ limit: '100kb' }));
+app.use('/api/admin', admin);
 app.use('/api', health);
 app.use('/api', authRoutes);
 app.use('/api', emailSignIn);
