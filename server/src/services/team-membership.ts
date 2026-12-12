@@ -45,6 +45,13 @@ export async function joinTeam(
   }
 
   await tx.user.update({ where: { id: userId }, data: { teamId: id } });
+  await cancelPendingTeamItems(tx, userId);
+}
+
+export async function cancelPendingTeamItems(
+  tx: Prisma.TransactionClient,
+  userId: string,
+) {
   await tx.joinRequest.updateMany({
     where: { userId, status: 'pending' },
     data: { status: 'cancelled' },

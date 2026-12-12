@@ -72,7 +72,7 @@ export function setupJoinRequestTests() {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     await db.$transaction([
-      db.team.deleteMany({ where: { id: { in: [teamId, otherTeamId] } } }),
+      db.team.deleteMany({ where: { leaderId: { startsWith: teamId } } }),
       db.user.deleteMany({ where: { id: { startsWith: teamId } } }),
     ]);
   });

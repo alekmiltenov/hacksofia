@@ -19,8 +19,10 @@ import {
   teamWrite,
 } from '../schemas/teams.js';
 import {
+  cancelPendingTeamItems,
   deleteLoneLeaderTeam,
   lockTeam,
+  lockUser,
   removeMember,
   transferLeadership,
 } from '../services/team-membership.js';
@@ -66,7 +68,7 @@ teams.post('/', async (req, res) => {
 
   const team = await db.$transaction(async (tx) => {
     // Serialize team creation with other changes to this user's membership.
-    await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${leaderId} FOR UPDATE`;
+    await lockUser(tx, leaderId);
     const user = await tx.user.findUnique({ where: { id: leaderId } });
     if (!user) {
       throw new AppError(401, 'not_logged_in', 'Sign in to manage your team.');
@@ -97,6 +99,7 @@ teams.post('/', async (req, res) => {
       where: { id: leaderId, teamId: null },
       data: { teamId: id },
     });
+    await cancelPendingTeamItems(tx, leaderId);
     return tx.team.findUniqueOrThrow({
       where: { id },
       select: publicTeamSelect,
