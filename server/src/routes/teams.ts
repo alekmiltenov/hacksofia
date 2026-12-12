@@ -26,6 +26,7 @@ import {
   removeMember,
   transferLeadership,
 } from '../services/team-membership.js';
+import { selectMentor } from './team-mentor.js';
 import { updateTeam } from './team-update.js';
 
 export const teams = Router();
@@ -159,6 +160,7 @@ const removeTeamMembership: RequestHandler = async (req, res) => {
 
 teams.post('/:id/leave', requireNoBody, removeTeamMembership);
 teams.delete('/:id', requireNoBody, removeTeamMembership);
+teams.post('/:id/mentor', selectMentor);
 
 teams.post('/:id/leader', async (req, res) => {
   res.set('Cache-Control', 'no-store');

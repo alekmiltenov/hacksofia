@@ -55,7 +55,7 @@ A public profile contains `id`, `name`, `school`, `grade`, `skills`, `github`, `
 
 ## Public teams
 
-A public team contains `id`, `name`, `leaderId`, `members`, `mentor`, `track`, and `project`. `leaderId` identifies one of the members. Each entry in `members` is a public profile with `lookingForTeam: false`. `mentor` is currently `null`. `track` contains `id`, `nameBg`, and `nameEn` (`null` when untranslated), or is `null` when no track is selected. Deleting a track clears the selection. `project` is `{"title":...,"description":...,"repoUrl":...,"websiteUrl":...}`; each value is a string or `null` until a member sets it.
+A public team contains `id`, `name`, `leaderId`, `members`, `mentor`, `track`, and `project`. `leaderId` identifies one of the members. Each entry in `members` is a public profile with `lookingForTeam: false`. `mentor` contains `id`, `name`, `company`, `expertiseBg`, `expertiseEn`, `contact`, and `photoUrl`, or is `null` when no mentor is selected. Optional mentor fields are `null` when unset. `track` contains `id`, `nameBg`, and `nameEn` (`null` when untranslated), or is `null` when no track is selected. Deleting a track clears the selection. `project` is `{"title":...,"description":...,"repoUrl":...,"websiteUrl":...}`; each value is a string or `null` until a member sets it.
 
 ### `GET /api/teams`
 
@@ -118,6 +118,12 @@ For creation, send JSON `{"name":"Team name"}`. The name must contain 3–40 Uni
 - Returns `204 No Content` after making the member teamless. Their account and sessions stay active.
 - Returns `404 not_found` if `userId` identifies no current member of this team, or `409 leader_must_transfer` if it identifies the current leader.
 - After the removal commits, the server attempts to email the removed member in their saved language. Delivery failure is logged and the response remains `204 No Content`. Delivery is attempted once per successful removal.
+
+### `POST /api/teams/:id/mentor`
+
+- Only the team leader can pick a mentor. Send JSON `{"mentorId":"mentor-id"}` with no other fields. `mentorId` uses ASCII letters, digits, hyphens, and underscores.
+- Returns `200 OK` with `{"team":{...}}` in the public team format. The selection takes one spot from `GET /api/mentors` when it commits.
+- Returns `409 mentor_selection_closed` when `mentorSelectionOpensAt` is unset or in the future, `409 mentor_already_chosen` when the team already has a mentor, `404 not_found` for an unknown or hidden mentor, and `409 mentor_full` when the mentor has no free spots.
 
 ### `POST /api/teams/:id/invite-link/reset`
 

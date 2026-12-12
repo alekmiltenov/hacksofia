@@ -4,6 +4,7 @@ export const emptyTeamInput = z.strictObject({});
 const id = z.string().regex(/^[A-Za-z0-9_-]+$/);
 export const teamParams = z.strictObject({ id });
 export const teamLeaderWrite = z.strictObject({ userId: id });
+export const teamMentorWrite = z.strictObject({ mentorId: id });
 export const teamMemberParams = teamParams.extend({ userId: id });
 export const inviteLinkParams = z.strictObject({ token: id.max(128) });
 export const teamWrite = z.strictObject({ name: textBetween(3, 40) });
