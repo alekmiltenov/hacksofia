@@ -65,8 +65,14 @@ export async function cancelPendingTeamItems(
 export async function lockTeam(tx: Prisma.TransactionClient, id: string) {
   // FOR UPDATE also conflicts with the foreign key lock taken by a new member.
   const [team] = await tx.$queryRaw<
-    { id: string; name: string; leaderId: string; inviteToken: string }[]
-  >`SELECT id, name, "leaderId", "inviteToken" FROM "Team" WHERE id = ${id} FOR UPDATE`;
+    {
+      id: string;
+      name: string;
+      leaderId: string;
+      inviteToken: string;
+      mentorId: string | null;
+    }[]
+  >`SELECT id, name, "leaderId", "inviteToken", "mentorId" FROM "Team" WHERE id = ${id} FOR UPDATE`;
   return team;
 }
 
