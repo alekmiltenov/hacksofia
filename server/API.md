@@ -130,6 +130,64 @@ For creation, send JSON `{"name":"Team name"}`. The name must contain 3–40 Uni
 - Returns `404 not_found` for an unknown or replaced token. Conflicts return `409 profile_incomplete`, `409 already_in_team`, or `409 team_full`.
 - This route shares the invite-link reset rate limit.
 
+## Invitations
+
+The four invitation routes require a session and the site origin, and share a limit of 600 requests per minute per IP as resolved by Express. A `429 too_many_requests` response includes `Retry-After` in seconds. IDs use ASCII letters, digits, hyphens, and underscores. Emails are sent in the recipient's saved language after the change commits; a delivery failure is logged and does not change the response.
+
+### `POST /api/teams/:id/invitations`
+
+- Only the team leader can invite. Send JSON `{"userId":"user-id"}` with no other fields.
+- Returns `201 Created` with `{"invitation":{"id","teamId","userId","status":"pending","createdAt"}}` and emails the invitee.
+- Returns `404 not_found` for an unknown team or user, `409 already_in_team` if the user has a team, or `409 invitation_already_pending` if this team already has a pending invitation for the user.
+
+### `POST /api/invitations/:id/accept`
+
+- Only the invited user can accept. Send no request body.
+- Returns `200 OK` with `{"team":{...}}` in the public team format. The invitation becomes `accepted`, the caller joins the team, and all of the caller's other pending join requests and invitations are cancelled in the same transaction. The leader is emailed.
+- Returns `404 not_found` for an unknown invitation and `409 invitation_not_pending` once it was answered or cancelled. Joining can also return `409 profile_incomplete`, `409 already_in_team`, or `409 team_full`; the invitation then stays pending.
+
+### `POST /api/invitations/:id/decline`
+
+- Only the invited user can decline. Send no request body.
+- Returns `204 No Content`; the invitation becomes `declined` and the leader is emailed.
+- Returns `404 not_found` for an unknown invitation and `409 invitation_not_pending` once it was answered or cancelled.
+
+### `POST /api/invitations/:id/cancel`
+
+- Only the leader of the inviting team can cancel. Send no request body.
+- Returns `204 No Content`; the invitation becomes `cancelled`. No email is sent.
+- Returns `404 not_found` for an unknown invitation and `409 invitation_not_pending` once it was answered or cancelled.
+
+## Join requests
+
+All routes require a valid session cookie. POST routes also require the configured site origin in the `Origin` header and share a limit of 600 requests per minute per IP as resolved by Express. A `429 too_many_requests` response includes `Retry-After` in seconds.
+
+Send no request body or query parameters. IDs use ASCII letters, digits, hyphens, and underscores. Common errors are `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for insufficient permissions or a missing or different origin on writes, `404 not_found` for an unknown team or request, `413 payload_too_large`, and `500 internal_error`.
+
+### `POST /api/teams/:id/join-requests`
+
+- A teamless user with a complete profile can request to join. Returns `201 Created` with `{"joinRequest":{"id":"...","teamId":"...","status":"pending","createdAt":"..."}}`. Timestamps use ISO 8601.
+- Returns `409 profile_incomplete`, `409 already_in_team`, or `409 request_already_pending`.
+- Once the request commits, the server attempts to email the leader in their saved language. Delivery failure is logged and the response remains `201 Created`.
+
+### `GET /api/teams/:id/join-requests`
+
+- Only the team leader can view the team's pending requests. Returns `200 OK` with `{"joinRequests":[...]}`, oldest first. Each request includes the creation response fields and `user` in the public profile format.
+
+### `POST /api/join-requests/:id/accept`
+
+- Only the team leader can accept. Returns `204 No Content` after adding the requester to the team, marking the request accepted, and cancelling their other pending join requests and invitations in one transaction.
+- Returns `409 request_not_pending` for a resolved request. Membership conflicts return `409 profile_incomplete`, `409 already_in_team`, or `409 team_full` and leave the request pending.
+
+### `POST /api/join-requests/:id/decline`
+
+- Only the team leader can decline. Returns `204 No Content` after marking the request declined, or `409 request_not_pending` for a resolved request.
+- After acceptance or decline commits, the server attempts to email the requester in their saved language. Delivery failure is logged and the response remains `204 No Content`.
+
+### `POST /api/join-requests/:id/cancel`
+
+- Only the requester can cancel. Returns `204 No Content` after marking the request cancelled, or `409 request_not_pending` for a resolved request.
+
 ## Public settings
 
 ### `GET /api/settings`
@@ -212,7 +270,9 @@ The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Sa
 
 - Access is public. Send the session cookie to read your own profile. Send no body or an empty JSON object. No query parameters are accepted.
 - Returns `200 OK` with `{"user":null}` when the session is missing, invalid, expired, or revoked.
-- With a valid session, returns `200 OK` with `user`, `team`, `joinRequests: []`, and `invitations: []`. `team` contains the public fields for the user's team plus its current `inviteToken`, or `null` when the user has no team. The user fields are `id`, `name`, `email`, `school`, `grade`, `skills`, `github`, `bio`, `tshirtSize`, `allergies`, `phone`, `locale`, `role`, and `isProfileComplete`. The initial name may be empty, nullable profile fields default to `null`, and skills default to `[]`.
+- With a valid session, returns `200 OK` with `user`, `team`, `joinRequests`, and `invitations`. `team` contains the public fields for the user's team plus its current `inviteToken`, or `null` when the user has no team. The user fields are `id`, `name`, `email`, `school`, `grade`, `skills`, `github`, `bio`, `tshirtSize`, `allergies`, `phone`, `locale`, `role`, and `isProfileComplete`. The initial name may be empty, nullable profile fields default to `null`, and skills default to `[]`.
+- `joinRequests` lists the signed-in user's pending requests, oldest first, as `{"id":"request-id","team":{"id":"team-id","name":"Team name"}}` entries. An empty list is `[]`.
+- `invitations` lists the signed-in user's pending invitations, oldest first, as `{"id","createdAt","team":{"id","name"}}` entries. An empty list is `[]`.
 - `role` is `participant` or `admin`, or `master_admin` when the user's verified email matches the configured master admin address.
 - `isProfileComplete` is `true` when the saved `name`, `school`, `grade`, `skills`, `tshirtSize`, and `phone` all meet the rules below.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed` and `500 internal_error`.

@@ -25,7 +25,7 @@ export async function joinTeam(
   }
 
   // Serialize joins into different teams, team creation, and account deletion for this user.
-  await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${userId} FOR UPDATE`;
+  await lockUser(tx, userId);
   const user = await tx.user.findUnique({ where: { id: userId } });
   if (!user) {
     throw new AppError(401, 'not_logged_in', 'Sign in to manage your team.');
@@ -61,6 +61,10 @@ export async function lockTeam(tx: Prisma.TransactionClient, id: string) {
     { id: string; name: string; leaderId: string; inviteToken: string }[]
   >`SELECT id, name, "leaderId", "inviteToken" FROM "Team" WHERE id = ${id} FOR UPDATE`;
   return team;
+}
+
+export async function lockUser(tx: Prisma.TransactionClient, userId: string) {
+  await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${userId} FOR UPDATE`;
 }
 
 export async function lockLeaderTeam(
