@@ -94,6 +94,13 @@ The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Sa
 | `phone`      | 7–15 digits after trimming surrounding whitespace. An optional leading `+` must be followed by a nonzero digit. Spaces between digits and dashes are rejected.                 |
 | `locale`     | `bg` or `en`                                                                                                                                                                   |
 
+### `DELETE /api/me`
+
+- Requires a valid session cookie and the configured site origin in the `Origin` header. Send no request body or query parameters.
+- Returns `204 No Content` and expires the session cookie. One transaction deletes your profile, linked provider accounts, all sessions, and outstanding email sign-in links for your address. Previously issued cookies and links cannot sign in again.
+- A fresh sign-in after deletion can create a new account while registration is open. At or after the deadline, it returns `409 registration_closed`.
+- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in` for a missing, invalid, expired, or revoked session, `403 forbidden` for a missing or different origin or the configured master admin account, `413 payload_too_large`, and `500 internal_error` if deletion fails and rolls back.
+
 ### `POST /api/auth/sign-out`
 
 - Access is public. Requests with a cookie must send the configured site origin in the `Origin` header. Send no body or an empty JSON object. No query parameters are accepted.

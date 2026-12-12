@@ -1,10 +1,13 @@
+import {
+  queueAfterTransactionHook,
+  runWithTransaction,
+} from '@better-auth/core/context';
 import { prismaAdapter } from '@better-auth/prisma-adapter';
 import { betterAuth } from 'better-auth';
-import { APIError } from 'better-auth/api';
 import { magicLink } from 'better-auth/plugins/magic-link';
 import { google, verifyGoogleIdToken } from 'better-auth/social-providers';
 import { z } from 'zod';
-import { Prisma } from '../generated/prisma/client.js';
+import { authDatabase, lockEmailSignIn } from './auth-database.js';
 import { db } from './db.js';
 import { sendSignInEmail } from './email.js';
 import { logger } from './logger.js';
@@ -33,35 +36,6 @@ const googleIdentity = z.object({
   email_verified: z.literal(true),
   hd: z.string().trim().min(1).optional(),
 });
-const registrationClosedError = z.object({
-  driverAdapterError: z.object({
-    cause: z.object({ originalCode: z.literal('HS001') }),
-  }),
-});
-
-const authDatabase = db.$extends({
-  query: {
-    user: {
-      async create({ args, query }) {
-        try {
-          return await query(args);
-        } catch (error) {
-          if (
-            error instanceof Prisma.PrismaClientKnownRequestError &&
-            registrationClosedError.safeParse(error.meta).success
-          ) {
-            throw APIError.from('CONFLICT', {
-              code: 'registration_closed',
-              message: 'Registration is closed.',
-            });
-          }
-          throw error;
-        }
-      },
-    },
-  },
-});
-
 export const auth = betterAuth({
   baseURL: authOrigin,
   secret: z.string().min(32).parse(process.env.BETTER_AUTH_SECRET),
@@ -111,13 +85,16 @@ export const auth = betterAuth({
       expiresIn: 15 * 60,
       storeToken: 'hashed',
       async sendMagicLink({ email, url }) {
-        const user = await db.user.findUnique({
-          where: { email },
-          select: { locale: true },
-        });
         const link = new URL(url);
         link.searchParams.delete('callbackURL');
-        await sendSignInEmail(email, link.href, user?.locale);
+        // Release the database lock before contacting the email provider.
+        await queueAfterTransactionHook(async () => {
+          const user = await db.user.findUnique({
+            where: { email },
+            select: { locale: true },
+          });
+          await sendSignInEmail(email, link.href, user?.locale);
+        });
       },
     }),
   ],
@@ -147,6 +124,40 @@ export const auth = betterAuth({
   },
 });
 
+export async function withEmailSignInTransaction<T>(
+  email: string,
+  signIn: () => Promise<T>,
+) {
+  const { adapter, options } = await auth.$context;
+  return runWithTransaction(
+    {
+      ...adapter,
+      transaction: (run) =>
+        authDatabase.$transaction(async (tx) => {
+          await lockEmailSignIn(tx, normalizeEmail(email));
+          const transaction = prismaAdapter(tx, { provider: 'postgresql' })(
+            options,
+          );
+          return run({
+            ...transaction,
+            async create(args) {
+              if (args.model !== 'user') return transaction.create(args);
+              // If the deadline trigger rejects signup, keep the link consumed.
+              await tx.$executeRaw`SAVEPOINT create_auth_user`;
+              try {
+                return await transaction.create(args);
+              } catch (error) {
+                await tx.$executeRaw`ROLLBACK TO SAVEPOINT create_auth_user`;
+                throw error;
+              }
+            },
+          });
+        }),
+    },
+    signIn,
+  );
+}
+
 export async function getSession(cookie?: string) {
   if (!cookie) return null;
   return auth.api.getSession({ headers: new Headers({ cookie }) });
@@ -157,11 +168,16 @@ export function getRole(user: {
   emailVerified: boolean;
   role: 'participant' | 'admin';
 }) {
-  return user.emailVerified &&
-    masterAdminEmail &&
-    normalizeEmail(user.email) === normalizeEmail(masterAdminEmail)
+  return user.emailVerified && isMasterAdminEmail(user.email)
     ? 'master_admin'
     : user.role;
+}
+
+export function isMasterAdminEmail(email: string) {
+  return Boolean(
+    masterAdminEmail &&
+    normalizeEmail(email) === normalizeEmail(masterAdminEmail),
+  );
 }
 
 export function normalizeEmail(email: string) {

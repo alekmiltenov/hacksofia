@@ -1,8 +1,18 @@
+import { createHash } from 'node:crypto';
 import { Router, type RequestHandler, type Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
-import { auth, normalizeEmail } from '../lib/auth.js';
+import {
+  auth,
+  normalizeEmail,
+  withEmailSignInTransaction,
+} from '../lib/auth.js';
+import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
+import {
+  getMagicLinkEmail,
+  MAGIC_LINK_PREFIX,
+} from '../lib/magic-link-record.js';
 import { verifyTurnstile } from '../lib/turnstile.js';
 
 const signInRequest = z.strictObject({
@@ -77,7 +87,9 @@ emailSignIn.post(
   limitSignIn,
   async (_req, res: Response<unknown, SignInLocals>) => {
     const { email } = res.locals;
-    await auth.api.signInMagicLink({ body: { email }, headers: new Headers() });
+    await withEmailSignInTransaction(email, () =>
+      auth.api.signInMagicLink({ body: { email }, headers: new Headers() }),
+    );
     res.json({ success: true });
   },
 );
@@ -97,20 +109,27 @@ emailSignIn.get(
       );
     }
     const { token } = callbackQuery.parse(req.query);
-    const result = await auth.api.magicLinkVerify({
-      query: { token, callbackURL: '/' },
-      headers: new Headers(),
-      asResponse: true,
+    const identifier =
+      MAGIC_LINK_PREFIX +
+      createHash('sha256').update(token).digest('base64url');
+    const pending = await db.verification.findFirst({
+      where: { identifier },
+      orderBy: { createdAt: 'desc' },
+      select: { value: true },
     });
+    const email = pending && getMagicLinkEmail(pending.value);
+    if (!email) throw invalidLink();
+
+    const result = await withEmailSignInTransaction(email, () =>
+      auth.api.magicLinkVerify({
+        query: { token, callbackURL: '/' },
+        headers: new Headers(),
+        asResponse: true,
+      }),
+    );
     const location = result.headers.get('Location');
     const error = location && new URL(location).searchParams.get('error');
-    if (error === 'INVALID_TOKEN') {
-      throw new AppError(
-        400,
-        'invalid_sign_in_link',
-        'The sign-in link is invalid or expired.',
-      );
-    }
+    if (error === 'INVALID_TOKEN') throw invalidLink();
     if (error === 'registration_closed') {
       throw new AppError(409, error, 'Registration is closed.');
     }
@@ -124,3 +143,11 @@ emailSignIn.get(
     res.set('Set-Cookie', cookies).redirect(303, '/');
   },
 );
+
+function invalidLink() {
+  return new AppError(
+    400,
+    'invalid_sign_in_link',
+    'The sign-in link is invalid or expired.',
+  );
+}

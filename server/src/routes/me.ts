@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import type { Prisma } from '../generated/prisma/client.js';
-import { getRole, getSession } from '../lib/auth.js';
+import { auth, authOrigin, getRole, getSession } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import { isProfileComplete, profilePatch } from '../schemas/profile.js';
+import { deleteAccount } from '../services/delete-account.js';
 
 type PrivateUser = Prisma.UserGetPayload<{ select: typeof privateUserSelect }>;
 
@@ -68,6 +69,41 @@ me.patch('/me', async (req, res) => {
     throw new AppError(401, 'not_logged_in', 'Sign in to update your profile.');
   }
   return res.json(serializeMe(user));
+});
+
+me.delete('/me', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  empty.parse(req.query);
+  if (
+    req.body !== undefined ||
+    Number(req.get('Content-Length')) > 0 ||
+    req.get('Transfer-Encoding')
+  ) {
+    throw new AppError(
+      400,
+      'validation_failed',
+      'Account deletion takes no body.',
+    );
+  }
+
+  const session = await getSession(req.headers.cookie);
+  if (!session) {
+    throw new AppError(401, 'not_logged_in', 'Sign in to delete your account.');
+  }
+  if (req.get('Origin') !== authOrigin) {
+    throw new AppError(
+      403,
+      'forbidden',
+      'Delete your account from the site origin.',
+    );
+  }
+
+  const { name, attributes } = (await auth.$context).authCookies.sessionToken;
+  await deleteAccount(session.session.id, session.user.email);
+  return res
+    .clearCookie(name, { ...attributes, sameSite: 'lax' })
+    .status(204)
+    .end();
 });
 
 function serializeMe(user: PrivateUser) {
