@@ -45,6 +45,7 @@ The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Sa
 - Access is public through the link sent by email. The token must be the only query parameter. Send no request body. Links expire after 15 minutes and can be redeemed once.
 - On success, the server verifies the email, creates the user if needed, sets the session cookie with a 30-day max age, and responds with `303 See Other` to `/` on the same origin. Use `GET /api/me` to read the signed-in user.
 - Errors are returned as JSON without redirects or new cookies. Malformed requests return `400 validation_failed`. Unknown, expired, or redeemed tokens return `400 invalid_sign_in_link`. A new account at or after the registration deadline returns `409 registration_closed`. Other errors include `413 payload_too_large` and `500 internal_error`.
+- The callback accepts 120 requests per minute per IP as resolved by Express. A `429 too_many_requests` response includes `Retry-After` in seconds.
 - The callback sets `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
 
 ### `GET /api/me`
