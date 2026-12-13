@@ -1,19 +1,20 @@
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import { getRole, getSession } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import { adminExport } from './admin/export.js';
+import { adminIncompleteTeams } from './admin/incomplete-teams.js';
 import { adminSettings } from './admin/settings.js';
 import { adminUsers } from './admin/users.js';
 
 export const admin = Router();
 
-admin.use(async (req, _res, next) => {
+admin.use(async (req, res: Response<unknown, { adminId: string }>, next) => {
   const session = await getSession(req.headers.cookie);
   const user = session
     ? await db.user.findUnique({
         where: { id: session.user.id },
-        select: { email: true, emailVerified: true, role: true },
+        select: { id: true, email: true, emailVerified: true, role: true },
       })
     : null;
   if (!user) {
@@ -26,9 +27,11 @@ admin.use(async (req, _res, next) => {
   if (getRole(user) === 'participant') {
     throw new AppError(403, 'forbidden', 'Admin access is required.');
   }
+  res.locals.adminId = user.id;
   next();
 });
 
 admin.use('/settings', adminSettings);
+admin.use('/teams/incomplete', adminIncompleteTeams);
 admin.use('/users', adminUsers);
 admin.use('/export', adminExport);
