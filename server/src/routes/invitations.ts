@@ -1,5 +1,4 @@
 import { Router, type RequestHandler } from 'express';
-import { rateLimit } from 'express-rate-limit';
 import { db } from '../lib/db.js';
 import {
   sendInvitationAnsweredEmail,
@@ -8,6 +7,7 @@ import {
 import { AppError } from '../lib/errors.js';
 import { logger } from '../lib/logger.js';
 import { publicTeamSelect, serializePublicTeam } from '../lib/public-team.js';
+import { createRateLimiter } from '../lib/rate-limit.js';
 import { requireNoBody } from '../lib/require-no-body.js';
 import { requireTeamUser } from '../lib/require-team-user.js';
 import { invitationParams, invitationWrite } from '../schemas/invitations.js';
@@ -17,16 +17,7 @@ import { joinTeam, lockLeaderTeam } from '../services/team-membership.js';
 
 export const invitations = Router();
 
-const limitInvitations = rateLimit({
-  windowMs: 60 * 1000,
-  limit: 600,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  handler: (_req, res, next) => {
-    res.set('Cache-Control', 'no-store');
-    next(new AppError(429, 'too_many_requests', 'Try again later.'));
-  },
-});
+const limitInvitations = createRateLimiter();
 
 invitations.post(
   '/teams/:id/invitations',

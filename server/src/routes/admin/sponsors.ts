@@ -1,5 +1,5 @@
 import { Router, type Response } from 'express';
-import type { Sponsor } from '../../generated/prisma/client.js';
+import type { Prisma, Sponsor } from '../../generated/prisma/client.js';
 import { db } from '../../lib/db.js';
 import { AppError } from '../../lib/errors.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
@@ -61,12 +61,7 @@ adminSponsors.patch(
     const patch = sponsorPatch.parse(req.body);
     const { adminId } = res.locals;
     const sponsor = await db.$transaction(async (tx) => {
-      const [previous] = await tx.$queryRaw<Sponsor[]>`
-        SELECT id, name, tier, "logoUrl", "websiteUrl", "isVisible"
-        FROM "Sponsor" WHERE id = ${id} FOR UPDATE`;
-      if (!previous) {
-        throw new AppError(404, 'not_found', 'Sponsor not found.');
-      }
+      const previous = await lockSponsor(tx, id);
       const updated = await tx.sponsor.update({
         where: { id },
         data: patch,
@@ -94,12 +89,7 @@ adminSponsors.delete(
     const { id } = sponsorParams.parse(req.params);
     const { adminId } = res.locals;
     await db.$transaction(async (tx) => {
-      const [previous] = await tx.$queryRaw<Sponsor[]>`
-        SELECT id, name, tier, "logoUrl", "websiteUrl", "isVisible"
-        FROM "Sponsor" WHERE id = ${id} FOR UPDATE`;
-      if (!previous) {
-        throw new AppError(404, 'not_found', 'Sponsor not found.');
-      }
+      const previous = await lockSponsor(tx, id);
       await tx.sponsor.delete({ where: { id } });
       await writeAdminLog(tx, {
         adminId,
@@ -113,3 +103,16 @@ adminSponsors.delete(
     return res.status(204).end();
   },
 );
+
+async function lockSponsor(
+  tx: Prisma.TransactionClient,
+  id: string,
+): Promise<Sponsor> {
+  const [sponsor] = await tx.$queryRaw<Sponsor[]>`
+    SELECT id, name, tier, "logoUrl", "websiteUrl", "isVisible"
+    FROM "Sponsor" WHERE id = ${id} FOR UPDATE`;
+  if (!sponsor) {
+    throw new AppError(404, 'not_found', 'Sponsor not found.');
+  }
+  return sponsor;
+}

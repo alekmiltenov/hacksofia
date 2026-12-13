@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import {
   auth,
@@ -8,6 +7,8 @@ import {
   withSignInTransaction,
 } from '../lib/auth.js';
 import { AppError } from '../lib/errors.js';
+import { createRateLimiter } from '../lib/rate-limit.js';
+import { requireNoBody } from '../lib/require-no-body.js';
 import { verifyTurnstile } from '../lib/turnstile.js';
 
 const signInRequest = z.strictObject({
@@ -42,16 +43,7 @@ const callbackHeaders = {
   'Cache-Control': 'no-store',
   'Referrer-Policy': 'no-referrer',
 };
-const limitGoogleSignIn = rateLimit({
-  windowMs: 60 * 1000,
-  limit: 600,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  handler: (_req, res, next) => {
-    res.set(callbackHeaders);
-    next(new AppError(429, 'too_many_requests', 'Try again later.'));
-  },
-});
+const limitGoogleSignIn = createRateLimiter({ headers: callbackHeaders });
 
 export const googleSignIn = Router();
 
@@ -92,20 +84,14 @@ if (isGoogleSignInEnabled) {
   googleSignIn.get(
     '/auth/callback/google',
     limitGoogleSignIn,
-    async (req, res, next) => {
+    (req, res, next) => {
       // HEAD requests must not consume OAuth state.
-      if (req.method !== 'GET') return next();
+      if (req.method !== 'GET') return next('route');
       res.set(callbackHeaders);
-      if (
-        Number(req.get('Content-Length')) > 0 ||
-        req.get('Transfer-Encoding')
-      ) {
-        throw new AppError(
-          400,
-          'validation_failed',
-          'The callback takes no body.',
-        );
-      }
+      next();
+    },
+    requireNoBody,
+    async (req, res) => {
       const query = callbackQuery.parse(req.query);
       const result = await withSignInTransaction(() =>
         auth.api.callbackOAuth({

@@ -9,7 +9,7 @@ const cleanText = z
   .refine((value) => value.isWellFormed() && !value.includes('\0'));
 
 // Length counts code points, so emoji and other astral characters count once.
-export function text(min = 1, max?: number) {
+export function text(min: number, max?: number) {
   return cleanText.superRefine((value, ctx) => {
     const length = [...value].length;
     if (length < min) {

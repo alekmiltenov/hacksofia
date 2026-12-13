@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto';
 import { Router, type RequestHandler, type Response } from 'express';
-import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { auth, normalizeEmail, withSignInTransaction } from '../lib/auth.js';
 import { db } from '../lib/db.js';
@@ -9,6 +8,8 @@ import {
   getMagicLinkEmail,
   MAGIC_LINK_PREFIX,
 } from '../lib/magic-link-record.js';
+import { createRateLimiter } from '../lib/rate-limit.js';
+import { requireNoBody } from '../lib/require-no-body.js';
 import { verifyTurnstile } from '../lib/turnstile.js';
 
 const signInRequest = z.strictObject({
@@ -22,8 +23,10 @@ const emptyQuery = z.strictObject({});
 
 type SignInLocals = Pick<z.infer<typeof signInRequest>, 'email'>;
 
-// Several participants can share a school or hosting proxy.
-const IP_REQUESTS_PER_MINUTE = 600;
+const callbackHeaders = {
+  'Cache-Control': 'no-store',
+  'Referrer-Policy': 'no-referrer',
+};
 
 const validateSignIn: RequestHandler<
   Record<string, never>,
@@ -43,35 +46,16 @@ const validateSignIn: RequestHandler<
   next();
 };
 
-const rejectRateLimited: RequestHandler = (_req, res, next) => {
-  res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
-  next(new AppError(429, 'too_many_requests', 'Try again later.'));
-};
-
-const limitSignInTraffic = rateLimit({
-  windowMs: 60 * 1000,
-  limit: IP_REQUESTS_PER_MINUTE,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  handler: rejectRateLimited,
-});
-
-const limitSignIn = rateLimit({
+const limitSignInTraffic = createRateLimiter({ headers: callbackHeaders });
+const limitSignIn = createRateLimiter({
   windowMs: 60 * 60 * 1000,
   limit: 5,
   keyGenerator: (_req, res) => res.locals.email as string,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  handler: rejectRateLimited,
+  headers: callbackHeaders,
 });
-
-const limitVerification = rateLimit({
-  windowMs: 60 * 1000,
-  limit: IP_REQUESTS_PER_MINUTE,
+const limitVerification = createRateLimiter({
   skip: (req) => req.method !== 'GET',
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  handler: rejectRateLimited,
+  headers: callbackHeaders,
 });
 
 export const emailSignIn = Router();
@@ -95,17 +79,14 @@ emailSignIn.post(
 emailSignIn.get(
   '/auth/magic-link/verify',
   limitVerification,
-  async (req, res, next) => {
+  (req, res, next) => {
     // Express also dispatches HEAD to GET handlers, but a probe must not redeem a link.
-    if (req.method !== 'GET') return next();
-    res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
-    if (Number(req.get('Content-Length')) > 0 || req.get('Transfer-Encoding')) {
-      throw new AppError(
-        400,
-        'validation_failed',
-        'The callback takes no body.',
-      );
-    }
+    if (req.method !== 'GET') return next('route');
+    res.set(callbackHeaders);
+    next();
+  },
+  requireNoBody,
+  async (req, res) => {
     const { token } = callbackQuery.parse(req.query);
     const identifier =
       MAGIC_LINK_PREFIX +
