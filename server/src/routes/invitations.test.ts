@@ -351,6 +351,58 @@ it('lists pending invitations and join requests in GET and PATCH /api/me', async
   expect(updated.body).toMatchObject(expected);
 });
 
+it('rate-limits invitation creation per user without affecting another user on the same IP', async () => {
+  const firstLeaderId = `${teamId}-limit-1`;
+  const secondLeaderId = `${teamId}-limit-2`;
+  await db.$transaction(async (tx) => {
+    await tx.user.createMany({
+      data: [firstLeaderId, secondLeaderId].map((id) => ({
+        id,
+        email: `${id}@example.com`,
+        name: 'Leader Name',
+        school: 'School Name',
+        grade: '10',
+        skills: ['backend'],
+        tshirtSize: 'M',
+        phone: '+359888888888',
+      })),
+    });
+    await tx.team.update({
+      where: { id: teamId },
+      data: { leaderId: firstLeaderId },
+    });
+    await tx.team.update({
+      where: { id: otherTeamId },
+      data: { leaderId: secondLeaderId },
+    });
+    await tx.user.update({
+      where: { id: firstLeaderId },
+      data: { teamId },
+    });
+    await tx.user.update({
+      where: { id: secondLeaderId },
+      data: { teamId: otherTeamId },
+    });
+  });
+  const [firstLeader, secondLeader] = await Promise.all([
+    login(firstLeaderId),
+    login(secondLeaderId),
+  ]);
+
+  await invite(firstLeader).expect(201);
+  for (let count = 1; count < 20; count++) {
+    await invite(firstLeader).expect(409);
+  }
+  await invite(firstLeader)
+    .expect(429)
+    .expect('Cache-Control', 'no-store')
+    .expect('Retry-After', /^\d+$/)
+    .expect(hasError('too_many_requests'));
+  await post(`/api/teams/${otherTeamId}/invitations`, secondLeader)
+    .send({ userId: inviteeId })
+    .expect(201);
+});
+
 it('rate-limits invitation writes per IP', async () => {
   const initial = await request(app).post(invitePath).expect(401);
   const remaining = Number(

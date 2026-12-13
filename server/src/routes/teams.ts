@@ -1,11 +1,16 @@
-import { Router, type RequestHandler } from 'express';
+import { Router, type RequestHandler, type Response } from 'express';
 import { db } from '../lib/db.js';
 import { sendTeamRemovalEmail } from '../lib/email.js';
 import { AppError } from '../lib/errors.js';
 import { logger } from '../lib/logger.js';
 import { publicTeamSelect, serializePublicTeam } from '../lib/public-team.js';
+import { createRateLimiter } from '../lib/rate-limit.js';
 import { requireNoBody } from '../lib/require-no-body.js';
-import { requireTeamUser } from '../lib/require-team-user.js';
+import {
+  authenticateTeamUser,
+  requireTeamUser,
+  type TeamUserLocals,
+} from '../lib/require-team-user.js';
 import { handleTeamError } from '../lib/team-errors.js';
 import {
   emptyTeamInput,
@@ -26,6 +31,13 @@ import { selectMentor } from './team-mentor.js';
 import { updateTeam } from './team-update.js';
 
 export const teams = Router();
+
+const limitMemberRemovalTraffic = createRateLimiter();
+const limitMemberRemovalPerUser = createRateLimiter({
+  windowMs: 60 * 60 * 1000,
+  limit: 20,
+  keyGenerator: (_req, res) => res.locals.userId as string,
+});
 
 teams.get('/', requireNoBody, async (req, res) => {
   emptyTeamInput.parse(req.query);
@@ -117,17 +129,27 @@ teams.post('/:id/leader', async (req, res) => {
   return res.json({ team: serializePublicTeam(team) });
 });
 
-teams.delete('/:id/members/:userId', requireNoBody, async (req, res) => {
-  res.set('Cache-Control', 'no-store');
-  const { id, userId } = teamMemberParams.parse(req.params);
-  emptyTeamInput.parse(req.query);
-  const leaderId = await requireTeamUser(req);
-  const { email, locale, teamName } = await removeMember(id, leaderId, userId);
+teams.delete(
+  '/:id/members/:userId',
+  limitMemberRemovalTraffic,
+  requireNoBody,
+  authenticateTeamUser,
+  limitMemberRemovalPerUser,
+  async (req, res: Response<unknown, TeamUserLocals>) => {
+    const { id, userId } = teamMemberParams.parse(req.params);
+    emptyTeamInput.parse(req.query);
+    const { userId: leaderId } = res.locals;
+    const { email, locale, teamName } = await removeMember(
+      id,
+      leaderId,
+      userId,
+    );
 
-  await sendTeamRemovalEmail(email, teamName, locale).catch(() => {
-    logger.warn({ teamId: id }, 'Could not send team removal email');
-  });
-  return res.status(204).end();
-});
+    await sendTeamRemovalEmail(email, teamName, locale).catch(() => {
+      logger.warn({ teamId: id }, 'Could not send team removal email');
+    });
+    return res.status(204).end();
+  },
+);
 
 teams.use(handleTeamError);

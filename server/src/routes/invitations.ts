@@ -1,4 +1,4 @@
-import { Router, type RequestHandler } from 'express';
+import { Router, type RequestHandler, type Response } from 'express';
 import { db } from '../lib/db.js';
 import {
   sendInvitationAnsweredEmail,
@@ -9,7 +9,11 @@ import { logger } from '../lib/logger.js';
 import { publicTeamSelect, serializePublicTeam } from '../lib/public-team.js';
 import { createRateLimiter } from '../lib/rate-limit.js';
 import { requireNoBody } from '../lib/require-no-body.js';
-import { requireTeamUser } from '../lib/require-team-user.js';
+import {
+  authenticateTeamUser,
+  requireTeamUser,
+  type TeamUserLocals,
+} from '../lib/require-team-user.js';
 import { invitationParams, invitationWrite } from '../schemas/invitations.js';
 import { emptyTeamInput, teamParams } from '../schemas/teams.js';
 import { lockPendingInvitation } from '../services/invitations.js';
@@ -18,15 +22,21 @@ import { joinTeam, lockLeaderTeam } from '../services/team-membership.js';
 export const invitations = Router();
 
 const limitInvitations = createRateLimiter();
+const limitInvitationsPerUser = createRateLimiter({
+  windowMs: 60 * 60 * 1000,
+  limit: 20,
+  keyGenerator: (_req, res) => res.locals.userId as string,
+});
 
 invitations.post(
   '/teams/:id/invitations',
   limitInvitations,
-  async (req, res) => {
-    res.set('Cache-Control', 'no-store');
+  authenticateTeamUser,
+  limitInvitationsPerUser,
+  async (req, res: Response<unknown, TeamUserLocals>) => {
     const { id } = teamParams.parse(req.params);
     emptyTeamInput.parse(req.query);
-    const leaderId = await requireTeamUser(req);
+    const { userId: leaderId } = res.locals;
     const { userId } = invitationWrite.parse(req.body);
 
     const { invitation, invitee, teamName } = await db.$transaction(

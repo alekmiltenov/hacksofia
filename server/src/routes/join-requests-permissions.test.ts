@@ -120,6 +120,35 @@ it('keeps the request pending if the team fills before acceptance', async () => 
   expect(send).toHaveBeenCalledTimes(1);
 });
 
+it('rate-limits join request creation per user without affecting another user on the same IP', async () => {
+  const firstUserId = `${teamId}-limit-1`;
+  const secondUserId = `${teamId}-limit-2`;
+  await db.user.createMany({
+    data: [firstUserId, secondUserId].map((id) => ({
+      ...profile,
+      id,
+      email: `${id}@example.com`,
+      phone: '+359888888888',
+      tshirtSize: 'M',
+    })),
+  });
+  const [firstUser, secondUser] = await Promise.all([
+    login(firstUserId),
+    login(secondUserId),
+  ]);
+
+  await post(path, firstUser).expect(201);
+  for (let count = 1; count < 20; count++) {
+    await post(path, firstUser).expect(409);
+  }
+  await post(path, firstUser)
+    .expect(429)
+    .expect('Cache-Control', 'no-store')
+    .expect('Retry-After', /^\d+$/)
+    .expect(hasError('too_many_requests'));
+  await post(path, secondUser).expect(201);
+});
+
 it('rate-limits join request writes per IP', async () => {
   const first = await request(app).post(path).expect(401);
   const remaining = Number(

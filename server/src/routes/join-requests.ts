@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import { getSession } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { sendJoinRequestEmail } from '../lib/email.js';
@@ -10,7 +10,11 @@ import {
 } from '../lib/public-profile.js';
 import { createRateLimiter } from '../lib/rate-limit.js';
 import { requireNoBody } from '../lib/require-no-body.js';
-import { requireTeamUser } from '../lib/require-team-user.js';
+import {
+  authenticateTeamUser,
+  requireTeamUser,
+  type TeamUserLocals,
+} from '../lib/require-team-user.js';
 import { emptyTeamInput, teamParams } from '../schemas/teams.js';
 import {
   createJoinRequest,
@@ -21,16 +25,22 @@ import { lockLeaderTeam } from '../services/team-membership.js';
 
 export const joinRequests = Router();
 const limitJoinRequests = createRateLimiter();
+const limitJoinRequestsPerUser = createRateLimiter({
+  windowMs: 60 * 60 * 1000,
+  limit: 20,
+  keyGenerator: (_req, res) => res.locals.userId as string,
+});
 
 joinRequests.post(
   '/teams/:id/join-requests',
   limitJoinRequests,
   requireNoBody,
-  async (req, res) => {
-    res.set('Cache-Control', 'no-store');
+  authenticateTeamUser,
+  limitJoinRequestsPerUser,
+  async (req, res: Response<unknown, TeamUserLocals>) => {
     const { id } = teamParams.parse(req.params);
     emptyTeamInput.parse(req.query);
-    const userId = await requireTeamUser(req);
+    const { userId } = res.locals;
 
     const { joinRequest, leader, teamName } = await createJoinRequest(
       id,
