@@ -8,8 +8,9 @@ import {
   teamMentorWrite,
   teamParams,
 } from '../schemas/teams.js';
+import { lockMentor } from '../services/mentor-lock.js';
 import { lockLeaderTeam } from '../services/team-membership.js';
-import { lockMentor, requireMentorSpot } from '../services/team-mentor.js';
+import { requireMentorSpot } from '../services/team-mentor.js';
 
 export const selectMentor: RequestHandler = async (req, res) => {
   res.set('Cache-Control', 'no-store');
@@ -20,7 +21,8 @@ export const selectMentor: RequestHandler = async (req, res) => {
 
   const team = await db.$transaction(
     async (tx) => {
-      const mentor = await lockMentor(tx, mentorId, true);
+      // Lock the mentor before the team, matching the order of a mentor deletion.
+      const mentor = await lockMentor(tx, mentorId);
       const team = await lockLeaderTeam(tx, id, leaderId, 'pick a mentor');
       const settings = await tx.settings.findUnique({
         where: { id: 1 },
@@ -41,7 +43,12 @@ export const selectMentor: RequestHandler = async (req, res) => {
           'This team already has a mentor.',
         );
       }
-      await requireMentorSpot(tx, mentorId, mentor);
+      // Leaders can only pick visible mentors; hidden ones look missing.
+      await requireMentorSpot(
+        tx,
+        mentorId,
+        mentor?.isVisible ? mentor : undefined,
+      );
       return tx.team.update({
         where: { id },
         data: { mentorId },
