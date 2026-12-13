@@ -34,6 +34,7 @@ const judgeFields = {
   photoUrl: cleanText()
     .max(500)
     .regex(/^https:\/\//i)
+    .refine((url) => !/[\s\p{Cc}]/u.test(url))
     .pipe(z.url({ protocol: /^https$/ }))
     .nullable(),
   isVisible: z.boolean(),
