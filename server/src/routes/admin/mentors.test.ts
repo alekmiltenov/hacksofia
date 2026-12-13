@@ -66,6 +66,8 @@ it('rejects invalid input and returns not found for missing mentors', async () =
     { ...mentorInput, maxTeams: 0 },
     { ...mentorInput, maxTeams: 1.5 },
     { ...mentorInput, photoUrl: 'http://example.com/photo.jpg' },
+    { ...mentorInput, photoUrl: 'https://example.com/a\nb.jpg' },
+    { ...mentorInput, photoUrl: 'https://example.com/a b.jpg' },
     { ...mentorInput, unexpected: true },
   ]) {
     await write('post', cookie).send(body).expect(400).expect(invalid);

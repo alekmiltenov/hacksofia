@@ -388,6 +388,8 @@ it('validates bodies, query parameters, and empty requests', async () => {
       {},
       { nameBg: '   ' },
       { nameBg: 'А'.repeat(61) },
+      { nameBg: 'AI', nameEn: '' },
+      { nameBg: 'AI', nameEn: '   ' },
       { nameBg: 'AI', nameEn: 'A'.repeat(61) },
       { nameBg: 'AI\0' },
       { nameBg: 'AI', extra: true },
@@ -403,6 +405,7 @@ it('validates bodies, query parameters, and empty requests', async () => {
       { nameBg: null },
       { nameBg: '   ' },
       { nameBg: 'А'.repeat(61) },
+      { nameEn: '' },
       { nameEn: 'A'.repeat(61) },
       { extra: true },
     ].map((b) =>

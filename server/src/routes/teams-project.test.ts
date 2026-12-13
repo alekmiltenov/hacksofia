@@ -234,6 +234,7 @@ it.each([
   ['website without slashes', { websiteUrl: 'https:example.com' }],
   ['website without host', { websiteUrl: 'https://' }],
   ['website with space', { websiteUrl: 'https://exa mple.com' }],
+  ['website with newline', { websiteUrl: 'https://example.com/a\nb' }],
 ])('rejects %s', async (_, body) => {
   const response = await patch(member.cookie, body).expect(400);
   expect(response.body).toMatchObject({ error: 'validation_failed' });

@@ -123,6 +123,10 @@ it.each([
     'a Discord link with a lone surrogate',
     { discordUrl: 'https://d.example/\ud800' },
   ],
+  ['a Discord link with a newline', { discordUrl: 'https://d.example/a\nb' }],
+  ['a Discord link with a space', { discordUrl: 'https://d.example/a b' }],
+  ['a whitespace-only location', { locationBg: '   ' }],
+  ['an empty theme', { themeEn: '' }],
   ['a text with a NUL character', { themeBg: 'a\u0000b' }],
   ['a text with a lone surrogate', { bannerEn: 'a\ud800b' }],
 ])('rejects %s without changing anything', async (_name, body) => {
@@ -230,6 +234,24 @@ it('keeps omitted values, clears nulls and logs exact snapshots', async () => {
     { before: stored, after: updated },
     { before: updated, after: { ...updated, locationEn: null } },
   ]);
+});
+
+it('trims text fields and turns a whitespace-only banner into null publicly', async () => {
+  const { cookie } = await signIn();
+  const settings = {
+    ...emptySettings,
+    locationBg: 'София',
+    bannerBg: '',
+    bannerEn: 'Welcome',
+  };
+  await patchSettings(cookie, {
+    locationBg: '  София  ',
+    bannerBg: '   ',
+    bannerEn: '  Welcome  ',
+  }).expect(200, { settings });
+  await request(app)
+    .get('/api/settings')
+    .expect(200, { settings: { ...settings, bannerBg: null } });
 });
 
 it('keeps log entries after the actor account is deleted', async () => {

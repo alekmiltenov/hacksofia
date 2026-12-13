@@ -1,27 +1,17 @@
 import { z } from 'zod';
+import { httpsUrl, id, text } from './fields.js';
 
 export const sponsorsQuery = z.strictObject({});
 
-export const sponsorParams = z.strictObject({
-  id: z.string().regex(/^[A-Za-z0-9_-]+$/),
-});
+export const sponsorParams = z.strictObject({ id });
 
-// Postgres rejects NUL, and lone surrogates would be stored altered.
-const cleanText = z
-  .string()
-  .trim()
-  .refine((value) => value.isWellFormed() && !value.includes('\0'));
-
-const httpsUrl = cleanText
-  .regex(/^https:\/\//i)
-  .pipe(z.url({ protocol: /^https$/ }))
-  .nullable();
+const nullableUrl = httpsUrl.nullable();
 
 const sponsorFields = {
-  name: cleanText.min(1).max(100),
+  name: text(1, 100),
   tier: z.enum(['alpha', 'beta', 'gamma', 'partner']),
-  logoUrl: httpsUrl,
-  websiteUrl: httpsUrl,
+  logoUrl: nullableUrl,
+  websiteUrl: nullableUrl,
   isVisible: z.boolean(),
 };
 

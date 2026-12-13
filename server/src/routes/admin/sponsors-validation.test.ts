@@ -136,6 +136,14 @@ describe('admin sponsors input validation', () => {
       { name: 'Acme', tier: 'alpha', websiteUrl: 'https://' },
     ],
     [
+      'newline in logoUrl',
+      { name: 'Acme', tier: 'alpha', logoUrl: 'https://example.com/a\nb.png' },
+    ],
+    [
+      'space in websiteUrl',
+      { name: 'Acme', tier: 'alpha', websiteUrl: 'https://example.com/a b' },
+    ],
+    [
       'non-boolean isVisible',
       { name: 'Acme', tier: 'alpha', isVisible: 'true' },
     ],

@@ -16,6 +16,8 @@ Malformed percent encoding in a path parameter returns `400 validation_failed`.
 
 Field paths use dots for nesting and numeric array indexes. An empty path refers to the whole value being validated. Field codes are `too_short`, `too_long`, `unknown_field`, and `invalid`.
 
+All text fields are trimmed of surrounding whitespace, must be well-formed Unicode without NUL characters, and reject empty strings after trimming with `400 validation_failed` (except `bannerBg` and `bannerEn` in `PATCH /api/admin/settings`, where an empty or whitespace-only string clears the public banner). Use `null` to clear nullable fields. All `https://` URL fields are trimmed, well-formed, at most 500 characters, and reject whitespace or control characters.
+
 | HTTP status | Code                         | When it occurs                                                                                                         |
 | ----------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | 400         | `invalid_sign_in_link`       | The email sign-in link is invalid or expired.                                                                          |
@@ -236,7 +238,7 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 
 - Requires the same admin session as the GET endpoint and an `Origin` header exactly matching the origin of `BETTER_AUTH_URL`. Send no query parameters.
 - Send a nonempty JSON object containing any of the editable fields. Omitted fields keep their values. `null` clears any nullable field.
-- Dates accept ISO 8601 date-times with seconds and a timezone (`Z` or a numeric offset), with a UTC year from 1970 to 9999. `discordUrl` accepts an HTTPS URL or `null`. Location, theme, and banner fields accept strings or `null`, and an empty banner hides that language's banner. `themeRevealed` and `leaderboardPublished` accept booleans.
+- Dates accept ISO 8601 date-times with seconds and a timezone (`Z` or a numeric offset), with a UTC year from 1970 to 9999. `discordUrl` accepts an HTTPS URL or `null`. Location and theme fields accept nonempty trimmed strings or `null`; banner fields accept trimmed strings or `null`, and an empty or whitespace-only banner hides that language's banner. `themeRevealed` and `leaderboardPublished` accept booleans.
 - Returns `200 OK` with the updated `{"settings":{...}}` in the same shape as the admin GET and `Cache-Control: no-store`. The update and its `settings.update` audit entry commit together. The first update has a `null` before snapshot when the singleton is absent.
 - Errors include `400 validation_failed` for invalid, empty, or unknown input, `401 not_logged_in` for an invalid or missing session, `403 forbidden` for participants or a missing or mismatched origin, `413 payload_too_large`, and `500 internal_error`.
 
@@ -366,9 +368,9 @@ The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Sa
 | `grade`      | String `8` through `12` or `uni1` through `uni6`                                                                                                                               |
 | `skills`     | Array of distinct keys from `frontend`, `backend`, `mobile`, `ai_ml`, `data`, `design`, `hardware`, `devops`, `gamedev`, `security`, `business`. At least one key is required. |
 | `github`     | 1–39 ASCII letters or digits with single hyphens allowed between them. Surrounding whitespace is trimmed. Can be `null`.                                                       |
-| `bio`        | Up to 300 characters or `null`                                                                                                                                                 |
+| `bio`        | 1–300 characters after trimming, or `null`                                                                                                                                     |
 | `tshirtSize` | `XS`, `S`, `M`, `L`, `XL`, or `XXL`                                                                                                                                            |
-| `allergies`  | Up to 200 characters or `null`                                                                                                                                                 |
+| `allergies`  | 1–200 characters after trimming, or `null`                                                                                                                                     |
 | `phone`      | 7–15 digits after trimming surrounding whitespace. An optional leading `+` must be followed by a nonzero digit. Spaces between digits and dashes are rejected.                 |
 | `locale`     | `bg` or `en`                                                                                                                                                                   |
 
@@ -434,14 +436,14 @@ All `/api/admin/admins` endpoints require a valid database-backed session cookie
 ### `POST /api/admin/tracks`
 
 - Requires an admin or master admin session cookie and an `Origin` header matching `BETTER_AUTH_URL`. Send no query parameters.
-- Send JSON with `nameBg` (1–60 characters after trimming) and optional `nameEn` (up to 60 characters after trimming, or `null`).
+- Send JSON with `nameBg` (1–60 characters after trimming) and optional `nameEn` (1–60 characters after trimming, or `null`).
 - Returns `201 Created` with `{"track":{"id","nameBg","nameEn"}}` and records a `track` `track.create` entry in the admin log in the same transaction.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `413 payload_too_large`, and `500 internal_error`.
 
 ### `PATCH /api/admin/tracks/:id`
 
 - Requires an admin or master admin session cookie and an `Origin` header matching `BETTER_AUTH_URL`. Send no query parameters.
-- Send a nonempty JSON object with `nameBg` (1–60 characters after trimming) and/or `nameEn` (up to 60 characters after trimming, or `null`).
+- Send a nonempty JSON object with `nameBg` (1–60 characters after trimming) and/or `nameEn` (1–60 characters after trimming, or `null`).
 - Returns `200 OK` with `{"track":{"id","nameBg","nameEn"}}` and records a `track` `track.update` entry in the admin log in the same transaction.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `404 not_found`, `413 payload_too_large`, and `500 internal_error`.
 
@@ -487,7 +489,7 @@ All endpoints require an admin or master admin session cookie and reject query p
 
 - Requires an admin or master admin session cookie and the configured site origin in the `Origin` header for writes. No query parameters are accepted. Send no body on GET or DELETE.
 - GET returns `200 OK` with `{"results":[...]}` even when publication is off, sorted by ascending `order`, then `id`. Entries have `id`, `teamId`, `place`, `awardBg`, `awardEn`, `note`, and `order`.
-- POST requires an existing `teamId` and an integer `order`. Optional fields are integer `place` (at least 1), `awardBg` and `awardEn` (up to 100 characters each), and `note` (up to 300 characters). Integers must fit in a signed 32-bit value. Use `null` to clear an optional field. POST returns `201 Created` with `{"result":{...}}`.
+- POST requires an existing `teamId` and an integer `order`. Optional fields are integer `place` (at least 1), `awardBg` and `awardEn` (1–100 characters after trimming each), and `note` (1–300 characters after trimming). Integers must fit in a signed 32-bit value. Use `null` to clear an optional field. POST returns `201 Created` with `{"result":{...}}`.
 - PATCH accepts one or more of the same fields, keeps omitted values, and returns `200 OK` with `{"result":{...}}`. DELETE returns `204 No Content`. Deleting a team also deletes its results.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed` (with `fields.teamId: "invalid"` for a nonexistent team), `401 not_logged_in`, `403 forbidden`, `404 not_found` for a nonexistent result, `413 payload_too_large`, and `500 internal_error`.
 

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Settings } from '../generated/prisma/client.js';
+import { httpsUrl, text } from './fields.js';
 
 export const settingsQuery = z.strictObject({});
 
@@ -11,11 +12,8 @@ const nullableDate = z.iso
     (date) => date.getUTCFullYear() >= 1970 && date.getUTCFullYear() <= 9999,
   )
   .nullable();
-// Postgres rejects NUL, and lone surrogates would be stored altered.
-const cleanText = z
-  .string()
-  .refine((value) => value.isWellFormed() && !value.includes('\0'));
-const nullableText = cleanText.nullable();
+const nullableText = text(1).nullable();
+const nullableBanner = text(0).nullable();
 
 export const settingsPatch = z
   .strictObject({
@@ -24,17 +22,14 @@ export const settingsPatch = z
     endsAt: nullableDate,
     locationBg: nullableText,
     locationEn: nullableText,
-    discordUrl: cleanText
-      .regex(/^https:\/\//i)
-      .pipe(z.url({ protocol: /^https$/ }))
-      .nullable(),
+    discordUrl: httpsUrl.nullable(),
     mentorSelectionOpensAt: nullableDate,
     submissionDeadline: nullableDate,
     themeBg: nullableText,
     themeEn: nullableText,
     themeRevealed: z.boolean(),
-    bannerBg: nullableText,
-    bannerEn: nullableText,
+    bannerBg: nullableBanner,
+    bannerEn: nullableBanner,
     leaderboardPublished: z.boolean(),
   })
   .partial()
