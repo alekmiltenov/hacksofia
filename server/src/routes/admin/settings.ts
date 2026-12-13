@@ -44,7 +44,7 @@ adminSettings.patch(
         const after = serializeSettings(updated);
         await writeAdminLog(tx, {
           adminId,
-          action: 'update',
+          action: 'settings.update',
           targetType: 'settings',
           targetId: String(SETTINGS_ID),
           before: previous ? serializeSettings(previous) : null,

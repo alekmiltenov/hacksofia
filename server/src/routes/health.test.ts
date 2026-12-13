@@ -28,4 +28,17 @@ describe('GET /api/health', () => {
       message: 'The database is temporarily unavailable.',
     });
   });
+
+  it('rejects query parameters and request bodies', async () => {
+    const query = await request(app).get('/api/health?verbose=true');
+    expect(query.status).toBe(400);
+    expect(query.body).toMatchObject({
+      error: 'validation_failed',
+      fields: { verbose: 'unknown_field' },
+    });
+
+    const body = await request(app).get('/api/health').send({});
+    expect(body.status).toBe(400);
+    expect(body.body).toMatchObject({ error: 'validation_failed' });
+  });
 });

@@ -39,7 +39,11 @@ const privateUserSelect = {
   },
   joinRequests: {
     where: { status: 'pending' },
-    select: { id: true, team: { select: { id: true, name: true } } },
+    select: {
+      id: true,
+      createdAt: true,
+      team: { select: { id: true, name: true } },
+    },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
   },
 } satisfies Prisma.UserSelect;

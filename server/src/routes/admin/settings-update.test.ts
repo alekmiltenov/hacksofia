@@ -173,7 +173,7 @@ it('creates the missing singleton from defaults and logs a null before', async (
   expect(await db.adminLog.findMany()).toMatchObject([
     {
       adminId: userId,
-      action: 'update',
+      action: 'settings.update',
       targetType: 'settings',
       targetId: '1',
       before: null,
