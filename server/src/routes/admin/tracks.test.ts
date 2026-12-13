@@ -354,6 +354,95 @@ it('serializes competing writes and returns 404 on concurrent delete', async () 
   expect(patchAfterDelete.body).toMatchObject({ error: 'not_found' });
 });
 
+it('deletes a track shared by two teams concurrently with a member move', async () => {
+  const cookie = await signIn(adminId, 'admin');
+  const track = await db.track.create({ data: { nameBg: 'AI' } });
+  const [firstId, secondId] = [randomUUID(), randomUUID()].sort();
+  const [leaderA, leaderB, memberId] = [
+    randomUUID(),
+    randomUUID(),
+    randomUUID(),
+  ];
+  try {
+    await db.$transaction([
+      db.team.create({
+        data: {
+          id: secondId,
+          name: `Team B ${secondId.slice(0, 8)}`,
+          leaderId: leaderB,
+          trackId: track.id,
+          inviteToken: secondId,
+        },
+      }),
+      db.team.create({
+        data: {
+          id: firstId,
+          name: `Team A ${firstId.slice(0, 8)}`,
+          leaderId: leaderA,
+          trackId: track.id,
+          inviteToken: firstId,
+        },
+      }),
+      db.user.createMany({
+        data: [
+          {
+            id: leaderB,
+            email: `${leaderB}@example.com`,
+            name: 'Leader B',
+            teamId: secondId,
+          },
+          {
+            id: leaderA,
+            email: `${leaderA}@example.com`,
+            name: 'Leader A',
+            teamId: firstId,
+          },
+          {
+            id: memberId,
+            email: `${memberId}@example.com`,
+            name: 'Member',
+            teamId: secondId,
+          },
+        ],
+      }),
+    ]);
+
+    const [delRes, moveRes] = await Promise.all([
+      request(app)
+        .delete(`${path}/${track.id}`)
+        .set('Cookie', cookie)
+        .set('Origin', authOrigin),
+      request(app)
+        .post(`/api/admin/teams/${firstId}/members`)
+        .set('Cookie', cookie)
+        .set('Origin', authOrigin)
+        .send({ userId: memberId }),
+    ]);
+
+    expect(delRes.status).toBe(204);
+    expect(moveRes.status).toBe(200);
+    expect(
+      await db.team.findMany({
+        where: { id: { in: [firstId, secondId] } },
+        select: { trackId: true },
+      }),
+    ).toEqual([{ trackId: null }, { trackId: null }]);
+    expect(
+      await db.user.findUniqueOrThrow({
+        where: { id: memberId },
+        select: { teamId: true },
+      }),
+    ).toEqual({ teamId: firstId });
+  } finally {
+    await db.$transaction([
+      db.team.deleteMany({ where: { id: { in: [firstId, secondId] } } }),
+      db.user.deleteMany({
+        where: { id: { in: [leaderA, leaderB, memberId] } },
+      }),
+    ]);
+  }
+});
+
 it('returns 404 for unknown track ids', async () => {
   const cookie = await signIn(adminId, 'admin');
   const unknownId = randomUUID();
