@@ -177,6 +177,18 @@ model Settings {
   leaderboardPublished   Boolean   @default(false)
 }
 
+model AdminLog {
+  id         String   @id @default(uuid())
+  // Keep the actor ID after the account is deleted.
+  adminId    String
+  action     String
+  targetType String
+  targetId   String
+  before     Json?
+  after      Json
+  createdAt  DateTime @default(dbgenerated("clock_timestamp()"))
+}
+
 model Track {
   id     String  @id @default(uuid())
   nameBg String
