@@ -5,6 +5,7 @@ import { auth, authOrigin, getRole, getSession } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import { publicTeamSelect, serializePublicTeam } from '../lib/public-team.js';
+import { requireNoBody } from '../lib/require-no-body.js';
 import { isProfileComplete, profilePatch } from '../schemas/profile.js';
 import { deleteAccount } from '../services/delete-account.js';
 
@@ -106,44 +107,44 @@ me.patch('/me', async (req, res) => {
   return res.json(serializeMe(user));
 });
 
-me.delete('/me', async (req, res) => {
-  res.set('Cache-Control', 'no-store');
-  empty.parse(req.query);
-  if (
-    req.body !== undefined ||
-    Number(req.get('Content-Length')) > 0 ||
-    req.get('Transfer-Encoding')
-  ) {
-    throw new AppError(
-      400,
-      'validation_failed',
-      'Account deletion takes no body.',
-    );
-  }
+me.delete(
+  '/me',
+  (_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  },
+  requireNoBody,
+  async (req, res) => {
+    empty.parse(req.query);
 
-  const session = await getSession(req.headers.cookie);
-  if (!session) {
-    throw new AppError(401, 'not_logged_in', 'Sign in to delete your account.');
-  }
-  if (req.get('Origin') !== authOrigin) {
-    throw new AppError(
-      403,
-      'forbidden',
-      'Delete your account from the site origin.',
-    );
-  }
+    const session = await getSession(req.headers.cookie);
+    if (!session) {
+      throw new AppError(
+        401,
+        'not_logged_in',
+        'Sign in to delete your account.',
+      );
+    }
+    if (req.get('Origin') !== authOrigin) {
+      throw new AppError(
+        403,
+        'forbidden',
+        'Delete your account from the site origin.',
+      );
+    }
 
-  const { name, attributes } = (await auth.$context).authCookies.sessionToken;
-  await deleteAccount({
-    userId: session.user.id,
-    sessionId: session.session.id,
-    email: session.user.email,
-  });
-  return res
-    .clearCookie(name, { ...attributes, sameSite: 'lax' })
-    .status(204)
-    .end();
-});
+    const { name, attributes } = (await auth.$context).authCookies.sessionToken;
+    await deleteAccount({
+      userId: session.user.id,
+      sessionId: session.session.id,
+      email: session.user.email,
+    });
+    return res
+      .clearCookie(name, { ...attributes, sameSite: 'lax' })
+      .status(204)
+      .end();
+  },
+);
 
 function serializeMe(user: PrivateUser) {
   const { emailVerified, team, joinRequests, invitations, ...profile } = user;

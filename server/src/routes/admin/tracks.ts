@@ -1,4 +1,5 @@
 import { Router, type Response } from 'express';
+import type { Prisma } from '../../generated/prisma/client.js';
 import { db } from '../../lib/db.js';
 import { AppError } from '../../lib/errors.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
@@ -60,11 +61,7 @@ adminTracks.patch(
     const patch = trackPatch.parse(req.body);
     const { adminId } = res.locals;
     const track = await db.$transaction(async (tx) => {
-      const [previous] = await tx.$queryRaw<TrackRow[]>`
-        SELECT id, "nameBg", "nameEn" FROM "Track" WHERE id = ${id} FOR UPDATE`;
-      if (!previous) {
-        throw new AppError(404, 'not_found', 'Track not found.');
-      }
+      const previous = await lockTrack(tx, id);
       const updated = await tx.track.update({
         where: { id },
         data: patch,
@@ -92,11 +89,7 @@ adminTracks.delete(
     tracksQuery.parse(req.query);
     const { adminId } = res.locals;
     await db.$transaction(async (tx) => {
-      const [previous] = await tx.$queryRaw<TrackRow[]>`
-        SELECT id, "nameBg", "nameEn" FROM "Track" WHERE id = ${id} FOR UPDATE`;
-      if (!previous) {
-        throw new AppError(404, 'not_found', 'Track not found.');
-      }
+      const previous = await lockTrack(tx, id);
       await tx.track.delete({ where: { id } });
       await writeAdminLog(tx, {
         adminId,
@@ -110,3 +103,15 @@ adminTracks.delete(
     return res.status(204).end();
   },
 );
+
+async function lockTrack(
+  tx: Prisma.TransactionClient,
+  id: string,
+): Promise<TrackRow> {
+  const [track] = await tx.$queryRaw<TrackRow[]>`
+    SELECT id, "nameBg", "nameEn" FROM "Track" WHERE id = ${id} FOR UPDATE`;
+  if (!track) {
+    throw new AppError(404, 'not_found', 'Track not found.');
+  }
+  return track;
+}

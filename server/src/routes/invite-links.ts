@@ -1,9 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import { Router } from 'express';
-import { rateLimit } from 'express-rate-limit';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import { publicTeamSelect, serializePublicTeam } from '../lib/public-team.js';
+import { createRateLimiter } from '../lib/rate-limit.js';
 import { requireNoBody } from '../lib/require-no-body.js';
 import { requireTeamUser } from '../lib/require-team-user.js';
 import {
@@ -15,16 +15,7 @@ import { joinTeam, lockLeaderTeam } from '../services/team-membership.js';
 
 export const inviteLinks = Router();
 
-const limitInviteLinks = rateLimit({
-  windowMs: 60 * 1000,
-  limit: 600,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  handler: (_req, res, next) => {
-    res.set('Cache-Control', 'no-store');
-    next(new AppError(429, 'too_many_requests', 'Try again later.'));
-  },
-});
+const limitInviteLinks = createRateLimiter();
 
 inviteLinks.post(
   '/join/:token',

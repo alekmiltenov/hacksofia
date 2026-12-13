@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import { rateLimit } from 'express-rate-limit';
 import { getSession } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { sendJoinRequestEmail } from '../lib/email.js';
@@ -9,6 +8,7 @@ import {
   publicProfileSelect,
   serializePublicProfile,
 } from '../lib/public-profile.js';
+import { createRateLimiter } from '../lib/rate-limit.js';
 import { requireNoBody } from '../lib/require-no-body.js';
 import { requireTeamUser } from '../lib/require-team-user.js';
 import { emptyTeamInput, teamParams } from '../schemas/teams.js';
@@ -20,16 +20,7 @@ import {
 import { lockLeaderTeam } from '../services/team-membership.js';
 
 export const joinRequests = Router();
-const limitJoinRequests = rateLimit({
-  windowMs: 60 * 1000,
-  limit: 600,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  handler: (_req, res, next) => {
-    res.set('Cache-Control', 'no-store');
-    next(new AppError(429, 'too_many_requests', 'Try again later.'));
-  },
-});
+const limitJoinRequests = createRateLimiter();
 
 joinRequests.post(
   '/teams/:id/join-requests',

@@ -10,6 +10,7 @@ import {
   adminAdminsQuery,
 } from '../../schemas/admin-admins.js';
 import { writeAdminLog } from '../../services/admin-log.js';
+import { lockUser } from '../../services/team-membership.js';
 
 export const adminAdmins = Router();
 
@@ -56,7 +57,7 @@ adminAdmins.post(
 
     const admin = await db.$transaction(
       async (tx) => {
-        const target = await lockUser(tx, userId);
+        const target = await loadLockedUser(tx, userId);
         // Verified master_admin already has admin access via MASTER_ADMIN_EMAIL.
         if (getRole(target) !== 'participant') {
           return { id: target.id, name: target.name, email: target.email };
@@ -93,7 +94,7 @@ adminAdmins.delete(
 
     await db.$transaction(
       async (tx) => {
-        const target = await lockUser(tx, userId);
+        const target = await loadLockedUser(tx, userId);
         if (getRole(target) === 'master_admin') {
           throw new AppError(
             403,
@@ -124,14 +125,9 @@ adminAdmins.delete(
   },
 );
 
-async function lockUser(tx: Prisma.TransactionClient, userId: string) {
-  const [locked] = await tx.$queryRaw<{ id: string }[]>`
-    SELECT id FROM "user" WHERE id = ${userId} FOR UPDATE
-  `;
-  if (!locked) {
-    throw new AppError(404, 'not_found', 'User not found.');
-  }
-  return tx.user.findUniqueOrThrow({
+async function loadLockedUser(tx: Prisma.TransactionClient, userId: string) {
+  await lockUser(tx, userId);
+  const user = await tx.user.findUnique({
     where: { id: userId },
     select: {
       id: true,
@@ -141,4 +137,8 @@ async function lockUser(tx: Prisma.TransactionClient, userId: string) {
       role: true,
     },
   });
+  if (!user) {
+    throw new AppError(404, 'not_found', 'User not found.');
+  }
+  return user;
 }
