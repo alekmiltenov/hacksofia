@@ -135,6 +135,7 @@ For creation, send JSON `{"name":"Team name"}`. The name must contain 3–40 Uni
 - Returns `204 No Content` after making the member teamless. Their account and sessions stay active.
 - Returns `404 not_found` if `userId` identifies no current member of this team, or `409 leader_must_transfer` if it identifies the current leader.
 - After the removal commits, the server attempts to email the removed member in their saved language. Delivery failure is logged and the response remains `204 No Content`. Delivery is attempted once per successful removal.
+- Rate limited to 600 requests per minute per IP as resolved by Express and 20 requests per hour per authenticated user. A `429 too_many_requests` response includes `Retry-After` in seconds and `Cache-Control: no-store`.
 
 ### `POST /api/teams/:id/mentor`
 
@@ -164,6 +165,7 @@ The four invitation routes require a session and the site origin, and share a li
 - Only the team leader can invite. Send JSON `{"userId":"user-id"}` with no other fields.
 - Returns `201 Created` with `{"invitation":{"id","teamId","userId","status":"pending","createdAt"}}` and emails the invitee.
 - Returns `404 not_found` for an unknown team or user, `409 already_in_team` if the user has a team, or `409 invitation_already_pending` if this team already has a pending invitation for the user.
+- In addition to the shared IP limit, this route is limited to 20 requests per hour per authenticated user (`429 too_many_requests` with `Retry-After` and `Cache-Control: no-store`).
 
 ### `POST /api/invitations/:id/accept`
 
@@ -194,6 +196,7 @@ Send no request body or query parameters. IDs use ASCII letters, digits, hyphens
 - A teamless user with a complete profile can request to join. Returns `201 Created` with `{"joinRequest":{"id":"...","teamId":"...","status":"pending","createdAt":"..."}}`. Timestamps use ISO 8601.
 - Returns `409 profile_incomplete`, `409 already_in_team`, or `409 request_already_pending`.
 - Once the request commits, the server attempts to email the leader in their saved language. Delivery failure is logged and the response remains `201 Created`.
+- In addition to the shared IP limit, this route is limited to 20 requests per hour per authenticated user (`429 too_many_requests` with `Retry-After` and `Cache-Control: no-store`).
 
 ### `GET /api/teams/:id/join-requests`
 

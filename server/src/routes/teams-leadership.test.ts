@@ -215,6 +215,46 @@ it.each([
   },
 );
 
+it('rate-limits member removals per user without affecting another user on the same IP', async () => {
+  const firstLeaderId = `${teamId}-limit-1`;
+  const secondUserId = `${teamId}-limit-2`;
+  await db.$transaction(async (tx) => {
+    await tx.user.createMany({
+      data: [firstLeaderId, secondUserId].map((id) => ({
+        id,
+        name: id,
+        email: `${id}@example.com`,
+        phone: '+359888000111',
+        tshirtSize: 'M',
+      })),
+    });
+    await tx.team.update({
+      where: { id: teamId },
+      data: { leaderId: firstLeaderId },
+    });
+    await tx.user.update({
+      where: { id: firstLeaderId },
+      data: { teamId },
+    });
+  });
+  const [firstLeader, secondUser] = await Promise.all([
+    login(firstLeaderId),
+    login(secondUserId),
+  ]);
+
+  send.mockResolvedValueOnce(new Response(null, { status: 200 }));
+  await remove(firstLeader).expect(204, '');
+  for (let count = 1; count < 20; count++) {
+    await remove(firstLeader).expect(404);
+  }
+  await remove(firstLeader)
+    .expect(429)
+    .expect('Cache-Control', 'no-store')
+    .expect('Retry-After', /^\d+$/)
+    .expect(hasError('too_many_requests'));
+  await remove(secondUser).expect(403).expect(hasError('forbidden'));
+});
+
 async function login(userId: string) {
   const { test } = await testAuth.$context;
   const {
