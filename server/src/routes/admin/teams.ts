@@ -4,6 +4,7 @@ import { AppError } from '../../lib/errors.js';
 import {
   publicTeamSelect,
   serializePublicTeam,
+  teamSnapshot,
 } from '../../lib/public-team.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
 import { handleTeamError } from '../../lib/team-errors.js';
@@ -131,15 +132,3 @@ adminTeams.delete('/:id', requireNoBody, async (req, res: AdminResponse) => {
 });
 
 adminTeams.use(handleTeamError);
-
-function teamSnapshot(team: ReturnType<typeof serializePublicTeam>) {
-  return {
-    id: team.id,
-    name: team.name,
-    leaderId: team.leaderId,
-    memberIds: team.members.map(({ id }) => id),
-    trackId: team.track?.id ?? null,
-    mentorId: team.mentor?.id ?? null,
-    project: team.project,
-  };
-}

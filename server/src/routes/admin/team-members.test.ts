@@ -84,6 +84,41 @@ it('deletes the previous team and cleans up its pending items when moving a solo
   expect(
     await db.user.findUnique({ where: { id: candidateId } }),
   ).toMatchObject({ teamId });
+  const logs = await db.adminLog.findMany(logQuery);
+  expect(logs).toHaveLength(2);
+  expect(logs).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        adminId,
+        action: 'team.delete',
+        targetType: 'team',
+        targetId: otherTeamId,
+        before: {
+          id: otherTeamId,
+          name: 'Other admin team',
+          leaderId: candidateId,
+          memberIds: [candidateId],
+          trackId: null,
+          mentorId: null,
+          project: {
+            title: null,
+            description: null,
+            repoUrl: null,
+            websiteUrl: null,
+          },
+        },
+        after: null,
+      }),
+      expect.objectContaining({
+        adminId,
+        action: 'team.member_add',
+        targetType: 'team',
+        targetId: teamId,
+        before: { userId: candidateId, teamId: otherTeamId },
+        after: { userId: candidateId, teamId },
+      }),
+    ]),
+  );
 });
 
 it('removes a member, records the change, and sends a removal email', async () => {
@@ -197,7 +232,29 @@ it('allows just one concurrent add to the last spot and keeps the losing solo te
     error: 'team_full',
   });
   expect(await db.user.count({ where: { teamId } })).toBe(5);
-  expect(await db.adminLog.count(logQuery)).toBe(1);
+  const winningUserId = responses[0].status === 200 ? adminId : candidateId;
+  const winningTeamId = responses[0].status === 200 ? adminTeamId : otherTeamId;
+  const logs = await db.adminLog.findMany(logQuery);
+  expect(logs).toHaveLength(2);
+  expect(logs).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        adminId,
+        action: 'team.delete',
+        targetType: 'team',
+        targetId: winningTeamId,
+        after: null,
+      }),
+      expect.objectContaining({
+        adminId,
+        action: 'team.member_add',
+        targetType: 'team',
+        targetId: teamId,
+        before: { userId: winningUserId, teamId: winningTeamId },
+        after: { userId: winningUserId, teamId },
+      }),
+    ]),
+  );
   const losingTeamId = responses[0].status === 409 ? adminTeamId : otherTeamId;
   expect(
     await db.team.findUnique({ where: { id: losingTeamId } }),

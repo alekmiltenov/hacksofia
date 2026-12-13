@@ -45,3 +45,15 @@ export function serializePublicTeam(team: PublicTeam) {
     },
   };
 }
+
+export function teamSnapshot(team: ReturnType<typeof serializePublicTeam>) {
+  return {
+    id: team.id,
+    name: team.name,
+    leaderId: team.leaderId,
+    memberIds: team.members.map(({ id }) => id),
+    trackId: team.track?.id ?? null,
+    mentorId: team.mentor?.id ?? null,
+    project: team.project,
+  };
+}

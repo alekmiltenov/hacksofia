@@ -115,11 +115,16 @@ export async function moveTeamMember(
       'This user already belongs to this team.',
     );
   }
+  let deletedTeam;
   if (current.teamId && previousLeaderId === userId) {
+    deletedTeam = await tx.team.findUniqueOrThrow({
+      where: { id: current.teamId },
+      select: publicTeamSelect,
+    });
     await deleteLoneLeaderTeam(tx, current.teamId);
   }
   await addTeamMember(tx, id, userId);
-  return current;
+  return { teamId: current.teamId, deletedTeam };
 }
 
 export async function lockTrack(tx: Prisma.TransactionClient, trackId: string) {

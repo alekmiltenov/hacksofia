@@ -5,6 +5,7 @@ import { logger } from '../../lib/logger.js';
 import {
   publicTeamSelect,
   serializePublicTeam,
+  teamSnapshot,
 } from '../../lib/public-team.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
 import {
@@ -34,6 +35,16 @@ adminTeamMembers.post('/:id/members', async (req, res: AdminResponse) => {
       async (tx) => {
         const previous = await moveTeamMember(tx, id, userId);
         if (!previous) return;
+        if (previous.deletedTeam) {
+          await writeAdminLog(tx, {
+            adminId: res.locals.adminId,
+            action: 'team.delete',
+            targetType: 'team',
+            targetId: previous.deletedTeam.id,
+            before: teamSnapshot(serializePublicTeam(previous.deletedTeam)),
+            after: null,
+          });
+        }
         await writeAdminLog(tx, {
           adminId: res.locals.adminId,
           action: 'team.member_add',
