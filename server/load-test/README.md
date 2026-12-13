@@ -21,6 +21,7 @@ do {
 $dbPort = (docker port $db 5432/tcp).Split(':')[-1]
 $env:DATABASE_URL = "postgresql://hacksofia:local_password@127.0.0.1:$dbPort/hacksofia"
 npm exec --workspace server -- prisma migrate deploy
+if ($LASTEXITCODE -ne 0) { throw "Migrations failed." }
 
 @'
 BEGIN;
@@ -34,6 +35,7 @@ VALUES ('load-team', 'Sample Team', 'load-leader', 'load-only-token', 'load-ment
 UPDATE "user" SET "teamId" = 'load-team' WHERE "id" = 'load-leader';
 COMMIT;
 '@ | docker exec -i $db psql -v ON_ERROR_STOP=1 -U hacksofia -d hacksofia
+if ($LASTEXITCODE -ne 0) { throw "Fixture import failed." }
 
 $env:NODE_ENV = 'development'
 $env:BETTER_AUTH_URL = 'http://hacksofia.example'
