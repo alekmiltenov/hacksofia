@@ -6,6 +6,7 @@ import { adminExport } from './admin/export.js';
 import { adminIncompleteTeams } from './admin/incomplete-teams.js';
 import { adminLog } from './admin/log.js';
 import { adminSettings } from './admin/settings.js';
+import { adminTeams } from './admin/teams.js';
 import { adminUsers } from './admin/users.js';
 
 export const admin = Router();
@@ -46,5 +47,6 @@ admin.use(async (req, res: Response<unknown, { adminId: string }>, next) => {
 admin.use('/log', adminLog);
 admin.use('/settings', adminSettings);
 admin.use('/teams/incomplete', adminIncompleteTeams);
+admin.use('/teams', adminTeams);
 admin.use('/users', adminUsers);
 admin.use('/export', adminExport);
