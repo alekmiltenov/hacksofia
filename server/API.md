@@ -398,6 +398,34 @@ The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Sa
 - PATCH accepts one or more of the same fields, keeps omitted values, and returns `200 OK` with `{"result":{...}}`. DELETE returns `204 No Content`. Deleting a team also deletes its results.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed` (with `fields.teamId: "invalid"` for a nonexistent team), `401 not_logged_in`, `403 forbidden`, `404 not_found` for a nonexistent result, `413 payload_too_large`, and `500 internal_error`.
 
+## Admin sponsors
+
+All routes require a valid database-backed session cookie for a stored admin or the verified master admin email, and return `Cache-Control: no-store`. Write routes (`POST`, `PATCH`, `DELETE`) also require an `Origin` header matching `BETTER_AUTH_URL`. No query parameters are accepted.
+
+### `GET /api/admin/sponsors`
+
+- Send no request body.
+- Returns `200 OK` with `{"sponsors":[{"id","name","tier","logoUrl","websiteUrl","isVisible"}]}`, including hidden sponsors (`isVisible: false`), ordered by `tier` (`alpha`, `beta`, `gamma`, `partner`), then `name`, then `id`.
+- Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `413 payload_too_large`, and `500 internal_error`.
+
+### `POST /api/admin/sponsors`
+
+- Send JSON with `name` (1–100 characters after trimming) and `tier` (`alpha`, `beta`, `gamma`, or `partner`), and optional `logoUrl`, `websiteUrl` (HTTPS URL or `null`), and `isVisible` (boolean, defaults to `true`).
+- Returns `201 Created` with `{"sponsor":{...}}` and records a `sponsor.create` entry for `sponsor` in the admin log in the same transaction.
+- Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `413 payload_too_large`, and `500 internal_error`.
+
+### `PATCH /api/admin/sponsors/:id`
+
+- Send a nonempty JSON object with any subset of `name`, `tier`, `logoUrl`, `websiteUrl`, and `isVisible`. Omitted fields keep their saved values; `null` clears `logoUrl` or `websiteUrl`.
+- Returns `200 OK` with `{"sponsor":{...}}` and records a `sponsor.update` entry with `before` and `after` snapshots in the admin log in the same transaction.
+- Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `404 not_found` for an unknown sponsor, `413 payload_too_large`, and `500 internal_error`.
+
+### `DELETE /api/admin/sponsors/:id`
+
+- Send no request body.
+- Returns `204 No Content` and records a `sponsor.delete` entry with the previous sponsor as `before` and `null` as `after` in the admin log in the same transaction.
+- Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `404 not_found` for an unknown sponsor, `413 payload_too_large`, and `500 internal_error`.
+
 ## Admin judges
 
 All routes require an admin or master admin session cookie and set `Cache-Control: no-store`. Write routes (`POST`, `PATCH`, `DELETE`) require the configured site origin in the `Origin` header and record an entry in the admin log (`judge.create`, `judge.update`, or `judge.delete`) in the same transaction. No query parameters are accepted. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `413 payload_too_large`, and `500 internal_error`.
