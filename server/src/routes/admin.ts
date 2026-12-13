@@ -2,6 +2,7 @@ import { Router, type Response } from 'express';
 import { getRole, getSession } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
+import { adminIncompleteTeams } from './admin/incomplete-teams.js';
 import { adminSettings } from './admin/settings.js';
 import { adminUsers } from './admin/users.js';
 
@@ -30,4 +31,5 @@ admin.use(async (req, res: Response<unknown, { adminId: string }>, next) => {
 });
 
 admin.use('/settings', adminSettings);
+admin.use('/teams/incomplete', adminIncompleteTeams);
 admin.use('/users', adminUsers);
