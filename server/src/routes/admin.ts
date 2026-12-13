@@ -3,6 +3,7 @@ import { getRole, getSession } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import { adminSettings } from './admin/settings.js';
+import { adminUsers } from './admin/users.js';
 
 export const admin = Router();
 
@@ -28,3 +29,4 @@ admin.use(async (req, _res, next) => {
 });
 
 admin.use('/settings', adminSettings);
+admin.use('/users', adminUsers);
