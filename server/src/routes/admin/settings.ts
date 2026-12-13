@@ -1,14 +1,13 @@
 import { Router, type Response } from 'express';
 import { Prisma, type Settings } from '../../generated/prisma/client.js';
-import { authOrigin } from '../../lib/auth.js';
 import { db } from '../../lib/db.js';
-import { AppError } from '../../lib/errors.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
 import {
   settingsDefaults,
   settingsPatch,
   settingsQuery,
 } from '../../schemas/settings.js';
+import { writeAdminLog } from '../../services/admin-log.js';
 
 const SETTINGS_ID = 1;
 
@@ -26,13 +25,6 @@ adminSettings.get('/', requireNoBody, async (req, res) => {
 adminSettings.patch(
   '/',
   async (req, res: Response<unknown, { adminId: string }>) => {
-    if (req.get('Origin') !== authOrigin) {
-      throw new AppError(
-        403,
-        'forbidden',
-        'Edit settings from the site origin.',
-      );
-    }
     settingsQuery.parse(req.query);
     const patch = settingsPatch.parse(req.body);
     const { adminId } = res.locals;
@@ -50,15 +42,13 @@ adminSettings.patch(
           omit,
         });
         const after = serializeSettings(updated);
-        await tx.adminLog.create({
-          data: {
-            adminId,
-            action: 'update',
-            targetType: 'settings',
-            targetId: String(SETTINGS_ID),
-            before: previous ? serializeSettings(previous) : Prisma.DbNull,
-            after,
-          },
+        await writeAdminLog(tx, {
+          adminId,
+          action: 'update',
+          targetType: 'settings',
+          targetId: String(SETTINGS_ID),
+          before: previous ? serializeSettings(previous) : null,
+          after,
         });
         return after;
       },
