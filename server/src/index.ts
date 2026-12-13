@@ -1,3 +1,22 @@
+function parsePort(rawPort: string | undefined): number {
+  const trimmed = rawPort?.trim();
+  if (!trimmed) {
+    return 3000;
+  }
+  if (/^\d+$/.test(trimmed)) {
+    const port = Number(trimmed);
+    if (port >= 1 && port <= 65535) {
+      return port;
+    }
+  }
+  process.stderr.write(
+    `Invalid PORT "${rawPort}": must be an integer between 1 and 65535.\n`,
+  );
+  process.exit(1);
+}
+
+const port = parsePort(process.env.PORT);
+
 if (process.env.NODE_ENV === 'production') {
   const requiredVariables = [
     'DATABASE_URL',
@@ -18,7 +37,17 @@ if (process.env.NODE_ENV === 'production') {
   }
 }
 
-const { app } = await import('./app.js');
-const port = Number(process.env.PORT ?? 3000);
+const [{ app }, { db }, { createShutdownHandler }] = await Promise.all([
+  import('./app.js'),
+  import('./lib/db.js'),
+  import('./lib/shutdown.js'),
+]);
 
-app.listen(port);
+const server = app.listen(port);
+const shutdown = createShutdownHandler({
+  server,
+  disconnect: () => db.$disconnect(),
+});
+
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);

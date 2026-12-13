@@ -15,10 +15,8 @@ services:
         fromDatabase:
           name: hacksofia-staging-db
           property: connectionString
-      - key: PORT
-        sync: false
       - key: NODE_ENV
-        sync: false
+        value: production
       - key: TEST_DATABASE_URL
         sync: false
       - key: BETTER_AUTH_URL
