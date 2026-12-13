@@ -206,7 +206,9 @@ Send no request body or query parameters. IDs use ASCII letters, digits, hyphens
 - When no settings exist yet, every field is `null` or `false`.
 - Errors include `400 validation_failed`, `413 payload_too_large`, and `500 internal_error`.
 
-## Admin settings
+## Admin API
+
+Admin requests use a database-backed session cookie. Every method except `GET` and `HEAD` requires an `Origin` header exactly matching the origin of `BETTER_AUTH_URL`. A missing or mismatched origin returns `403 forbidden` for an authenticated admin.
 
 ### `GET /api/admin/settings`
 
@@ -222,6 +224,13 @@ Send no request body or query parameters. IDs use ASCII letters, digits, hyphens
 - Dates accept ISO 8601 date-times with seconds and a timezone (`Z` or a numeric offset), with a UTC year from 1970 to 9999. `discordUrl` accepts an HTTPS URL or `null`. Location, theme, and banner fields accept strings or `null`, and an empty banner hides that language's banner. `themeRevealed` and `leaderboardPublished` accept booleans.
 - Returns `200 OK` with the updated `{"settings":{...}}` in the same shape as the admin GET and `Cache-Control: no-store`. The update and its before/after audit entry commit together. The first update has a `null` before snapshot when the singleton is absent.
 - Errors include `400 validation_failed` for invalid, empty, or unknown input, `401 not_logged_in` for an invalid or missing session, `403 forbidden` for participants or a missing or mismatched origin, `413 payload_too_large`, and `500 internal_error`.
+
+### `GET /api/admin/log`
+
+- Requires a valid database-backed session cookie for a stored admin or the verified master admin email. Send no request body or query parameters.
+- Returns `200 OK` with `{"entries":[{"id","adminId","adminName","action","targetType","targetId","before","after","createdAt"}]}` and `Cache-Control: no-store`. Entries are newest first by `createdAt` (an ISO 8601 timestamp). The list is empty when there are no entries.
+- `adminName` is the account's current name, or `null` if the account was deleted. `adminId` remains available after deletion. `before` and `after` are JSON snapshots, with `null` for an absent state.
+- Errors include `400 validation_failed` for bodies or query parameters, `401 not_logged_in` for a missing, invalid, expired, or revoked session, `403 forbidden` for participants, `413 payload_too_large`, and `500 internal_error`.
 
 ### `GET /api/admin/users`
 

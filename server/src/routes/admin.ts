@@ -1,8 +1,9 @@
 import { Router, type Response } from 'express';
-import { getRole, getSession } from '../lib/auth.js';
+import { authOrigin, getRole, getSession } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import { adminIncompleteTeams } from './admin/incomplete-teams.js';
+import { adminLog } from './admin/log.js';
 import { adminSettings } from './admin/settings.js';
 import { adminUsers } from './admin/users.js';
 
@@ -26,10 +27,22 @@ admin.use(async (req, res: Response<unknown, { adminId: string }>, next) => {
   if (getRole(user) === 'participant') {
     throw new AppError(403, 'forbidden', 'Admin access is required.');
   }
+  if (
+    req.method !== 'GET' &&
+    req.method !== 'HEAD' &&
+    req.get('Origin') !== authOrigin
+  ) {
+    throw new AppError(
+      403,
+      'forbidden',
+      'Use the admin API from the site origin.',
+    );
+  }
   res.locals.adminId = user.id;
   next();
 });
 
+admin.use('/log', adminLog);
 admin.use('/settings', adminSettings);
 admin.use('/teams/incomplete', adminIncompleteTeams);
 admin.use('/users', adminUsers);
