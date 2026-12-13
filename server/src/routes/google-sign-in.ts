@@ -1,7 +1,12 @@
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
-import { auth, authOrigin, isGoogleSignInEnabled } from '../lib/auth.js';
+import {
+  auth,
+  authOrigin,
+  isGoogleSignInEnabled,
+  withSignInTransaction,
+} from '../lib/auth.js';
 import { AppError } from '../lib/errors.js';
 import { verifyTurnstile } from '../lib/turnstile.js';
 
@@ -102,13 +107,15 @@ if (isGoogleSignInEnabled) {
         );
       }
       const query = callbackQuery.parse(req.query);
-      const result = await auth.api.callbackOAuth({
-        method: 'GET',
-        params: { id: 'google' },
-        query,
-        headers: new Headers({ cookie: req.headers.cookie ?? '' }),
-        asResponse: true,
-      });
+      const result = await withSignInTransaction(() =>
+        auth.api.callbackOAuth({
+          method: 'GET',
+          params: { id: 'google' },
+          query,
+          headers: new Headers({ cookie: req.headers.cookie ?? '' }),
+          asResponse: true,
+        }),
+      );
       const location = result.headers.get('Location');
       const redirect = location && new URL(location, authOrigin);
       const error = redirect && redirect.searchParams.get('error');

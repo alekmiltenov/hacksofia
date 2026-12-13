@@ -327,24 +327,31 @@ it('serializes competing writes and returns 404 on concurrent delete', async () 
   expect(logs).toHaveLength(2);
   expect(logs[1].before).toEqual(logs[0].after);
 
-  const deleteResults = await runWhileLocked(() => [
-    request(app)
-      .delete(`${path}/${track.id}`)
-      .set('Cookie', cookie)
-      .set('Origin', authOrigin),
-    request(app)
-      .patch(`${path}/${track.id}`)
-      .set('Cookie', cookie)
-      .set('Origin', authOrigin)
-      .send({ nameBg: 'Трети' }),
-  ]);
-  const statuses = deleteResults.map((r) => r.status).sort();
-  expect([
-    [204, 404],
-    [200, 204],
-  ]).toContainEqual(statuses);
-  const notFound = deleteResults.find((r) => r.status === 404);
-  if (notFound) expect(notFound.body).toMatchObject({ error: 'not_found' });
+  let pendingPatch: Promise<request.Response> | undefined;
+  try {
+    await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Track" WHERE id = ${track.id} FOR UPDATE`;
+      pendingPatch = request(app)
+        .patch(`${path}/${track.id}`)
+        .set('Cookie', cookie)
+        .set('Origin', authOrigin)
+        .send({ nameBg: 'Трети' })
+        .then((res) => res);
+      await vi.waitFor(async () => {
+        const [{ waiting }] = await db.$queryRaw<{ waiting: number }[]>`
+          SELECT count(*)::int AS waiting FROM pg_stat_activity
+          WHERE query LIKE '%FROM "Track" WHERE id =%FOR UPDATE%'
+            AND cardinality(pg_blocking_pids(pid)) > 0`;
+        expect(waiting).toBe(1);
+      });
+      await tx.track.delete({ where: { id: track.id } });
+    });
+  } finally {
+    await pendingPatch;
+  }
+  const patchAfterDelete = await pendingPatch!;
+  expect(patchAfterDelete.status).toBe(404);
+  expect(patchAfterDelete.body).toMatchObject({ error: 'not_found' });
 });
 
 it('returns 404 for unknown track ids', async () => {
