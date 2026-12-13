@@ -1,19 +1,71 @@
 import request from 'supertest';
 import { expect, it, vi } from 'vitest';
-import { write } from '../../../test/admin-users.js';
+import { adminId, write } from '../../../test/admin-users.js';
 import {
   claims,
   completeGoogle,
   email,
   expectUser,
+  masterEmail,
   requestEmailLink,
   sessionCookie,
   signInByEmail,
   subject,
 } from '../../../test/google-sign-in.js';
 import { app } from '../../app.js';
-import { auth } from '../../lib/auth.js';
+import { auth, authOrigin } from '../../lib/auth.js';
 import { db } from '../../lib/db.js';
+
+it('rejects a plain admin editing another admin email without changing data or writing a log', async () => {
+  const cookie = await signInByEmail(email);
+  const admin = await db.user.update({
+    where: { email },
+    data: { role: 'admin' },
+  });
+  await write('patch', admin.id)
+    .send({ email: `${subject}-new@example.com`, name: 'Updated name' })
+    .expect(403)
+    .expect(({ body }) => expect(body).toMatchObject({ error: 'forbidden' }));
+  expect(await db.user.findUnique({ where: { id: admin.id } })).toEqual(admin);
+  await expectUser(cookie, { id: admin.id, email });
+  expect(await db.adminLog.count({ where: { adminId } })).toBe(0);
+
+  await write('patch', admin.id).send({ name: 'Updated name' }).expect(200);
+  await expectUser(cookie, { name: 'Updated name', email });
+});
+
+it('rejects a plain admin editing their own email', async () => {
+  await write('patch', adminId)
+    .send({ email: `${subject}-new@example.com` })
+    .expect(403)
+    .expect(({ body }) => expect(body).toMatchObject({ error: 'forbidden' }));
+  expect(await db.adminLog.count({ where: { adminId } })).toBe(0);
+});
+
+it('lets the master admin change a plain admin email', async () => {
+  const cookie = await signInByEmail(masterEmail);
+  const master = await db.user.findUniqueOrThrow({
+    where: { email: masterEmail },
+  });
+  const newEmail = `${subject}-new@example.com`;
+  try {
+    await request(app)
+      .patch(`/api/admin/users/${adminId}`)
+      .set('Cookie', cookie)
+      .set('Origin', authOrigin)
+      .send({ email: newEmail })
+      .expect(200);
+    expect(await db.user.findUnique({ where: { id: adminId } })).toMatchObject({
+      email: newEmail,
+      role: 'admin',
+      emailVerified: false,
+    });
+  } finally {
+    await db.adminLog.deleteMany({
+      where: { adminId: master.id, targetId: adminId },
+    });
+  }
+});
 
 it('revokes old credentials and joins fresh email and Google sign-ins to the same user', async () => {
   const oldCookie = sessionCookie(await completeGoogle());
