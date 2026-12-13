@@ -28,3 +28,8 @@ it('prefixes formula starts with a quote and leaves other values alone', () => {
 it('quotes a formula value that also needs quoting', () => {
   expect(toCsv(['a'], [['=a,b']])).toBe('﻿a\r\n"\'=a,b"\r\n');
 });
+
+it('prefixes formulas after leading whitespace and leading tabs or line breaks', () => {
+  const csv = toCsv(['a'], [[' =1+1'], ['\t@x'], ['\tplain'], ['\nline']]);
+  expect(csv).toBe("﻿a\r\n' =1+1\r\n'\t@x\r\n'\tplain\r\n\"'\nline\"\r\n");
+});

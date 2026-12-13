@@ -1,4 +1,5 @@
-const FORMULA_START = /^[=+\-@]/;
+// Spreadsheets also run formulas after leading whitespace, and a leading tab or line break can start one.
+const FORMULA_START = /^(\s*[=+\-@]|[\t\r\n])/;
 
 export function toCsv(header: string[], rows: (string | number | null)[][]) {
   const lines = [header, ...rows].map((row) => row.map(csvCell).join(','));
