@@ -341,6 +341,7 @@ it('lists pending invitations and join requests in GET and PATCH /api/me', async
     .expect(200);
   const updated = await request(app)
     .patch('/api/me')
+    .set('Origin', authOrigin)
     .set('Cookie', cookie)
     .send({ name: 'Updated Name' })
     .expect(200);

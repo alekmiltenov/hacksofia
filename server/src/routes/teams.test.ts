@@ -4,7 +4,7 @@ import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { app } from '../app.js';
-import { auth } from '../lib/auth.js';
+import { auth, authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 
 const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
@@ -164,6 +164,7 @@ it('returns the saved membership on GET and PATCH /api/me', async () => {
   await request(app).get('/api/me').set('Cookie', cookie).expect(200, expected);
   await request(app)
     .patch('/api/me')
+    .set('Origin', authOrigin)
     .set('Cookie', cookie)
     .send({})
     .expect(200, expected);
@@ -171,6 +172,7 @@ it('returns the saved membership on GET and PATCH /api/me', async () => {
   const name = 'Updated Member';
   await request(app)
     .patch('/api/me')
+    .set('Origin', authOrigin)
     .set('Cookie', cookie)
     .send({ name })
     .expect(200, {

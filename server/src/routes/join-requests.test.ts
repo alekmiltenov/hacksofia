@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { expect, it, vi } from 'vitest';
 import { app } from '../app.js';
+import { authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { logger } from '../lib/logger.js';
 import {
@@ -90,6 +91,7 @@ it('creates one pending request, emails the leader, and returns only the allowed
     });
   await request(app)
     .patch('/api/me')
+    .set('Origin', authOrigin)
     .set('Cookie', requester)
     .send({ name: 'Updated Name' })
     .expect(200)
