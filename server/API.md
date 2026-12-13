@@ -4,6 +4,8 @@
 
 API errors return a JSON object with a stable `error` code and a human-readable `message`. Schema validation errors also include `fields`.
 
+Malformed percent encoding in a path parameter returns `400 validation_failed`.
+
 ```json
 {
   "error": "validation_failed",

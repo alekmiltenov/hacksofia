@@ -1,4 +1,4 @@
-import { Router, type ErrorRequestHandler, type RequestHandler } from 'express';
+import { Router, type RequestHandler } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { db } from '../lib/db.js';
 import {
@@ -176,23 +176,3 @@ invitations.post(
     return res.status(204).end();
   },
 );
-
-const handleInvitationError: ErrorRequestHandler = (
-  error: unknown,
-  _req,
-  _res,
-  next,
-) => {
-  if (error instanceof URIError && 'status' in error && error.status === 400) {
-    return next(
-      new AppError(
-        400,
-        'validation_failed',
-        'A path parameter cannot be decoded.',
-      ),
-    );
-  }
-  return next(error);
-};
-
-invitations.use(handleInvitationError);

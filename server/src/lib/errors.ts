@@ -15,7 +15,7 @@ export class AppError extends Error {
 
 export const handleError: ErrorRequestHandler = (
   error: unknown,
-  _req,
+  req,
   res,
   next,
 ) => {
@@ -36,6 +36,16 @@ export const handleError: ErrorRequestHandler = (
       error: 'validation_failed',
       message: 'The request is invalid.',
       fields: getValidationFields(error),
+    });
+  }
+
+  if (error instanceof URIError && 'status' in error && error.status === 400) {
+    // Keep the ID field error returned by the team and profile detail routes.
+    const hasDetailId = /^\/api\/(teams|people)\/[^/]+\/?$/i.test(req.path);
+    return res.status(400).json({
+      error: 'validation_failed',
+      message: 'A path parameter cannot be decoded.',
+      fields: hasDetailId ? { id: 'invalid' } : undefined,
     });
   }
 

@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { Router, type ErrorRequestHandler } from 'express';
+import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
@@ -78,23 +78,3 @@ inviteLinks.post(
     return res.json(invite);
   },
 );
-
-const handleInviteLinkError: ErrorRequestHandler = (
-  error: unknown,
-  _req,
-  _res,
-  next,
-) => {
-  if (error instanceof URIError && 'status' in error && error.status === 400) {
-    return next(
-      new AppError(
-        400,
-        'validation_failed',
-        'A path parameter cannot be decoded.',
-      ),
-    );
-  }
-  return next(error);
-};
-
-inviteLinks.use(handleInviteLinkError);
