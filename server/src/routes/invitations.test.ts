@@ -316,9 +316,10 @@ it('lists pending invitations and join requests in GET and PATCH /api/me', async
   await db.invitation.create({
     data: { teamId: otherTeamId, userId: inviteeId, status: 'declined' },
   });
-  const { id: requestId } = await db.joinRequest.create({
-    data: { teamId: otherTeamId, userId: inviteeId },
-  });
+  const { id: requestId, createdAt: requestCreatedAt } =
+    await db.joinRequest.create({
+      data: { teamId: otherTeamId, userId: inviteeId },
+    });
   const cookie = await login(inviteeId);
   const expected = {
     invitations: [
@@ -331,6 +332,7 @@ it('lists pending invitations and join requests in GET and PATCH /api/me', async
     joinRequests: [
       {
         id: requestId,
+        createdAt: requestCreatedAt.toISOString(),
         team: { id: otherTeamId, name: 'Other invitation test' },
       },
     ],

@@ -78,7 +78,13 @@ it('creates one pending request, emails the leader, and returns only the allowed
     .expect(200)
     .expect(({ body }) => {
       expect(body).toMatchObject({
-        joinRequests: [{ id, team: { id: teamId, name: teamName } }],
+        joinRequests: [
+          {
+            id,
+            createdAt: createdAt.toISOString(),
+            team: { id: teamId, name: teamName },
+          },
+        ],
       });
     });
   await request(app)
@@ -96,7 +102,13 @@ it('creates one pending request, emails the leader, and returns only the allowed
     .expect(({ body }) => {
       expect(body).toMatchObject({
         user: { name: 'Updated Name' },
-        joinRequests: [{ id, team: { id: teamId, name: teamName } }],
+        joinRequests: [
+          {
+            id,
+            createdAt: createdAt.toISOString(),
+            team: { id: teamId, name: teamName },
+          },
+        ],
       });
     });
 });
