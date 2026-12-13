@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import request from 'supertest';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import {
   callbackPath,
   fetchProvider,
@@ -12,6 +12,7 @@ import {
 } from '../../test/google-sign-in.js';
 import { app } from '../app.js';
 import { authOrigin } from '../lib/auth.js';
+import { authDatabase } from '../lib/auth-database.js';
 
 it('validates callback input, binds state to the browser, and consumes state once', async () => {
   const { url, cookie } = await startGoogle();
@@ -106,4 +107,31 @@ it('returns a stable error and no session when Google sign-in is cancelled', asy
   expect(response.body).toMatchObject({ error: 'forbidden' });
   expect(response.get('Set-Cookie')).toBeUndefined();
   expect(response.get('Location')).toBeUndefined();
+});
+
+it('rejects a cookieless callback before starting a database transaction', async () => {
+  const { url } = await startGoogle();
+  const query = {
+    state: url.searchParams.get('state') ?? '',
+    code: 'test-code',
+  };
+  const transactionSpy = vi.spyOn(authDatabase, '$transaction');
+
+  try {
+    const cookieless = await request(app)
+      .get(callbackPath)
+      .query(query)
+      .expect(403);
+    expect(cookieless.body).toMatchObject({ error: 'forbidden' });
+
+    const emptyCookie = await request(app)
+      .get(callbackPath)
+      .set('Cookie', '__Host-better-auth.state= ')
+      .query(query)
+      .expect(403);
+    expect(emptyCookie.body).toMatchObject({ error: 'forbidden' });
+    expect(transactionSpy).not.toHaveBeenCalled();
+  } finally {
+    transactionSpy.mockRestore();
+  }
 });

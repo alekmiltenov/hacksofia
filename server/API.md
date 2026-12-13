@@ -313,13 +313,13 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 
 ## Sessions
 
-The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `SameSite=Lax`, with path `/`. Sessions expire 30 days after creation and are checked against PostgreSQL. The registration deadline only applies to new accounts. An absent deadline leaves registration open. At and after the deadline, account creation fails with `409 registration_closed`. Existing accounts can still sign in, and existing sessions remain active until expiry or revocation.
+The `__Host-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `SameSite=Lax`, with path `/` and no `Domain` attribute. Sessions expire 30 days after creation and are checked against PostgreSQL. The registration deadline only applies to new accounts. An absent deadline leaves registration open. At and after the deadline, account creation fails with `409 registration_closed`. Existing accounts can still sign in, and existing sessions remain active until expiry or revocation.
 
 ### `POST /api/auth/sign-in/magic-link`
 
 - Access is public. Send JSON with `email` and `turnstileToken` only. No query parameters are accepted. The email is trimmed and lowercased before validation and throttling. Pass the Cloudflare Turnstile widget response as `turnstileToken`.
 - Returns `200 OK` with `{"success":true}` once the sign-in email has been sent or logged in development. The response is the same for new and existing addresses. Email uses the account's stored locale, or Bulgarian for a new address.
-- Each normalized address gets five requests with a successful Turnstile check per one-hour window. This endpoint also accepts 600 requests per minute per IP as resolved by Express. A `429 too_many_requests` response includes `Retry-After` in seconds.
+- Each canonicalized address gets five requests with a successful Turnstile check per one-hour window (stripping `+` subaddress tags from the local part, and for `gmail.com` / `googlemail.com`, stripping dots from the local part and normalizing the domain to `gmail.com`, while keeping the stored/delivered address as trimmed and lowercased). This endpoint also accepts 600 requests per minute per IP as resolved by Express. A `429 too_many_requests` response includes `Retry-After` in seconds.
 - Other errors are `400 validation_failed`, `403 turnstile_failed` for a rejected challenge, `413 payload_too_large`, `503 turnstile_unavailable`, `503 email_delivery_failed`, and `500 internal_error`.
 
 ### `GET /api/auth/magic-link/verify?token=...`
@@ -333,7 +333,7 @@ The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Sa
 ### `POST /api/auth/sign-in/google`
 
 - Access is public. Send JSON with `turnstileToken` only and the configured site origin in the `Origin` header. No query parameters are accepted.
-- Returns `200 OK` with `{"url":"https://accounts.google.com/..."}` and a short-lived OAuth state cookie. Navigate to `url` in the same browser so it can return the cookie on Google's callback.
+- Returns `200 OK` with `{"url":"https://accounts.google.com/..."}` and a short-lived `__Host-better-auth.state` OAuth state cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/`, no `Domain` attribute). Navigate to `url` in the same browser so it can return the cookie on Google's callback.
 - Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` for a Google OAuth web client. Register `<BETTER_AUTH_URL origin>/api/auth/callback/google` as its authorized redirect URI. Leave both credentials unset to disable both Google routes.
 - Errors include `400 validation_failed`, `403 forbidden` for a missing or different origin, `403 turnstile_failed`, `404 not_found` when Google is disabled, `413 payload_too_large`, `503 turnstile_unavailable`, and `500 internal_error`.
 
@@ -343,7 +343,7 @@ The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Sa
 - On success, returns `303 See Other` to `/` and sets the usual 30-day session cookie. Use `GET /api/me` to read the signed-in user.
 - The server uses Google's verified subject to recognize returning Google users, and matches first-time Google sign-ins to an existing verified account by trimmed, lowercased email. Signing in preserves the stored email, profile, and role.
 - Google sign-in requires a verified Gmail address or a verified Workspace address with a hosted-domain (`hd`) claim in the signed ID token. For other addresses, request and redeem a link using the email sign-in endpoints above. That proves control of the mailbox and signs the user in without linking Google. [Google's email authority rules](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)
-- Errors are returned as JSON. Invalid request inputs return `400 validation_failed`. A cancelled or rejected OAuth flow, invalid or expired state, or rejected Google identity returns `403 forbidden`. New accounts after registration closes return `409 registration_closed`. Other errors include `404 not_found` when Google is disabled, `413 payload_too_large`, and `500 internal_error`.
+- Errors are returned as JSON. Invalid request inputs return `400 validation_failed`. A cancelled or rejected OAuth flow, missing or invalid/expired state cookie, or rejected Google identity returns `403 forbidden`. New accounts after registration closes return `409 registration_closed`. Other errors include `404 not_found` when Google is disabled, `413 payload_too_large`, and `500 internal_error`.
 - Both Google routes share a limit of 600 requests per minute per IP as resolved by Express. A `429 too_many_requests` response includes `Retry-After` in seconds. Both routes set `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
 
 ### `GET /api/me`

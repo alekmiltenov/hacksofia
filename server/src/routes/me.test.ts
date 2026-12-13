@@ -61,7 +61,7 @@ describe('GET /api/me', () => {
       });
 
     expect(cookies[0]).toMatchObject({
-      name: '__Secure-better-auth.session_token',
+      name: '__Host-better-auth.session_token',
       httpOnly: true,
       secure: true,
       sameSite: 'Lax',
@@ -142,7 +142,7 @@ describe('POST /api/auth/sign-out', () => {
       .expect(200, { success: true });
 
     expect(response.get('Set-Cookie')?.[0]).toMatch(
-      /^__Secure-better-auth\.session_token=; Path=\/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; Secure; SameSite=Lax$/,
+      /^__Host-better-auth\.session_token=; Path=\/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; Secure; SameSite=Lax$/,
     );
     expect(
       await db.session.findUnique({ where: { id: session.id } }),

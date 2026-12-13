@@ -9,6 +9,7 @@ const requestPath = '/api/auth/sign-in/magic-link';
 const callbackPath = '/api/auth/magic-link/verify';
 const siteverify = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const resend = 'https://api.resend.com/emails';
+const expectedHostname = new URL(authOrigin).hostname;
 const domain = `${randomUUID()}.example.com`;
 const fetchProvider = vi.fn<typeof fetch>();
 let email: string;
@@ -23,7 +24,9 @@ beforeEach(() => {
     'fetch',
     fetchProvider.mockReset().mockImplementation((url) => {
       if (url === siteverify)
-        return Promise.resolve(Response.json({ success: true }));
+        return Promise.resolve(
+          Response.json({ success: true, hostname: expectedHostname }),
+        );
       if (url === resend) return Promise.resolve(new Response());
       throw new Error('Unexpected external request.');
     }),
@@ -74,8 +77,9 @@ it('sends a localized link, stores its hash, and creates a session on redemption
     .expect('Referrer-Policy', 'no-referrer')
     .expect(303);
   const cookie = response.get('Set-Cookie')?.[0] ?? '';
-  expect(cookie).toMatch(/^__Secure-better-auth\.session_token=/);
+  expect(cookie).toMatch(/^__Host-better-auth\.session_token=/);
   expect(cookie).toContain('; Path=/; HttpOnly; Secure; SameSite=Lax');
+  expect(cookie).not.toMatch(/;\s*Domain=/i);
   expect(cookie).toContain('Max-Age=2592000');
   const user = await db.user.findUniqueOrThrow({ where: { email } });
   expect(user).toMatchObject({ emailVerified: true, locale: 'bg' });
@@ -133,6 +137,8 @@ it('rejects query parameters and non-JSON sign-in requests', async () => {
 
 it.each([
   [200, { success: false }, 403, 'turnstile_failed'],
+  [200, { success: true }, 403, 'turnstile_failed'],
+  [200, { success: true, hostname: 'evil.example' }, 403, 'turnstile_failed'],
   [
     200,
     { success: false, 'error-codes': ['invalid-input-secret'] },
@@ -140,7 +146,12 @@ it.each([
     'turnstile_unavailable',
   ],
   [200, { success: 'true' }, 503, 'turnstile_unavailable'],
-  [500, { success: true }, 503, 'turnstile_unavailable'],
+  [
+    500,
+    { success: true, hostname: expectedHostname },
+    503,
+    'turnstile_unavailable',
+  ],
 ])(
   'fails closed on Siteverify HTTP %s and body %j',
   async (status, body, expected, code) => {
@@ -157,8 +168,20 @@ it.each([
   },
 );
 
+it('matches the Turnstile hostname case-insensitively', async () => {
+  fetchProvider.mockResolvedValueOnce(
+    Response.json({
+      success: true,
+      hostname: expectedHostname.toUpperCase(),
+    }),
+  );
+  await requestLink();
+});
+
 it('returns a generic email delivery error when Resend rejects delivery', async () => {
-  fetchProvider.mockResolvedValueOnce(Response.json({ success: true }));
+  fetchProvider.mockResolvedValueOnce(
+    Response.json({ success: true, hostname: expectedHostname }),
+  );
   fetchProvider.mockResolvedValueOnce(
     new Response('private provider details', { status: 422 }),
   );
@@ -223,6 +246,45 @@ it('throttles the sixth verified request across spellings of the same email', as
     .post(requestPath)
     .send({ email: `other@${domain}`, turnstileToken: 'challenge' })
     .expect(200);
+});
+
+it('shares the email rate-limit bucket across Gmail dot and +tag variants without altering stored email', async () => {
+  try {
+    expect((await requestLink('alice@gmail.com')).to).toEqual([
+      'alice@gmail.com',
+    ]);
+    expect((await requestLink('alice@gmail.com')).to).toEqual([
+      'alice@gmail.com',
+    ]);
+    expect((await requestLink('a.lice@gmail.com')).to).toEqual([
+      'a.lice@gmail.com',
+    ]);
+    expect((await requestLink('a.lice@gmail.com')).to).toEqual([
+      'a.lice@gmail.com',
+    ]);
+    expect((await requestLink('alice+tag@googlemail.com')).to).toEqual([
+      'alice+tag@googlemail.com',
+    ]);
+
+    const limited = await request(app)
+      .post(requestPath)
+      .send({
+        email: 'a.lice+other@googlemail.com',
+        turnstileToken: 'challenge',
+      })
+      .expect('Retry-After', /^\d+$/)
+      .expect(429);
+    expect(limited.body).toMatchObject({ error: 'too_many_requests' });
+  } finally {
+    await db.verification.deleteMany({
+      where: {
+        OR: [
+          { value: { contains: '@gmail.com' } },
+          { value: { contains: '@googlemail.com' } },
+        ],
+      },
+    });
+  }
 });
 
 it('rejects expiry without creating an account', async () => {

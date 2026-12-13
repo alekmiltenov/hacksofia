@@ -58,7 +58,12 @@ beforeEach(() => {
         return Promise.resolve(Response.json({ keys: [jwk] }));
       }
       if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
-        return Promise.resolve(Response.json({ success: true }));
+        return Promise.resolve(
+          Response.json({
+            success: true,
+            hostname: new URL(authOrigin).hostname,
+          }),
+        );
       }
       if (url === 'https://api.resend.com/emails') {
         if (typeof options?.body !== 'string')
@@ -95,7 +100,9 @@ export async function startGoogle() {
   const url = new URL(authorizationUrl);
   expect(url.origin).toBe('https://accounts.google.com');
   const cookie = response.get('Set-Cookie')?.[0] ?? '';
+  expect(cookie).toMatch(/^__Host-better-auth\.state=/);
   expect(cookie).toContain('; Path=/; HttpOnly; Secure; SameSite=Lax');
+  expect(cookie).not.toMatch(/;\s*Domain=/i);
   idToken = signClaims();
   return { url, cookie: cookie.split(';')[0] };
 }
@@ -142,9 +149,10 @@ export function sessionCookie(response: TestResponse) {
     response
       .get('Set-Cookie')
       ?.find((value) =>
-        value.startsWith('__Secure-better-auth.session_token='),
+        value.startsWith('__Host-better-auth.session_token='),
       ) ?? '';
   expect(cookie).toContain('; Path=/; HttpOnly; Secure; SameSite=Lax');
+  expect(cookie).not.toMatch(/;\s*Domain=/i);
   expect(cookie).toContain('Max-Age=2592000');
   return cookie.split(';')[0];
 }
