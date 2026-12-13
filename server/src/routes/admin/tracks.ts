@@ -1,0 +1,115 @@
+import { Router, type Response } from 'express';
+import { db } from '../../lib/db.js';
+import { AppError } from '../../lib/errors.js';
+import { requireNoBody } from '../../lib/require-no-body.js';
+import {
+  trackCreate,
+  trackParams,
+  trackPatch,
+  tracksQuery,
+} from '../../schemas/tracks.js';
+import { writeAdminLog } from '../../services/admin-log.js';
+
+const trackSelect = { id: true, nameBg: true, nameEn: true } as const;
+
+export const adminTracks = Router();
+
+adminTracks.get('/', requireNoBody, async (req, res) => {
+  tracksQuery.parse(req.query);
+  const tracks = await db.track.findMany({
+    select: trackSelect,
+    orderBy: [{ nameBg: 'asc' }, { id: 'asc' }],
+  });
+  return res.json({ tracks });
+});
+
+adminTracks.post(
+  '/',
+  async (req, res: Response<unknown, { adminId: string }>) => {
+    tracksQuery.parse(req.query);
+    const input = trackCreate.parse(req.body);
+    const { adminId } = res.locals;
+    const track = await db.$transaction(async (tx) => {
+      const created = await tx.track.create({
+        data: {
+          nameBg: input.nameBg,
+          nameEn: input.nameEn ?? null,
+        },
+        select: trackSelect,
+      });
+      await writeAdminLog(tx, {
+        adminId,
+        action: 'create',
+        targetType: 'track',
+        targetId: created.id,
+        before: null,
+        after: created,
+      });
+      return created;
+    });
+    return res.status(201).json({ track });
+  },
+);
+
+adminTracks.patch(
+  '/:id',
+  async (req, res: Response<unknown, { adminId: string }>) => {
+    const { id } = trackParams.parse(req.params);
+    tracksQuery.parse(req.query);
+    const patch = trackPatch.parse(req.body);
+    const { adminId } = res.locals;
+    const track = await db.$transaction(async (tx) => {
+      const previous = await tx.track.findUnique({
+        where: { id },
+        select: trackSelect,
+      });
+      if (!previous) {
+        throw new AppError(404, 'not_found', 'Track not found.');
+      }
+      const updated = await tx.track.update({
+        where: { id },
+        data: patch,
+        select: trackSelect,
+      });
+      await writeAdminLog(tx, {
+        adminId,
+        action: 'update',
+        targetType: 'track',
+        targetId: id,
+        before: previous,
+        after: updated,
+      });
+      return updated;
+    });
+    return res.json({ track });
+  },
+);
+
+adminTracks.delete(
+  '/:id',
+  requireNoBody,
+  async (req, res: Response<unknown, { adminId: string }>) => {
+    const { id } = trackParams.parse(req.params);
+    tracksQuery.parse(req.query);
+    const { adminId } = res.locals;
+    await db.$transaction(async (tx) => {
+      const previous = await tx.track.findUnique({
+        where: { id },
+        select: trackSelect,
+      });
+      if (!previous) {
+        throw new AppError(404, 'not_found', 'Track not found.');
+      }
+      await tx.track.delete({ where: { id } });
+      await writeAdminLog(tx, {
+        adminId,
+        action: 'delete',
+        targetType: 'track',
+        targetId: id,
+        before: previous,
+        after: null,
+      });
+    });
+    return res.status(204).end();
+  },
+);
