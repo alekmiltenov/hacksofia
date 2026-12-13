@@ -373,6 +373,23 @@ The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Sa
 - Each teamless participant includes `id`, `name`, `email`, `school`, `grade`, and `skills`. Unset school and grade are `null`, an unset name is an empty string, and unset skills are an empty array.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `413 payload_too_large`, and `500 internal_error`.
 
+## Results and leaderboard
+
+### `GET /api/leaderboard`
+
+- Access is public. Send no request body or query parameters.
+- Returns `200 OK` with `{"published":false}` when settings are absent or publication is off. When published, returns `{"published":true,"results":[...]}` sorted by ascending `order`, then `id`. A published leaderboard without entries returns `results: []`.
+- Each entry has `id`, `teamId`, `place`, `awardBg`, `awardEn`, `note`, `order`, and `team`. The nested team has only `id`, `name`, `projectTitle`, and `repoUrl`. Unset optional fields are `null`.
+- Publish or unpublish with `leaderboardPublished` on `PATCH /api/admin/settings`. Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `413 payload_too_large`, and `500 internal_error`.
+
+### `GET /api/admin/results`, `POST /api/admin/results`, `PATCH /api/admin/results/:id`, `DELETE /api/admin/results/:id`
+
+- Requires an admin or master admin session cookie and the configured site origin in the `Origin` header for writes. No query parameters are accepted. Send no body on GET or DELETE.
+- GET returns `200 OK` with `{"results":[...]}` even when publication is off, sorted by ascending `order`, then `id`. Entries have `id`, `teamId`, `place`, `awardBg`, `awardEn`, `note`, and `order`.
+- POST requires an existing `teamId` and an integer `order`. Optional fields are integer `place` (at least 1), `awardBg` and `awardEn` (up to 100 characters each), and `note` (up to 300 characters). Integers must fit in a signed 32-bit value. Use `null` to clear an optional field. POST returns `201 Created` with `{"result":{...}}`.
+- PATCH accepts one or more of the same fields, keeps omitted values, and returns `200 OK` with `{"result":{...}}`. DELETE returns `204 No Content`. Deleting a team also deletes its results.
+- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed` (with `fields.teamId: "invalid"` for a nonexistent team), `401 not_logged_in`, `403 forbidden`, `404 not_found` for a nonexistent result, `413 payload_too_large`, and `500 internal_error`.
+
 ## Admin sponsors
 
 All routes require a valid database-backed session cookie for a stored admin or the verified master admin email, and return `Cache-Control: no-store`. Write routes (`POST`, `PATCH`, `DELETE`) also require an `Origin` header matching `BETTER_AUTH_URL`. No query parameters are accepted.
