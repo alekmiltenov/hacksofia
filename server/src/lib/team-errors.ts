@@ -13,26 +13,10 @@ const nameConflict = z.object({
 
 export const handleTeamError: ErrorRequestHandler = (
   error: unknown,
-  req,
+  _req,
   _res,
   next,
 ) => {
-  if (error instanceof URIError && 'status' in error && error.status === 400) {
-    if (req.path.split('/')[2]?.toLowerCase() === 'members') {
-      return next(
-        new AppError(
-          400,
-          'validation_failed',
-          'A path parameter cannot be decoded.',
-        ),
-      );
-    }
-    return next(
-      new AppError(400, 'validation_failed', 'The team ID is invalid.', {
-        id: 'invalid',
-      }),
-    );
-  }
   if (
     error instanceof Prisma.PrismaClientKnownRequestError &&
     error.code === 'P2002' &&

@@ -4,8 +4,11 @@ import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import { adminExport } from './admin/export.js';
 import { adminIncompleteTeams } from './admin/incomplete-teams.js';
+import { adminJudges } from './admin/judges.js';
 import { adminLog } from './admin/log.js';
+import { adminResults } from './admin/results.js';
 import { adminSettings } from './admin/settings.js';
+import { adminSponsors } from './admin/sponsors.js';
 import { adminTeams } from './admin/teams.js';
 import { adminUsers } from './admin/users.js';
 
@@ -46,7 +49,10 @@ admin.use(async (req, res: Response<unknown, { adminId: string }>, next) => {
 
 admin.use('/log', adminLog);
 admin.use('/settings', adminSettings);
+admin.use('/sponsors', adminSponsors);
 admin.use('/teams/incomplete', adminIncompleteTeams);
 admin.use('/teams', adminTeams);
 admin.use('/users', adminUsers);
 admin.use('/export', adminExport);
+admin.use('/results', adminResults);
+admin.use('/judges', adminJudges);

@@ -4,6 +4,8 @@
 
 API errors return a JSON object with a stable `error` code and a human-readable `message`. Schema validation errors also include `fields`.
 
+Malformed percent encoding in a path parameter returns `400 validation_failed`.
+
 ```json
 {
   "error": "validation_failed",
@@ -239,6 +241,14 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 - `role` is `participant`, `admin`, or `master_admin`. `isProfileComplete` is `true` once all required profile fields are valid. Sessions, accounts and tokens are never returned.
 - Errors include `400 validation_failed` for bodies or query parameters, `401 not_logged_in` for a missing, invalid, expired, or revoked session, `403 forbidden` for participants, `413 payload_too_large`, and `500 internal_error`.
 
+### `PATCH /api/admin/users/:id` and `DELETE /api/admin/users/:id`
+
+- Require a valid database-backed admin session and the configured site origin in the `Origin` header. Send no query parameters.
+- PATCH takes a nonempty JSON object. It accepts the same profile fields and values as `PATCH /api/me`, plus a valid `email` (up to 254 characters after trimming and lowercasing). Returns `200 OK` with `{"user":{...}}` in the same shape as each entry from `GET /api/admin/users`. An email change keeps the user ID, clears email verification and linked sign-in accounts, and revokes sessions and outstanding sign-in links for both addresses. To sign in again, request a fresh link at the new address. Google can then link using that verified address.
+- DELETE takes no request body and returns `204 No Content`. It applies the same account cleanup and leadership rules as `DELETE /api/me`.
+- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for insufficient access, a mismatched origin, deletion of the configured master admin, or a change to or from the configured master address, and `404 not_found` for an unknown user. Conflicts are `409 email_taken` if another account uses the address and `409 leader_must_transfer` if the deleted user leads a team with other members. Other errors include `413 payload_too_large` and `500 internal_error`.
+- Successful writes record `user.update` or `user.delete` in the admin log. Updates record changed profile values only. Deletes record the user ID, name and email before deletion, with `null` after deletion.
+
 ## Admin CSV exports
 
 ### `GET /api/admin/export/participants.csv` and `GET /api/admin/export/teams.csv`
@@ -372,6 +382,89 @@ The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Sa
 - Each team includes `id`, `name`, `members` (each with `id`, `name`, and `email`), and `reasons`. The reasons list includes every applicable code in this order, `one_member`, `missing_project_title`, `missing_project_description`, `missing_repo_url`. A project field is missing if it is null or empty. The website is optional.
 - Each teamless participant includes `id`, `name`, `email`, `school`, `grade`, and `skills`. Unset school and grade are `null`, an unset name is an empty string, and unset skills are an empty array.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `413 payload_too_large`, and `500 internal_error`.
+
+## Results and leaderboard
+
+### `GET /api/leaderboard`
+
+- Access is public. Send no request body or query parameters.
+- Returns `200 OK` with `{"published":false}` when settings are absent or publication is off. When published, returns `{"published":true,"results":[...]}` sorted by ascending `order`, then `id`. A published leaderboard without entries returns `results: []`.
+- Each entry has `id`, `teamId`, `place`, `awardBg`, `awardEn`, `note`, `order`, and `team`. The nested team has only `id`, `name`, `projectTitle`, and `repoUrl`. Unset optional fields are `null`.
+- Publish or unpublish with `leaderboardPublished` on `PATCH /api/admin/settings`. Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `413 payload_too_large`, and `500 internal_error`.
+
+### `GET /api/admin/results`, `POST /api/admin/results`, `PATCH /api/admin/results/:id`, `DELETE /api/admin/results/:id`
+
+- Requires an admin or master admin session cookie and the configured site origin in the `Origin` header for writes. No query parameters are accepted. Send no body on GET or DELETE.
+- GET returns `200 OK` with `{"results":[...]}` even when publication is off, sorted by ascending `order`, then `id`. Entries have `id`, `teamId`, `place`, `awardBg`, `awardEn`, `note`, and `order`.
+- POST requires an existing `teamId` and an integer `order`. Optional fields are integer `place` (at least 1), `awardBg` and `awardEn` (up to 100 characters each), and `note` (up to 300 characters). Integers must fit in a signed 32-bit value. Use `null` to clear an optional field. POST returns `201 Created` with `{"result":{...}}`.
+- PATCH accepts one or more of the same fields, keeps omitted values, and returns `200 OK` with `{"result":{...}}`. DELETE returns `204 No Content`. Deleting a team also deletes its results.
+- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed` (with `fields.teamId: "invalid"` for a nonexistent team), `401 not_logged_in`, `403 forbidden`, `404 not_found` for a nonexistent result, `413 payload_too_large`, and `500 internal_error`.
+
+## Admin sponsors
+
+All routes require a valid database-backed session cookie for a stored admin or the verified master admin email, and return `Cache-Control: no-store`. Write routes (`POST`, `PATCH`, `DELETE`) also require an `Origin` header matching `BETTER_AUTH_URL`. No query parameters are accepted.
+
+### `GET /api/admin/sponsors`
+
+- Send no request body.
+- Returns `200 OK` with `{"sponsors":[{"id","name","tier","logoUrl","websiteUrl","isVisible"}]}`, including hidden sponsors (`isVisible: false`), ordered by `tier` (`alpha`, `beta`, `gamma`, `partner`), then `name`, then `id`.
+- Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `413 payload_too_large`, and `500 internal_error`.
+
+### `POST /api/admin/sponsors`
+
+- Send JSON with `name` (1–100 characters after trimming) and `tier` (`alpha`, `beta`, `gamma`, or `partner`), and optional `logoUrl`, `websiteUrl` (HTTPS URL or `null`), and `isVisible` (boolean, defaults to `true`).
+- Returns `201 Created` with `{"sponsor":{...}}` and records a `sponsor.create` entry for `sponsor` in the admin log in the same transaction.
+- Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `413 payload_too_large`, and `500 internal_error`.
+
+### `PATCH /api/admin/sponsors/:id`
+
+- Send a nonempty JSON object with any subset of `name`, `tier`, `logoUrl`, `websiteUrl`, and `isVisible`. Omitted fields keep their saved values; `null` clears `logoUrl` or `websiteUrl`.
+- Returns `200 OK` with `{"sponsor":{...}}` and records a `sponsor.update` entry with `before` and `after` snapshots in the admin log in the same transaction.
+- Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `404 not_found` for an unknown sponsor, `413 payload_too_large`, and `500 internal_error`.
+
+### `DELETE /api/admin/sponsors/:id`
+
+- Send no request body.
+- Returns `204 No Content` and records a `sponsor.delete` entry with the previous sponsor as `before` and `null` as `after` in the admin log in the same transaction.
+- Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `404 not_found` for an unknown sponsor, `413 payload_too_large`, and `500 internal_error`.
+
+## Admin judges
+
+All routes require an admin or master admin session cookie and set `Cache-Control: no-store`. Write routes (`POST`, `PATCH`, `DELETE`) require the configured site origin in the `Origin` header and record an entry in the admin log (`judge.create`, `judge.update`, or `judge.delete`) in the same transaction. No query parameters are accepted. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `413 payload_too_large`, and `500 internal_error`.
+
+A judge object contains `id`, `name`, `company`, `bioBg`, `bioEn`, `photoUrl`, and `isVisible`.
+
+| Field       | Rules                                                                           |
+| ----------- | ------------------------------------------------------------------------------- |
+| `name`      | Required on create. 2–100 Unicode code points after trimming.                   |
+| `company`   | Optional. 1–100 Unicode code points after trimming, or `null`.                  |
+| `bioBg`     | Optional. 1–1,000 Unicode code points after trimming, or `null`.                |
+| `bioEn`     | Optional. 1–1,000 Unicode code points after trimming, or `null`.                |
+| `photoUrl`  | Optional. Valid `https://` URL, up to 500 characters after trimming, or `null`. |
+| `isVisible` | Optional boolean; defaults to `true` on create.                                 |
+
+Text fields and `photoUrl` cannot contain NUL characters or unpaired surrogates.
+
+### `GET /api/admin/judges`
+
+- Send no request body.
+- Returns `200 OK` with `{"judges":[...]}` containing all judges, including hidden ones (`isVisible: false`), ordered by `name` then `id`.
+
+### `POST /api/admin/judges`
+
+- Send JSON with `name` and any optional judge fields.
+- Returns `201 Created` with `{"judge":{...}}`.
+
+### `PATCH /api/admin/judges/:id`
+
+- The `id` path parameter uses ASCII letters, digits, hyphens, and underscores.
+- Send a JSON object with at least one judge field; an empty object returns `400 validation_failed`. Omitted fields keep their saved values, and `null` clears nullable fields.
+- Returns `200 OK` with `{"judge":{...}}`, or `404 not_found` for an unknown ID.
+
+### `DELETE /api/admin/judges/:id`
+
+- Send no request body. The `id` path parameter uses ASCII letters, digits, hyphens, and underscores.
+- Returns `204 No Content`, or `404 not_found` for an unknown ID.
 
 ## Admin team management
 

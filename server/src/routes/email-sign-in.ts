@@ -2,11 +2,7 @@ import { createHash } from 'node:crypto';
 import { Router, type RequestHandler, type Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
-import {
-  auth,
-  normalizeEmail,
-  withEmailSignInTransaction,
-} from '../lib/auth.js';
+import { auth, normalizeEmail, withSignInTransaction } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import {
@@ -87,8 +83,10 @@ emailSignIn.post(
   limitSignIn,
   async (_req, res: Response<unknown, SignInLocals>) => {
     const { email } = res.locals;
-    await withEmailSignInTransaction(email, () =>
-      auth.api.signInMagicLink({ body: { email }, headers: new Headers() }),
+    await withSignInTransaction(
+      () =>
+        auth.api.signInMagicLink({ body: { email }, headers: new Headers() }),
+      email,
     );
     res.json({ success: true });
   },
@@ -120,12 +118,14 @@ emailSignIn.get(
     const email = pending && getMagicLinkEmail(pending.value);
     if (!email) throw invalidLink();
 
-    const result = await withEmailSignInTransaction(email, () =>
-      auth.api.magicLinkVerify({
-        query: { token, callbackURL: '/' },
-        headers: new Headers(),
-        asResponse: true,
-      }),
+    const result = await withSignInTransaction(
+      () =>
+        auth.api.magicLinkVerify({
+          query: { token, callbackURL: '/' },
+          headers: new Headers(),
+          asResponse: true,
+        }),
+      email,
     );
     const location = result.headers.get('Location');
     const error = location && new URL(location).searchParams.get('error');
