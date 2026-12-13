@@ -2,6 +2,7 @@ import { Router, type Response } from 'express';
 import { authOrigin, getRole, getSession } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
+import { adminAdmins } from './admin/admins.js';
 import { adminExport } from './admin/export.js';
 import { adminIncompleteTeams } from './admin/incomplete-teams.js';
 import { adminJudges } from './admin/judges.js';
@@ -47,6 +48,7 @@ admin.use(async (req, res: Response<unknown, { adminId: string }>, next) => {
   next();
 });
 
+admin.use('/admins', adminAdmins);
 admin.use('/log', adminLog);
 admin.use('/settings', adminSettings);
 admin.use('/sponsors', adminSponsors);

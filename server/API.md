@@ -384,6 +384,32 @@ The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Sa
 - Each teamless participant includes `id`, `name`, `email`, `school`, `grade`, and `skills`. Unset school and grade are `null`, an unset name is an empty string, and unset skills are an empty array.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `413 payload_too_large`, and `500 internal_error`.
 
+## Master admin: manage admins
+
+All `/api/admin/admins` endpoints require a valid database-backed session cookie for the verified master admin (`MASTER_ADMIN_EMAIL` with `emailVerified: true`). Plain admins (`role = admin`) and participants receive `403 forbidden`. Non-GET requests also require an `Origin` header matching `BETTER_AUTH_URL`. Responses set `Cache-Control: no-store`.
+
+### `GET /api/admin/admins`
+
+- Send no request body or query parameters.
+- Returns `200 OK` with `{"admins":[{"id","name","email"}]}`, ordered by `createdAt` then `id`. The list includes the verified master admin and every user with `role = admin` (without duplicates).
+- Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `413 payload_too_large`, and `500 internal_error`.
+
+### `POST /api/admin/admins`
+
+- Send JSON `{"userId":"..."}` with no other fields and no query parameters. `userId` uses ASCII letters, digits, hyphens, and underscores.
+- Grants `admin` access to the user and writes an `admin.grant` entry (`targetType: "user"`, `before: {"role":"participant"}`, `after: {"role":"admin"}`) to the admin log in one transaction.
+- Idempotent: if the user already has `role = admin` or is the verified master admin (`MASTER_ADMIN_EMAIL` with `emailVerified: true`), no database change or log entry is written (so the verified master admin's stored `role` stays untouched).
+- Returns `200 OK` with `{"admin":{"id","name","email"}}`.
+- Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `404 not_found` for an unknown `userId`, `413 payload_too_large`, and `500 internal_error`.
+
+### `DELETE /api/admin/admins/:userId`
+
+- Send no request body or query parameters. `userId` uses ASCII letters, digits, hyphens, and underscores.
+- Revokes `admin` access (`role = participant`) and writes an `admin.revoke` entry (`targetType: "user"`, `before: {"role":"admin"}`, `after: {"role":"participant"}`) to the admin log in one transaction. Existing sessions for that user remain active as a participant and lose admin access on their next request.
+- Idempotent: if the user is not an admin (`role = participant`, and not the verified master admin), no database change or log entry is written.
+- Returns `204 No Content`.
+- Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden` (including when targeting the verified master admin, who cannot be demoted), `404 not_found` for an unknown `userId`, `413 payload_too_large`, and `500 internal_error`.
+
 ## Results and leaderboard
 
 ### `GET /api/leaderboard`
