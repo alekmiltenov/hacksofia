@@ -177,14 +177,41 @@ it('requires a leader to transfer or be alone, then deletes the account, team an
       .get(link)
       .expect(400)
       .expect(hasError('invalid_sign_in_link'));
-    const log = await db.adminLog.findFirstOrThrow({ where: { adminId } });
-    expect(log).toMatchObject({
-      action: 'user.delete',
-      targetType: 'user',
-      targetId: user.id,
-      after: null,
-    });
-    expect(log.before).toEqual({ id: user.id, name: user.name, email });
+    const logs = await db.adminLog.findMany({ where: { adminId } });
+    expect(logs).toHaveLength(2);
+    expect(logs).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          adminId,
+          action: 'team.delete',
+          targetType: 'team',
+          targetId: team.id,
+          before: {
+            id: team.id,
+            name: team.name,
+            leaderId: user.id,
+            memberIds: [user.id],
+            trackId: null,
+            mentorId: null,
+            project: {
+              title: null,
+              description: null,
+              repoUrl: null,
+              websiteUrl: null,
+            },
+          },
+          after: null,
+        }),
+        expect.objectContaining({
+          adminId,
+          action: 'user.delete',
+          targetType: 'user',
+          targetId: user.id,
+          before: { id: user.id, name: user.name, email },
+          after: null,
+        }),
+      ]),
+    );
   } finally {
     await db.team.deleteMany({ where: { id: team.id } });
   }

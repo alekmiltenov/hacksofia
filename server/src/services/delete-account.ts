@@ -4,6 +4,11 @@ import { lockEmailSignIn } from '../lib/auth-database.js';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import { deleteMagicLinks } from '../lib/magic-link-record.js';
+import {
+  publicTeamSelect,
+  serializePublicTeam,
+  teamSnapshot,
+} from '../lib/public-team.js';
 import { writeAdminLog } from './admin-log.js';
 import { deleteLoneLeaderTeam, lockTeam, lockUser } from './team-membership.js';
 
@@ -76,12 +81,31 @@ async function deleteAccountInTransaction(
       );
     }
   }
-  if (team?.leaderId === where.id) await deleteLoneLeaderTeam(tx, team.id);
+  let deletedTeam;
+  if (team?.leaderId === where.id) {
+    if (isAdmin) {
+      deletedTeam = await tx.team.findUniqueOrThrow({
+        where: { id: team.id },
+        select: publicTeamSelect,
+      });
+    }
+    await deleteLoneLeaderTeam(tx, team.id);
+  }
 
   await deleteMagicLinks(tx, [normalizeEmail(email)]);
   // Foreign keys cascade to all provider accounts and sessions.
   await tx.user.delete({ where });
   if (isAdmin) {
+    if (deletedTeam) {
+      await writeAdminLog(tx, {
+        adminId: target.adminId,
+        action: 'team.delete',
+        targetType: 'team',
+        targetId: deletedTeam.id,
+        before: teamSnapshot(serializePublicTeam(deletedTeam)),
+        after: null,
+      });
+    }
     await writeAdminLog(tx, {
       adminId: target.adminId,
       action: 'user.delete',
