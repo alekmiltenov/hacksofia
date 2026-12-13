@@ -4,8 +4,11 @@ import { AppError } from '../lib/errors.js';
 import { publicTeamSelect } from '../lib/public-team.js';
 import { isProfileComplete } from '../schemas/profile.js';
 import {
+  addTeamMember,
   cancelPendingTeamItems,
+  deleteLoneLeaderTeam,
   lockLeaderTeam,
+  lockTeam,
   lockTeamOrThrow,
   lockUser,
 } from './team-membership.js';
@@ -73,6 +76,50 @@ export async function deleteTeam(
   });
   await tx.team.delete({ where: { id } });
   return team;
+}
+
+export async function moveTeamMember(
+  tx: Prisma.TransactionClient,
+  id: string,
+  userId: string,
+) {
+  const userQuery = {
+    where: { id: userId },
+    select: { teamId: true },
+  } as const;
+  const user = await tx.user.findUnique(userQuery);
+  if (!user) {
+    throw new AppError(404, 'not_found', 'This user does not exist.');
+  }
+
+  // Moves between the same two teams must lock them in the same order.
+  const teamIds = [id];
+  if (user.teamId && user.teamId !== id) teamIds.push(user.teamId);
+  let previousLeaderId;
+  for (const teamId of teamIds.sort()) {
+    if (teamId === id) await lockTeamOrThrow(tx, id);
+    else previousLeaderId = (await lockTeam(tx, teamId))?.leaderId;
+  }
+
+  await lockUser(tx, userId);
+  const current = await tx.user.findUnique(userQuery);
+  if (!current) {
+    throw new AppError(404, 'not_found', 'This user does not exist.');
+  }
+  // Retry with fresh team locks if another transaction changed the membership.
+  if (current.teamId !== user.teamId) return undefined;
+  if (current.teamId === id) {
+    throw new AppError(
+      409,
+      'already_in_team',
+      'This user already belongs to this team.',
+    );
+  }
+  if (current.teamId && previousLeaderId === userId) {
+    await deleteLoneLeaderTeam(tx, current.teamId);
+  }
+  await addTeamMember(tx, id, userId);
+  return current;
 }
 
 export async function lockTrack(tx: Prisma.TransactionClient, trackId: string) {

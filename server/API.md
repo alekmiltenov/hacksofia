@@ -553,3 +553,9 @@ These endpoints require an admin or master admin session cookie and the configur
 - `DELETE /api/admin/teams/:id` accepts no request body. Returns `204 No Content`, removes the team, project, join requests and invitations, and makes its members teamless. An unknown team returns `404 not_found`.
 
 Common errors include `400 validation_failed` for invalid or unknown input, `401 not_logged_in` for a missing or invalid session, `403 forbidden` for participants or a missing or mismatched origin, `413 payload_too_large`, and `500 internal_error`.
+
+### Admin team membership
+
+- `POST /api/admin/teams/:id/members` takes `{ "userId" }` and returns `200 OK` with `{"team":{...}}` in the same shape as `GET /api/teams/:id`. It adds a teamless user or moves them from their current team, including users with incomplete profiles. Moving a solo leader deletes their old team and its associated data. A successful add or move cancels the user's pending join requests and invitations. An unknown team or user returns `404 not_found`. A user already on the target team gets `409 already_in_team`, a leader with other members gets `409 leader_must_transfer`, and a full target returns `409 team_full`.
+- `DELETE /api/admin/teams/:id/members/:userId` takes no request body. It makes the member teamless, returns `204 No Content`, and attempts to send a removal email after the change commits. An unknown team or a user outside the team returns `404 not_found`. Removing the leader returns `409 leader_must_transfer`.
+- These routes use the admin team authentication, origin, query, and cache rules above. Each successful write records `team.member_add` or `team.member_remove` in the same transaction. The target is the team in the path. The before and after snapshots contain `userId` and `teamId`, with a `null` team ID when the user has no team.

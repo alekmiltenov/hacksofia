@@ -40,6 +40,14 @@ export async function joinTeam(
   if (user.teamId !== null) {
     throw new AppError(409, 'already_in_team', 'You already belong to a team.');
   }
+  await addTeamMember(tx, id, userId);
+}
+
+export async function addTeamMember(
+  tx: Prisma.TransactionClient,
+  id: string,
+  userId: string,
+) {
   if ((await tx.user.count({ where: { teamId: id } })) >= MAX_TEAM_SIZE) {
     throw new AppError(409, 'team_full', 'This team already has 5 members.');
   }
@@ -136,23 +144,31 @@ export async function removeMember(
 ) {
   return db.$transaction(async (tx) => {
     const team = await lockLeaderTeam(tx, id, leaderId, 'remove a member');
-    if (userId === leaderId) {
-      throw new AppError(
-        409,
-        'leader_must_transfer',
-        'Transfer leadership before being removed from the team.',
-      );
-    }
-    const [member] = await tx.user.updateManyAndReturn({
-      where: { id: userId, teamId: id },
-      data: { teamId: null },
-      select: { email: true, locale: true },
-    });
-    if (!member) {
-      throw new AppError(404, 'not_found', 'This user is not a team member.');
-    }
-    return { ...member, teamName: team.name };
+    return removeTeamMember(tx, team, userId);
   });
+}
+
+export async function removeTeamMember(
+  tx: Prisma.TransactionClient,
+  team: { id: string; leaderId: string; name: string },
+  userId: string,
+) {
+  if (userId === team.leaderId) {
+    throw new AppError(
+      409,
+      'leader_must_transfer',
+      'Transfer leadership before being removed from the team.',
+    );
+  }
+  const [member] = await tx.user.updateManyAndReturn({
+    where: { id: userId, teamId: team.id },
+    data: { teamId: null },
+    select: { email: true, locale: true },
+  });
+  if (!member) {
+    throw new AppError(404, 'not_found', 'This user is not a team member.');
+  }
+  return { ...member, teamName: team.name };
 }
 
 export async function deleteLoneLeaderTeam(
