@@ -123,7 +123,11 @@ me.delete('/me', async (req, res) => {
   }
 
   const { name, attributes } = (await auth.$context).authCookies.sessionToken;
-  await deleteAccount(session.session.id, session.user.email);
+  await deleteAccount({
+    userId: session.user.id,
+    sessionId: session.session.id,
+    email: session.user.email,
+  });
   return res
     .clearCookie(name, { ...attributes, sameSite: 'lax' })
     .status(204)

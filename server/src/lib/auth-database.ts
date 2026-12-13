@@ -36,6 +36,6 @@ export async function lockEmailSignIn(
   tx: Pick<Prisma.TransactionClient, '$executeRaw'>,
   email: string,
 ) {
-  // Keep link issuance and redemption from crossing an account deletion.
+  // Serialize sign-in and link issuance with account edits and deletion.
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${email}, 0))`;
 }

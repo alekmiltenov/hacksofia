@@ -23,10 +23,36 @@ afterEach(async () => {
 });
 
 it('requires an admin session', async () => {
+  const cookie = await signIn('participant');
   await request(app).get(path).expect(401).expect(hasError('not_logged_in'));
   await request(app)
     .get(path)
-    .set('Cookie', await signIn('participant'))
+    .set('Cookie', cookie)
+    .expect(403)
+    .expect(hasError('forbidden'));
+  await request(app)
+    .post(path)
+    .set('Origin', authOrigin)
+    .send(mentorInput)
+    .expect(401)
+    .expect(hasError('not_logged_in'));
+  await write('post', cookie)
+    .send(mentorInput)
+    .expect(403)
+    .expect(hasError('forbidden'));
+});
+
+it('requires the site origin on writes', async () => {
+  const cookie = await signIn();
+  await request(app)
+    .post(path)
+    .set('Cookie', cookie)
+    .send(mentorInput)
+    .expect(403)
+    .expect(hasError('forbidden'));
+  await write('post', cookie)
+    .set('Origin', 'https://other.example')
+    .send(mentorInput)
     .expect(403)
     .expect(hasError('forbidden'));
 });
@@ -57,10 +83,12 @@ it('rejects invalid input and returns not found for missing mentors', async () =
     .expect(invalid);
   const missing = `${path}/missing`;
   await write('patch', cookie, missing).send({}).expect(400).expect(invalid);
-  await write('patch', cookie, `${path}/bad%2Fid`)
-    .send({ maxTeams: 2 })
-    .expect(400)
-    .expect(invalid);
+  for (const id of ['bad%2Fid', '%ZZ']) {
+    await write('patch', cookie, `${path}/${id}`)
+      .send({ maxTeams: 2 })
+      .expect(400)
+      .expect(invalid);
+  }
   await write('delete', cookie, missing).send({}).expect(400).expect(invalid);
   await write('patch', cookie, missing)
     .send({ maxTeams: 2 })
