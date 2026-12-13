@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import {
   queueAfterTransactionHook,
   runWithTransaction,
@@ -7,6 +8,7 @@ import { betterAuth } from 'better-auth';
 import { magicLink } from 'better-auth/plugins/magic-link';
 import { google, verifyGoogleIdToken } from 'better-auth/social-providers';
 import { z } from 'zod';
+import type { Prisma } from '../generated/prisma/client.js';
 import { authDatabase, lockEmailSignIn } from './auth-database.js';
 import { db } from './db.js';
 import { sendSignInEmail } from './email.js';
@@ -28,6 +30,9 @@ const googleCredentials =
         .parse({ clientId: googleClientId, clientSecret: googleClientSecret })
     : undefined;
 const googleProvider = googleCredentials && google(googleCredentials);
+const googleTransaction = new AsyncLocalStorage<
+  Pick<Prisma.TransactionClient, '$executeRaw' | '$queryRaw'>
+>();
 export const isGoogleSignInEnabled = Boolean(googleProvider);
 
 const googleIdentity = z.object({
@@ -63,7 +68,13 @@ export const auth = betterAuth({
         // A third-party mailbox can change hands after Google first verifies it.
         if (!email.endsWith('@gmail.com') && !hd) return null;
         const profile = await googleProvider.getUserInfo({ idToken });
-        if (!profile) return null;
+        const tx = googleTransaction.getStore();
+        if (!profile || !tx) return null;
+        await lockEmailSignIn(tx, email);
+        // A returning Google subject can still be linked to a different email.
+        await tx.$queryRaw`SELECT u.id FROM "user" u JOIN account a ON a."userId" = u.id
+          WHERE a."providerId" = 'google' AND a."accountId" = ${identity.data.sub}
+          FOR UPDATE OF u`;
         return {
           user: { email, emailVerified: true, name: '' },
           data: profile.data,
@@ -124,9 +135,9 @@ export const auth = betterAuth({
   },
 });
 
-export async function withEmailSignInTransaction<T>(
-  email: string,
+export async function withSignInTransaction<T>(
   signIn: () => Promise<T>,
+  email?: string,
 ) {
   const { adapter, options } = await auth.$context;
   return runWithTransaction(
@@ -134,15 +145,15 @@ export async function withEmailSignInTransaction<T>(
       ...adapter,
       transaction: (run) =>
         authDatabase.$transaction(async (tx) => {
-          await lockEmailSignIn(tx, normalizeEmail(email));
+          if (email) await lockEmailSignIn(tx, normalizeEmail(email));
           const transaction = prismaAdapter(tx, { provider: 'postgresql' })(
             options,
           );
-          return run({
+          const signInAdapter: typeof transaction = {
             ...transaction,
             async create(args) {
               if (args.model !== 'user') return transaction.create(args);
-              // If the deadline trigger rejects signup, keep the link consumed.
+              // If the deadline rejects signup, keep the link or OAuth state consumed.
               await tx.$executeRaw`SAVEPOINT create_auth_user`;
               try {
                 return await transaction.create(args);
@@ -151,7 +162,10 @@ export async function withEmailSignInTransaction<T>(
                 throw error;
               }
             },
-          });
+          };
+          return email
+            ? run(signInAdapter)
+            : googleTransaction.run(tx, () => run(signInAdapter));
         }),
     },
     signIn,

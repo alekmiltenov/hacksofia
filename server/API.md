@@ -239,6 +239,14 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 - `role` is `participant`, `admin`, or `master_admin`. `isProfileComplete` is `true` once all required profile fields are valid. Sessions, accounts and tokens are never returned.
 - Errors include `400 validation_failed` for bodies or query parameters, `401 not_logged_in` for a missing, invalid, expired, or revoked session, `403 forbidden` for participants, `413 payload_too_large`, and `500 internal_error`.
 
+### `PATCH /api/admin/users/:id` and `DELETE /api/admin/users/:id`
+
+- Require a valid database-backed admin session and the configured site origin in the `Origin` header. Send no query parameters.
+- PATCH takes a nonempty JSON object. It accepts the same profile fields and values as `PATCH /api/me`, plus a valid `email` (up to 254 characters after trimming and lowercasing). Returns `200 OK` with `{"user":{...}}` in the same shape as each entry from `GET /api/admin/users`. An email change keeps the user ID, clears email verification and linked sign-in accounts, and revokes sessions and outstanding sign-in links for both addresses. To sign in again, request a fresh link at the new address. Google can then link using that verified address.
+- DELETE takes no request body and returns `204 No Content`. It applies the same account cleanup and leadership rules as `DELETE /api/me`.
+- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for insufficient access, a mismatched origin, deletion of the configured master admin, or a change to or from the configured master address, and `404 not_found` for an unknown user. Conflicts are `409 email_taken` if another account uses the address and `409 leader_must_transfer` if the deleted user leads a team with other members. Other errors include `413 payload_too_large` and `500 internal_error`.
+- Successful writes record `user.update` or `user.delete` in the admin log. Updates record changed profile values only. Deletes record the user ID, name and email before deletion, with `null` after deletion.
+
 ## Admin CSV exports
 
 ### `GET /api/admin/export/participants.csv` and `GET /api/admin/export/teams.csv`
