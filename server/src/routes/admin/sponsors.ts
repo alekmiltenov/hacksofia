@@ -40,7 +40,7 @@ adminSponsors.post(
       const created = await tx.sponsor.create({ data, select: sponsorSelect });
       await writeAdminLog(tx, {
         adminId,
-        action: 'create',
+        action: 'sponsor.create',
         targetType: 'sponsor',
         targetId: created.id,
         before: null,
@@ -75,7 +75,7 @@ adminSponsors.patch(
       });
       await writeAdminLog(tx, {
         adminId,
-        action: 'update',
+        action: 'sponsor.update',
         targetType: 'sponsor',
         targetId: id,
         before: previous,
@@ -106,7 +106,7 @@ adminSponsors.delete(
       await tx.sponsor.delete({ where: { id } });
       await writeAdminLog(tx, {
         adminId,
-        action: 'delete',
+        action: 'sponsor.delete',
         targetType: 'sponsor',
         targetId: id,
         before: previous,

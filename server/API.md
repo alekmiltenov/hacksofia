@@ -386,17 +386,17 @@ All routes require a valid database-backed session cookie for a stored admin or 
 ### `POST /api/admin/sponsors`
 
 - Send JSON with `name` (1–100 characters after trimming) and `tier` (`alpha`, `beta`, `gamma`, or `partner`), and optional `logoUrl`, `websiteUrl` (HTTPS URL or `null`), and `isVisible` (boolean, defaults to `true`).
-- Returns `201 Created` with `{"sponsor":{...}}` and records a `create` entry for `sponsor` in the admin log in the same transaction.
+- Returns `201 Created` with `{"sponsor":{...}}` and records a `sponsor.create` entry for `sponsor` in the admin log in the same transaction.
 - Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `413 payload_too_large`, and `500 internal_error`.
 
 ### `PATCH /api/admin/sponsors/:id`
 
 - Send a nonempty JSON object with any subset of `name`, `tier`, `logoUrl`, `websiteUrl`, and `isVisible`. Omitted fields keep their saved values; `null` clears `logoUrl` or `websiteUrl`.
-- Returns `200 OK` with `{"sponsor":{...}}` and records an `update` entry with `before` and `after` snapshots in the admin log in the same transaction.
+- Returns `200 OK` with `{"sponsor":{...}}` and records a `sponsor.update` entry with `before` and `after` snapshots in the admin log in the same transaction.
 - Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `404 not_found` for an unknown sponsor, `413 payload_too_large`, and `500 internal_error`.
 
 ### `DELETE /api/admin/sponsors/:id`
 
 - Send no request body.
-- Returns `204 No Content` and records a `delete` entry with the previous sponsor as `before` and `null` as `after` in the admin log in the same transaction.
+- Returns `204 No Content` and records a `sponsor.delete` entry with the previous sponsor as `before` and `null` as `after` in the admin log in the same transaction.
 - Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `404 not_found` for an unknown sponsor, `413 payload_too_large`, and `500 internal_error`.
