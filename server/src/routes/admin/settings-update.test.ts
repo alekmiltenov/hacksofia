@@ -118,6 +118,11 @@ it.each([
   ['a year after 9999', { endsAt: '9999-12-31T23:59:59-01:00' }],
   ['a non-HTTPS Discord link', { discordUrl: 'http://discord.example/x' }],
   ['a malformed Discord link', { discordUrl: 'https://' }],
+  ['a Discord link with a NUL', { discordUrl: 'https://d.example/x\u0000' }],
+  [
+    'a Discord link with a lone surrogate',
+    { discordUrl: 'https://d.example/\ud800' },
+  ],
   ['a text with a NUL character', { themeBg: 'a\u0000b' }],
   ['a text with a lone surrogate', { bannerEn: 'a\ud800b' }],
 ])('rejects %s without changing anything', async (_name, body) => {

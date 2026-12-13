@@ -6,15 +6,16 @@ export const settingsQuery = z.strictObject({});
 const nullableDate = z.iso
   .datetime({ offset: true })
   .transform((value) => new Date(value))
-  // Dates outside this range overflow the database column.
+  // Later years overflow the database column; earlier ones are never event dates.
   .refine(
     (date) => date.getUTCFullYear() >= 1970 && date.getUTCFullYear() <= 9999,
   )
   .nullable();
-const nullableText = z
+// Postgres rejects NUL, and lone surrogates would be stored altered.
+const cleanText = z
   .string()
-  .refine((value) => value.isWellFormed() && !value.includes('\0'))
-  .nullable();
+  .refine((value) => value.isWellFormed() && !value.includes('\0'));
+const nullableText = cleanText.nullable();
 
 export const settingsPatch = z
   .strictObject({
@@ -23,8 +24,7 @@ export const settingsPatch = z
     endsAt: nullableDate,
     locationBg: nullableText,
     locationEn: nullableText,
-    discordUrl: z
-      .string()
+    discordUrl: cleanText
       .regex(/^https:\/\//i)
       .pipe(z.url({ protocol: /^https$/ }))
       .nullable(),
