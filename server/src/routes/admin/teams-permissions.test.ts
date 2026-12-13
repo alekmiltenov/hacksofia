@@ -25,6 +25,8 @@ it('requires a session, admin role, and site origin', async () => {
     ['post', teamsPath],
     ['patch', teamPath],
     ['delete', teamPath],
+    ['post', `${teamPath}/members`],
+    ['delete', `${teamPath}/members/${leaderId}`],
   ] as const) {
     await request(app)
       [method](path)

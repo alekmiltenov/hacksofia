@@ -9,8 +9,8 @@ import { requireTeamUser } from '../lib/require-team-user.js';
 import { handleTeamError } from '../lib/team-errors.js';
 import {
   emptyTeamInput,
-  teamLeaderWrite,
   teamMemberParams,
+  teamMemberWrite,
   teamPatch,
   teamParams,
   teamWrite,
@@ -112,7 +112,7 @@ teams.post('/:id/leader', async (req, res) => {
   const { id } = teamParams.parse(req.params);
   emptyTeamInput.parse(req.query);
   const leaderId = await requireTeamUser(req);
-  const { userId } = teamLeaderWrite.parse(req.body);
+  const { userId } = teamMemberWrite.parse(req.body);
   const team = await transferLeadership(id, leaderId, userId);
   return res.json({ team: serializePublicTeam(team) });
 });
