@@ -465,3 +465,13 @@ Text fields and `photoUrl` cannot contain NUL characters or unpaired surrogates.
 
 - Send no request body. The `id` path parameter uses ASCII letters, digits, hyphens, and underscores.
 - Returns `204 No Content`, or `404 not_found` for an unknown ID.
+
+## Admin team management
+
+These endpoints require an admin or master admin session cookie and the configured site origin in the `Origin` header. They accept no query parameters and set `Cache-Control: no-store`. Each successful write commits with a `team.create`, `team.update`, or `team.delete` log entry. The snapshots include the team ID, name, leader ID, member IDs, track ID, mentor ID, and project fields. An absent state is `null`.
+
+- `POST /api/admin/teams` accepts `{ "name", "leaderId" }`. Names are trimmed, 3–40 characters, and unique regardless of case. The teamless user becomes the sole member and leader, even if their profile is incomplete. Their pending join requests and invitations are cancelled. Returns `201 Created` with `{"team":{...}}` in the same shape as `GET /api/teams/:id`. Returns `404 not_found` for an unknown leader and `409 already_in_team` or `409 team_name_taken` for conflicts.
+- `PATCH /api/admin/teams/:id` accepts a nonempty JSON object. The fields `name`, `trackId`, `projectTitle`, `projectDescription`, `repoUrl` and `websiteUrl` use the same validation rules as `PATCH /api/teams/:id`. Set `leaderId` to an existing member. Set `mentorId` to any existing mentor, including hidden mentors, or `null` to clear it. Admins can assign or replace a mentor regardless of the selection opening date. Keeping the current mentor uses no additional spot. Returns `200 OK` with `{"team":{...}}` in the same shape as `GET /api/teams/:id`. Unknown IDs return `404 not_found`, an existing user outside the team returns `400 validation_failed` with `fields.leaderId` set to `invalid`, and conflicts return `409 team_name_taken` or `409 mentor_full`.
+- `DELETE /api/admin/teams/:id` accepts no request body. Returns `204 No Content`, removes the team, project, join requests and invitations, and makes its members teamless. An unknown team returns `404 not_found`.
+
+Common errors include `400 validation_failed` for invalid or unknown input, `401 not_logged_in` for a missing or invalid session, `403 forbidden` for participants or a missing or mismatched origin, `413 payload_too_large`, and `500 internal_error`.

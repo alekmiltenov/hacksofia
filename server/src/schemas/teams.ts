@@ -8,6 +8,7 @@ export const teamMentorWrite = z.strictObject({ mentorId: id });
 export const teamMemberParams = teamParams.extend({ userId: id });
 export const inviteLinkParams = z.strictObject({ token: id.max(128) });
 export const teamWrite = z.strictObject({ name: textBetween(3, 40) });
+export const adminTeamWrite = teamWrite.extend({ leaderId: id });
 
 const githubRepoUrl =
   /^https:\/\/github\.com\/(?=[^/]{1,39}\/)[a-z\d]+(?:-[a-z\d]+)*\/(?!\.{1,2}$)[\w.-]{1,100}$/i;
@@ -27,6 +28,11 @@ export const teamPatch = z
   })
   .partial()
   .refine((patch) => Object.keys(patch).length > 0);
+
+export const adminTeamPatch = teamPatch.safeExtend({
+  leaderId: id.optional(),
+  mentorId: id.nullable().optional(),
+});
 
 function cleanText() {
   return z

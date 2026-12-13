@@ -80,16 +80,24 @@ export async function lockUser(tx: Prisma.TransactionClient, userId: string) {
   await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${userId} FOR UPDATE`;
 }
 
+export async function lockTeamOrThrow(
+  tx: Prisma.TransactionClient,
+  id: string,
+) {
+  const team = await lockTeam(tx, id);
+  if (!team) {
+    throw new AppError(404, 'not_found', 'This team does not exist.');
+  }
+  return team;
+}
+
 export async function lockLeaderTeam(
   tx: Prisma.TransactionClient,
   id: string,
   leaderId: string,
   action: string,
 ) {
-  const team = await lockTeam(tx, id);
-  if (!team) {
-    throw new AppError(404, 'not_found', 'This team does not exist.');
-  }
+  const team = await lockTeamOrThrow(tx, id);
   if (team.leaderId !== leaderId) {
     throw new AppError(403, 'forbidden', `Only the leader can ${action}.`);
   }
