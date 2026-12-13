@@ -1,6 +1,6 @@
 import { Router, type Response } from 'express';
 import { Prisma } from '../../generated/prisma/client.js';
-import { getRole, normalizeEmail } from '../../lib/auth.js';
+import { getRole } from '../../lib/auth.js';
 import { db } from '../../lib/db.js';
 import { AppError } from '../../lib/errors.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
@@ -26,33 +26,26 @@ adminAdmins.use(
   },
 );
 
-adminAdmins.get('/', requireNoBody, async (req, res) => {
-  adminAdminsQuery.parse(req.query);
-  const masterEmail = process.env.MASTER_ADMIN_EMAIL
-    ? normalizeEmail(process.env.MASTER_ADMIN_EMAIL)
-    : '';
-  const users = await db.user.findMany({
-    where: masterEmail
-      ? {
-          OR: [{ role: 'admin' }, { emailVerified: true, email: masterEmail }],
-        }
-      : { role: 'admin' },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      emailVerified: true,
-      role: true,
-    },
-    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-  });
+adminAdmins.get(
+  '/',
+  requireNoBody,
+  async (req, res: Response<unknown, { adminId: string }>) => {
+    adminAdminsQuery.parse(req.query);
+    const admins = await db.user.findMany({
+      where: {
+        OR: [{ role: 'admin' }, { id: res.locals.adminId }],
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+      },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
 
-  const admins = users
-    .filter((user) => getRole(user) !== 'participant')
-    .map(({ id, name, email }) => ({ id, name, email }));
-
-  return res.json({ admins });
-});
+    return res.json({ admins });
+  },
+);
 
 adminAdmins.post(
   '/',
