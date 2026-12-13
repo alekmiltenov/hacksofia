@@ -410,6 +410,34 @@ All `/api/admin/admins` endpoints require a valid database-backed session cookie
 - Returns `204 No Content`.
 - Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden` (including when targeting the verified master admin, who cannot be demoted), `404 not_found` for an unknown `userId`, `413 payload_too_large`, and `500 internal_error`.
 
+## Admin tracks
+
+### `GET /api/admin/tracks`
+
+- Requires an admin or master admin session cookie. Send no request body or query parameters.
+- Returns `200 OK` with `{"tracks":[{"id","nameBg","nameEn"}]}`, ordered by `nameBg` and then `id`.
+- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `413 payload_too_large`, and `500 internal_error`.
+
+### `POST /api/admin/tracks`
+
+- Requires an admin or master admin session cookie and an `Origin` header matching `BETTER_AUTH_URL`. Send no query parameters.
+- Send JSON with `nameBg` (1–60 characters after trimming) and optional `nameEn` (up to 60 characters after trimming, or `null`).
+- Returns `201 Created` with `{"track":{"id","nameBg","nameEn"}}` and records a `track` `track.create` entry in the admin log in the same transaction.
+- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `413 payload_too_large`, and `500 internal_error`.
+
+### `PATCH /api/admin/tracks/:id`
+
+- Requires an admin or master admin session cookie and an `Origin` header matching `BETTER_AUTH_URL`. Send no query parameters.
+- Send a nonempty JSON object with `nameBg` (1–60 characters after trimming) and/or `nameEn` (up to 60 characters after trimming, or `null`).
+- Returns `200 OK` with `{"track":{"id","nameBg","nameEn"}}` and records a `track` `track.update` entry in the admin log in the same transaction.
+- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `404 not_found`, `413 payload_too_large`, and `500 internal_error`.
+
+### `DELETE /api/admin/tracks/:id`
+
+- Requires an admin or master admin session cookie and an `Origin` header matching `BETTER_AUTH_URL`. Send no request body or query parameters.
+- Returns `204 No Content`, clears `trackId` on any teams referencing the track, and records a `track` `track.delete` entry in the admin log in the same transaction.
+- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `404 not_found`, `413 payload_too_large`, and `500 internal_error`.
+
 ## Results and leaderboard
 
 ### `GET /api/leaderboard`
