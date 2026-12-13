@@ -5,6 +5,7 @@ import { AppError } from '../lib/errors.js';
 import { adminExport } from './admin/export.js';
 import { adminIncompleteTeams } from './admin/incomplete-teams.js';
 import { adminLog } from './admin/log.js';
+import { adminMentors } from './admin/mentors.js';
 import { adminSettings } from './admin/settings.js';
 import { adminUsers } from './admin/users.js';
 
@@ -44,6 +45,7 @@ admin.use(async (req, res: Response<unknown, { adminId: string }>, next) => {
 });
 
 admin.use('/log', adminLog);
+admin.use('/mentors', adminMentors);
 admin.use('/settings', adminSettings);
 admin.use('/teams/incomplete', adminIncompleteTeams);
 admin.use('/users', adminUsers);

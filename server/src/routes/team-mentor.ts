@@ -8,6 +8,7 @@ import {
   teamMentorWrite,
   teamParams,
 } from '../schemas/teams.js';
+import { lockMentor } from '../services/mentor-lock.js';
 import { lockLeaderTeam } from '../services/team-membership.js';
 
 export const selectMentor: RequestHandler = async (req, res) => {
@@ -20,8 +21,7 @@ export const selectMentor: RequestHandler = async (req, res) => {
   const team = await db.$transaction(
     async (tx) => {
       // Lock the mentor before the team, matching the order of a mentor deletion.
-      const [mentor] = await tx.$queryRaw<{ maxTeams: number }[]>`
-      SELECT "maxTeams" FROM "Mentor" WHERE id = ${mentorId} AND "isVisible" FOR UPDATE`;
+      const mentor = await lockMentor(tx, mentorId);
       const team = await lockLeaderTeam(tx, id, leaderId, 'pick a mentor');
       const settings = await tx.settings.findUnique({
         where: { id: 1 },
@@ -42,7 +42,7 @@ export const selectMentor: RequestHandler = async (req, res) => {
           'This team already has a mentor.',
         );
       }
-      if (!mentor) {
+      if (!mentor?.isVisible) {
         throw new AppError(404, 'not_found', 'This mentor does not exist.');
       }
       if ((await tx.team.count({ where: { mentorId } })) >= mentor.maxTeams) {
