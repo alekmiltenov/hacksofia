@@ -15,7 +15,8 @@ import {
 } from '../../schemas/teams.js';
 import { writeAdminLog } from '../../services/admin-log.js';
 import { lockTeamOrThrow } from '../../services/team-membership.js';
-import { lockMentor, requireMentorSpot } from '../../services/team-mentor.js';
+import { lockMentor } from '../../services/mentor-lock.js';
+import { requireMentorSpot } from '../../services/team-mentor.js';
 import {
   createTeam,
   deleteTeam,
@@ -58,7 +59,7 @@ adminTeams.patch('/:id', async (req, res: AdminResponse) => {
         ? await lockTrack(tx, patch.trackId)
         : undefined;
       const mentor = patch.mentorId
-        ? await lockMentor(tx, patch.mentorId, false)
+        ? await lockMentor(tx, patch.mentorId)
         : undefined;
       const current = await lockTeamOrThrow(tx, id);
       if (patch.trackId && !track) {

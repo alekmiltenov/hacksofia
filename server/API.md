@@ -438,6 +438,29 @@ All `/api/admin/admins` endpoints require a valid database-backed session cookie
 - Returns `204 No Content`, clears `trackId` on any teams referencing the track, and records a `track` `track.delete` entry in the admin log in the same transaction.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `404 not_found`, `413 payload_too_large`, and `500 internal_error`.
 
+## Admin mentors
+
+All endpoints require an admin or master admin session cookie and reject query parameters. The `:id` path parameter accepts ASCII letters, digits, hyphens, and underscores. Writes require the configured site origin in the `Origin` header and commit with an admin log entry (`mentor.create`, `mentor.update`, or `mentor.delete`). Responses set `Cache-Control: no-store`. Common errors are `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `413 payload_too_large`, and `500 internal_error`.
+
+### `GET /api/admin/mentors`
+
+- Send no request body. Returns `200 OK` with `{"mentors":[...]}`, including hidden mentors, ordered by name and ID. Each entry contains all mentor fields below plus `id` and `teamCount`, the number of assigned teams.
+
+### `POST /api/admin/mentors`
+
+- Send a JSON object with required `name` and `expertiseBg` as nonempty trimmed strings. Optional `company`, `expertiseEn`, `bioBg`, `bioEn`, and `contact` accept nonempty trimmed strings or `null`. Optional `photoUrl` accepts an HTTPS URL or `null`. Omitted nullable fields default to `null`.
+- `maxTeams` accepts an integer from 1 to 2,147,483,647 and defaults to 1. `isVisible` accepts a boolean and defaults to `true`.
+- Returns `201 Created` with `{"mentor":{...}}`, containing the stored fields and `id`.
+
+### `PATCH /api/admin/mentors/:id`
+
+- Send a nonempty JSON object with any of the POST fields. Omitted fields keep their values. Use `null` to clear nullable fields.
+- Returns `200 OK` with the updated `{"mentor":{...}}` in the same shape as POST. An unknown mentor returns `404 not_found`. Lowering `maxTeams` below the number of assigned teams returns `409 mentor_full`.
+
+### `DELETE /api/admin/mentors/:id`
+
+- Send no request body. Returns `204 No Content` and clears the mentor from assigned teams. An unknown mentor returns `404 not_found`.
+
 ## Results and leaderboard
 
 ### `GET /api/leaderboard`
