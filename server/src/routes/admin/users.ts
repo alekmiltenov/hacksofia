@@ -106,6 +106,20 @@ async function updateUser(
   // Retry with the current address if it changed before we obtained the locks.
   if (patch.email && (!current || previous.email !== current.email)) return;
 
+  if (patch.email && previous.role === 'admin') {
+    const admin = await tx.user.findUnique({
+      where: { id: adminId },
+      select: { email: true, emailVerified: true, role: true },
+    });
+    if (!admin || getRole(admin) !== 'master_admin') {
+      throw new AppError(
+        403,
+        'forbidden',
+        'Only the master admin can change an admin email.',
+      );
+    }
+  }
+
   const newEmail = patch.email !== previous.email ? patch.email : undefined;
   if (newEmail) await changeEmailCredentials(tx, previous, newEmail);
   const updated = await tx.user.update({
