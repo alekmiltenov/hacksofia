@@ -372,3 +372,41 @@ The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Sa
 - Each team includes `id`, `name`, `members` (each with `id`, `name`, and `email`), and `reasons`. The reasons list includes every applicable code in this order, `one_member`, `missing_project_title`, `missing_project_description`, `missing_repo_url`. A project field is missing if it is null or empty. The website is optional.
 - Each teamless participant includes `id`, `name`, `email`, `school`, `grade`, and `skills`. Unset school and grade are `null`, an unset name is an empty string, and unset skills are an empty array.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `413 payload_too_large`, and `500 internal_error`.
+
+## Admin judges
+
+All routes require an admin or master admin session cookie and set `Cache-Control: no-store`. Write routes (`POST`, `PATCH`, `DELETE`) require the configured site origin in the `Origin` header and record an entry in the admin log (`judge.create`, `judge.update`, or `judge.delete`) in the same transaction. No query parameters are accepted. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `413 payload_too_large`, and `500 internal_error`.
+
+A judge object contains `id`, `name`, `company`, `bioBg`, `bioEn`, `photoUrl`, and `isVisible`.
+
+| Field       | Rules                                                                           |
+| ----------- | ------------------------------------------------------------------------------- |
+| `name`      | Required on create. 2–100 Unicode code points after trimming.                   |
+| `company`   | Optional. 1–100 Unicode code points after trimming, or `null`.                  |
+| `bioBg`     | Optional. 1–1,000 Unicode code points after trimming, or `null`.                |
+| `bioEn`     | Optional. 1–1,000 Unicode code points after trimming, or `null`.                |
+| `photoUrl`  | Optional. Valid `https://` URL, up to 500 characters after trimming, or `null`. |
+| `isVisible` | Optional boolean; defaults to `true` on create.                                 |
+
+Text fields and `photoUrl` cannot contain NUL characters or unpaired surrogates.
+
+### `GET /api/admin/judges`
+
+- Send no request body.
+- Returns `200 OK` with `{"judges":[...]}` containing all judges, including hidden ones (`isVisible: false`), ordered by `name` then `id`.
+
+### `POST /api/admin/judges`
+
+- Send JSON with `name` and any optional judge fields.
+- Returns `201 Created` with `{"judge":{...}}`.
+
+### `PATCH /api/admin/judges/:id`
+
+- The `id` path parameter uses ASCII letters, digits, hyphens, and underscores.
+- Send a JSON object with at least one judge field; an empty object returns `400 validation_failed`. Omitted fields keep their saved values, and `null` clears nullable fields.
+- Returns `200 OK` with `{"judge":{...}}`, or `404 not_found` for an unknown ID.
+
+### `DELETE /api/admin/judges/:id`
+
+- Send no request body. The `id` path parameter uses ASCII letters, digits, hyphens, and underscores.
+- Returns `204 No Content`, or `404 not_found` for an unknown ID.
