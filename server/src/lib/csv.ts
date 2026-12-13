@@ -11,5 +11,6 @@ function csvCell(value: string | number | null) {
   if (value === null) return '';
   // A leading quote stops spreadsheets from running user text as a formula.
   const text = FORMULA_START.test(String(value)) ? `'${value}` : String(value);
-  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+  // Quote `;` too: bg-BG/European Excel uses `;` as delimiter, so unquoted `;=...` can start a formula cell.
+  return /[",;\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }

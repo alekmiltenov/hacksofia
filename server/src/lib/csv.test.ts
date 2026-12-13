@@ -33,3 +33,13 @@ it('prefixes formulas after leading whitespace and leading tabs or line breaks',
   const csv = toCsv(['a'], [[' =1+1'], ['\t@x'], ['\tplain'], ['\nline']]);
   expect(csv).toBe("﻿a\r\n' =1+1\r\n'\t@x\r\n'\tplain\r\n\"'\nline\"\r\n");
 });
+
+it('quotes cells containing semicolons', () => {
+  const csv = toCsv(
+    ['a'],
+    [['a;b'], ['hi;=SUM(A1:A9)'], ['Alice; =1+1'], ['=1+1;2']],
+  );
+  expect(csv).toBe(
+    '﻿a\r\n"a;b"\r\n"hi;=SUM(A1:A9)"\r\n"Alice; =1+1"\r\n"\'=1+1;2"\r\n',
+  );
+});

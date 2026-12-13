@@ -139,6 +139,56 @@ it('exports teams with leader, members, track, mentor and project', async () => 
   );
 });
 
+it('quotes semicolon fields and multi-member cells without commas', async () => {
+  const cookie = await signIn('admin');
+  await db.$transaction(async (tx) => {
+    await tx.user.createMany({
+      data: [
+        {
+          id: leaderId,
+          name: 'Alice',
+          email: `${leaderId}@example.com`,
+          bio: 'hi;=SUM(A1:A9)',
+          emailVerified: true,
+          createdAt,
+        },
+        {
+          id: memberId,
+          name: 'Bob',
+          email: `${memberId}@example.com`,
+          emailVerified: true,
+          createdAt,
+        },
+      ],
+    });
+    await tx.team.create({
+      data: {
+        id: teamId,
+        name: 'Team Plain',
+        leaderId,
+        inviteToken: randomUUID(),
+        createdAt,
+      },
+    });
+    await tx.user.updateMany({
+      where: { id: { in: [leaderId, memberId] } },
+      data: { teamId },
+    });
+  });
+
+  const participants = await request(app)
+    .get('/api/admin/export/participants.csv')
+    .set('Cookie', cookie)
+    .expect(200);
+  expect(participants.text).toContain(',"hi;=SUM(A1:A9)",');
+
+  const teams = await request(app)
+    .get('/api/admin/export/teams.csv')
+    .set('Cookie', cookie)
+    .expect(200);
+  expect(teams.text).toContain(',2,"Alice; Bob",');
+});
+
 async function createTeam() {
   const profile = {
     school: 'СУ\n"Св. Климент"',
