@@ -77,7 +77,7 @@ All team writes require a valid session cookie and the configured site origin in
 
 These routes can return `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for a missing or different origin or insufficient permissions, `413 payload_too_large`, or `500 internal_error`. Routes with an `id` can also return `404 not_found` for an unknown team.
 
-For creation, send JSON `{"name":"Team name"}`. The name must contain 3â€“40 Unicode code points after trimming. Creation and rename return `409 team_name_taken` when another team already has the name, ignoring case.
+For creation, send JSON `{"name":"Team name"}`. The name must contain 3–40 Unicode code points after trimming. Creation and rename return `409 team_name_taken` when another team already has the name, ignoring case.
 
 ### `POST /api/teams`
 
@@ -92,8 +92,8 @@ For creation, send JSON `{"name":"Team name"}`. The name must contain 3â€“4
 - Send a JSON object with at least one of the fields below and no others. An omitted field keeps its value, and `null` clears a project field. A request with any rejected field saves nothing.
   - `name`: leader only, same rules as creation.
   - `trackId`: leader only, an existing track ID from `GET /api/tracks` or `null` to clear the selection. An unknown ID returns `400 validation_failed` with `fields: {"trackId":"invalid"}`.
-  - `projectTitle`: 1â€“80 Unicode code points after trimming.
-  - `projectDescription`: plain text, 1â€“2,000 Unicode code points after trimming. Line breaks are kept.
+  - `projectTitle`: 1–80 Unicode code points after trimming.
+  - `projectDescription`: plain text, 1–2,000 Unicode code points after trimming. Line breaks are kept.
   - `repoUrl`: `https://github.com/<owner>/<repo>` with no trailing slash, extra path, query, or fragment. The owner uses letters, digits, and single hyphens, up to 39 characters. The repo uses letters, digits, `.`, `_`, and `-`, up to 100 characters. The server does not check that the repo exists or is public.
   - `websiteUrl`: any `https://` URL.
 - Project text and website URLs cannot contain NUL characters or unpaired surrogates. `400 validation_failed` lists the rejected fields in `fields`, for example `{"projectTitle":"too_long","repoUrl":"invalid"}`.
@@ -347,15 +347,15 @@ The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Sa
 
 | Field        | Accepted values                                                                                                                                                                |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `name`       | 2â€“60 characters after trimming surrounding whitespace                                                                                                                        |
-| `school`     | 2â€“100 characters after trimming surrounding whitespace                                                                                                                       |
+| `name`       | 2–60 characters after trimming surrounding whitespace                                                                                                                          |
+| `school`     | 2–100 characters after trimming surrounding whitespace                                                                                                                         |
 | `grade`      | String `8` through `12` or `uni1` through `uni6`                                                                                                                               |
 | `skills`     | Array of distinct keys from `frontend`, `backend`, `mobile`, `ai_ml`, `data`, `design`, `hardware`, `devops`, `gamedev`, `security`, `business`. At least one key is required. |
-| `github`     | 1â€“39 ASCII letters or digits with single hyphens allowed between them. Surrounding whitespace is trimmed. Can be `null`.                                                     |
+| `github`     | 1–39 ASCII letters or digits with single hyphens allowed between them. Surrounding whitespace is trimmed. Can be `null`.                                                       |
 | `bio`        | Up to 300 characters or `null`                                                                                                                                                 |
 | `tshirtSize` | `XS`, `S`, `M`, `L`, `XL`, or `XXL`                                                                                                                                            |
 | `allergies`  | Up to 200 characters or `null`                                                                                                                                                 |
-| `phone`      | 7â€“15 digits after trimming surrounding whitespace. An optional leading `+` must be followed by a nonzero digit. Spaces between digits and dashes are rejected.               |
+| `phone`      | 7–15 digits after trimming surrounding whitespace. An optional leading `+` must be followed by a nonzero digit. Spaces between digits and dashes are rejected.                 |
 | `locale`     | `bg` or `en`                                                                                                                                                                   |
 
 ### `DELETE /api/me`
@@ -435,7 +435,7 @@ All routes require a valid database-backed session cookie for a stored admin or 
 
 ### `POST /api/admin/sponsors`
 
-- Send JSON with `name` (1â€“100 characters after trimming) and `tier` (`alpha`, `beta`, `gamma`, or `partner`), and optional `logoUrl`, `websiteUrl` (HTTPS URL or `null`), and `isVisible` (boolean, defaults to `true`).
+- Send JSON with `name` (1–100 characters after trimming) and `tier` (`alpha`, `beta`, `gamma`, or `partner`), and optional `logoUrl`, `websiteUrl` (HTTPS URL or `null`), and `isVisible` (boolean, defaults to `true`).
 - Returns `201 Created` with `{"sponsor":{...}}` and records a `sponsor.create` entry for `sponsor` in the admin log in the same transaction.
 - Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `413 payload_too_large`, and `500 internal_error`.
 
