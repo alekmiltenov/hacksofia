@@ -1,5 +1,5 @@
 import type { Prisma } from '../generated/prisma/client.js';
-import { isMasterAdminEmail, normalizeEmail } from '../lib/auth.js';
+import { getRole, isMasterAdminEmail, normalizeEmail } from '../lib/auth.js';
 import { lockEmailSignIn } from '../lib/auth-database.js';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
@@ -26,7 +26,7 @@ async function deleteAccountInTransaction(
 ) {
   const isAdmin = 'adminId' in target;
   const where = { id: target.userId };
-  const select = { name: true, email: true, teamId: true } as const;
+  const select = { name: true, email: true, role: true, teamId: true } as const;
   const email = isAdmin
     ? (await tx.user.findUnique({ where, select: { email: true } }))?.email
     : target.email;
@@ -63,6 +63,19 @@ async function deleteAccountInTransaction(
   await lockUser(tx, where.id);
   const current = await tx.user.findUnique({ where, select });
   if (!current || current.teamId !== user.teamId) return false;
+  if (isAdmin && current.role === 'admin') {
+    const actor = await tx.user.findUnique({
+      where: { id: target.adminId },
+      select: { email: true, emailVerified: true, role: true },
+    });
+    if (!actor || getRole(actor) !== 'master_admin') {
+      throw new AppError(
+        403,
+        'forbidden',
+        'Only the master admin can delete an admin account.',
+      );
+    }
+  }
   if (team?.leaderId === where.id) await deleteLoneLeaderTeam(tx, team.id);
 
   await deleteMagicLinks(tx, [normalizeEmail(email)]);

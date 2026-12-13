@@ -190,6 +190,58 @@ it('requires a leader to transfer or be alone, then deletes the account, team an
   }
 });
 
+it('rejects a plain admin deleting another admin or themselves without changing data or writing a log', async () => {
+  const cookie = await signInByEmail(email);
+  const otherAdmin = await db.user.update({
+    where: { email },
+    data: { role: 'admin' },
+  });
+  await write('delete', otherAdmin.id)
+    .expect(403)
+    .expect(hasError('forbidden'));
+  expect(await db.user.findUnique({ where: { id: otherAdmin.id } })).toEqual(
+    otherAdmin,
+  );
+  await expectUser(cookie, { id: otherAdmin.id, role: 'admin' });
+
+  await write('delete', adminId).expect(403).expect(hasError('forbidden'));
+  await expectUser(adminCookie, { id: adminId, role: 'admin' });
+  expect(await db.adminLog.count({ where: { adminId } })).toBe(0);
+});
+
+it('lets the master admin delete a plain admin account', async () => {
+  const cookie = await signInByEmail(masterEmail);
+  const master = await db.user.findUniqueOrThrow({
+    where: { email: masterEmail },
+  });
+  try {
+    await request(app)
+      .delete(`/api/admin/users/${adminId}`)
+      .set('Cookie', cookie)
+      .set('Origin', authOrigin)
+      .expect('Cache-Control', 'no-store')
+      .expect(204);
+    expect(await db.user.findUnique({ where: { id: adminId } })).toBeNull();
+    await request(app)
+      .get('/api/me')
+      .set('Cookie', adminCookie)
+      .expect(200, { user: null });
+    const log = await db.adminLog.findFirstOrThrow({
+      where: { adminId: master.id, targetId: adminId },
+    });
+    expect(log).toMatchObject({
+      action: 'user.delete',
+      targetType: 'user',
+      targetId: adminId,
+      after: null,
+    });
+  } finally {
+    await db.adminLog.deleteMany({
+      where: { adminId: master.id, targetId: adminId },
+    });
+  }
+});
+
 function hasError(error: string) {
   return ({ body }: { body: unknown }) => expect(body).toMatchObject({ error });
 }
