@@ -215,6 +215,13 @@ Send no request body or query parameters. IDs use ASCII letters, digits, hyphens
 - Both theme values are returned as stored regardless of `themeRevealed`. Empty banner strings are preserved. When the settings row is absent, nullable fields default to `null` and booleans to `false`.
 - Errors include `400 validation_failed` for bodies or query parameters (including repeated parameters), `401 not_logged_in` for a missing, invalid, expired, or revoked session, `403 forbidden` for participants, `413 payload_too_large`, and `500 internal_error`.
 
+### `GET /api/admin/users`
+
+- Requires a valid database-backed session cookie for a stored admin or the verified master admin email. Send no request body or query parameters.
+- Returns `200 OK` with `{"users":[{"id","name","email","school","grade","skills","github","bio","tshirtSize","allergies","phone","locale","role","teamId","teamName","createdAt","isProfileComplete"}]}` and `Cache-Control: no-store`, ordered by `createdAt`. Private fields are included. Profile fields not yet filled in are `null` (`skills` is `[]`), and `teamId` and `teamName` are `null` for teamless users.
+- `role` is `participant`, `admin`, or `master_admin`. `isProfileComplete` is `true` once all required profile fields are valid. Sessions, accounts and tokens are never returned.
+- Errors include `400 validation_failed` for bodies or query parameters, `401 not_logged_in` for a missing, invalid, expired, or revoked session, `403 forbidden` for participants, `413 payload_too_large`, and `500 internal_error`.
+
 ## Admin CSV exports
 
 ### `GET /api/admin/export/participants.csv` and `GET /api/admin/export/teams.csv`
