@@ -1,4 +1,5 @@
 import { Router, type Response } from 'express';
+import type { Sponsor } from '../../generated/prisma/client.js';
 import { db } from '../../lib/db.js';
 import { AppError } from '../../lib/errors.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
@@ -60,11 +61,9 @@ adminSponsors.patch(
     const patch = sponsorPatch.parse(req.body);
     const { adminId } = res.locals;
     const sponsor = await db.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT 1 FROM "Sponsor" WHERE id = ${id} FOR UPDATE`;
-      const previous = await tx.sponsor.findUnique({
-        where: { id },
-        select: sponsorSelect,
-      });
+      const [previous] = await tx.$queryRaw<Sponsor[]>`
+        SELECT id, name, tier, "logoUrl", "websiteUrl", "isVisible"
+        FROM "Sponsor" WHERE id = ${id} FOR UPDATE`;
       if (!previous) {
         throw new AppError(404, 'not_found', 'Sponsor not found.');
       }
@@ -95,11 +94,9 @@ adminSponsors.delete(
     const { id } = sponsorParams.parse(req.params);
     const { adminId } = res.locals;
     await db.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT 1 FROM "Sponsor" WHERE id = ${id} FOR UPDATE`;
-      const previous = await tx.sponsor.findUnique({
-        where: { id },
-        select: sponsorSelect,
-      });
+      const [previous] = await tx.$queryRaw<Sponsor[]>`
+        SELECT id, name, tier, "logoUrl", "websiteUrl", "isVisible"
+        FROM "Sponsor" WHERE id = ${id} FOR UPDATE`;
       if (!previous) {
         throw new AppError(404, 'not_found', 'Sponsor not found.');
       }

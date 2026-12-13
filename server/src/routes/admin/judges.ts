@@ -84,8 +84,9 @@ async function lockJudge(
   tx: Prisma.TransactionClient,
   id: string,
 ): Promise<Judge> {
-  await tx.$queryRaw`SELECT "id" FROM "Judge" WHERE "id" = ${id} FOR UPDATE`;
-  const judge = await tx.judge.findUnique({ where: { id } });
+  const [judge] = await tx.$queryRaw<Judge[]>`
+    SELECT id, name, company, "bioBg", "bioEn", "photoUrl", "isVisible"
+    FROM "Judge" WHERE id = ${id} FOR UPDATE`;
   if (!judge) {
     throw new AppError(404, 'not_found', 'Judge not found.');
   }
