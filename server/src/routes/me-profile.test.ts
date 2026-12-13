@@ -4,7 +4,7 @@ import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
 import { app } from '../app.js';
-import { auth } from '../lib/auth.js';
+import { auth, authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 
 const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
@@ -217,11 +217,32 @@ describe('PATCH /api/me', () => {
     ).toMatchObject({ name: '' });
   });
 
+  it('requires a matching Origin header after checking the session', async () => {
+    const { cookie } = await signIn();
+    for (const origin of [undefined, 'https://other.example']) {
+      const patch = request(app)
+        .patch('/api/me')
+        .set('Cookie', cookie)
+        .send({ name: 'Rejected Name' });
+      if (origin) patch.set('Origin', origin);
+      const response = await patch.expect(403);
+      expect(response.body).toMatchObject({ error: 'forbidden' });
+    }
+    expect(
+      await db.user.findUniqueOrThrow({ where: { id: userId } }),
+    ).toMatchObject({ name: '' });
+  });
+
   it('requires a JSON object body', async () => {
     const { cookie } = await signIn();
-    await request(app).patch('/api/me').set('Cookie', cookie).expect(400);
     await request(app)
       .patch('/api/me')
+      .set('Origin', authOrigin)
+      .set('Cookie', cookie)
+      .expect(400);
+    await request(app)
+      .patch('/api/me')
+      .set('Origin', authOrigin)
       .set('Cookie', cookie)
       .type('text')
       .send('{}')
@@ -245,6 +266,10 @@ async function signIn() {
   } = await test.login({ userId });
   const cookie = `${sessionCookie.name}=${sessionCookie.value}`;
   const patch = (body: object) =>
-    request(app).patch('/api/me').set('Cookie', cookie).send(body);
+    request(app)
+      .patch('/api/me')
+      .set('Origin', authOrigin)
+      .set('Cookie', cookie)
+      .send(body);
   return { cookie, patch, session };
 }

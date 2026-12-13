@@ -18,28 +18,41 @@ Field paths use dots for nesting and numeric array indexes. An empty path refers
 
 All text fields are trimmed of surrounding whitespace, must be well-formed Unicode without NUL characters, and reject empty strings after trimming with `400 validation_failed` (except `bannerBg` and `bannerEn` in `PATCH /api/admin/settings`, where an empty or whitespace-only string clears the public banner). Use `null` to clear nullable fields. All `https://` URL fields are trimmed, well-formed, at most 500 characters, and reject whitespace or control characters.
 
-| HTTP status | Code                   | When it occurs                                                                                                         |
-| ----------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| 400         | `validation_failed`    | Schema validation failed, JSON is malformed, or the body uses an unsupported media type, charset, or content encoding. |
-| 401         | `not_logged_in`        | The operation requires a valid session.                                                                                |
-| 403         | `forbidden`            | The request fails an origin, authorization, or OAuth check.                                                            |
-| 404         | `not_found`            | An API route or resource was not found.                                                                                |
-| 409         | `already_in_team`      | The caller already belongs to a team.                                                                                  |
-| 409         | `already_leader`       | The proposed leader is already leading the team.                                                                       |
-| 409         | `leader_must_transfer` | A leader tried to remove themselves, or tried to leave or delete their account while other members remain.             |
-| 409         | `profile_incomplete`   | The caller needs to complete their profile before creating or joining a team.                                          |
-| 409         | `team_full`            | The team already has five members.                                                                                     |
-| 409         | `team_name_taken`      | Another team already uses the name, ignoring case.                                                                     |
-| 413         | `payload_too_large`    | The JSON body exceeds 100 KB (102,400 bytes).                                                                          |
-| 429         | `too_many_requests`    | The request exceeded a rate limit.                                                                                     |
-| 500         | `internal_error`       | An unexpected error occurred. The response message is generic.                                                         |
+| HTTP status | Code                         | When it occurs                                                                                                         |
+| ----------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 400         | `invalid_sign_in_link`       | The email sign-in link is invalid or expired.                                                                          |
+| 400         | `validation_failed`          | Schema validation failed, JSON is malformed, or the body uses an unsupported media type, charset, or content encoding. |
+| 401         | `not_logged_in`              | The operation requires a valid session.                                                                                |
+| 403         | `forbidden`                  | The request fails an origin, authorization, or OAuth check.                                                            |
+| 403         | `turnstile_failed`           | The Turnstile challenge failed.                                                                                        |
+| 404         | `not_found`                  | An API route or resource was not found.                                                                                |
+| 409         | `already_in_team`            | The caller or target user already belongs to a team.                                                                   |
+| 409         | `already_leader`             | The proposed leader is already leading the team.                                                                       |
+| 409         | `email_taken`                | Another account already uses this email address.                                                                       |
+| 409         | `invitation_already_pending` | The team already has a pending invitation for this user.                                                               |
+| 409         | `invitation_not_pending`     | The invitation is no longer pending.                                                                                   |
+| 409         | `leader_must_transfer`       | A leader tried to remove themselves, or tried to leave or delete their account while other members remain.             |
+| 409         | `mentor_already_chosen`      | The team has already chosen a mentor.                                                                                  |
+| 409         | `mentor_full`                | The mentor has no free spots or has more assigned teams than the requested capacity.                                   |
+| 409         | `mentor_selection_closed`    | Mentor selection has not opened yet.                                                                                   |
+| 409         | `profile_incomplete`         | The caller needs to complete their profile before creating or joining a team.                                          |
+| 409         | `registration_closed`        | Registration is closed for new accounts.                                                                               |
+| 409         | `request_already_pending`    | The user already has a pending join request for this team.                                                             |
+| 409         | `request_not_pending`        | The join request is no longer pending.                                                                                 |
+| 409         | `team_full`                  | The team already has five members.                                                                                     |
+| 409         | `team_name_taken`            | Another team already uses the name, ignoring case.                                                                     |
+| 413         | `payload_too_large`          | The JSON body exceeds 100 KB (102,400 bytes).                                                                          |
+| 429         | `too_many_requests`          | The request exceeded a rate limit.                                                                                     |
+| 500         | `internal_error`             | An unexpected error occurred. The response message is generic.                                                         |
+| 503         | `database_unavailable`       | The database health check failed.                                                                                      |
+| 503         | `email_delivery_failed`      | An outgoing email could not be delivered.                                                                              |
+| 503         | `turnstile_unavailable`      | The Turnstile verification service could not be reached.                                                               |
 
 ## `GET /api/health`
 
-- Access is public.
-- No request body or parameters are required.
+- Access is public. Send no request body or query parameters.
 - Returns `200 OK` with `{"status":"ok"}` when PostgreSQL responds.
-- Returns `503 Service Unavailable` with `{"error":"database_unavailable","message":"The database is temporarily unavailable."}` when the database check fails.
+- Returns `400 validation_failed` for bodies or query parameters, `413 payload_too_large`, and `503 Service Unavailable` with `{"error":"database_unavailable","message":"The database is temporarily unavailable."}` when the database check fails.
 
 ## Public profiles
 
@@ -226,7 +239,7 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 - Requires the same admin session as the GET endpoint and an `Origin` header exactly matching the origin of `BETTER_AUTH_URL`. Send no query parameters.
 - Send a nonempty JSON object containing any of the editable fields. Omitted fields keep their values. `null` clears any nullable field.
 - Dates accept ISO 8601 date-times with seconds and a timezone (`Z` or a numeric offset), with a UTC year from 1970 to 9999. `discordUrl` accepts an HTTPS URL or `null`. Location and theme fields accept nonempty trimmed strings or `null`; banner fields accept trimmed strings or `null`, and an empty or whitespace-only banner hides that language's banner. `themeRevealed` and `leaderboardPublished` accept booleans.
-- Returns `200 OK` with the updated `{"settings":{...}}` in the same shape as the admin GET and `Cache-Control: no-store`. The update and its before/after audit entry commit together. The first update has a `null` before snapshot when the singleton is absent.
+- Returns `200 OK` with the updated `{"settings":{...}}` in the same shape as the admin GET and `Cache-Control: no-store`. The update and its `settings.update` audit entry commit together. The first update has a `null` before snapshot when the singleton is absent.
 - Errors include `400 validation_failed` for invalid, empty, or unknown input, `401 not_logged_in` for an invalid or missing session, `403 forbidden` for participants or a missing or mismatched origin, `413 payload_too_large`, and `500 internal_error`.
 
 ### `GET /api/admin/log`
@@ -335,7 +348,7 @@ The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Sa
 - Access is public. Send the session cookie to read your own profile. Send no body or an empty JSON object. No query parameters are accepted.
 - Returns `200 OK` with `{"user":null}` when the session is missing, invalid, expired, or revoked.
 - With a valid session, returns `200 OK` with `user`, `team`, `joinRequests`, and `invitations`. `team` contains the public fields for the user's team plus its current `inviteToken`, or `null` when the user has no team. The user fields are `id`, `name`, `email`, `school`, `grade`, `skills`, `github`, `bio`, `tshirtSize`, `allergies`, `phone`, `locale`, `role`, and `isProfileComplete`. The initial name may be empty, nullable profile fields default to `null`, and skills default to `[]`.
-- `joinRequests` lists the signed-in user's pending requests, oldest first, as `{"id":"request-id","team":{"id":"team-id","name":"Team name"}}` entries. An empty list is `[]`.
+- `joinRequests` lists the signed-in user's pending requests, oldest first, as `{"id","createdAt","team":{"id","name"}}` entries. An empty list is `[]`.
 - `invitations` lists the signed-in user's pending invitations, oldest first, as `{"id","createdAt","team":{"id","name"}}` entries. An empty list is `[]`.
 - `role` is `participant` or `admin`, or `master_admin` when the user's verified email matches the configured master admin address.
 - `isProfileComplete` is `true` when the saved `name`, `school`, `grade`, `skills`, `tshirtSize`, and `phone` all meet the rules below.
@@ -343,10 +356,10 @@ The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Sa
 
 ### `PATCH /api/me`
 
-- Requires a valid session cookie. Send a JSON object with the fields to update. No query parameters are accepted.
+- Requires a valid session cookie and the configured site origin in the `Origin` header. Send a JSON object with the fields to update. No query parameters are accepted.
 - Omitted fields keep their saved values. `{}` returns the current profile. Use `null` to clear `github`, `bio`, or `allergies`. Unknown fields and changes to identity, role, or team membership return `400 validation_failed`.
 - Returns `200 OK` with the same response shape as authenticated `GET /api/me`, including `user.isProfileComplete` computed from the saved profile.
-- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `413 payload_too_large`, and `500 internal_error`.
+- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for a missing or different origin, `413 payload_too_large`, and `500 internal_error`.
 
 | Field        | Accepted values                                                                                                                                                                |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
