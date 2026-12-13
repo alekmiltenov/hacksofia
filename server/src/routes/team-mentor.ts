@@ -9,6 +9,7 @@ import {
   teamParams,
 } from '../schemas/teams.js';
 import { lockLeaderTeam } from '../services/team-membership.js';
+import { lockMentor, requireMentorSpot } from '../services/team-mentor.js';
 
 export const selectMentor: RequestHandler = async (req, res) => {
   res.set('Cache-Control', 'no-store');
@@ -19,9 +20,7 @@ export const selectMentor: RequestHandler = async (req, res) => {
 
   const team = await db.$transaction(
     async (tx) => {
-      // Lock the mentor before the team, matching the order of a mentor deletion.
-      const [mentor] = await tx.$queryRaw<{ maxTeams: number }[]>`
-      SELECT "maxTeams" FROM "Mentor" WHERE id = ${mentorId} AND "isVisible" FOR UPDATE`;
+      const mentor = await lockMentor(tx, mentorId, true);
       const team = await lockLeaderTeam(tx, id, leaderId, 'pick a mentor');
       const settings = await tx.settings.findUnique({
         where: { id: 1 },
@@ -42,16 +41,7 @@ export const selectMentor: RequestHandler = async (req, res) => {
           'This team already has a mentor.',
         );
       }
-      if (!mentor) {
-        throw new AppError(404, 'not_found', 'This mentor does not exist.');
-      }
-      if ((await tx.team.count({ where: { mentorId } })) >= mentor.maxTeams) {
-        throw new AppError(
-          409,
-          'mentor_full',
-          'This mentor has no free spots.',
-        );
-      }
+      await requireMentorSpot(tx, mentorId, mentor);
       return tx.team.update({
         where: { id },
         data: { mentorId },
