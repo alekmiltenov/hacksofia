@@ -50,7 +50,7 @@ const limitSignInTraffic = createRateLimiter({ headers: callbackHeaders });
 const limitSignIn = createRateLimiter({
   windowMs: 60 * 60 * 1000,
   limit: 5,
-  keyGenerator: (_req, res) => res.locals.email as string,
+  keyGenerator: (_req, res) => getEmailRateLimitKey(res.locals.email as string),
   headers: callbackHeaders,
 });
 const limitVerification = createRateLimiter({
@@ -131,4 +131,16 @@ function invalidLink() {
     'invalid_sign_in_link',
     'The sign-in link is invalid or expired.',
   );
+}
+
+function getEmailRateLimitKey(email: string) {
+  const atIndex = email.lastIndexOf('@');
+  if (atIndex <= 0) return email;
+  let local = email.slice(0, atIndex).split('+', 1)[0];
+  let domain = email.slice(atIndex + 1);
+  if (domain === 'gmail.com' || domain === 'googlemail.com') {
+    local = local.replaceAll('.', '');
+    domain = 'gmail.com';
+  }
+  return `${local}@${domain}`;
 }

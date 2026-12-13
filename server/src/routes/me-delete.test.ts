@@ -85,7 +85,7 @@ it('deletes only the signed-in account and rejects old credentials after signup'
     .expect('Cache-Control', 'no-store')
     .expect(
       'Set-Cookie',
-      /session_token=; Path=\/; Expires=.*; HttpOnly; Secure; SameSite=Lax/,
+      /^__Host-better-auth\.session_token=; Path=\/; Expires=.*; HttpOnly; Secure; SameSite=Lax$/,
     );
   expect(await db.user.findUnique({ where: { email } })).toBeNull();
   expect(await db.account.count({ where: { userId: user.id } })).toBe(0);

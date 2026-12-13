@@ -93,6 +93,16 @@ if (isGoogleSignInEnabled) {
     requireNoBody,
     async (req, res) => {
       const query = callbackQuery.parse(req.query);
+      const stateCookieName = (await auth.$context).createAuthCookie(
+        'state',
+      ).name;
+      if (!hasNonEmptyCookie(req.headers.cookie, stateCookieName)) {
+        throw new AppError(
+          403,
+          'forbidden',
+          'Google sign-in failed. Request an email sign-in link.',
+        );
+      }
       const result = await withSignInTransaction(() =>
         auth.api.callbackOAuth({
           method: 'GET',
@@ -129,4 +139,16 @@ if (isGoogleSignInEnabled) {
       return res.set('Set-Cookie', cookies).redirect(303, '/');
     },
   );
+}
+
+function hasNonEmptyCookie(cookieHeader: string | undefined, name: string) {
+  if (!cookieHeader) return false;
+  const prefix = `${name}=`;
+  return cookieHeader.split(';').some((pair) => {
+    const trimmed = pair.trim();
+    return (
+      trimmed.startsWith(prefix) &&
+      trimmed.slice(prefix.length).trim().length > 0
+    );
+  });
 }

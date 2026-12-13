@@ -1,8 +1,11 @@
 import { z } from 'zod';
+import { authOrigin } from './auth.js';
 import { AppError } from './errors.js';
 
+const expectedHostname = new URL(authOrigin).hostname.toLowerCase();
 const verification = z.object({
   success: z.boolean(),
+  hostname: z.string().optional(),
   'error-codes': z.array(z.string()).optional(),
 });
 const serviceErrors = [
@@ -42,7 +45,10 @@ export async function verifyTurnstile(token: string) {
   ) {
     throw unavailable;
   }
-  if (!result.data.success) {
+  if (
+    !result.data.success ||
+    result.data.hostname?.toLowerCase() !== expectedHostname
+  ) {
     throw new AppError(
       403,
       'turnstile_failed',

@@ -88,7 +88,15 @@ export const auth = betterAuth({
     disableSessionRefresh: true,
     cookieCache: { enabled: false },
   },
-  advanced: { useSecureCookies: true },
+  advanced: {
+    // Better Auth prepends __Secure- when useSecureCookies is true, even for custom cookie names.
+    useSecureCookies: false,
+    defaultCookieAttributes: { secure: true },
+    cookies: {
+      session_token: { name: '__Host-better-auth.session_token' },
+      state: { name: '__Host-better-auth.state' },
+    },
+  },
   telemetry: { enabled: false },
   logger: { log: (level, message) => logger[level](message) },
   plugins: [
