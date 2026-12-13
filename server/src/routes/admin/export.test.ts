@@ -1,0 +1,216 @@
+import { randomUUID } from 'node:crypto';
+import { betterAuth } from 'better-auth';
+import { testUtils } from 'better-auth/plugins';
+import request from 'supertest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { app } from '../../app.js';
+import type { User } from '../../generated/prisma/client.js';
+import { auth } from '../../lib/auth.js';
+import { db } from '../../lib/db.js';
+
+const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
+const runId = randomUUID();
+const adminId = `admin-${runId}`;
+const leaderId = `leader-${runId}`;
+const memberId = `member-${runId}`;
+const teamId = randomUUID();
+const trackId = randomUUID();
+const mentorId = randomUUID();
+const files = ['participants.csv', 'teams.csv'];
+const createdAt = new Date('2027-01-05T10:00:00.000Z');
+
+beforeEach(() => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockRejectedValue(new Error('Unexpected provider request')),
+  );
+});
+
+afterEach(async () => {
+  vi.unstubAllGlobals();
+  await db.team.deleteMany({ where: { id: teamId } });
+  await db.$transaction([
+    db.user.deleteMany({
+      where: { id: { in: [adminId, leaderId, memberId] } },
+    }),
+    db.track.deleteMany({ where: { id: trackId } }),
+    db.mentor.deleteMany({ where: { id: mentorId } }),
+  ]);
+});
+
+it.each(files)('rejects a visitor on %s', async (file) => {
+  await request(app)
+    .get(`/api/admin/export/${file}`)
+    .expect('Cache-Control', 'no-store')
+    .expect(401)
+    .expect(hasError('not_logged_in'));
+});
+
+it.each(files)('rejects a participant on %s', async (file) => {
+  const cookie = await signIn('participant');
+  await request(app)
+    .get(`/api/admin/export/${file}`)
+    .set('Cookie', cookie)
+    .expect(403)
+    .expect(hasError('forbidden'));
+});
+
+it.each(files)('rejects a query and a body on %s', async (file) => {
+  const cookie = await signIn('admin');
+  const path = `/api/admin/export/${file}`;
+  await request(app)
+    .get(`${path}?filter=all`)
+    .set('Cookie', cookie)
+    .expect(400)
+    .expect(hasError('validation_failed'));
+  await request(app)
+    .get(path)
+    .set('Cookie', cookie)
+    .send({ filter: 'all' })
+    .expect(400)
+    .expect(hasError('validation_failed'));
+});
+
+it('exports participants with private fields, quoting and Cyrillic', async () => {
+  const cookie = await signIn('admin');
+  await createTeam();
+
+  const response = await request(app)
+    .get('/api/admin/export/participants.csv')
+    .set('Cookie', cookie)
+    .expect(200)
+    .expect('Content-Type', 'text/csv; charset=utf-8')
+    .expect('Content-Disposition', 'attachment; filename="participants.csv"')
+    .expect('Cache-Control', 'no-store');
+
+  expect(response.text.charCodeAt(0)).toBe(0xfeff);
+  expect(response.text.slice(1)).toMatch(/^name,email,school,grade,skills,/);
+  expect(response.text).toContain(
+    [
+      '"Иван, ""Иванов"""',
+      `${memberId}@example.com`,
+      '"СУ\n""Св. Климент"""',
+      '12',
+      '"frontend, backend"',
+      'ivan',
+      "'=1+1",
+      'XL',
+      'peanuts',
+      "'+359888123456",
+      'bg',
+      'participant',
+      'Екип Алфа',
+      createdAt.toISOString(),
+    ].join(',') + '\r\n',
+  );
+});
+
+it('exports teams with leader, members, track, mentor and project', async () => {
+  const cookie = await signIn('admin');
+  await createTeam();
+
+  const response = await request(app)
+    .get('/api/admin/export/teams.csv')
+    .set('Cookie', cookie)
+    .expect(200)
+    .expect('Content-Type', 'text/csv; charset=utf-8')
+    .expect('Content-Disposition', 'attachment; filename="teams.csv"')
+    .expect('Cache-Control', 'no-store');
+
+  expect(response.text.charCodeAt(0)).toBe(0xfeff);
+  expect(response.text.slice(1)).toMatch(
+    /^name,leaderName,leaderEmail,memberCount,/,
+  );
+  expect(response.text).toContain(
+    [
+      'Екип Алфа',
+      'Лидер',
+      `${leaderId}@example.com`,
+      '2',
+      '"Иван, ""Иванов""; Лидер"',
+      'Игри',
+      'Петър',
+      "'@проект",
+      '"Ред едно\r\nред две"',
+      'https://github.com/example/repo',
+      '',
+      createdAt.toISOString(),
+    ].join(',') + '\r\n',
+  );
+});
+
+async function createTeam() {
+  const profile = {
+    school: 'СУ\n"Св. Климент"',
+    grade: '12',
+    skills: ['frontend', 'backend'],
+    github: 'ivan',
+    bio: '=1+1',
+    tshirtSize: 'XL',
+    allergies: 'peanuts',
+    phone: '+359888123456',
+    emailVerified: true,
+    createdAt,
+  };
+  await db.track.create({ data: { id: trackId, nameBg: 'Игри' } });
+  await db.mentor.create({
+    data: { id: mentorId, name: 'Петър', expertiseBg: 'Бекенд' },
+  });
+  await db.$transaction(async (tx) => {
+    await tx.user.createMany({
+      data: [
+        {
+          id: leaderId,
+          name: 'Лидер',
+          email: `${leaderId}@example.com`,
+          ...profile,
+          bio: null,
+        },
+        {
+          id: memberId,
+          name: 'Иван, "Иванов"',
+          email: `${memberId}@example.com`,
+          ...profile,
+        },
+      ],
+    });
+    await tx.team.create({
+      data: {
+        id: teamId,
+        name: 'Екип Алфа',
+        leaderId,
+        inviteToken: randomUUID(),
+        trackId,
+        mentorId,
+        projectTitle: '@проект',
+        projectDescription: 'Ред едно\r\nред две',
+        repoUrl: 'https://github.com/example/repo',
+        createdAt,
+      },
+    });
+    await tx.user.updateMany({
+      where: { id: { in: [leaderId, memberId] } },
+      data: { teamId },
+    });
+  });
+}
+
+async function signIn(role: User['role']) {
+  await db.user.create({
+    data: {
+      id: adminId,
+      name: 'Organizer',
+      email: `${adminId}@example.com`,
+      emailVerified: true,
+      role,
+    },
+  });
+  const { test } = await testAuth.$context;
+  const { cookies } = await test.login({ userId: adminId });
+  const [cookie] = cookies;
+  return `${cookie.name}=${cookie.value}`;
+}
+
+function hasError(error: string) {
+  return ({ body }: { body: unknown }) => expect(body).toMatchObject({ error });
+}
