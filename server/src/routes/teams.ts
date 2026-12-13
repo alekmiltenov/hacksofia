@@ -1,7 +1,4 @@
-import { randomBytes } from 'node:crypto';
-import { Router, type ErrorRequestHandler, type RequestHandler } from 'express';
-import { z } from 'zod';
-import { Prisma } from '../generated/prisma/client.js';
+import { Router, type RequestHandler } from 'express';
 import { db } from '../lib/db.js';
 import { sendTeamRemovalEmail } from '../lib/email.js';
 import { AppError } from '../lib/errors.js';
@@ -9,7 +6,7 @@ import { logger } from '../lib/logger.js';
 import { publicTeamSelect, serializePublicTeam } from '../lib/public-team.js';
 import { requireNoBody } from '../lib/require-no-body.js';
 import { requireTeamUser } from '../lib/require-team-user.js';
-import { isProfileComplete } from '../schemas/profile.js';
+import { handleTeamError } from '../lib/team-errors.js';
 import {
   emptyTeamInput,
   teamLeaderWrite,
@@ -19,24 +16,16 @@ import {
   teamWrite,
 } from '../schemas/teams.js';
 import {
-  cancelPendingTeamItems,
   deleteLoneLeaderTeam,
-  lockTeam,
-  lockUser,
+  lockTeamOrThrow,
   removeMember,
   transferLeadership,
 } from '../services/team-membership.js';
+import { createTeam, deleteTeam } from '../services/team-write.js';
 import { selectMentor } from './team-mentor.js';
 import { updateTeam } from './team-update.js';
 
 export const teams = Router();
-const nameConflict = z.object({
-  driverAdapterError: z.object({
-    cause: z.object({
-      constraint: z.object({ index: z.literal('Team_name_ci_key') }),
-    }),
-  }),
-});
 
 teams.get('/', requireNoBody, async (req, res) => {
   emptyTeamInput.parse(req.query);
@@ -67,45 +56,9 @@ teams.post('/', async (req, res) => {
   const leaderId = await requireTeamUser(req);
   const { name } = teamWrite.parse(req.body);
 
-  const team = await db.$transaction(async (tx) => {
-    // Serialize team creation with other changes to this user's membership.
-    await lockUser(tx, leaderId);
-    const user = await tx.user.findUnique({ where: { id: leaderId } });
-    if (!user) {
-      throw new AppError(401, 'not_logged_in', 'Sign in to manage your team.');
-    }
-    if (!isProfileComplete(user)) {
-      throw new AppError(
-        409,
-        'profile_incomplete',
-        'Complete your profile first.',
-      );
-    }
-    if (user.teamId !== null) {
-      throw new AppError(
-        409,
-        'already_in_team',
-        'You already belong to a team.',
-      );
-    }
-    const { id } = await tx.team.create({
-      data: {
-        name,
-        leaderId,
-        inviteToken: randomBytes(32).toString('base64url'),
-      },
-      select: { id: true },
-    });
-    await tx.user.update({
-      where: { id: leaderId, teamId: null },
-      data: { teamId: id },
-    });
-    await cancelPendingTeamItems(tx, leaderId);
-    return tx.team.findUniqueOrThrow({
-      where: { id },
-      select: publicTeamSelect,
-    });
-  });
+  const team = await db.$transaction((tx) =>
+    createTeam(tx, { name, leaderId }),
+  );
   return res.status(201).json({ team: serializePublicTeam(team) });
 });
 
@@ -126,20 +79,12 @@ const removeTeamMembership: RequestHandler = async (req, res) => {
   const userId = await requireTeamUser(req);
 
   await db.$transaction(async (tx) => {
-    const team = await lockTeam(tx, id);
-    if (!team) {
-      throw new AppError(404, 'not_found', 'This team does not exist.');
-    }
     if (req.method === 'DELETE') {
-      if (team.leaderId !== userId) {
-        throw new AppError(
-          403,
-          'forbidden',
-          'Only the leader can delete the team.',
-        );
-      }
-      await tx.team.delete({ where: { id } });
-    } else if (team.leaderId === userId) {
+      await deleteTeam(tx, id, userId);
+      return;
+    }
+    const team = await lockTeamOrThrow(tx, id);
+    if (team.leaderId === userId) {
       await deleteLoneLeaderTeam(tx, id);
     } else {
       const { count } = await tx.user.updateMany({
@@ -184,23 +129,5 @@ teams.delete('/:id/members/:userId', requireNoBody, async (req, res) => {
   });
   return res.status(204).end();
 });
-
-const handleTeamError: ErrorRequestHandler = (
-  error: unknown,
-  _req,
-  _res,
-  next,
-) => {
-  if (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === 'P2002' &&
-    nameConflict.safeParse(error.meta).success
-  ) {
-    return next(
-      new AppError(409, 'team_name_taken', 'This team name is already in use.'),
-    );
-  }
-  return next(error);
-};
 
 teams.use(handleTeamError);

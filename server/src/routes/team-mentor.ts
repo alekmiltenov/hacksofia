@@ -10,6 +10,7 @@ import {
 } from '../schemas/teams.js';
 import { lockMentor } from '../services/mentor-lock.js';
 import { lockLeaderTeam } from '../services/team-membership.js';
+import { requireMentorSpot } from '../services/team-mentor.js';
 
 export const selectMentor: RequestHandler = async (req, res) => {
   res.set('Cache-Control', 'no-store');
@@ -42,16 +43,12 @@ export const selectMentor: RequestHandler = async (req, res) => {
           'This team already has a mentor.',
         );
       }
-      if (!mentor?.isVisible) {
-        throw new AppError(404, 'not_found', 'This mentor does not exist.');
-      }
-      if ((await tx.team.count({ where: { mentorId } })) >= mentor.maxTeams) {
-        throw new AppError(
-          409,
-          'mentor_full',
-          'This mentor has no free spots.',
-        );
-      }
+      // Leaders can only pick visible mentors; hidden ones look missing.
+      await requireMentorSpot(
+        tx,
+        mentorId,
+        mentor?.isVisible ? mentor : undefined,
+      );
       return tx.team.update({
         where: { id },
         data: { mentorId },

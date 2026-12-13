@@ -3,7 +3,8 @@ import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import { publicTeamSelect } from '../lib/public-team.js';
 import type { teamPatch } from '../schemas/teams.js';
-import { lockTeam } from '../services/team-membership.js';
+import { lockTeamOrThrow } from '../services/team-membership.js';
+import { lockTrack } from '../services/team-write.js';
 
 export async function updateTeam(
   id: string,
@@ -14,14 +15,9 @@ export async function updateTeam(
     // Lock the track before the team, matching the order of a track deletion.
     const track =
       typeof patch.trackId === 'string'
-        ? await tx.$queryRaw<
-            { id: string }[]
-          >`SELECT id FROM "Track" WHERE id = ${patch.trackId} FOR KEY SHARE`
+        ? await lockTrack(tx, patch.trackId)
         : undefined;
-    const team = await lockTeam(tx, id);
-    if (!team) {
-      throw new AppError(404, 'not_found', 'This team does not exist.');
-    }
+    const team = await lockTeamOrThrow(tx, id);
     const isMember =
       (await tx.user.count({ where: { id: userId, teamId: id } })) > 0;
     if (!isMember) {
@@ -39,7 +35,7 @@ export async function updateTeam(
           : 'Only the leader can change the team track.',
       );
     }
-    if (track?.length === 0) {
+    if (patch.trackId && !track) {
       throw new AppError(
         400,
         'validation_failed',

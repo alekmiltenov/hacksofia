@@ -10,6 +10,7 @@ import { adminMentors } from './admin/mentors.js';
 import { adminResults } from './admin/results.js';
 import { adminSettings } from './admin/settings.js';
 import { adminSponsors } from './admin/sponsors.js';
+import { adminTeams } from './admin/teams.js';
 import { adminUsers } from './admin/users.js';
 
 export const admin = Router();
@@ -52,6 +53,7 @@ admin.use('/mentors', adminMentors);
 admin.use('/settings', adminSettings);
 admin.use('/sponsors', adminSponsors);
 admin.use('/teams/incomplete', adminIncompleteTeams);
+admin.use('/teams', adminTeams);
 admin.use('/users', adminUsers);
 admin.use('/export', adminExport);
 admin.use('/results', adminResults);
