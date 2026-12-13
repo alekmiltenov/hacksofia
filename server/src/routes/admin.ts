@@ -6,6 +6,7 @@ import { adminExport } from './admin/export.js';
 import { adminIncompleteTeams } from './admin/incomplete-teams.js';
 import { adminJudges } from './admin/judges.js';
 import { adminLog } from './admin/log.js';
+import { adminResults } from './admin/results.js';
 import { adminSettings } from './admin/settings.js';
 import { adminUsers } from './admin/users.js';
 
@@ -49,4 +50,5 @@ admin.use('/settings', adminSettings);
 admin.use('/teams/incomplete', adminIncompleteTeams);
 admin.use('/users', adminUsers);
 admin.use('/export', adminExport);
+admin.use('/results', adminResults);
 admin.use('/judges', adminJudges);

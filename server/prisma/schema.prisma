@@ -76,10 +76,24 @@ model Team {
   invitations        Invitation[]
   mentor             Mentor?       @relation(fields: [mentorId], references: [id], onDelete: SetNull)
   track              Track?        @relation(fields: [trackId], references: [id], onDelete: SetNull)
+  results            Result[]
 
   @@index([leaderId])
   @@index([mentorId])
   @@index([trackId])
+}
+
+model Result {
+  id      String  @id @default(uuid())
+  teamId  String
+  place   Int?
+  awardBg String?
+  awardEn String?
+  note    String?
+  order   Int
+  team    Team    @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@index([teamId])
 }
 
 model JoinRequest {
