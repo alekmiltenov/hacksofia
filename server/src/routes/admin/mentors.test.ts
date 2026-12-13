@@ -187,6 +187,81 @@ it('counts teams after a concurrent assignment releases the mentor lock', async 
   await write('patch', cookie, mentorUrl).send({ maxTeams: 2 }).expect(200);
 });
 
+it('deletes a mentor shared by two teams concurrently with a member move', async () => {
+  const cookie = await signIn();
+  const mentor = await db.mentor.create({
+    data: { ...mentorInput, maxTeams: 2 },
+  });
+  const [firstId, secondId] = [randomUUID(), randomUUID()].sort();
+  const leaderA = `${userId}-${firstId}`;
+  const leaderB = `${userId}-${secondId}`;
+  const memberId = `${userId}-member`;
+  await db.$transaction([
+    db.team.create({
+      data: {
+        id: secondId,
+        name: `Team B ${secondId.slice(0, 8)}`,
+        leaderId: leaderB,
+        mentorId: mentor.id,
+        inviteToken: secondId,
+      },
+    }),
+    db.team.create({
+      data: {
+        id: firstId,
+        name: `Team A ${firstId.slice(0, 8)}`,
+        leaderId: leaderA,
+        mentorId: mentor.id,
+        inviteToken: firstId,
+      },
+    }),
+    db.user.createMany({
+      data: [
+        {
+          id: leaderB,
+          email: `${leaderB}@example.com`,
+          name: 'Leader B',
+          teamId: secondId,
+        },
+        {
+          id: leaderA,
+          email: `${leaderA}@example.com`,
+          name: 'Leader A',
+          teamId: firstId,
+        },
+        {
+          id: memberId,
+          email: `${memberId}@example.com`,
+          name: 'Member',
+          teamId: secondId,
+        },
+      ],
+    }),
+  ]);
+
+  const [delRes, moveRes] = await Promise.all([
+    write('delete', cookie, `${path}/${mentor.id}`),
+    write('post', cookie, `/api/admin/teams/${firstId}/members`).send({
+      userId: memberId,
+    }),
+  ]);
+
+  expect(delRes.status).toBe(204);
+  expect(moveRes.status).toBe(200);
+  expect(
+    await db.team.findMany({
+      where: { id: { in: [firstId, secondId] } },
+      select: { mentorId: true },
+    }),
+  ).toEqual([{ mentorId: null }, { mentorId: null }]);
+  expect(
+    await db.user.findUniqueOrThrow({
+      where: { id: memberId },
+      select: { teamId: true },
+    }),
+  ).toEqual({ teamId: firstId });
+});
+
 async function createTeam(name: string, mentorId: string | null) {
   const id = randomUUID();
   const leaderId = `${userId}-${id}`;
