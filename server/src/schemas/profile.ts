@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import type { User } from '../generated/prisma/client.js';
+import { text } from './fields.js';
 
-const profileText = z.string().refine((value) => !value.includes('\0'));
 const requiredProfile = z.object({
-  name: profileText.trim().min(2).max(60),
-  school: profileText.trim().min(2).max(100),
+  name: text(2, 60),
+  school: text(2, 100),
   grade: z.enum([
     '8',
     '9',
@@ -52,8 +52,8 @@ export const profilePatch = z
       .max(39)
       .regex(/^[a-z\d]+(?:-[a-z\d]+)*$/i)
       .nullable(),
-    bio: profileText.max(300).nullable(),
-    allergies: profileText.max(200).nullable(),
+    bio: text(1, 300).nullable(),
+    allergies: text(1, 200).nullable(),
     locale: z.enum(['bg', 'en']),
   })
   .partial();

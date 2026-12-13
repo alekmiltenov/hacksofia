@@ -1,6 +1,5 @@
 import { z } from 'zod';
-
-const id = z.string().regex(/^[A-Za-z0-9_-]+$/);
+import { id } from './fields.js';
 
 export const adminAdminsQuery = z.strictObject({});
 export const adminAdminGrant = z.strictObject({ userId: id });

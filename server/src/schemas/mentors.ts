@@ -1,30 +1,22 @@
 import { z } from 'zod';
+import { httpsUrl, id, text } from './fields.js';
 
 export const mentorsQuery = z.strictObject({});
 
-const text = z
-  .string()
-  .trim()
-  .min(1)
-  .refine((value) => value.isWellFormed() && !value.includes('\0'));
-const optionalText = text.nullish();
+const requiredText = text(1);
+const optionalText = requiredText.nullish();
 
-export const mentorParams = z.strictObject({
-  id: z.string().regex(/^[A-Za-z0-9_-]+$/),
-});
+export const mentorParams = z.strictObject({ id });
 
 export const mentorWrite = z.strictObject({
-  name: text,
+  name: requiredText,
   company: optionalText,
-  expertiseBg: text,
+  expertiseBg: requiredText,
   expertiseEn: optionalText,
   bioBg: optionalText,
   bioEn: optionalText,
   contact: optionalText,
-  photoUrl: text
-    .regex(/^https:\/\//i)
-    .pipe(z.url({ protocol: /^https$/ }))
-    .nullish(),
+  photoUrl: httpsUrl.nullish(),
   maxTeams: z.int32().min(1).optional(),
   isVisible: z.boolean().optional(),
 });
