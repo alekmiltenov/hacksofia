@@ -72,6 +72,13 @@ me.patch('/me', async (req, res) => {
   if (!session) {
     throw new AppError(401, 'not_logged_in', 'Sign in to update your profile.');
   }
+  if (req.get('Origin') !== authOrigin) {
+    throw new AppError(
+      403,
+      'forbidden',
+      'Update your profile from the site origin.',
+    );
+  }
 
   empty.parse(req.query);
   const profile = profilePatch.parse(req.body);

@@ -341,10 +341,10 @@ The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Sa
 
 ### `PATCH /api/me`
 
-- Requires a valid session cookie. Send a JSON object with the fields to update. No query parameters are accepted.
+- Requires a valid session cookie and the configured site origin in the `Origin` header. Send a JSON object with the fields to update. No query parameters are accepted.
 - Omitted fields keep their saved values. `{}` returns the current profile. Use `null` to clear `github`, `bio`, or `allergies`. Unknown fields and changes to identity, role, or team membership return `400 validation_failed`.
 - Returns `200 OK` with the same response shape as authenticated `GET /api/me`, including `user.isProfileComplete` computed from the saved profile.
-- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `413 payload_too_large`, and `500 internal_error`.
+- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for a missing or different origin, `413 payload_too_large`, and `500 internal_error`.
 
 | Field        | Accepted values                                                                                                                                                                |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
