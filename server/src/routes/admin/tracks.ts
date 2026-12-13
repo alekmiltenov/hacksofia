@@ -11,6 +11,7 @@ import {
 import { writeAdminLog } from '../../services/admin-log.js';
 
 const trackSelect = { id: true, nameBg: true, nameEn: true } as const;
+type TrackRow = { id: string; nameBg: string; nameEn: string | null };
 
 export const adminTracks = Router();
 
@@ -39,7 +40,7 @@ adminTracks.post(
       });
       await writeAdminLog(tx, {
         adminId,
-        action: 'create',
+        action: 'track.create',
         targetType: 'track',
         targetId: created.id,
         before: null,
@@ -59,10 +60,8 @@ adminTracks.patch(
     const patch = trackPatch.parse(req.body);
     const { adminId } = res.locals;
     const track = await db.$transaction(async (tx) => {
-      const previous = await tx.track.findUnique({
-        where: { id },
-        select: trackSelect,
-      });
+      const [previous] = await tx.$queryRaw<TrackRow[]>`
+        SELECT id, "nameBg", "nameEn" FROM "Track" WHERE id = ${id} FOR UPDATE`;
       if (!previous) {
         throw new AppError(404, 'not_found', 'Track not found.');
       }
@@ -73,7 +72,7 @@ adminTracks.patch(
       });
       await writeAdminLog(tx, {
         adminId,
-        action: 'update',
+        action: 'track.update',
         targetType: 'track',
         targetId: id,
         before: previous,
@@ -93,17 +92,15 @@ adminTracks.delete(
     tracksQuery.parse(req.query);
     const { adminId } = res.locals;
     await db.$transaction(async (tx) => {
-      const previous = await tx.track.findUnique({
-        where: { id },
-        select: trackSelect,
-      });
+      const [previous] = await tx.$queryRaw<TrackRow[]>`
+        SELECT id, "nameBg", "nameEn" FROM "Track" WHERE id = ${id} FOR UPDATE`;
       if (!previous) {
         throw new AppError(404, 'not_found', 'Track not found.');
       }
       await tx.track.delete({ where: { id } });
       await writeAdminLog(tx, {
         adminId,
-        action: 'delete',
+        action: 'track.delete',
         targetType: 'track',
         targetId: id,
         before: previous,

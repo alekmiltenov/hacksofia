@@ -385,18 +385,18 @@ The `__Secure-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Sa
 
 - Requires an admin or master admin session cookie and an `Origin` header matching `BETTER_AUTH_URL`. Send no query parameters.
 - Send JSON with `nameBg` (1–60 characters after trimming) and optional `nameEn` (up to 60 characters after trimming, or `null`).
-- Returns `201 Created` with `{"track":{"id","nameBg","nameEn"}}` and records a `track` `create` entry in the admin log in the same transaction.
+- Returns `201 Created` with `{"track":{"id","nameBg","nameEn"}}` and records a `track` `track.create` entry in the admin log in the same transaction.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `413 payload_too_large`, and `500 internal_error`.
 
 ### `PATCH /api/admin/tracks/:id`
 
 - Requires an admin or master admin session cookie and an `Origin` header matching `BETTER_AUTH_URL`. Send no query parameters.
 - Send a nonempty JSON object with `nameBg` (1–60 characters after trimming) and/or `nameEn` (up to 60 characters after trimming, or `null`).
-- Returns `200 OK` with `{"track":{"id","nameBg","nameEn"}}` and records a `track` `update` entry in the admin log in the same transaction.
+- Returns `200 OK` with `{"track":{"id","nameBg","nameEn"}}` and records a `track` `track.update` entry in the admin log in the same transaction.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `404 not_found`, `413 payload_too_large`, and `500 internal_error`.
 
 ### `DELETE /api/admin/tracks/:id`
 
 - Requires an admin or master admin session cookie and an `Origin` header matching `BETTER_AUTH_URL`. Send no request body or query parameters.
-- Returns `204 No Content`, clears `trackId` on any teams referencing the track, and records a `track` `delete` entry in the admin log in the same transaction.
+- Returns `204 No Content`, clears `trackId` on any teams referencing the track, and records a `track` `track.delete` entry in the admin log in the same transaction.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `404 not_found`, `413 payload_too_large`, and `500 internal_error`.
