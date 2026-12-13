@@ -1,4 +1,4 @@
-import { Router, type ErrorRequestHandler } from 'express';
+import { Router } from 'express';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import {
@@ -32,21 +32,3 @@ people.get('/:id', requireNoBody, async (req, res) => {
   }
   return res.json({ person: serializePublicProfile(user) });
 });
-
-const handleInvalidPath: ErrorRequestHandler = (
-  error: unknown,
-  _req,
-  _res,
-  next,
-) => {
-  if (error instanceof URIError && 'status' in error && error.status === 400) {
-    return next(
-      new AppError(400, 'validation_failed', 'The profile ID is invalid.', {
-        id: 'invalid',
-      }),
-    );
-  }
-  return next(error);
-};
-
-people.use(handleInvalidPath);

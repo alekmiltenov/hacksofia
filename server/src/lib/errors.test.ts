@@ -67,6 +67,19 @@ describe('handleError', () => {
     });
   });
 
+  it('returns a validation error when Express cannot decode a path parameter', async () => {
+    const app = express();
+    app.get('/items/:id', (_req, res) => res.sendStatus(204));
+    app.use(handleError);
+
+    const response = await request(app).get('/items/%ZZ').expect(400);
+
+    expect(response.body).toEqual({
+      error: 'validation_failed',
+      message: 'A path parameter cannot be decoded.',
+    });
+  });
+
   it('logs a rejected route error and sends a generic 500 response', async () => {
     const app = express();
     const error = new Error('Private error details');
