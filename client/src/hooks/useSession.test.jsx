@@ -1,0 +1,77 @@
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { getMe, signOut } from '../api/hackathonApi.js';
+import { SessionProvider, useSession } from './useSession.jsx';
+
+vi.mock('../api/hackathonApi.js', () => ({ getMe: vi.fn(), signOut: vi.fn() }));
+
+const SIGNED_OUT = { user: null, team: null, joinRequests: [], invitations: [] };
+const ANA = { ...SIGNED_OUT, user: { id: 'u1', name: 'Ana', email: 'ana@example.com', isProfileComplete: true } };
+
+function Probe() {
+  const session = useSession();
+  if (session.isLoading) return <p>loading</p>;
+  return (
+    <>
+      <p>{session.user ? `signed in as ${session.user.email}` : 'signed out'}</p>
+      {session.error && <p>error {session.error.code}</p>}
+      <button type="button" onClick={session.refresh}>refresh</button>
+      <button type="button" onClick={session.signOut}>sign out</button>
+    </>
+  );
+}
+
+beforeEach(() => {
+  vi.mocked(getMe).mockReset();
+  vi.mocked(signOut).mockReset().mockResolvedValue(undefined);
+});
+
+it('loads who is signed in once and shares it', async () => {
+  vi.mocked(getMe).mockResolvedValue(ANA);
+  render(<SessionProvider><Probe /></SessionProvider>);
+
+  expect(screen.getByText('loading')).toBeInTheDocument();
+  expect(await screen.findByText('signed in as ana@example.com')).toBeInTheDocument();
+  expect(getMe).toHaveBeenCalledTimes(1);
+});
+
+it('reads again on refresh, so a new sign-in shows up', async () => {
+  vi.mocked(getMe).mockResolvedValueOnce(SIGNED_OUT).mockResolvedValueOnce(ANA);
+  render(<SessionProvider><Probe /></SessionProvider>);
+  await screen.findByText('signed out');
+
+  await userEvent.click(screen.getByRole('button', { name: 'refresh' }));
+
+  expect(await screen.findByText('signed in as ana@example.com')).toBeInTheDocument();
+});
+
+it('signs out on the server, then reads the session again', async () => {
+  vi.mocked(getMe).mockResolvedValueOnce(ANA).mockResolvedValueOnce(SIGNED_OUT);
+  render(<SessionProvider><Probe /></SessionProvider>);
+  await screen.findByText('signed in as ana@example.com');
+
+  await userEvent.click(screen.getByRole('button', { name: 'sign out' }));
+
+  expect(signOut).toHaveBeenCalledTimes(1);
+  expect(await screen.findByText('signed out')).toBeInTheDocument();
+});
+
+it('treats a failed read as signed out and keeps the error', async () => {
+  vi.mocked(getMe).mockRejectedValue({ code: 'internal_error' });
+  render(<SessionProvider><Probe /></SessionProvider>);
+
+  expect(await screen.findByText('signed out')).toBeInTheDocument();
+  expect(screen.getByText('error internal_error')).toBeInTheDocument();
+});
+
+it('keeps the last known user when a later read fails', async () => {
+  vi.mocked(getMe).mockResolvedValueOnce(ANA).mockRejectedValueOnce({ code: 'internal_error' });
+  render(<SessionProvider><Probe /></SessionProvider>);
+  await screen.findByText('signed in as ana@example.com');
+
+  await act(() => userEvent.click(screen.getByRole('button', { name: 'refresh' })));
+
+  expect(screen.getByText('signed in as ana@example.com')).toBeInTheDocument();
+  expect(screen.getByText('error internal_error')).toBeInTheDocument();
+});

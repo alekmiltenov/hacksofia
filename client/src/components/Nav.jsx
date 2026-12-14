@@ -2,7 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { EVENT } from '../config.js';
-import { useMyRegistration } from '../hooks/useMyRegistration.js';
+import { useSession } from '../hooks/useSession.jsx';
+import { errorMessage } from '../i18n/format.js';
+import Button from '../ui/Button.jsx';
+import { useToast } from '../ui/Toast.jsx';
 import { scrollBehavior } from '../utils/seeded.js';
 import LanguageSwitch from './LanguageSwitch.jsx';
 import Logo from './Logo/Logo.jsx';
@@ -10,18 +13,25 @@ import './Nav.css';
 
 export default function Nav() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [mine] = useMyRegistration();
+  const { user, team, signOut } = useSession();
+  const showToast = useToast();
   const { t } = useTranslation();
   const close = () => setMenuOpen(false);
-  // MY TEAM / MY BADGE only appear once this browser has signed up; before that REGISTER is the way in
+  // MY TEAM / MY BADGE only appear once signed in; before that REGISTER is the way in
   const links = [
     { to: '/', label: t('nav.home'), end: true },
     { to: '/teams', label: t('nav.teams') },
-    ...(mine ? [
-      { to: `/teams/${mine.teamId}`, label: t('nav.myTeam') },
-      { to: `/hackers/${mine.personId}`, label: t('nav.myBadge') },
-    ] : []),
+    ...(team ? [{ to: `/teams/${team.id}`, label: t('nav.myTeam') }] : []),
+    ...(user ? [{ to: `/hackers/${user.id}`, label: t('nav.myBadge') }] : []),
   ];
+  const account = user
+    ? { to: '/account', label: user.name || t('nav.account') }
+    : { to: '/#register', label: t('nav.register') };
+
+  const signOutAndClose = () => {
+    close();
+    signOut().catch((caught) => showToast(errorMessage(caught.code), { tone: 'error' }));
+  };
 
   const location = useLocation();
   const { headerRef, scrolledRef } = useScrolledHeader();
@@ -71,7 +81,10 @@ export default function Nav() {
         </nav>
 
         <LanguageSwitch />
-        <Link to="/#register" className="nav__register button button--accent" onClick={sameSpot('/#register')}>{t('nav.register')}</Link>
+        <Link to={account.to} className="nav__register button button--accent" onClick={sameSpot(account.to)}>
+          <span className="nav__register-label">{account.label}</span>
+        </Link>
+        {user && <Button variant="ghost" size="s" className="nav__sign-out" onClick={signOutAndClose}>{t('nav.signOut')}</Button>}
         <button
           type="button"
           className="nav__menu-button"
@@ -98,6 +111,7 @@ export default function Nav() {
               {link.label}
             </NavLink>
           ))}
+          {user && <Button variant="ghost" className="nav__sheet-sign-out" onClick={signOutAndClose}>{t('nav.signOut')}</Button>}
           <LanguageSwitch />
         </nav>
       )}

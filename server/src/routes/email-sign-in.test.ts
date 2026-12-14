@@ -148,6 +148,27 @@ it('matches the Turnstile hostname case-insensitively', async () => {
   await requestLink();
 });
 
+it.each([
+  ['development', 200],
+  ['production', 403],
+])(
+  "accepts Cloudflare's test-key answer for example.com only outside production (%s)",
+  async (environment, expected) => {
+    vi.stubEnv('NODE_ENV', environment);
+    fetchProvider.mockResolvedValueOnce(
+      Response.json({
+        success: true,
+        hostname: 'example.com',
+        metadata: { result_with_testing_key: true },
+      }),
+    );
+    await request(app)
+      .post(requestPath)
+      .send({ email, turnstileToken: 'challenge' })
+      .expect(expected);
+  },
+);
+
 it('returns a generic email delivery error when Resend rejects delivery', async () => {
   fetchProvider.mockResolvedValueOnce(
     Response.json({ success: true, hostname: expectedHostname }),

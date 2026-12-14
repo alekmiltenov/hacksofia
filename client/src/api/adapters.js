@@ -52,6 +52,19 @@ export function toTeam(raw) {
   };
 }
 
+/**
+ * GET /me → { user, team, joinRequests, invitations }. `user` is null when signed out, otherwise the API's own fields
+ * (server/API.md: name, email, role, isProfileComplete, …). `team` is a toTeam team plus its `inviteToken`, or null.
+ */
+export function toMe(raw) {
+  return {
+    user: raw.user ?? null,
+    team: raw.team ? { ...toTeam(raw.team), inviteToken: raw.team.inviteToken } : null,
+    joinRequests: raw.joinRequests ?? [],
+    invitations: raw.invitations ?? [],
+  };
+}
+
 /** Registration form → POST /teams body */
 export function toRegistrationBody(form) {
   return {
