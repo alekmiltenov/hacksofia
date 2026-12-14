@@ -2,20 +2,23 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { getMe, getTracks } from '../../api/hackathonApi.js';
+import { getEventSettings, getMe, getTracks } from '../../api/hackathonApi.js';
 import { ApiError } from '../../api/client.js';
-import { handOver, removeMember, resetInviteLink, updateTeam } from '../../api/teamApi.js';
+import { deleteTeam, handOver, listMentors, pickMentor, removeMember, resetInviteLink, updateTeam } from '../../api/teamApi.js';
 import { SessionProvider } from '../../hooks/useSession.jsx';
 import i18n from '../../i18n/i18n.js';
 import { ToastProvider } from '../../ui/Toast.jsx';
 import TeamTools from './TeamTools.jsx';
 
-vi.mock('../../api/hackathonApi.js', () => ({ getMe: vi.fn(), getTracks: vi.fn() }));
+vi.mock('../../api/hackathonApi.js', () => ({ getEventSettings: vi.fn(), getMe: vi.fn(), getTracks: vi.fn() }));
 vi.mock('../../api/teamApi.js', () => ({
+  deleteTeam: vi.fn(),
   handOver: vi.fn(),
   listInvitations: vi.fn().mockResolvedValue([]),
   listJoinRequests: vi.fn().mockResolvedValue([]),
+  listMentors: vi.fn(),
   listTeamlessPeople: vi.fn().mockResolvedValue([]),
+  pickMentor: vi.fn(),
   removeMember: vi.fn(),
   resetInviteLink: vi.fn(),
   updateTeam: vi.fn(),
@@ -33,7 +36,10 @@ const TEAM = {
   openRoles: [],
   size: 5,
   targetSize: null,
+  mentor: null,
 };
+const MENTOR = { id: 'm1', name: 'Vera', company: 'Acme', expertiseBg: 'Бекенд', expertiseEn: 'Backend', contact: null, freeSpots: 1 };
+const PAST = '2020-01-01T10:00:00Z';
 const signedIn = (userId, team = TEAM) => ({ user: { id: userId, name: 'X' }, team: { ...team, inviteToken: 'tok123' }, joinRequests: [], invitations: [] });
 
 function renderTools(me, team = TEAM) {
@@ -56,21 +62,25 @@ beforeAll(() => i18n.changeLanguage('en'));
 
 beforeEach(() => {
   vi.mocked(getTracks).mockReset().mockResolvedValue([]);
-  for (const call of [handOver, removeMember, resetInviteLink]) vi.mocked(call).mockReset().mockResolvedValue(undefined);
+  vi.mocked(getEventSettings).mockReset().mockResolvedValue({ mentorSelectionOpensAt: PAST });
+  vi.mocked(listMentors).mockReset().mockResolvedValue([MENTOR]);
+  for (const call of [deleteTeam, handOver, pickMentor, removeMember, resetInviteLink]) vi.mocked(call).mockReset().mockResolvedValue(undefined);
   vi.mocked(updateTeam).mockReset().mockResolvedValue(TEAM);
 });
 
-it('hides the leader tools from members', async () => {
+it('hides the leader tools from members, who only see who picks the mentor', async () => {
   renderTools(signedIn('member'));
   expect(await screen.findByRole('heading', { name: 'Project' })).toBeInTheDocument(); // the session has loaded
-  for (const name of ['Team settings', 'Members', 'Invite link']) expect(heading(name)).not.toBeInTheDocument();
-  expect(getTracks).not.toHaveBeenCalled();
+  for (const name of ['Team settings', 'Members', 'Invite link', 'Delete the team']) expect(heading(name)).not.toBeInTheDocument();
+  expect(screen.getByText(/Your leader picks one/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /^Pick / })).not.toBeInTheDocument();
+  expect(listMentors).not.toHaveBeenCalled();
 });
 
-it('gives the leader the settings, members and invite link tools', async () => {
+it('gives the leader the settings, members, invite link, mentor and delete tools', async () => {
   renderTools(signedIn('leader'));
   expect(await screen.findByRole('heading', { name: 'Team settings' })).toBeInTheDocument();
-  for (const name of ['Members', 'Invite link']) expect(heading(name)).toBeInTheDocument();
+  for (const name of ['Members', 'Invite link', 'Mentor', 'Delete the team']) expect(heading(name)).toBeInTheDocument();
   expect(screen.getByLabelText('Your team’s link')).toHaveValue(`${window.location.origin}/join/tok123`);
 });
 
@@ -111,4 +121,41 @@ it('resets the invite link after asking, and loads the new one', async () => {
   await user.click(confirm('RESET'));
   expect(resetInviteLink).toHaveBeenCalledWith('t1');
   await vi.waitFor(() => expect(getMe).toHaveBeenCalledTimes(2));
+});
+
+it('keeps the mentors unpickable until selection opens', async () => {
+  vi.mocked(getEventSettings).mockResolvedValue({ mentorSelectionOpensAt: null });
+  renderTools(signedIn('leader'));
+  expect(await screen.findByText(/Mentor selection isn’t open yet\./)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Pick Vera as the mentor' })).toBeDisabled();
+});
+
+it.each([
+  ['mentor_selection_closed', 'Mentor selection isn’t open yet.'],
+  ['mentor_full', 'This mentor has no free spots.'],
+  ['mentor_already_chosen', 'The team already has a mentor. Only an organizer can change it.'],
+])('picks a mentor after asking, and explains %s', async (code, message) => {
+  const user = userEvent.setup();
+  vi.mocked(pickMentor).mockRejectedValueOnce(new ApiError(409, code, code));
+  renderTools(signedIn('leader'));
+  await user.click(await screen.findByRole('button', { name: 'Pick Vera as the mentor' }));
+  await user.click(confirm('PICK'));
+  expect(pickMentor).toHaveBeenCalledWith('t1', 'm1');
+  expect(await screen.findByText(message)).toBeInTheDocument();
+});
+
+it('shows the chosen mentor to every member, with no picker', async () => {
+  const team = { ...TEAM, mentor: MENTOR };
+  renderTools(signedIn('leader', team), team);
+  expect(await screen.findByText('Vera, Acme')).toBeInTheDocument();
+  expect(screen.getByText('Only an organizer can change the team’s mentor.')).toBeInTheDocument();
+  expect(listMentors).not.toHaveBeenCalled();
+});
+
+it('deletes the team after asking', async () => {
+  const user = userEvent.setup();
+  renderTools(signedIn('leader'));
+  await user.click(await screen.findByRole('button', { name: 'DELETE TEAM' }));
+  await user.click(confirm('DELETE'));
+  expect(deleteTeam).toHaveBeenCalledWith('t1');
 });
