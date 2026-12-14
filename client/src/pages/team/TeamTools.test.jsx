@@ -1,16 +1,16 @@
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { getMe } from '../../api/hackathonApi.js';
+import { getMe, getTeam } from '../../api/hackathonApi.js';
 import { ApiError } from '../../api/client.js';
-import { answerJoinRequest, invite, leaveTeam, listInvitations, listJoinRequests, listTeamlessPeople, updateTeam } from '../../api/teamApi.js';
-import { SessionProvider } from '../../hooks/useSession.jsx';
+import { answerJoinRequest, cancelInvitation, invite, leaveTeam, listInvitations, listJoinRequests, listTeamlessPeople, updateTeam } from '../../api/teamApi.js';
+import { SessionProvider, useSession } from '../../hooks/useSession.jsx';
 import i18n from '../../i18n/i18n.js';
 import { ToastProvider } from '../../ui/Toast.jsx';
 import TeamTools from './TeamTools.jsx';
 
-vi.mock('../../api/hackathonApi.js', () => ({ getMe: vi.fn() }));
+vi.mock('../../api/hackathonApi.js', () => ({ getMe: vi.fn(), getTeam: vi.fn() }));
 vi.mock('../../api/teamApi.js', () => ({
   answerJoinRequest: vi.fn(),
   cancelInvitation: vi.fn(),
@@ -36,12 +36,18 @@ const TEAM = {
 };
 const signedIn = (userId, team) => ({ user: { id: userId, name: 'X' }, team, joinRequests: [], invitations: [] });
 
+// Shows once the session is known, so a test can check what the tools render for it
+function SessionReady() {
+  return useSession().isLoading ? null : <p>session ready</p>;
+}
+
 function renderTools(me, onChange = vi.fn()) {
   vi.mocked(getMe).mockResolvedValue(me);
   render(
     <SessionProvider>
       <MemoryRouter>
         <ToastProvider>
+          <SessionReady />
           <TeamTools team={TEAM} onChange={onChange} />
         </ToastProvider>
       </MemoryRouter>
@@ -56,6 +62,8 @@ beforeAll(() => i18n.changeLanguage('en'));
 
 beforeEach(() => {
   vi.mocked(getMe).mockReset();
+  vi.mocked(getTeam).mockReset().mockResolvedValue(TEAM);
+  vi.mocked(cancelInvitation).mockReset().mockResolvedValue(undefined);
   vi.mocked(listJoinRequests).mockReset().mockResolvedValue([]);
   vi.mocked(listInvitations).mockReset().mockResolvedValue([]);
   vi.mocked(listTeamlessPeople).mockReset().mockResolvedValue([]);
@@ -67,17 +75,20 @@ beforeEach(() => {
 
 it('shows nothing to visitors or to people from other teams', async () => {
   renderTools({ user: null, team: null, joinRequests: [], invitations: [] });
-  await vi.waitFor(() => expect(getMe).toHaveBeenCalled());
+  await screen.findByText('session ready');
   expect(heading('Project')).not.toBeInTheDocument();
+  cleanup();
 
   renderTools(signedIn('someone', { ...TEAM, id: 't2' }));
-  await vi.waitFor(() => expect(getMe).toHaveBeenCalledTimes(2));
+  await screen.findByText('session ready');
   expect(heading('Project')).not.toBeInTheDocument();
+  expect(heading('Leave the team')).not.toBeInTheDocument();
 });
 
 it('gives a member the project and leave tools, but not the leader tools', async () => {
   renderTools(signedIn('member', TEAM));
-  expect(await screen.findByRole('heading', { name: 'Project' })).toBeInTheDocument();
+  const project = await screen.findByRole('region', { name: 'Project' });
+  expect(within(project).getByText('PUBLIC · ANY MEMBER CAN EDIT')).toBeInTheDocument(); // the project is public
   expect(heading('Leave the team')).toBeInTheDocument();
   expect(heading('Join requests')).not.toBeInTheDocument();
   expect(heading('Invite people')).not.toBeInTheDocument();
@@ -101,16 +112,30 @@ it('saves the project and shows the server’s field errors next to the inputs',
   );
   await user.click(screen.getByRole('button', { name: 'SAVE PROJECT' }));
 
-  expect(updateTeam).toHaveBeenCalledWith('t1', {
-    projectTitle: 'Bus tracker',
-    projectDescription: null,
-    repoUrl: null,
-    websiteUrl: null,
-    stack: ['React', 'Go'],
-    openRoles: [],
-  });
+  expect(updateTeam).toHaveBeenCalledWith('t1', { projectTitle: 'Bus tracker', stack: ['React', 'Go'] });
   expect(await screen.findByLabelText('GitHub repo')).toHaveAccessibleDescription(/Not a valid value\./);
   expect(screen.getByLabelText('Stack')).toHaveAccessibleDescription(/Too long\./);
+  // The general error sits by the Save button, where a phone user is looking
+  const alert = screen.getByRole('alert');
+  expect(screen.getByLabelText('Description').compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+it('sends only the changed fields, so a teammate’s newer edit survives, and shows the saved team', async () => {
+  const user = userEvent.setup();
+  const saved = { ...TEAM, project: { ...TEAM.project, title: 'Bus tracker', description: 'Written by Mo meanwhile' } };
+  vi.mocked(updateTeam).mockResolvedValue(saved);
+  const onChange = renderTools(signedIn('leader', TEAM));
+  await user.type(await screen.findByLabelText('Project title'), 'Bus tracker');
+  await user.click(screen.getByRole('button', { name: 'SAVE PROJECT' }));
+
+  expect(updateTeam).toHaveBeenCalledWith('t1', { projectTitle: 'Bus tracker' });
+  expect(await screen.findByText('Project saved.')).toBeInTheDocument();
+  expect(screen.getByLabelText('Description')).toHaveValue('Written by Mo meanwhile');
+  await vi.waitFor(() => expect(onChange).toHaveBeenCalled());
+
+  await user.click(screen.getByRole('button', { name: 'SAVE PROJECT' }));
+  expect(await screen.findByText('Nothing changed, so there was nothing to save.')).toBeInTheDocument();
+  expect(updateTeam).toHaveBeenCalledTimes(1);
 });
 
 it('explains leader_must_transfer when the leader of a bigger team tries to leave', async () => {
@@ -147,4 +172,82 @@ it('invites a teamless participant and explains a pending invitation', async () 
 
   expect(invite).toHaveBeenCalledWith('t1', 'free');
   expect(await screen.findByText('This person already has a pending invitation from the team.')).toBeInTheDocument();
+});
+
+it('lets a member leave', async () => {
+  const user = userEvent.setup();
+  renderTools(signedIn('member', TEAM));
+  await user.click(await screen.findByRole('button', { name: 'LEAVE TEAM' }));
+  const dialog = await screen.findByRole('alertdialog');
+  expect(within(dialog).getByText('To come back, you’ll need an invitation or the leader’s OK.')).toBeInTheDocument();
+  await user.click(within(dialog).getByRole('button', { name: 'LEAVE' }));
+
+  expect(leaveTeam).toHaveBeenCalledWith('t1');
+  expect(await screen.findByText('You left the team.')).toBeInTheDocument();
+  await vi.waitFor(() => expect(getMe).toHaveBeenCalledTimes(2)); // the session is read again
+});
+
+it('warns the leader that leaving deletes the team when the others left after the page loaded', async () => {
+  const user = userEvent.setup();
+  vi.mocked(getTeam).mockResolvedValue({ ...TEAM, members: [TEAM.members[0]] }); // the page still shows Mo
+  renderTools(signedIn('leader', TEAM));
+  await user.click(await screen.findByRole('button', { name: 'LEAVE TEAM' }));
+  const dialog = await screen.findByRole('alertdialog');
+
+  expect(getTeam).toHaveBeenCalledWith('t1');
+  expect(within(dialog).getByText('You are the only member, so leaving deletes the team.')).toBeInTheDocument();
+  await user.click(within(dialog).getByRole('button', { name: 'LEAVE' }));
+  expect(await screen.findByText('You left, and the team was deleted.')).toBeInTheDocument();
+});
+
+it('declines a join request with the spinner on DECLINE, keeping focus and ignoring other clicks meanwhile', async () => {
+  const user = userEvent.setup();
+  let finish;
+  vi.mocked(answerJoinRequest).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+  vi.mocked(listJoinRequests).mockResolvedValue([{ id: 'r1', createdAt: '2027-01-01T10:00:00Z', user: person('new', 'Nia') }]);
+  const onChange = renderTools(signedIn('leader', TEAM));
+  const actions = await screen.findByRole('group', { name: 'Nia' });
+  const decline = within(actions).getByRole('button', { name: 'DECLINE' });
+  const accept = within(actions).getByRole('button', { name: 'ACCEPT' });
+  await user.click(decline);
+
+  expect(answerJoinRequest).toHaveBeenCalledWith('r1', 'decline');
+  expect(decline).toHaveAttribute('aria-busy', 'true');
+  expect(accept).not.toHaveAttribute('aria-busy');
+  expect(decline).toHaveFocus();
+  await user.click(accept);
+  expect(answerJoinRequest).toHaveBeenCalledTimes(1);
+
+  finish();
+  await vi.waitFor(() => expect(listJoinRequests).toHaveBeenCalledTimes(2));
+  expect(onChange).not.toHaveBeenCalled(); // declining doesn't change the team
+});
+
+it('cancels a pending invitation', async () => {
+  const user = userEvent.setup();
+  vi.mocked(listInvitations).mockResolvedValue([{ id: 'i1', createdAt: '2027-01-01T10:00:00Z', user: person('inv', 'Ina') }]);
+  renderTools(signedIn('leader', TEAM));
+  const actions = await screen.findByRole('group', { name: 'Ina' });
+  await user.click(within(actions).getByRole('button', { name: 'CANCEL INVITATION' }));
+
+  expect(cancelInvitation).toHaveBeenCalledWith('i1');
+  await vi.waitFor(() => expect(listInvitations).toHaveBeenCalledTimes(2));
+});
+
+it('lists people by name with their school, and forgets a pick who has since joined a team', async () => {
+  const user = userEvent.setup();
+  const boris = { ...person('boris', 'Boris'), lookingForTeam: true };
+  const ani = { ...person('ani', 'Ani'), school: 'NPMG', lookingForTeam: true };
+  vi.mocked(listTeamlessPeople).mockResolvedValueOnce([boris, ani]).mockResolvedValue([boris]);
+  vi.mocked(invite).mockRejectedValueOnce(new ApiError(409, 'already_in_team', 'taken'));
+  renderTools(signedIn('leader', TEAM));
+  const picker = await screen.findByLabelText('Participant without a team');
+  expect(within(picker).getAllByRole('option').map((option) => option.textContent).slice(1)).toEqual(['Ani · NPMG', 'Boris · SMG']);
+  await user.selectOptions(picker, 'ani');
+  await user.click(screen.getByRole('button', { name: 'INVITE' }));
+
+  expect(invite).toHaveBeenCalledWith('t1', 'ani');
+  await vi.waitFor(() => expect(within(picker).queryByRole('option', { name: 'Ani · NPMG' })).not.toBeInTheDocument());
+  expect(picker).toHaveValue('');
+  expect(screen.getByRole('button', { name: 'INVITE' })).toBeDisabled();
 });

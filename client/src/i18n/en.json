@@ -267,6 +267,7 @@
   "teamTools": {
     "membersOnly": "ONLY YOUR TEAM SEES THIS",
     "leaderOnly": "ONLY THE LEADER SEES THIS",
+    "publicEditable": "PUBLIC · ANY MEMBER CAN EDIT",
     "cancel": "CANCEL",
     "loading": "Loading…",
     "loadFailed": "Couldn’t load this list",
@@ -275,6 +276,7 @@
       "title": "Project",
       "save": "SAVE PROJECT",
       "saved": "Project saved.",
+      "unchanged": "Nothing changed, so there was nothing to save.",
       "fields": {
         "projectTitle": "Project title",
         "projectDescription": "Description",
@@ -288,8 +290,8 @@
         "projectDescription": "Plain text, up to {{max}} characters.",
         "repoUrl": "https://github.com/owner/repo",
         "websiteUrl": "A link that starts with https://",
-        "stack": "Separate with commas, up to {{max}}. For example: React, Python",
-        "openRoles": "Roles you still need, separated with commas, up to {{max}}."
+        "stack": "Separate with commas, up to {{max}}, each up to 30 characters. For example: React, Python",
+        "openRoles": "Roles you still need, separated with commas, up to {{max}}, each up to 40 characters."
       }
     },
     "leave": {

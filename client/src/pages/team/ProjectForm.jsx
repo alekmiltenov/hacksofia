@@ -16,7 +16,8 @@ const HINTS = { projectTitle: 80, projectDescription: 2000, stack: 10, openRoles
 export default function ProjectForm({ team, onSaved }) {
   const { t } = useTranslation();
   const showToast = useToast();
-  const [form, setForm] = useState(() => toForm(team));
+  const [initial, setInitial] = useState(() => toForm(team)); // what the form started from, to send only the changes
+  const [form, setForm] = useState(initial);
   const [error, setError] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -31,10 +32,17 @@ export default function ProjectForm({ team, onSaved }) {
 
   async function save(event) {
     event.preventDefault();
-    setIsSaving(true);
+    const body = changedFields(form, initial);
     setError(null);
+    if (Object.keys(body).length === 0) {
+      showToast(t('teamTools.project.unchanged'));
+      return;
+    }
+    setIsSaving(true);
     try {
-      await updateTeam(team.id, toBody(form));
+      const saved = toForm(await updateTeam(team.id, body));
+      setInitial(saved);
+      setForm(saved);
       showToast(t('teamTools.project.saved'), { tone: 'success' });
       await onSaved();
     } catch (caught) {
@@ -46,7 +54,6 @@ export default function ProjectForm({ team, onSaved }) {
 
   return (
     <form className="team-tools__form" noValidate onSubmit={save}>
-      {error && <Alert tone="error">{errorMessage(error.code)}</Alert>}
       <div className="team-tools__grid">
         <Field {...props('projectTitle')}><TextInput {...inputProps('projectTitle')} /></Field>
         <Field {...props('repoUrl')}><TextInput type="url" {...inputProps('repoUrl')} spellCheck={false} /></Field>
@@ -55,6 +62,8 @@ export default function ProjectForm({ team, onSaved }) {
         <Field {...props('openRoles')}><TextInput {...inputProps('openRoles')} /></Field>
       </div>
       <Field {...props('projectDescription')}><TextArea rows={5} {...inputProps('projectDescription')} /></Field>
+      {/* next to the button: on a phone the top of the form is out of sight */}
+      {error && <Alert tone="error">{errorMessage(error.code)}</Alert>}
       <div><Button type="submit" loading={isSaving}>{t('teamTools.project.save')}</Button></div>
     </form>
   );
@@ -84,6 +93,12 @@ function toBody(form) {
     stack: list(form.stack),
     openRoles: list(form.openRoles),
   };
+}
+
+// Only what this member changed, so a save can't undo a teammate's edit made since the form loaded (PATCH keeps the rest)
+function changedFields(form, initial) {
+  const before = toBody(initial);
+  return Object.fromEntries(Object.entries(toBody(form)).filter(([field, value]) => JSON.stringify(value) !== JSON.stringify(before[field])));
 }
 
 // An error on one list item ("stack.2") belongs to the whole input

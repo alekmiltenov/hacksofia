@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { getTeam } from '../../api/hackathonApi.js';
 import { leaveTeam } from '../../api/teamApi.js';
 import { useSession } from '../../hooks/useSession.jsx';
 import { errorMessage } from '../../i18n/format.js';
@@ -16,9 +17,25 @@ export default function LeaveTeam({ teamId, isLeader, isAlone }) {
   const navigate = useNavigate();
   const showToast = useToast();
   const [isOpen, setIsOpen] = useState(false);
+  const [isChecking, setIsChecking] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
   const [error, setError] = useState(null);
-  const deletesTeam = isLeader && isAlone;
+  const [deletesTeam, setDeletesTeam] = useState(false); // from the team as read just before asking
+
+  // The others may have left since the page loaded, so read the team again before warning (or not) about deleting it
+  async function askFirst() {
+    setError(null);
+    setIsChecking(true);
+    try {
+      const team = await getTeam(teamId);
+      setDeletesTeam(isLeader && team.members.length === 1);
+      setIsOpen(true);
+    } catch (caught) {
+      setError(caught);
+    } finally {
+      setIsChecking(false);
+    }
+  }
 
   async function leave() {
     setIsLeaving(true);
@@ -38,14 +55,14 @@ export default function LeaveTeam({ teamId, isLeader, isAlone }) {
   const mustHandOver = error?.code === 'leader_must_transfer';
   return (
     <div className="team-tools__stack">
-      <p className="team-tools__text">{t(deletesTeam ? 'teamTools.leave.aloneText' : 'teamTools.leave.text')}</p>
+      <p className="team-tools__text">{t(isLeader && isAlone ? 'teamTools.leave.aloneText' : 'teamTools.leave.text')}</p>
       {error && (
         <Alert tone="error" title={mustHandOver ? t('teamTools.leave.handOverTitle') : undefined}>
           <p>{mustHandOver ? t('teamTools.leave.handOverText') : errorMessage(error.code)}</p>
         </Alert>
       )}
       <div>
-        <Button variant="danger" onClick={() => { setError(null); setIsOpen(true); }}>{t('teamTools.leave.button')}</Button>
+        <Button variant="danger" loading={isChecking} onClick={askFirst}>{t('teamTools.leave.button')}</Button>
       </div>
       <ConfirmDialog
         open={isOpen}

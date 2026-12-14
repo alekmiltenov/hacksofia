@@ -40,10 +40,10 @@ export default function Invitations({ teamId, memberCount }) {
     }
   }
 
-  function sendInvitation(event) {
+  function sendInvitation(event, invitee) {
     event.preventDefault();
-    run(userId, async () => {
-      await invite(teamId, userId);
+    run(invitee, async () => {
+      await invite(teamId, invitee);
       setUserId('');
     });
   }
@@ -51,16 +51,21 @@ export default function Invitations({ teamId, memberCount }) {
   if (error) return <ErrorState title={t('teamTools.loadFailed')} onRetry={() => setVersion((v) => v + 1)} retryLabel={t('teamTools.retry')}>{errorMessage(error.code)}</ErrorState>;
   if (!data) return <Spinner label={t('teamTools.loading')} />;
   const invitedIds = new Set(data.invitations.map((item) => item.user.id));
-  const options = data.people.filter((person) => !invitedIds.has(person.id)).map((person) => ({ value: person.id, label: personName(person) }));
+  const options = data.people
+    .filter((person) => !invitedIds.has(person.id))
+    .map((person) => ({ value: person.id, label: [personName(person), person.school].filter(Boolean).join(' · ') }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+  // The picked person may have left the list since (invited, joined a team): then nobody is picked
+  const selected = options.some((option) => option.value === userId) ? userId : '';
 
   return (
     <div className="team-tools__stack">
       {actionError && <Alert tone="error">{errorMessage(actionError.code)}</Alert>}
-      <form className="team-tools__inline" onSubmit={sendInvitation}>
+      <form className="team-tools__inline" onSubmit={(event) => sendInvitation(event, selected)}>
         <Field id="team-invitee" label={t('teamTools.invitations.who')} hint={options.length === 0 ? t('teamTools.invitations.nobody') : undefined}>
-          <Select options={options} placeholder={t('teamTools.invitations.pick')} value={userId} onChange={(event) => setUserId(event.target.value)} />
+          <Select options={options} placeholder={t('teamTools.invitations.pick')} value={selected} onChange={(event) => setUserId(event.target.value)} />
         </Field>
-        <Button type="submit" disabled={!userId} loading={busyId === userId && userId !== ''}>{t('teamTools.invitations.invite')}</Button>
+        <Button type="submit" disabled={!selected} loading={busyId === selected && selected !== ''}>{t('teamTools.invitations.invite')}</Button>
       </form>
       {data.invitations.length > 0 && (
         <ul className="team-tools__list" aria-label={t('teamTools.invitations.pending')}>

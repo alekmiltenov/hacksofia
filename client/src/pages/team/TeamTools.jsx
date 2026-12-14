@@ -23,7 +23,7 @@ export default function TeamTools({ team, onChange }) {
 
   return (
     <div className="team-tools">
-      <Section title={t('teamTools.project.title')} eyebrow={t('teamTools.membersOnly')}>
+      <Section title={t('teamTools.project.title')} eyebrow={t('teamTools.publicEditable')}>
         <ProjectForm team={team} onSaved={reload} />
       </Section>
       {isLeader && (
