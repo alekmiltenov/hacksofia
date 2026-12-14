@@ -28,7 +28,7 @@ export function createApp(clientDist: string) {
     // The built frontend's code and fonts are same-origin apart from Google Fonts
     // (client/index.html) and Cloudflare Turnstile on sign-in (its script and iframe).
     // Its map data is bundled, so it needs no tile server. Images may come from any
-    // HTTPS host, because admins enter the URLs of mentor photos and sponsor logos.
+    // HTTPS host, because admins enter the URLs of mentor and judge photos and sponsor logos.
     // data: is for its own images (tinted favicon, CSS mask).
     helmet({
       contentSecurityPolicy: {
