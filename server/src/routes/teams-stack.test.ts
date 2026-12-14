@@ -96,6 +96,10 @@ it('rejects non-members, including admins', async () => {
   expect(await getTeam()).toMatchObject(unchanged);
 });
 
+it('accepts different words', async () => {
+  await patch(leader.cookie, { stack: ['Σοφία', 'Σοφίας', 'Go'] }).expect(200);
+});
+
 it('accepts the item limits', async () => {
   const stack = Array.from({ length: 10 }, (_, index) => `Tech ${index}`);
   const openRoles = Array.from({ length: 5 }, (_, index) => `Role ${index}`);
@@ -129,6 +133,12 @@ it.each([
     { stack: 'invalid' },
   ],
   [
+    'Greek sigma variants in stack',
+    { stack: ['Σ', 'ς'] },
+    { stack: 'invalid' },
+  ],
+  ['ß and SS in stack', { stack: ['Straße', 'STRASSE'] }, { stack: 'invalid' }],
+  [
     'open roles over 5 items',
     { openRoles: Array.from({ length: 6 }, (_, index) => `R${index}`) },
     { openRoles: 'too_long' },
@@ -142,6 +152,11 @@ it.each([
   [
     'duplicate open roles',
     { openRoles: ['Designer', 'DESIGNER'] },
+    { openRoles: 'invalid' },
+  ],
+  [
+    'Greek sigma variants in open roles',
+    { openRoles: ['σ', 'ς'] },
     { openRoles: 'invalid' },
   ],
   ['target size 1', { targetSize: 1 }, { targetSize: 'too_short' }],
