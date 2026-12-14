@@ -57,8 +57,10 @@ Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `
   `server/API.md`). `team` is the person's team (a `toTeam` team plus its `inviteToken`) or `null`. Call `refresh()` after
   anything that changes them (saving the profile, joining or leaving a team); it returns the new values. `signOut()`
   signs out on the server and refreshes. Without a backend nobody is ever signed in.
-- **After sign-in** people with an incomplete profile go to `/account`, the profile step (`pages/AccountPage.jsx`, a
-  placeholder until the profile form arrives).
+- **After sign-in** people with an incomplete profile go to `/account` (`pages/AccountPage.jsx`), which says why: no team
+  until the profile is complete. Its parts (`pages/account/`) are tabs on wider screens and stacked on phones: the
+  profile form (rules in `profile.js`, matching `server/src/schemas/profile.ts`), placeholders for the avatar and the
+  inbox, the language (saved as `locale` for emails, and switches the site) and deleting the account.
 
 ## Deploy
 

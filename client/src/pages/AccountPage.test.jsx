@@ -1,0 +1,191 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { deleteMe, getMe, signOut, updateMe } from '../api/hackathonApi.js';
+import { SessionProvider } from '../hooks/useSession.jsx';
+import i18n from '../i18n/i18n.js';
+import { ToastProvider } from '../ui/Toast.jsx';
+import AccountPage from './AccountPage.jsx';
+
+vi.mock('../api/hackathonApi.js', () => ({
+  deleteMe: vi.fn(),
+  getMe: vi.fn(),
+  signOut: vi.fn(),
+  updateMe: vi.fn(),
+}));
+
+const SIGNED_OUT = { user: null, team: null, joinRequests: [], invitations: [] };
+const NEW_USER = {
+  id: 'u1',
+  email: 'ana@example.com',
+  name: '',
+  school: null,
+  grade: null,
+  skills: [],
+  github: null,
+  bio: null,
+  tshirtSize: null,
+  allergies: null,
+  phone: null,
+  locale: 'bg',
+  isProfileComplete: false,
+};
+const COMPLETE_USER = {
+  ...NEW_USER,
+  name: 'Ana Petrova',
+  school: 'SMG',
+  grade: '11',
+  skills: ['frontend'],
+  tshirtSize: 'M',
+  phone: '+359888123456',
+  isProfileComplete: true,
+};
+const signedIn = (user, team = null) => ({ ...SIGNED_OUT, user, team });
+
+function Landed() {
+  const { pathname } = useLocation();
+  return <p>landed on {pathname}</p>;
+}
+
+function renderPage() {
+  render(
+    <SessionProvider>
+      <MemoryRouter initialEntries={['/account']}>
+        <ToastProvider>
+          <Routes>
+            <Route path="/account" element={<AccountPage />} />
+            <Route path="*" element={<Landed />} />
+          </Routes>
+        </ToastProvider>
+      </MemoryRouter>
+    </SessionProvider>,
+  );
+}
+
+// Labels end in a * when the field is required
+const field = (label) => screen.getByLabelText(new RegExp(`^${label}`));
+const saveButton = () => screen.findByRole('button', { name: 'SAVE PROFILE' });
+
+beforeAll(() => i18n.changeLanguage('en'));
+
+beforeEach(() => {
+  vi.mocked(getMe).mockReset().mockResolvedValue(signedIn(NEW_USER));
+  vi.mocked(updateMe).mockReset();
+  vi.mocked(deleteMe).mockReset().mockResolvedValue(undefined);
+  vi.mocked(signOut).mockReset().mockResolvedValue(undefined);
+});
+
+it('explains why a new account has to finish its profile', async () => {
+  renderPage();
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('You can create or join a team once');
+  expect(screen.getByText('Visible only to you and the organizers.')).toBeInTheDocument();
+  expect(field('Email')).toHaveValue('ana@example.com');
+  expect(field('Email')).toHaveAttribute('readonly');
+});
+
+it('shows the form’s own checks next to the fields and saves nothing', async () => {
+  renderPage();
+  await saveButton();
+  await userEvent.type(field('Name'), 'A');
+  await userEvent.type(field('Phone'), '0888 123');
+
+  await userEvent.click(await saveButton());
+
+  expect(field('Name')).toHaveAccessibleDescription(expect.stringContaining('Too short.'));
+  expect(field('Phone')).toHaveAccessibleDescription(expect.stringContaining('Not a valid value.'));
+  expect(field('School or university')).toHaveAccessibleDescription(expect.stringContaining('Fill this in.'));
+  expect(screen.getByRole('group', { name: /Skills/ })).toHaveAccessibleDescription(expect.stringContaining('Fill this in.'));
+  expect(updateMe).not.toHaveBeenCalled();
+});
+
+it('shows the backend’s validation_failed fields next to the right inputs', async () => {
+  vi.mocked(getMe).mockResolvedValue(signedIn({ ...COMPLETE_USER, github: 'ana' }));
+  vi.mocked(updateMe).mockRejectedValue({ code: 'validation_failed', fields: { phone: 'invalid', 'skills.0': 'invalid', github: 'too_long' } });
+  renderPage();
+
+  await userEvent.click(await saveButton());
+
+  expect(await screen.findByText('Fix 3 fields to save')).toBeInTheDocument();
+  expect(field('Phone')).toHaveAccessibleDescription(expect.stringContaining('Not a valid value.'));
+  expect(field('GitHub username')).toHaveAccessibleDescription(expect.stringContaining('Too long.'));
+  expect(screen.getByRole('group', { name: /Skills/ })).toHaveAccessibleDescription(expect.stringContaining('Not a valid value.'));
+  expect(field('Name')).not.toHaveAccessibleDescription(expect.stringContaining('Not a valid value.'));
+});
+
+it('saves trimmed values, clears emptied optional fields and refreshes the session', async () => {
+  vi.mocked(getMe).mockResolvedValueOnce(signedIn({ ...NEW_USER, bio: 'Old bio' })).mockResolvedValue(signedIn(COMPLETE_USER));
+  vi.mocked(updateMe).mockResolvedValue(signedIn(COMPLETE_USER));
+  renderPage();
+  await saveButton();
+
+  await userEvent.type(field('Name'), '  Ana Petrova ');
+  await userEvent.type(field('School or university'), 'SMG');
+  await userEvent.selectOptions(field('Grade'), 'Grade 11');
+  await userEvent.click(screen.getByRole('checkbox', { name: 'Frontend' }));
+  await userEvent.clear(field('About you'));
+  await userEvent.type(field('Phone'), '+359888123456');
+  await userEvent.click(screen.getByRole('radio', { name: 'M' }));
+  await userEvent.click(await saveButton());
+
+  expect(updateMe).toHaveBeenCalledWith({
+    name: 'Ana Petrova',
+    school: 'SMG',
+    grade: '11',
+    skills: ['frontend'],
+    github: null,
+    bio: null,
+    tshirtSize: 'M',
+    allergies: null,
+    phone: '+359888123456',
+  });
+  expect(await screen.findByText('Profile saved.')).toBeInTheDocument();
+  expect(getMe).toHaveBeenCalledTimes(2);
+  expect(screen.queryByText('Finish your profile')).not.toBeInTheDocument();
+});
+
+it('deletes the account after the confirm step, signs out and goes home', async () => {
+  renderPage();
+  await userEvent.click(await screen.findByRole('tab', { name: 'Danger zone' }));
+  await userEvent.click(screen.getByRole('button', { name: 'DELETE MY ACCOUNT' }));
+
+  const dialog = screen.getByRole('alertdialog', { name: 'Delete your account?' });
+  await userEvent.click(within(dialog).getByRole('button', { name: 'CANCEL' }));
+  expect(deleteMe).not.toHaveBeenCalled();
+
+  await userEvent.click(screen.getByRole('button', { name: 'DELETE MY ACCOUNT' }));
+  await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'DELETE' }));
+
+  expect(await screen.findByText('landed on /')).toBeInTheDocument();
+  expect(deleteMe).toHaveBeenCalledOnce();
+  expect(signOut).toHaveBeenCalledOnce();
+});
+
+it('explains that a leader with members has to hand the team over first', async () => {
+  vi.mocked(getMe).mockResolvedValue(signedIn(COMPLETE_USER, { id: 't7', name: 'Rakia', members: [] }));
+  vi.mocked(deleteMe).mockRejectedValue({ code: 'leader_must_transfer' });
+  renderPage();
+  await userEvent.click(await screen.findByRole('tab', { name: 'Danger zone' }));
+  await userEvent.click(screen.getByRole('button', { name: 'DELETE MY ACCOUNT' }));
+  await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'DELETE' }));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Hand over your team first');
+  expect(screen.getByRole('link', { name: 'OPEN MY TEAM' })).toHaveAttribute('href', '/teams/t7');
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  expect(signOut).not.toHaveBeenCalled();
+});
+
+it('saves the language for emails and switches the site to it', async () => {
+  vi.mocked(getMe).mockResolvedValue(signedIn({ ...COMPLETE_USER, locale: 'en' }));
+  vi.mocked(updateMe).mockResolvedValue(signedIn(COMPLETE_USER));
+  renderPage();
+  await userEvent.click(await screen.findByRole('tab', { name: 'Language' }));
+
+  await userEvent.click(screen.getByRole('radio', { name: 'Български' }));
+
+  expect(updateMe).toHaveBeenCalledWith({ locale: 'bg' });
+  expect(i18n.language).toBe('bg');
+  expect(await screen.findByText('Езикът е запазен.')).toBeInTheDocument();
+  await i18n.changeLanguage('en');
+});
