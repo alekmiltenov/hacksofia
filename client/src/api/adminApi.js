@@ -55,3 +55,19 @@ export async function updateTrack(trackId, body) {
 export async function deleteTrack(trackId) {
   await request(PATHS.track(trackId), { method: 'DELETE' });
 }
+
+// Mentors, judges and sponsors share one shape: GET and POST /admin/<name>, PATCH and DELETE /admin/<name>/:id.
+// list() → the items; save(item, body) creates (item null) or updates; remove(item) deletes.
+function contentList(name) {
+  const path = `/admin/${name}`;
+  const itemPath = (item) => `${path}/${encodeURIComponent(item.id)}`;
+  return {
+    list: async () => (await request(path))[name],
+    save: (item, body) => request(item ? itemPath(item) : path, { method: item ? 'PATCH' : 'POST', body }),
+    remove: (item) => request(itemPath(item), { method: 'DELETE' }),
+  };
+}
+
+export const mentorsApi = contentList('mentors');
+export const judgesApi = contentList('judges');
+export const sponsorsApi = contentList('sponsors');

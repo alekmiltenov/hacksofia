@@ -1,0 +1,112 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useNavigate } from 'react-router-dom';
+import { acceptInvitation, cancelJoinRequest, declineInvitation, getTeam } from '../../api/hackathonApi.js';
+import { useApi } from '../../hooks/useApi.js';
+import { useSession } from '../../hooks/useSession.jsx';
+import { errorMessage } from '../../i18n/format.js';
+import Alert from '../../ui/Alert.jsx';
+import Button from '../../ui/Button.jsx';
+import Card from '../../ui/Card.jsx';
+import EmptyState from '../../ui/EmptyState.jsx';
+import { useToast } from '../../ui/Toast.jsx';
+import './Inbox.css';
+
+// Pending invitations to the person and their own pending join requests, both from GET /api/me.
+export default function Inbox({ onShowProfile }) {
+  const { t } = useTranslation();
+  const { invitations, joinRequests, refresh } = useSession();
+  const navigate = useNavigate();
+  const showToast = useToast();
+  const [pending, setPending] = useState(null); // the action being sent: { id, run }
+  const [error, setError] = useState(null);
+
+  // One answer at a time: accepting one invitation cancels the others, so nothing else may be sent meanwhile.
+  // The session is read again after a failure too: the item may have been cancelled or answered meanwhile.
+  async function act(id, run, onDone) {
+    if (pending) return;
+    setPending({ id, run });
+    setError(null);
+    try {
+      await run(id);
+      await refresh();
+      onDone();
+    } catch (caught) {
+      setError(caught);
+      await refresh();
+    }
+    setPending(null);
+  }
+
+  const button = (item, run, label, onDone, variant) => {
+    const isRunning = pending?.id === item.id && pending.run === run;
+    return (
+      <Button
+        size="s"
+        variant={variant}
+        loading={isRunning}
+        disabled={pending !== null && !isRunning}
+        onClick={() => act(item.id, run, onDone)}
+        aria-label={t(`account.inbox.${label}Label`, { team: item.team.name })}
+      >
+        {t(`account.inbox.${label}`)}
+      </Button>
+    );
+  };
+
+  return (
+    <div className="account-inbox">
+      {error && (
+        <Alert tone="error">
+          <p>{errorMessage(error.code)}</p>
+          {error.code === 'profile_incomplete' && (
+            <div><Button variant="outline" size="s" onClick={onShowProfile}>{t('account.inbox.openProfile')}</Button></div>
+          )}
+        </Alert>
+      )}
+      {invitations.length === 0 && joinRequests.length === 0 && (
+        <EmptyState title={t('account.inbox.emptyTitle')}>{t('account.inbox.emptyText')}</EmptyState>
+      )}
+      <ItemList title={t('account.inbox.invitations')} items={invitations}>
+        {(item) => (
+          <>
+            {button(item, acceptInvitation, 'accept', () => navigate(`/teams/${item.team.id}`))}
+            {button(item, declineInvitation, 'decline', () => showToast(t('account.inbox.declined'), { tone: 'success' }), 'outline')}
+          </>
+        )}
+      </ItemList>
+      <ItemList title={t('account.inbox.joinRequests')} items={joinRequests}>
+        {(item) => button(item, cancelJoinRequest, 'cancel', () => showToast(t('account.inbox.cancelled'), { tone: 'success' }), 'outline')}
+      </ItemList>
+    </div>
+  );
+}
+
+function ItemList({ title, items, children }) {
+  if (items.length === 0) return null;
+  return (
+    <div className="account-inbox__group">
+      <h3 className="account-inbox__title">{title}</h3>
+      <ul className="account-inbox__list">
+        {items.map((item) => (
+          <Card as="li" key={item.id} className="account-inbox__item">
+            <Team team={item.team} />
+            <div className="account-inbox__actions">{children(item)}</div>
+          </Card>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// GET /me names the team; the member count comes from the public team. If that fails, the count is left out.
+function Team({ team }) {
+  const { t } = useTranslation();
+  const { data } = useApi(() => getTeam(team.id), [team.id]);
+  return (
+    <div>
+      <Link to={`/teams/${team.id}`} className="account-inbox__team">{team.name}</Link>
+      {data && <p className="account-inbox__members">{t('account.inbox.members', { count: data.members.length })}</p>}
+    </div>
+  );
+}
