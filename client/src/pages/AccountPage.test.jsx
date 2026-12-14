@@ -118,6 +118,20 @@ it('shows the backend’s validation_failed fields next to the right inputs', as
   expect(field('Name')).not.toHaveAccessibleDescription(expect.stringContaining('Not a valid value.'));
   expect(field('GitHub username')).toHaveFocus();
   expect(field('GitHub username').scrollIntoView).toHaveBeenCalled();
+  // Focus is on a field, so the summary is announced as an alert
+  expect(screen.getByText('Fix 3 fields to save').closest('.ui-alert')).toHaveAttribute('role', 'alert');
+});
+
+it('moves focus to the summary when the backend’s field errors aren’t on this form', async () => {
+  vi.mocked(getMe).mockResolvedValue(signedIn(COMPLETE_USER));
+  vi.mocked(updateMe).mockRejectedValue({ code: 'validation_failed', fields: { locale: 'invalid' } });
+  renderPage();
+
+  await userEvent.click(await saveButton());
+
+  const summary = (await screen.findByText('Fix 1 field to save')).closest('.ui-alert');
+  expect(summary).toHaveFocus();
+  expect(summary).not.toHaveAttribute('role'); // focus reads it out; as an alert too it would be read twice
 });
 
 it('moves focus to the message when saving the profile fails without field errors', async () => {
@@ -127,8 +141,9 @@ it('moves focus to the message when saving the profile fails without field error
 
   await userEvent.click(await saveButton());
 
-  const message = await screen.findByText('Something went wrong on our side. Please try again in a moment.');
-  expect(message.closest('[role="alert"]')).toHaveFocus();
+  const box = (await screen.findByText('Something went wrong on our side. Please try again in a moment.')).closest('.ui-alert');
+  expect(box).toHaveFocus();
+  expect(box).not.toHaveAttribute('role'); // focus reads it out; as an alert too it would be read twice
 });
 
 it('saves trimmed values, clears emptied optional fields and refreshes the session', async () => {

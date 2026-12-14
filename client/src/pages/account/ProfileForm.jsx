@@ -37,6 +37,9 @@ export default function ProfileForm({ user, form, onChange }) {
     fieldId: field in form ? fieldId(field) : undefined,
     message: t('account.profile.errorLine', { field: field in form ? label(field) : field, message: errorMessage(code) }),
   }));
+  // Focus goes to the first invalid field, or else to the box at the top. A box that takes focus is read out then,
+  // so it isn't an alert as well, which would read it twice.
+  const hasInvalidField = errorList.some((error) => error.fieldId);
 
   // Save sits far below the summary, so bring what went wrong into view and move focus there
   useEffect(() => {
@@ -68,8 +71,8 @@ export default function ProfileForm({ user, form, onChange }) {
 
   return (
     <form ref={formRef} className="account-profile" noValidate onSubmit={save} aria-label={t('account.profile.label')}>
-      {errorList.length > 0 && <FormError tabIndex={-1} title={t('account.profile.fixFields', { count: errorList.length })} errors={errorList} />}
-      {saveError && errorList.length === 0 && <Alert tone="error" tabIndex={-1}>{errorMessage(saveError.code)}</Alert>}
+      {errorList.length > 0 && <FormError tabIndex={-1} role={hasInvalidField ? undefined : null} title={t('account.profile.fixFields', { count: errorList.length })} errors={errorList} />}
+      {saveError && errorList.length === 0 && <Alert tone="error" tabIndex={-1} role={null}>{errorMessage(saveError.code)}</Alert>}
 
       <div className="account-profile__group">
         <h3 className="account-profile__title">{t('account.profile.publicTitle')}</h3>
