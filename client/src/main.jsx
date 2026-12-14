@@ -1,5 +1,5 @@
 import './styles/global.css'; // first, so component styles can override it
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, HashRouter, Route, Routes } from 'react-router-dom';
 import Layout from './Layout.jsx';
@@ -9,6 +9,9 @@ import TeamPage from './pages/TeamPage.jsx';
 import BadgePage from './pages/BadgePage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import { ThemeProvider } from './hooks/useTheme.jsx';
+
+// Dev only: the UI kit's style guide (src/ui). Production builds leave it out completely.
+const StyleGuidePage = import.meta.env.DEV ? lazy(() => import('./pages/styleguide/StyleGuidePage.jsx')) : null;
 
 // Normal build: real URLs (/teams/rakia). Single-file build: #/teams/rakia (see vite.config.js).
 const Router = __HASH_ROUTER__ ? HashRouter : BrowserRouter;
@@ -24,6 +27,7 @@ createRoot(document.getElementById('root')).render(
             <Route path="teams" element={<TeamsPage />} />
             <Route path="teams/:teamId" element={<TeamPage />} />
             <Route path="hackers/:personId" element={<BadgePage />} />
+            {StyleGuidePage && <Route path="styleguide" element={<Suspense><StyleGuidePage /></Suspense>} />}
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>

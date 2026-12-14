@@ -1,0 +1,2 @@
+.ui-divider { margin: var(--space-5) 0; border: 0; border-top: var(--border-2) solid var(--line-2); }
+.ui-divider--dashed { border-top-style: dashed; }

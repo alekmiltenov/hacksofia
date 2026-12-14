@@ -1,0 +1,7 @@
+.ui-skeleton {
+  display: block;
+  max-width: 100%;
+  background: radial-gradient(circle, var(--line-2) 1.2px, transparent 1.6px) 0 0 / 6px 6px, var(--line-1);
+  animation: ui-skeleton-pulse 0.9s ease-in-out infinite alternate;
+}
+@keyframes ui-skeleton-pulse { to { opacity: 0.45; } }

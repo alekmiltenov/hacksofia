@@ -1,4 +1,5 @@
 /* Colours, fonts and the few shared building blocks. Component styles live next to each component. */
+@import './tokens.css'; /* sizes, type scale, motion, layers and status colours for src/ui */
 
 :root {
   color-scheme: dark;
