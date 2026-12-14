@@ -27,6 +27,11 @@ export default function AdminTeamsPage() {
   // AdminResource reloads its list whenever `load` changes
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const loadTeams = useCallback(() => listTeams(), [version]);
+  // A not_found also leaves the lists outside AdminResource out of date
+  const reloadIfNotFound = (error) => {
+    if (error.code === 'not_found') reloadAll();
+    throw error;
+  };
 
   const texts = {
     title: t('admin.teams.title'),
@@ -68,8 +73,8 @@ export default function AdminTeamsPage() {
         searchText={(team) => [team.name, ...team.members.map((member) => member.name)].join(' ')}
         toForm={toTeamForm}
         Fields={TeamFields}
-        save={(values, team) => saveTeam(values, team).then(reloadAll)}
-        remove={(team) => deleteTeam(team.id).then(reloadAll)}
+        save={(values, team) => saveTeam(values, team).then(reloadAll, reloadIfNotFound)}
+        remove={(team) => deleteTeam(team.id).then(reloadAll, reloadIfNotFound)}
         errorText={(error) => (error.code === 'mentor_full' ? t('admin.teams.fix.mentor_full') : errorMessage(error.code))}
       />
       {choicesError && (

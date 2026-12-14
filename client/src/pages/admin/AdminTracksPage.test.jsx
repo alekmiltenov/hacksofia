@@ -145,6 +145,45 @@ it('deletes a track only after confirming', async () => {
   expect(await screen.findByText('Deleted.')).toBeInTheDocument();
 });
 
+it('keeps the delete confirmation open on an error, but closes it and reloads when the track is already gone', async () => {
+  vi.mocked(deleteTrack).mockRejectedValueOnce({ code: 'internal_error' }).mockRejectedValueOnce({ code: 'not_found' });
+  const user = userEvent.setup();
+  renderPage();
+  await screen.findByRole('cell', { name: 'Здраве' });
+  vi.mocked(listTracks).mockResolvedValue([TRACKS[1]]);
+
+  await user.click(within(rowOf('Здраве')).getByRole('button', { name: 'DELETE' }));
+  const confirm = screen.getByRole('alertdialog');
+  await user.click(within(confirm).getByRole('button', { name: 'DELETE' }));
+  expect(await screen.findByText(/Something went wrong/)).toBeInTheDocument();
+  expect(confirm).toBeInTheDocument();
+  expect(listTracks).toHaveBeenCalledTimes(1);
+
+  await user.click(within(confirm).getByRole('button', { name: 'DELETE' }));
+  expect(await screen.findByText(/couldn’t find/)).toBeInTheDocument();
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  expect(names()).toEqual(['Образование']);
+});
+
+it('keeps the form open on an error, but closes it and reloads when the track is already gone', async () => {
+  vi.mocked(updateTrack).mockRejectedValueOnce({ code: 'internal_error' }).mockRejectedValueOnce({ code: 'not_found' });
+  const user = userEvent.setup();
+  renderPage();
+  await screen.findByRole('cell', { name: 'Здраве' });
+  vi.mocked(listTracks).mockResolvedValue([TRACKS[1]]);
+
+  await user.click(within(rowOf('Здраве')).getByRole('button', { name: 'EDIT' }));
+  const dialog = screen.getByRole('dialog', { name: 'Edit track' });
+  await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent('Something went wrong');
+  expect(listTracks).toHaveBeenCalledTimes(1);
+
+  await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
+  expect(await screen.findByText(/couldn’t find/)).toBeInTheDocument();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(names()).toEqual(['Образование']);
+});
+
 it('explains a failed load and tries again', async () => {
   vi.mocked(listTracks).mockRejectedValueOnce({ code: 'forbidden' });
   const user = userEvent.setup();
