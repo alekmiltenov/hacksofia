@@ -2,6 +2,13 @@ import { z } from 'zod';
 import type { User } from '../generated/prisma/client.js';
 import { text } from './fields.js';
 
+// The doodle is 640 bytes of 2-bit dots. Node skips characters it cannot decode,
+// so only a string that re-encodes to itself is exact base64url.
+const avatar = z.string().refine((value) => {
+  const bytes = Buffer.from(value.slice(3), 'base64url');
+  return bytes.length === 640 && value === `v1.${bytes.toString('base64url')}`;
+});
+
 const requiredProfile = z.object({
   name: text(2, 60),
   school: text(2, 100),
@@ -54,6 +61,7 @@ export const profilePatch = z
       .nullable(),
     bio: text(1, 300).nullable(),
     allergies: text(1, 200).nullable(),
+    avatar: avatar.nullable(),
     locale: z.enum(['bg', 'en']),
   })
   .partial();

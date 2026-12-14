@@ -32,6 +32,7 @@ const userSelect = {
   skills: true,
   github: true,
   bio: true,
+  avatar: true,
   tshirtSize: true,
   allergies: true,
   phone: true,

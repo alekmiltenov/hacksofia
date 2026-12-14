@@ -160,6 +160,7 @@ Mentors, judges and sponsors have **no accounts**: they're lists admins manage.
 | Skills | yes, 1+ | yes | From the fixed list below |
 | GitHub username | no | yes | Valid GitHub username format |
 | Bio | no | yes | Max 300 characters |
+| Avatar doodle | no | yes | `v1.` dot grid, see `server/API.md`; admins can only clear it |
 | T-shirt size | yes | no | XS, S, M, L, XL, XXL |
 | Food allergies | no | no | Max 200 characters |
 | Phone | yes | no | Valid phone number |
@@ -343,7 +344,7 @@ Not now: admin announcement emails.
 
 ## 11. Data model
 
-- **User:** id, email (unique), name, school, grade, skills[], github?, bio?, tshirtSize, allergies?, phone, locale, role (`participant` / `admin`), teamId?, createdAt
+- **User:** id, email (unique), name, school, grade, skills[], github?, bio?, avatar? (avatar doodle, `v1.` dot grid, see `server/API.md`), tshirtSize, allergies?, phone, locale, role (`participant` / `admin`), teamId?, createdAt
 - **Team:** id, name (unique, case-insensitive), leaderId, mentorId?, trackId?, projectTitle?, projectDescription?, repoUrl?, websiteUrl?, inviteToken, snapshotSha?, snapshotAt?, createdAt
 - **JoinRequest:** id, userId, teamId, status (`pending` / `accepted` / `declined` / `cancelled`), createdAt
 - **Invitation:** id, teamId, userId, status (same), createdAt

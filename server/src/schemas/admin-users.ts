@@ -7,6 +7,8 @@ export const adminUsersQuery = z.strictObject({});
 export const adminUserParams = z.strictObject({ id });
 export const adminUserPatch = profilePatch
   .extend({
+    // Moderation only: admins remove a drawing but never make one.
+    avatar: z.null().optional(),
     email: z
       .string()
       .transform(normalizeEmail)

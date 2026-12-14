@@ -145,6 +145,7 @@ it('returns public team data and gives authority to the new leader', async () =>
       skills: [],
       github: null,
       bio: null,
+      avatar: null,
       lookingForTeam: false,
     })),
     mentor: null,
