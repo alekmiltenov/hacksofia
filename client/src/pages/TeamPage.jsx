@@ -12,6 +12,7 @@ import Card from '../ui/Card.jsx';
 import TagList from '../ui/TagList.jsx';
 import NotFoundPage from './NotFoundPage.jsx';
 import PageMessage from './PageMessage.jsx';
+import TeamTools from './team/TeamTools.jsx';
 import './TeamPage.css';
 
 // Team page as a "lineup": members stand against a height-chart wall as halftone silhouettes holding
@@ -27,12 +28,14 @@ const CHART_MARKS = [190, 180, 170, 160, 150];
 export default function TeamPage() {
   const { t } = useTranslation();
   const { teamId } = useParams();
-  const { data: team, error, loading } = useApi(() => getTeam(teamId), [teamId]);
+  const [version, setVersion] = useState(0); // bumped by the team tools to load the team again
+  const { data: team, error, loading } = useApi(() => getTeam(teamId), [teamId, version]);
   const [joinState, setJoinState] = useState('idle'); // idle | sending | sent | error
   const [joinError, setJoinError] = useState(null); // the error code, while joinState is 'error'
   const wallRef = useTiltEffect(); // the height chart drifts a little behind the figures
 
-  if (loading) return <PageMessage>{t('team.loading')}</PageMessage>;
+  // Reloading the same team keeps it on screen, so the tools don't lose their place
+  if (loading && team?.id !== teamId) return <PageMessage>{t('team.loading')}</PageMessage>;
   if (error?.status === 404) return <NotFoundPage />;
   if (error) return <PageMessage title={t('team.loadFailed')}>{errorMessage(error.code)}</PageMessage>;
 
@@ -91,6 +94,8 @@ export default function TeamPage() {
           )}
           {joinState === 'error' && <Alert tone="error" className="team-page__error">{errorMessage(joinError)}</Alert>}
         </div>
+
+        <TeamTools team={team} onChange={() => setVersion((v) => v + 1)} />
       </div>
     </section>
   );

@@ -83,6 +83,19 @@ it('adds a track, sending an empty English name as null, and reloads the list', 
   expect(listTracks).toHaveBeenCalledTimes(2);
 });
 
+it('leaves an empty required name to the browser’s own check, without calling the API', async () => {
+  const user = userEvent.setup();
+  renderPage();
+  await screen.findByRole('cell', { name: 'Здраве' });
+
+  await user.click(screen.getByRole('button', { name: 'NEW TRACK' }));
+  const dialog = screen.getByRole('dialog', { name: 'New track' });
+  await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
+
+  expect(within(dialog).getByRole('textbox', { name: /Name in Bulgarian/ })).toBeInvalid();
+  expect(createTrack).not.toHaveBeenCalled();
+});
+
 it('shows the server’s field errors in the form and keeps it open', async () => {
   vi.mocked(createTrack).mockRejectedValue({ code: 'validation_failed', fields: { nameBg: 'too_short' } });
   const user = userEvent.setup();
