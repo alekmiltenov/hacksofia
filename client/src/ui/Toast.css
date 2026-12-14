@@ -12,3 +12,16 @@
 }
 .ui-toast { pointer-events: auto; box-shadow: var(--shadow-s) var(--tone); animation: ui-toast-in var(--duration-base) var(--ease-pop); }
 @keyframes ui-toast-in { from { opacity: 0; transform: translateY(12px); } }
+
+/* Phones: a dialog is a bottom sheet, so while one is open the toasts move to the top. The sheet gets shorter
+   while there's a toast, and more toasts than fit scroll, so the two never overlap. */
+@media (max-width: 640px) {
+  body:has(.ui-dialog) .ui-toasts {
+    top: 14px;
+    bottom: auto;
+    max-height: 30dvh;
+    overflow-y: auto;
+    padding: 0 var(--space-1) var(--space-1) 0; /* room for the shadow */
+  }
+  body:has(.ui-toast) .ui-dialog__panel { max-height: 65dvh; }
+}
