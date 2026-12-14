@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import Button from '../../ui/Button.jsx';
 import Checkbox from '../../ui/Checkbox.jsx';
@@ -64,12 +65,20 @@ export default function SettingsFields({ values, errors, onChange }) {
 // Not every browser's date picker can empty itself, so there's a button for it
 function DateField({ name, value, onChange, ...field }) {
   const { t } = useTranslation();
+  const inputRef = useRef(null);
+
+  function clear() {
+    onChange(name, '');
+    // The button goes away with the value, which would drop keyboard focus to the top of the page
+    inputRef.current.focus();
+  }
+
   return (
     <Field {...field}>
       <div className="admin-settings__date">
-        <TextInput type="datetime-local" name={name} value={value} onChange={(event) => onChange(name, event.target.value)} />
+        <TextInput ref={inputRef} type="datetime-local" name={name} value={value} onChange={(event) => onChange(name, event.target.value)} />
         {value && (
-          <Button variant="ghost" size="s" aria-label={t('admin.settings.clearField', { field: field.label })} onClick={() => onChange(name, '')}>
+          <Button variant="ghost" size="s" aria-label={t('admin.settings.clearField', { field: field.label })} onClick={clear}>
             {t('admin.settings.clear')}
           </Button>
         )}

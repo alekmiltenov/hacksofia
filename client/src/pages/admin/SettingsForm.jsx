@@ -12,6 +12,8 @@ import { getChanges, toForm } from './settingsForm.js';
 
 // What saving makes public, and so asks about first
 const PUBLISHING_FLAGS = ['themeRevealed', 'leaderboardPublished'];
+// The form's own date checks have their own texts; every other code comes from the API
+const DATE_ERRORS = { invalid_time: 'admin.settings.invalidTime', incomplete_date: 'admin.settings.incompleteDate' };
 
 export default function SettingsForm({ settings }) {
   const { t } = useTranslation();
@@ -35,9 +37,10 @@ export default function SettingsForm({ settings }) {
     if (isSaving) return;
     // A half-typed date reads as '', which would clear the stored one
     const halfTyped = [...formRef.current.elements].filter((input) => input.validity.badInput).map((input) => input.name);
-    const unusable = [...halfTyped, ...Object.keys(changes).filter((field) => changes[field] === undefined)];
+    const skipped = Object.keys(changes).filter((field) => changes[field] === undefined);
+    const unusable = [...halfTyped.map((field) => [field, 'incomplete_date']), ...skipped.map((field) => [field, 'invalid_time'])];
     if (unusable.length > 0) {
-      setError({ code: 'validation_failed', fields: Object.fromEntries(unusable.map((field) => [field, 'invalid_time'])) });
+      setError({ code: 'validation_failed', fields: Object.fromEntries(unusable) });
     } else if (publishing.length > 0) {
       setIsConfirming(true);
     } else {
@@ -90,7 +93,7 @@ function describeFields(error, t) {
   const fieldErrors = {};
   const errorList = [];
   for (const [field, code] of Object.entries(error?.fields ?? {})) {
-    const message = code === 'invalid_time' ? t('admin.settings.invalidTime') : errorMessage(code);
+    const message = DATE_ERRORS[code] ? t(DATE_ERRORS[code]) : errorMessage(code);
     fieldErrors[field] = message;
     errorList.push({ fieldId: fieldId(field), message: t('admin.settings.errorLine', { field: t(`admin.settings.fields.${field}`), message }) });
   }

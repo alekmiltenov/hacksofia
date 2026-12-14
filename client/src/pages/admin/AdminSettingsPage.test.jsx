@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { getAdminSettings, updateAdminSettings } from '../../api/adminApi.js';
@@ -81,6 +81,7 @@ it('clears a date and a text with null', async () => {
   const user = await renderPage();
 
   await user.click(screen.getByRole('button', { name: 'CLEAR: Registration deadline' }));
+  expect(field('Registration deadline')).toHaveFocus();
   await user.clear(field('Location in Bulgarian'));
   await user.click(saveButton());
 
@@ -92,6 +93,30 @@ it('has nothing to save once an edit is undone or is only spaces', async () => {
 
   await user.type(field('Theme in Bulgarian'), '  ');
   expect(saveButton()).toBeDisabled();
+
+  await user.type(field('Theme in Bulgarian'), '!');
+  expect(saveButton()).toBeEnabled();
+  await user.type(field('Theme in Bulgarian'), '{Backspace}');
+  expect(saveButton()).toBeDisabled();
+});
+
+it('keeps what was typed while the save was on its way', async () => {
+  let answer;
+  vi.mocked(updateAdminSettings).mockImplementation((body) => new Promise((resolve) => {
+    answer = () => resolve(respond(body));
+  }));
+  const user = await renderPage();
+
+  await user.type(field('Banner in English'), 'Hello');
+  await user.type(field('Location in English'), 'Sofia  ');
+  await user.click(saveButton());
+  await user.type(field('Banner in English'), ' all');
+  await act(async () => answer());
+
+  expect(field('Banner in English')).toHaveValue('Hello all');
+  // Untouched since the request left, so it shows what the server stored
+  expect(field('Location in English')).toHaveValue('Sofia');
+  expect(saveButton()).toBeEnabled();
 });
 
 it('asks before revealing the theme or publishing the leaderboard', async () => {
@@ -143,13 +168,13 @@ it('shows the server’s field errors next to their inputs and keeps the edits',
 });
 
 it('explains a refused save by its code', async () => {
-  vi.mocked(updateAdminSettings).mockRejectedValue({ code: 'mentor_selection_closed' }); // any 409
+  vi.mocked(updateAdminSettings).mockRejectedValue({ code: 'payload_too_large' });
   const user = await renderPage();
 
   await user.type(field('Banner in English'), 'Hello');
   await user.click(saveButton());
 
-  expect(await screen.findByRole('alert')).toHaveTextContent('Mentor selection isn’t open yet.');
+  expect(await screen.findByRole('alert')).toHaveTextContent('That’s too much data to send.');
   expect(screen.queryByText('Settings saved.')).not.toBeInTheDocument();
   expect(saveButton()).toBeEnabled();
 });
@@ -174,6 +199,7 @@ it('does not send a half-typed date as a cleared one', async () => {
 
   expect(updateAdminSettings).not.toHaveBeenCalled();
   expect(input).toHaveAttribute('aria-invalid', 'true');
+  expect(input).toHaveAccessibleDescription(/Fill in the whole date and time, or erase all of it\./);
 });
 
 it('previews the banner and theme in both languages as they are typed', async () => {
