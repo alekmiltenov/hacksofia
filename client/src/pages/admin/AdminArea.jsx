@@ -1,0 +1,81 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import Badge from '../../ui/Badge.jsx';
+import Button from '../../ui/Button.jsx';
+import NotFoundPage from '../NotFoundPage.jsx';
+import AdminDashboard from './AdminDashboard.jsx';
+import AdminTracksPage from './AdminTracksPage.jsx';
+import './Admin.css';
+
+// The admin sections, in menu order. One without `to` isn't built yet and shows as "soon":
+// its issue adds the page, a <Route> below and a `to` here.
+const SECTIONS = [
+  { key: 'dashboard', to: '/admin', end: true },
+  { key: 'settings' }, // #155
+  { key: 'participants' }, // #156
+  { key: 'teams' }, // #157
+  { key: 'tracks', to: '/admin/tracks' },
+  { key: 'mentors' }, // #158
+  { key: 'judges' }, // #158
+  { key: 'sponsors' }, // #158
+  { key: 'results' }, // #159
+  { key: 'log' }, // #160
+  { key: 'admins' }, // #160
+];
+
+// Loaded only once AdminGuard lets an admin in (lazy import in main.jsx).
+export default function AdminArea() {
+  return (
+    <div className="container section admin">
+      <AdminMenu />
+      <div className="admin__page">
+        <Routes>
+          <Route index element={<AdminDashboard />} />
+          <Route path="tracks" element={<AdminTracksPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </div>
+    </div>
+  );
+}
+
+// A sidebar on desktop; on phones the list folds behind a MENU button.
+function AdminMenu() {
+  const { t } = useTranslation();
+  const { pathname } = useLocation();
+  const [openedOn, setOpenedOn] = useState(null); // closes by itself on the next page
+  const isOpen = openedOn === pathname;
+  const current = SECTIONS.find((section) => section.to === pathname.replace(/\/$/, ''));
+
+  return (
+    <nav className={`admin__menu${isOpen ? ' admin__menu--open' : ''}`} aria-label={t('admin.menuLabel')}>
+      <Button
+        variant="outline"
+        size="s"
+        className="admin__menu-toggle"
+        aria-expanded={isOpen}
+        aria-controls="admin-sections"
+        onClick={() => setOpenedOn(isOpen ? null : pathname)}
+      >
+        {t('admin.menu')}{current && ` · ${t(`admin.sections.${current.key}`)}`}
+      </Button>
+      <ul id="admin-sections" className="admin__sections">
+        {SECTIONS.map((section) => (
+          <li key={section.key}>
+            {section.to ? (
+              <NavLink to={section.to} end={section.end} className="admin__section">
+                {t(`admin.sections.${section.key}`)}
+              </NavLink>
+            ) : (
+              <span className="admin__section admin__section--soon" aria-disabled="true">
+                {t(`admin.sections.${section.key}`)}
+                <Badge tone="outline">{t('admin.soon')}</Badge>
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
