@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addTeamMember, removeTeamMember } from '../../api/adminApi.js';
 import { personName } from '../../i18n/format.js';
@@ -10,29 +10,38 @@ import Field from '../../ui/Field.jsx';
 import Select from '../../ui/Select.jsx';
 import { useToast } from '../../ui/Toast.jsx';
 import { memberCount, showMemberError } from './memberChange.js';
+import { ChoicesPending, TeamChoices } from './TeamFields.jsx';
 
 // A team's members: remove one, or add anyone (a teamless user, or someone moved out of another team).
-// team is the public team; users are all accounts from GET /api/admin/users. onChanged reloads both.
-export default function TeamMembersDialog({ team, users, onChanged, onClose }) {
+// team is the public team; TeamChoices has all accounts from GET /api/admin/users. onChanged reloads both.
+export default function TeamMembersDialog({ team, onChanged, onClose }) {
   const { t } = useTranslation();
   const showToast = useToast();
+  const { choices } = useContext(TeamChoices);
+  const users = choices?.users ?? []; // none after a failed reload, when team is out of date too
   const [chosenId, setChosenId] = useState('');
   const [removing, setRemoving] = useState(null);
   const [isConfirmingMove, setIsConfirmingMove] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const selectRef = useRef(null);
   const hasChanged = useRef(false);
+  // A choice or a question from the old lists doesn't wait for the new ones
+  if (!choices && (chosenId || removing)) {
+    setChosenId('');
+    setRemoving(null);
+    setIsConfirmingMove(false);
+  }
   const chosen = users.find((user) => user.id === chosenId);
   const isMoveDeletingTeam = Boolean(chosen) && isSoloInTeam(chosen, users);
   const others = users.filter((user) => user.teamId !== team.id).sort((a, b) => (a.teamId ? 1 : 0) - (b.teamId ? 1 : 0)); // teamless first
   const options = others.map((user) => ({ value: user.id, label: userLabel(t, user) }));
 
   // After a change the pressed button is gone (REMOVE) or disabled (ADD) once the team reloads, which would drop focus
-  // out of the dialog, and Esc with it. The person select stays, so focus goes there.
+  // out of the dialog, and Esc with it. The same goes for TRY AGAIN after a failed reload. So focus goes to the person select.
   useEffect(() => {
-    if (!hasChanged.current) return;
+    if (!selectRef.current) return; // the reload failed; a later one brings the select
+    if (hasChanged.current || document.activeElement === document.body) selectRef.current.focus();
     hasChanged.current = false;
-    selectRef.current.focus();
   }, [team]);
 
   async function change(action, run, successText) {
@@ -59,26 +68,31 @@ export default function TeamMembersDialog({ team, users, onChanged, onClose }) {
 
   return (
     <Dialog open title={t('admin.teams.membersTitle', { name: team.name })} onClose={close} closeLabel={t('common.dismiss')}>
-      <p className="admin__note">{t('admin.teams.membersCount', { members: memberCount(team) })}</p>
-      <ul className="admin__members">
-        {team.members.map((member) => (
-          <li key={member.id} className="admin__member">
-            <span>
-              {personName(member)}
-              {member.id === team.leaderId && <> <Badge tone="outline">{t('admin.teams.leaderBadge')}</Badge></>}
-            </span>
-            <Button size="s" variant="danger" onClick={() => setRemoving(member)} disabled={isBusy}>{t('admin.teams.remove')}</Button>
-          </li>
-        ))}
-      </ul>
-      <div className="admin__add-member">
-        <Field className="admin__add-field" label={t('admin.teams.addPerson')} hint={t('admin.teams.addPersonHint')}>
-          <Select ref={selectRef} options={options} placeholder={t('admin.teams.choosePerson')} value={chosenId} onChange={(event) => setChosenId(event.target.value)} />
-        </Field>
-        <Button onClick={isMoveDeletingTeam ? () => setIsConfirmingMove(true) : add} disabled={!chosen} loading={isBusy && !removing}>
-          {t('admin.teams.add')}
-        </Button>
-      </div>
+      {!choices && <ChoicesPending />}
+      {choices && (
+        <>
+          <p className="admin__note">{t('admin.teams.membersCount', { members: memberCount(team) })}</p>
+          <ul className="admin__members">
+            {team.members.map((member) => (
+              <li key={member.id} className="admin__member">
+                <span>
+                  {personName(member)}
+                  {member.id === team.leaderId && <> <Badge tone="outline">{t('admin.teams.leaderBadge')}</Badge></>}
+                </span>
+                <Button size="s" variant="danger" onClick={() => setRemoving(member)} disabled={isBusy}>{t('admin.teams.remove')}</Button>
+              </li>
+            ))}
+          </ul>
+          <div className="admin__add-member">
+            <Field className="admin__add-field" label={t('admin.teams.addPerson')} hint={t('admin.teams.addPersonHint')}>
+              <Select ref={selectRef} options={options} placeholder={t('admin.teams.choosePerson')} value={chosenId} onChange={(event) => setChosenId(event.target.value)} />
+            </Field>
+            <Button onClick={isMoveDeletingTeam ? () => setIsConfirmingMove(true) : add} disabled={!chosen} loading={isBusy && !removing}>
+              {t('admin.teams.add')}
+            </Button>
+          </div>
+        </>
+      )}
       <ConfirmDialog
         open={isConfirmingMove}
         title={t('admin.teams.moveTitle', { team: chosen?.teamName })}
