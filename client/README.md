@@ -79,6 +79,9 @@ itself; the screens only follow it.
 - **Teams:** `AdminTeamsPage.jsx`, an `AdminResource` (form rules in `teamForm.js`, fields in `TeamFields.jsx`) plus the
   members dialog (`TeamMembersDialog.jsx`) and the matching view (`TeamMatching.jsx`). Member changes happen outside
   AdminResource's dialogs, so the page passes it a new `load` after each one to reload the table.
+- **Log:** `AdminLogPage.jsx`, every admin change with its before/after (`logEntries.js` reads the entries). It can hold
+  private data, so it is never stored in the browser.
+- **Admins:** `AdminAdminsPage.jsx`, for the master admin only (`isMasterOnly` in `SECTIONS` hides it from others).
 
 ### Add a list section (results)
 
