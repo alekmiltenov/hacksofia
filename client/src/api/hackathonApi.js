@@ -1,5 +1,5 @@
 // The ONLY place the frontend talks to the backend.
-// Paths match the contract in README.md. Change a path here if your backend uses a different one.
+// Paths and response shapes are documented in server/API.md.
 
 import { request, USE_MOCK_DATA } from './client.js';
 import {
@@ -24,17 +24,17 @@ const PATHS = {
 };
 
 export async function listTeams() {
-  const raw = USE_MOCK_DATA ? await mock.listTeams() : await request(PATHS.teams);
+  const raw = USE_MOCK_DATA ? await mock.listTeams() : (await request(PATHS.teams)).teams;
   return raw.map(toTeam);
 }
 
 export async function getTeam(teamId) {
-  const raw = USE_MOCK_DATA ? await mock.getTeam(teamId) : await request(PATHS.team(teamId));
+  const raw = USE_MOCK_DATA ? await mock.getTeam(teamId) : (await request(PATHS.team(teamId))).team;
   return toTeam(raw);
 }
 
 export async function getPerson(personId) {
-  const raw = USE_MOCK_DATA ? await mock.getPerson(personId) : await request(PATHS.person(personId));
+  const raw = USE_MOCK_DATA ? await mock.getPerson(personId) : (await request(PATHS.person(personId))).person;
   return toPerson(raw);
 }
 
