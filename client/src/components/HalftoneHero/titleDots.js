@@ -72,6 +72,9 @@ export function drawTitleDots(ctx, data, f) {
   const tSway = f.time * 1.1;
   const tBreathe = f.time * 1.7;
   const swayAmp = SWAY * cell;
+  let lastRow = -1;
+  let rowSway = 0;
+  let rowGlitch = 0;
 
   for (let i = 0; i < moving.length; i += 5) {
     const x = moving[i];
@@ -79,9 +82,12 @@ export function drawTitleDots(ctx, data, f) {
     const r0 = moving[i + 2];
     const loose = moving[i + 3];
     const row = moving[i + 4];
-    let sway = Math.sin(tSway + row * 0.42) * swayAmp * loose;
-    if (f.glitch && (row * 7919 + f.glitchSeed) % 9 < 2) sway += (((row * 131) % 17) - 8) * 0.25 * cell;
-    const cx = x + sway;
+    if (row !== lastRow) {
+      lastRow = row;
+      rowSway = Math.sin(tSway + row * 0.42) * swayAmp;
+      rowGlitch = f.glitch && (row * 7919 + f.glitchSeed) % 9 < 2 ? (((row * 131) % 17) - 8) * 0.25 * cell : 0;
+    }
+    const cx = x + rowSway * loose + rowGlitch;
     let r = r0 * (1 + BREATHE * loose * Math.sin(tBreathe + cx * k * 0.012 + y * k * 0.021));
     if (hasPointer) {
       const dx = cx - px;

@@ -4,7 +4,7 @@ import { useEventContent } from '../../hooks/useEventContent.jsx';
 import { useTheme } from '../../hooks/useTheme.jsx';
 import { prefersReducedMotion } from '../../utils/seeded.js';
 import { buildPhotoCache } from './fortPhoto.js';
-import { CAPTIONS, LOOP_END, STILL_TIME, captionAt, dotPattern, drawFrame } from './whereRenderer.js';
+import { CAPTIONS, LOOP_END, STILL_TIME, captionAt, dotPattern, drawFrame, photoHoldEnd } from './whereRenderer.js';
 import './WhereMap.css';
 
 function readColours(el) {
@@ -18,7 +18,7 @@ export default function WhereMap({ play }) {
   const { venue } = useEventContent();
   const wrapRef = useRef(null);
   const canvasRef = useRef(null);
-  const state = useRef({ time: 0, running: false, raf: 0, start: 0, w: 0, h: 0, dpr: 1 });
+  const state = useRef({ time: 0, running: false, raf: 0, start: 0, timer: 0, w: 0, h: 0, dpr: 1, caption: CAPTIONS[0].text });
   const [caption, setCaption] = useState(CAPTIONS[0].text);
 
   const syncMetrics = useCallback(() => {
@@ -27,10 +27,10 @@ export default function WhereMap({ play }) {
     if (!canvas || !wrap) return false;
     const w = wrap.clientWidth;
     const h = wrap.clientHeight;
-    if (!w || !h) return false;
-    const touch = window.matchMedia('(hover: none)').matches;
-    const dpr = Math.min(touch ? 1.5 : 2, window.devicePixelRatio || 1);
     const s = state.current;
+    if (!w || !h) { s.w = s.h = 0; return false; }
+    const mobile = window.matchMedia('(pointer: coarse), (max-width: 640px)').matches;
+    const dpr = Math.min(mobile ? 1.25 : 2, window.devicePixelRatio || 1);
     const pw = Math.round(w * dpr);
     const ph = Math.round(h * dpr);
     if (canvas.width !== pw || canvas.height !== ph) {
@@ -49,6 +49,7 @@ export default function WhereMap({ play }) {
     s.h = h;
     s.dpr = dpr;
     s.ctx ??= canvas.getContext('2d', { alpha: false });
+    if (!s.ctx) return false;
     const colours = readColours(wrap);
     const coloursKey = `${colours.paper}${colours.ink}${colours.accent}${dpr}`;
     if (s.coloursKey !== coloursKey) {
@@ -68,9 +69,8 @@ export default function WhereMap({ play }) {
 
   const render = useCallback((time) => {
     const s = state.current;
-    if ((!s.w || !s.colours || !s.photoCache) && !syncMetrics()) return;
-    drawFrame(s.ctx, s, s.w, s.h, s.dpr, time, s.colours);
-  }, [syncMetrics]);
+    if (s.w && s.h && s.ctx && s.photoCache) drawFrame(s.ctx, s, s.w, s.h, s.dpr, time, s.colours);
+  }, []);
 
   const run = useCallback(() => {
     const s = state.current;
@@ -83,55 +83,70 @@ export default function WhereMap({ play }) {
     }
     s.running = true;
     s.start = performance.now() - s.time * 1000;
-    let shown = '';
     const frame = (now) => {
-      let t = Math.max(0, (now - s.start) / 1000);
-      if (t >= LOOP_END) { s.start += LOOP_END * 1000; t -= LOOP_END; }
-      s.time = t;
-      render(t);
-      const text = captionAt(t);
-      if (text !== shown) { shown = text; setCaption(text); }
-      s.raf = requestAnimationFrame(frame);
+      if (!s.running || !s.inView || document.hidden) return;
+      s.time = Math.max(0, (now - s.start) / 1000) % LOOP_END;
+      render(s.time);
+      const text = captionAt(s.time);
+      if (text !== s.caption) { s.caption = text; setCaption(text); }
+      const holdEnd = photoHoldEnd(s.time);
+      if (holdEnd) s.timer = setTimeout(() => { s.raf = requestAnimationFrame(frame); }, (holdEnd - s.time) * 1000);
+      else s.raf = requestAnimationFrame(frame);
     };
     s.raf = requestAnimationFrame(frame);
   }, [render]);
 
   const pause = useCallback(() => {
     const s = state.current;
+    if (s.running) s.time = Math.max(0, (performance.now() - s.start) / 1000) % LOOP_END;
     cancelAnimationFrame(s.raf);
+    clearTimeout(s.timer);
     s.running = false;
   }, []);
 
   useEffect(() => {
-    syncMetrics();
-    render(state.current.time);
-    if (!play) return undefined;
-    run();
+    const s = state.current;
     const el = wrapRef.current;
-    const io = 'IntersectionObserver' in window
-      ? new IntersectionObserver(([entry]) => { state.current.inView = entry.isIntersecting; if (entry.isIntersecting && !document.hidden) run(); else pause(); })
-      : null;
+    const sync = () => {
+      if (!s.inView || document.hidden || !syncMetrics()) { pause(); return; }
+      if (!s.running) render(s.time);
+      if (play) run();
+    };
+    const checkView = () => {
+      const rect = el.getBoundingClientRect();
+      s.inView = rect.bottom > 0 && rect.top < window.innerHeight;
+      sync();
+    };
+    const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver(([entry]) => {
+      s.inView = entry.isIntersecting;
+      sync();
+    }) : null;
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(sync) : null;
     io?.observe(el);
-    state.current.inView = true;
-    const onVisibility = () => (document.hidden ? pause() : state.current.inView && run());
-    document.addEventListener('visibilitychange', onVisibility);
+    ro?.observe(el);
+    if (!io) {
+      window.addEventListener('scroll', checkView, { passive: true });
+      window.addEventListener('resize', checkView);
+      checkView();
+    } else {
+      window.addEventListener('resize', sync);
+      sync();
+    }
+    document.addEventListener('visibilitychange', sync);
     return () => {
       io?.disconnect();
-      document.removeEventListener('visibilitychange', onVisibility);
+      ro?.disconnect();
+      window.removeEventListener('scroll', checkView);
+      window.removeEventListener('resize', checkView);
+      window.removeEventListener('resize', sync);
+      document.removeEventListener('visibilitychange', sync);
       pause();
     };
-  }, [play, run, pause, render, syncMetrics]);
+  }, [play, render, run, pause, syncMetrics]);
 
   useEffect(() => {
     const s = state.current;
-    syncMetrics();
-    if (!s.running) render(s.time);
-    const ro = new ResizeObserver(() => {
-      syncMetrics();
-      if (!s.running) render(s.time);
-    });
-    ro.observe(wrapRef.current);
-    return () => ro.disconnect();
+    if (s.inView && !document.hidden && syncMetrics()) render(s.time);
   }, [theme, render, syncMetrics]);
 
   return (

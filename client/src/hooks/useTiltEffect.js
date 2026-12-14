@@ -1,90 +1,131 @@
 import { useEffect, useRef } from 'react';
 import { prefersReducedMotion } from '../utils/seeded.js';
-import { useDeviceTilt } from './useDeviceTilt.js';
+import { subscribeToTilt } from './useDeviceTilt.js';
 
-// Makes an element react to the mouse (desktop) or phone tilt (mobile) through two CSS variables:
-//   --lean-x, --lean-y   from -1 to 1
-// CSS decides what moves and by how much, e.g. transform: rotateY(calc(var(--lean-x, 0) * 4deg)).
-// Classes: `is-tilting` while active, `tilt-phone` when the phone's sensor drives it (so CSS can tone it down).
-//
-// Kept cheap on purpose: nothing runs while the element is off screen, values are smoothed (no sensor jitter),
-// and the style is only touched when the value really changes. No React re-renders.
-//
-//   const ref = useTiltEffect();                      // follows the mouse over the element
-//   const ref = useTiltEffect({ track: cardRef });    // follows the mouse over a bigger area
-
-const PHONE_POLL_MS = 50;
-const SMOOTHING = 0.3; // 0..1, lower = calmer
 const MIN_CHANGE = 0.01;
+const activeEffects = new Set();
+let frame = 0;
 
+function step() {
+  frame = 0;
+  // Mouse tracking can read layout. Finish those reads before any effect writes CSS.
+  for (const effect of activeEffects) effect.read();
+  for (const effect of activeEffects) if (!effect.write()) activeEffects.delete(effect);
+  if (activeEffects.size) frame = requestAnimationFrame(step);
+}
+
+const clamp = (v) => Math.max(-1, Math.min(1, v));
+
+// CSS drives the visual effect from --lean-x and --lean-y, without React updates.
 export function useTiltEffect({ track } = {}) {
   const ref = useRef(null);
-  const tilt = useDeviceTilt();
 
   useEffect(() => {
     const el = ref.current;
     const area = track?.current ?? el;
     if (!el || prefersReducedMotion()) return undefined;
 
-    let shown = { x: 0, y: 0 };
-    const write = (x, y) => {
-      if (Math.abs(x - shown.x) < MIN_CHANGE && Math.abs(y - shown.y) < MIN_CHANGE) return;
-      shown = { x, y };
-      el.style.setProperty('--lean-x', x.toFixed(3));
-      el.style.setProperty('--lean-y', y.toFixed(3));
+    let inView = typeof IntersectionObserver !== 'function';
+    let unsubscribe;
+    let input = null;
+    let phone = null;
+    let rect;
+    let x = 0, y = 0, goalX = 0, goalY = 0;
+    let writtenX = 0, writtenY = 0;
+    let mode = '';
+    const effect = {
+      read() {
+        if (!input) return;
+        rect ??= area.getBoundingClientRect();
+        goalX = rect.width ? clamp(((input.clientX - rect.left) / rect.width) * 2 - 1) : 0;
+        goalY = rect.height ? clamp(((input.clientY - rect.top) / rect.height) * 2 - 1) : 0;
+      },
+      write() {
+        x += (goalX - x) * 0.3;
+        y += (goalY - y) * 0.3;
+        const moving = Math.abs(goalX - x) >= MIN_CHANGE || Math.abs(goalY - y) >= MIN_CHANGE;
+        if (!moving) { x = goalX; y = goalY; }
+        if (Math.abs(x - writtenX) >= MIN_CHANGE || Math.abs(y - writtenY) >= MIN_CHANGE || (!moving && (x !== writtenX || y !== writtenY))) {
+          el.style.setProperty('--lean-x', x.toFixed(3));
+          el.style.setProperty('--lean-y', y.toFixed(3));
+          writtenX = x;
+          writtenY = y;
+        }
+        const nextMode = input ? 'mouse' : phone?.active ? 'phone' : '';
+        if (mode !== nextMode) {
+          el.classList.toggle('is-tilting', Boolean(nextMode));
+          el.classList.toggle('tilt-phone', nextMode === 'phone');
+          mode = nextMode;
+        }
+        return moving;
+      },
     };
 
-    // Mouse: one update per frame at most.
-    let frame = 0;
-    let pointer = null;
-    const onMouseMove = (e) => {
-      pointer = e;
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        const r = area.getBoundingClientRect();
-        write(clamp(((pointer.clientX - r.left) / r.width) * 2 - 1), clamp(((pointer.clientY - r.top) / r.height) * 2 - 1));
-      });
+    const wake = () => {
+      if (!inView || document.hidden) return;
+      activeEffects.add(effect);
+      if (!frame) frame = requestAnimationFrame(step);
     };
-    const onMouseEnter = () => el.classList.add('is-tilting');
-    const onMouseLeave = () => {
-      el.classList.remove('is-tilting');
-      write(0, 0);
+    const onTilt = (sample) => {
+      phone = sample;
+      if (input) return;
+      goalX = sample.x;
+      goalY = sample.y;
+      wake();
     };
-    area.addEventListener('mousemove', onMouseMove);
-    area.addEventListener('mouseenter', onMouseEnter);
-    area.addEventListener('mouseleave', onMouseLeave);
+    const onMove = (e) => {
+      if (e.pointerType === 'touch') return;
+      input = e;
+      wake();
+    };
+    const onLeave = () => {
+      input = null;
+      rect = null;
+      goalX = phone?.x ?? 0;
+      goalY = phone?.y ?? 0;
+      wake();
+    };
+    const invalidateRect = () => { rect = null; };
 
-    // Phone: poll the shared tilt only while the element is visible, smoothed.
-    let poll = 0;
-    let smooth = { x: 0, y: 0 };
-    const startPolling = () => {
-      if (poll) return;
-      poll = setInterval(() => {
-        if (!tilt.current.active) return;
-        el.classList.add('is-tilting', 'tilt-phone');
-        smooth = { x: smooth.x + (tilt.current.x - smooth.x) * SMOOTHING, y: smooth.y + (tilt.current.y - smooth.y) * SMOOTHING };
-        write(smooth.x, smooth.y);
-      }, PHONE_POLL_MS);
+    const pause = () => {
+      unsubscribe?.();
+      unsubscribe = undefined;
+      activeEffects.delete(effect);
+      if (!activeEffects.size && frame) { cancelAnimationFrame(frame); frame = 0; }
+      phone = input = null;
+      rect = null;
+      x = y = goalX = goalY = writtenX = writtenY = 0;
+      mode = '';
+      el.style.removeProperty('--lean-x');
+      el.style.removeProperty('--lean-y');
+      el.classList.remove('is-tilting', 'tilt-phone');
     };
-    const stopPolling = () => {
-      clearInterval(poll);
-      poll = 0;
+    const sync = () => {
+      if (inView && !document.hidden) unsubscribe ??= subscribeToTilt(onTilt);
+      else pause();
     };
-    const observer = new IntersectionObserver(([entry]) => (entry.isIntersecting ? startPolling() : stopPolling()));
-    observer.observe(el);
+    const observer = typeof IntersectionObserver === 'function' ? new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      sync();
+    }) : null;
+    observer?.observe(el);
+    sync();
+    area.addEventListener('pointermove', onMove);
+    area.addEventListener('pointerleave', onLeave);
+    document.addEventListener('visibilitychange', sync);
+    window.addEventListener('resize', invalidateRect);
+    window.addEventListener('scroll', invalidateRect, { capture: true, passive: true });
 
     return () => {
-      observer.disconnect();
-      stopPolling();
-      cancelAnimationFrame(frame);
-      area.removeEventListener('mousemove', onMouseMove);
-      area.removeEventListener('mouseenter', onMouseEnter);
-      area.removeEventListener('mouseleave', onMouseLeave);
+      observer?.disconnect();
+      pause();
+      area.removeEventListener('pointermove', onMove);
+      area.removeEventListener('pointerleave', onLeave);
+      document.removeEventListener('visibilitychange', sync);
+      window.removeEventListener('resize', invalidateRect);
+      window.removeEventListener('scroll', invalidateRect, true);
     };
-  }, [tilt, track]);
+  }, [track]);
 
   return ref;
 }
-
-const clamp = (v) => Math.max(-1, Math.min(1, v));
