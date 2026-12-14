@@ -1,6 +1,7 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage, localized, personName } from '../../i18n/format.js';
+import Button from '../../ui/Button.jsx';
 import ErrorState from '../../ui/ErrorState.jsx';
 import Field from '../../ui/Field.jsx';
 import Select from '../../ui/Select.jsx';
@@ -14,8 +15,11 @@ const MAX_NAME_LENGTH = 40;
 const MAX_TITLE_LENGTH = 80;
 const MAX_DESCRIPTION_LENGTH = 2000;
 
-/** What the forms choose from: { choices: { users, tracks, mentors } or null until loaded, error, retry() }, from AdminTeamsPage. */
-export const TeamChoices = createContext({ choices: null, error: null, retry: () => {} });
+/**
+ * What the forms and the members dialog choose from, from AdminTeamsPage: { choices: { users, tracks, mentors } or null
+ * until loaded, error (kept while a retry loads), isLoading, retry() }.
+ */
+export const TeamChoices = createContext({ choices: null, error: null, isLoading: false, retry: () => {} });
 
 // AdminResource's Fields: a new team (name + leader) or an existing one (everything else too).
 export default function TeamFields({ values, errors, onChange }) {
@@ -38,7 +42,7 @@ function NewLeader({ values, errors, text }) {
   const options = choices.users.filter((user) => !user.teamId).map((user) => ({ value: user.id, label: `${personName(user)} · ${user.email}` }));
   return (
     <Field label={t('admin.teams.leader')} hint={t('admin.teams.newLeaderHint')} required error={errors.leaderId}>
-      <Select options={options} placeholder={t('admin.teams.choosePerson')} value={values.leaderId} onChange={text('leaderId')} />
+      <Select ref={takeLostFocus} options={options} placeholder={t('admin.teams.choosePerson')} value={values.leaderId} onChange={text('leaderId')} />
     </Field>
   );
 }
@@ -89,7 +93,7 @@ function TrackAndMentor({ values, errors, text }) {
   return (
     <>
       <Field label={t('admin.teams.track')} error={errors.trackId}>
-        <Select options={trackOptions} value={values.trackId} onChange={text('trackId')} />
+        <Select ref={takeLostFocus} options={trackOptions} value={values.trackId} onChange={text('trackId')} />
       </Field>
       <Field label={t('admin.teams.mentor')} hint={t('admin.teams.mentorHint')} error={errors.mentorId}>
         <Select options={mentorOptions} value={values.mentorId} onChange={text('mentorId')} />
@@ -98,15 +102,27 @@ function TrackAndMentor({ values, errors, text }) {
   );
 }
 
-function ChoicesPending() {
+// In place of anything that needs the lists: a spinner, or why they failed with TRY AGAIN
+export function ChoicesPending() {
   const { t } = useTranslation();
-  const { error, retry } = useContext(TeamChoices);
+  const { error, isLoading, retry } = useContext(TeamChoices);
+  const retryRef = useRef(null);
+  // An effect, not a callback ref: a question closing in the same render has to let go of the page first
+  useEffect(() => takeLostFocus(retryRef.current), [error]);
   if (!error) return <Spinner label={t('admin.loading')} />;
+  // The button stays, busy, while the retry loads, so the focus on it stays too
+  const button = <Button ref={retryRef} variant="outline" size="s" loading={isLoading} onClick={retry}>{t('admin.retry')}</Button>;
   return (
-    <ErrorState title={t('admin.teams.choicesFailed')} retryLabel={t('admin.retry')} onRetry={retry}>
+    <ErrorState title={t('admin.teams.choicesFailed')} action={button}>
       {errorMessage(error.code)}
     </ErrorState>
   );
+}
+
+// A failed or retried load swaps controls out from under the keyboard. In a dialog, focus left on the page would also
+// stop Esc working, so what appears takes it over.
+function takeLostFocus(element) {
+  if (document.activeElement === document.body && element?.closest('[role="dialog"]')) element.focus();
 }
 
 // "Ana Petrova · hidden · 1/1 teams": admins may pick any mentor, so the label shows who is hidden or full
