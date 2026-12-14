@@ -1,7 +1,4 @@
 /* HOW IT WORKS: a row of five steps joined by a line (a column on phones). */
-.how__cta { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; color: var(--accent); text-decoration: none; }
-.how__cta:hover { text-decoration: underline; text-underline-offset: 5px; }
-
 .how__steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
 .how__step { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 
