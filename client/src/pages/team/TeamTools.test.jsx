@@ -181,6 +181,8 @@ it('lets a member leave', async () => {
   await user.click(await screen.findByRole('button', { name: 'LEAVE TEAM' }));
   const dialog = await screen.findByRole('alertdialog');
   expect(within(dialog).getByText('To come back, you’ll need an invitation or the leader’s OK.')).toBeInTheDocument();
+  // The others could still leave while the dialog is open
+  expect(within(dialog).getByText('If everyone else has left by the time you confirm, leaving deletes the team and its project.')).toBeInTheDocument();
   await user.click(within(dialog).getByRole('button', { name: 'LEAVE' }));
 
   expect(leaveTeam).toHaveBeenCalledWith('t1');
@@ -190,15 +192,57 @@ it('lets a member leave', async () => {
 
 it('warns the leader that leaving deletes the team when the others left after the page loaded', async () => {
   const user = userEvent.setup();
-  vi.mocked(getTeam).mockResolvedValue({ ...TEAM, members: [TEAM.members[0]] }); // the page still shows Mo
+  vi.mocked(getTeam)
+    .mockResolvedValueOnce({ ...TEAM, members: [TEAM.members[0]] }) // the page still shows Mo
+    .mockRejectedValue(new ApiError(404, 'not_found', 'gone')); // after leaving
   renderTools(signedIn('leader', TEAM));
   await user.click(await screen.findByRole('button', { name: 'LEAVE TEAM' }));
   const dialog = await screen.findByRole('alertdialog');
 
   expect(getTeam).toHaveBeenCalledWith('t1');
-  expect(within(dialog).getByText('You are the only member, so leaving deletes the team.')).toBeInTheDocument();
+  expect(within(dialog).getByText('You are the only member, so leaving deletes the team and its project.')).toBeInTheDocument();
   await user.click(within(dialog).getByRole('button', { name: 'LEAVE' }));
   expect(await screen.findByText('You left, and the team was deleted.')).toBeInTheDocument();
+});
+
+it('warns a member who has since become the only member and leader that leaving deletes the team', async () => {
+  const user = userEvent.setup();
+  // The page shows Lea leading; since then she handed over to Mo and left
+  vi.mocked(getTeam).mockResolvedValue({ ...TEAM, members: [{ ...TEAM.members[1], isLeader: true }] });
+  renderTools(signedIn('member', TEAM));
+  await user.click(await screen.findByRole('button', { name: 'LEAVE TEAM' }));
+  const dialog = await screen.findByRole('alertdialog');
+
+  expect(within(dialog).getByText('You are the only member, so leaving deletes the team and its project.')).toBeInTheDocument();
+  expect(within(dialog).queryByText('To come back, you’ll need an invitation or the leader’s OK.')).not.toBeInTheDocument();
+});
+
+it('says the team was deleted when the others left while the leave dialog was open', async () => {
+  const user = userEvent.setup();
+  vi.mocked(getTeam).mockResolvedValueOnce(TEAM).mockRejectedValue(new ApiError(404, 'not_found', 'gone'));
+  renderTools(signedIn('leader', TEAM));
+  await user.click(await screen.findByRole('button', { name: 'LEAVE TEAM' }));
+  await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'LEAVE' }));
+
+  expect(await screen.findByText('You left, and the team was deleted.')).toBeInTheDocument();
+});
+
+it('keeps what was typed while the project was being saved', async () => {
+  const user = userEvent.setup();
+  let finish;
+  vi.mocked(updateTeam).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+  renderTools(signedIn('member', TEAM));
+  await user.type(await screen.findByLabelText('Project title'), 'Bus tracker');
+  await user.click(screen.getByRole('button', { name: 'SAVE PROJECT' }));
+  await user.type(screen.getByLabelText('Description'), 'Typed while saving');
+  finish({ ...TEAM, project: { ...TEAM.project, title: 'Bus tracker' } });
+
+  expect(await screen.findByText('Project saved.')).toBeInTheDocument();
+  expect(screen.getByLabelText('Project title')).toHaveValue('Bus tracker');
+  expect(screen.getByLabelText('Description')).toHaveValue('Typed while saving');
+  vi.mocked(updateTeam).mockResolvedValue(TEAM);
+  await user.click(screen.getByRole('button', { name: 'SAVE PROJECT' }));
+  expect(updateTeam).toHaveBeenLastCalledWith('t1', { projectDescription: 'Typed while saving' });
 });
 
 it('declines a join request with the spinner on DECLINE, keeping focus and ignoring other clicks meanwhile', async () => {
@@ -233,6 +277,21 @@ it('cancels a pending invitation', async () => {
 
   expect(cancelInvitation).toHaveBeenCalledWith('i1');
   await vi.waitFor(() => expect(listInvitations).toHaveBeenCalledTimes(2));
+});
+
+it('does one invitation action at a time, so INVITE can’t be sent twice', async () => {
+  const user = userEvent.setup();
+  vi.mocked(invite).mockReturnValue(new Promise(() => {})); // still being sent
+  vi.mocked(listInvitations).mockResolvedValue([{ id: 'i1', createdAt: '2027-01-01T10:00:00Z', user: person('inv', 'Ina') }]);
+  vi.mocked(listTeamlessPeople).mockResolvedValue([{ ...person('free', 'Fea'), lookingForTeam: true }]);
+  renderTools(signedIn('leader', TEAM));
+  await user.selectOptions(await screen.findByLabelText('Participant without a team'), 'free');
+  await user.click(screen.getByRole('button', { name: 'INVITE' }));
+  await user.click(within(screen.getByRole('group', { name: 'Ina' })).getByRole('button', { name: 'CANCEL INVITATION' }));
+  await user.click(screen.getByRole('button', { name: 'INVITE' }));
+
+  expect(invite).toHaveBeenCalledTimes(1);
+  expect(cancelInvitation).not.toHaveBeenCalled();
 });
 
 it('lists people by name with their school, and forgets a pick who has since joined a team', async () => {

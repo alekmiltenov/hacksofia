@@ -28,7 +28,7 @@ export default function ProjectForm({ team, onSaved }) {
     hint: t(`teamTools.project.hints.${field}`, { max: HINTS[field] }),
     error: fieldErrors[field] && errorMessage(fieldErrors[field]),
   });
-  const inputProps = (field) => ({ name: field, value: form[field], onChange: (event) => setForm({ ...form, [field]: event.target.value }) });
+  const inputProps = (field) => ({ name: field, value: form[field], onChange: (event) => setForm((current) => ({ ...current, [field]: event.target.value })) });
 
   async function save(event) {
     event.preventDefault();
@@ -39,10 +39,12 @@ export default function ProjectForm({ team, onSaved }) {
       return;
     }
     setIsSaving(true);
+    const submitted = form;
     try {
       const saved = toForm(await updateTeam(team.id, body));
       setInitial(saved);
-      setForm(saved);
+      // A field typed in while saving keeps what was typed; it differs from the saved value, so the next save sends it
+      setForm((current) => Object.fromEntries(Object.entries(saved).map(([field, value]) => [field, current[field] === submitted[field] ? value : current[field]])));
       showToast(t('teamTools.project.saved'), { tone: 'success' });
       await onSaved();
     } catch (caught) {
