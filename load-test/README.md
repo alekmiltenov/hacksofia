@@ -4,7 +4,7 @@ Checks that the site holds 500 users at once. [k6](https://k6.io) runs from Dock
 
 ## What it does
 
-Each virtual user is a visitor who opens a page, reads for 3–8 seconds and opens another. Every page load calls `/api/me`, `/api/settings`, `/api/sponsors` and `/api/tracks`, then one of:
+Each virtual user is a visitor who opens a page, reads for 3–8 seconds and opens another. Every page load calls `/api/me`, `/api/settings`, `/api/sponsors` and `/api/tracks`, then one of the reads below. The real site loads those four once per visit, not on every page, so the test is heavier than real use: a worst case.
 
 | Read                              | Share of page loads |
 | --------------------------------- | ------------------- |
@@ -28,9 +28,11 @@ The run ramps up to 500 virtual users in 2 minutes, holds for 5 and ramps down i
 **Session cookies**, so `/api/me` does the work it does for a signed-in user. Without them every visitor is signed out. Sign in to the site you are testing with a normal (not admin) account, open the browser's developer tools → Application (Firefox: Storage) → Cookies, and copy the value of `__Host-better-auth.session_token`. One account is enough; for several, separate the values with commas. Put them in an environment variable, never in a file in this repository (it is public):
 
 ```sh
-export SESSION_COOKIES='value1,value2'    # bash
-$env:SESSION_COOKIES = 'value1,value2'    # PowerShell
+read -rs SESSION_COOKIES && export SESSION_COOKIES    # bash: paste, then Enter
+$env:SESSION_COOKIES = Read-Host                     # PowerShell: paste, then Enter
 ```
+
+Both ask for the value instead of taking it on the command line, so it doesn't end up in your shell history.
 
 A cookie signs in as that user, so sign out in the browser after the test.
 
@@ -63,11 +65,11 @@ All 500 virtual users come from one IP address, which real users don't. Without 
 
 **The server (`express-rate-limit`): nothing to change.** None of the reads above is limited. The limits are on sign-in, on team actions (join requests, invitations, invite links, removing a member) and on opening a page by its address (600 per minute per IP), and the script does none of these.
 
-For the real event, note that the server doesn't yet trust the proxy's forwarded address ([#28](https://github.com/alekmiltenov/hacksofia/issues/28)), so behind Cloudflare and Render many visitors may share one IP budget.
+For the real event, note that the server doesn't yet trust the proxy's forwarded address ([#28](https://github.com/alekmiltenov/hacksofia/issues/28)), so behind Cloudflare and Render many visitors may share one IP budget. This test can't show that problem, because it calls no rate-limited route.
 
-**Cloudflare: allow the test machine.** Its rules are set in the dashboard, not in this repository.
+**Cloudflare: allow the test machine.** Its rules are set in the dashboard, not in this repository. If staging is behind Cloudflare Access, also add a policy with the action **Bypass** for the test machine's IP to the staging Access application, or every request gets the Access login page and the run stops at the start.
 
 1. Find the public IP of the machine that runs k6.
 2. Add an [IP Access rule](https://developers.cloudflare.com/waf/tools/ip-access-rules/) for it with the action **Allow**. It bypasses custom rules, rate limiting rules and managed rules, and stops Bot Fight Mode from triggering.
-3. An IP Access rule isn't documented to cover DDoS protection. If Security Events shows that the HTTP DDoS rules acted on the test, lower their sensitivity to **Essentially Off** for the run ([override parameters](https://developers.cloudflare.com/ddos-protection/managed-rulesets/http/override-parameters/)).
-4. After the test, delete the IP Access rule and restore the sensitivity.
+3. An IP Access rule isn't documented to cover DDoS protection. Only if Security Events shows that the HTTP DDoS rules acted on the test, lower their sensitivity to **Essentially Off** for the run ([override parameters](https://developers.cloudflare.com/ddos-protection/managed-rulesets/http/override-parameters/)). Without Cloudflare Enterprise this change applies to every request to the domain, **production included**, so keep that run short.
+4. After the test, delete the IP Access rule and, if you changed it, restore the DDoS sensitivity straight away.
