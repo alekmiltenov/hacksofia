@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { getMe, signOut as requestSignOut } from '../api/hackathonApi.js';
+import { forgetAfterSignIn } from '../utils/afterSignIn.js';
 
 // Who is signed in, read once from GET /api/me and shared by the whole site (see client/README.md).
 // Call refresh() after anything that changes it: signing in, saving the profile, joining or leaving a team.
@@ -27,6 +28,7 @@ export function SessionProvider({ children }) {
 
   const signOut = useCallback(async () => {
     await requestSignOut();
+    forgetAfterSignIn(); // an invite link remembered in this browser isn't for the next person
     setMe(SIGNED_OUT);
     await refresh();
   }, [refresh]);

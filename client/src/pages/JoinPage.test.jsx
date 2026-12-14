@@ -4,10 +4,10 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/client.js';
-import { getMe, joinWithInviteLink } from '../api/hackathonApi.js';
-import { SessionProvider } from '../hooks/useSession.jsx';
+import { getMe, joinWithInviteLink, signOut } from '../api/hackathonApi.js';
+import { SessionProvider, useSession } from '../hooks/useSession.jsx';
 import i18n from '../i18n/i18n.js';
-import { takeAfterSignIn } from '../utils/afterSignIn.js';
+import { rememberAfterSignIn, takeAfterSignIn } from '../utils/afterSignIn.js';
 import JoinPage from './JoinPage.jsx';
 
 vi.mock('../api/hackathonApi.js', () => ({ getMe: vi.fn(), joinWithInviteLink: vi.fn(), signOut: vi.fn() }));
@@ -21,12 +21,19 @@ function Landed() {
   return <p>landed on {pathname}</p>;
 }
 
+// The nav's sign-out button
+function SignOutButton() {
+  const { signOut } = useSession();
+  return <button type="button" onClick={signOut}>sign out</button>;
+}
+
 // StrictMode, as in main.jsx: effects run twice in development, and the link must still be used once
-function renderPage() {
+function renderPage(entry = '/join/tok-1') {
   render(
     <StrictMode>
       <SessionProvider>
-        <MemoryRouter initialEntries={['/join/tok-1']}>
+        <MemoryRouter initialEntries={[entry]}>
+          <SignOutButton />
           <Routes>
             <Route path="/join/:token" element={<JoinPage />} />
             <Route path="*" element={<Landed />} />
@@ -36,6 +43,8 @@ function renderPage() {
     </StrictMode>,
   );
 }
+
+const AFTER_SIGN_IN = { pathname: '/join/tok-1', state: { afterSignIn: true } };
 
 beforeAll(() => i18n.changeLanguage('en'));
 
@@ -56,14 +65,73 @@ it('joins once and lands on the team page with a fresh session', async () => {
   expect(vi.mocked(getMe).mock.calls.length).toBeGreaterThan(1); // refreshed after joining
 });
 
-it('asks a visitor to sign in and remembers the link for after', async () => {
+it('asks a visitor to sign in and remembers the link once they go to sign in', async () => {
   vi.mocked(getMe).mockResolvedValue(SIGNED_OUT);
   renderPage();
 
-  expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Sign in first');
-  expect(screen.getByRole('link', { name: 'SIGN IN' })).toHaveAttribute('href', '/#register');
+  expect(await screen.findByRole('heading', { level: 1, name: 'Sign in first' })).toBeInTheDocument();
+  expect(localStorage.getItem('hacksofia-after-sign-in')).toBeNull();
+  await userEvent.click(screen.getByRole('link', { name: 'SIGN IN' }));
+
   expect(joinWithInviteLink).not.toHaveBeenCalled();
   expect(takeAfterSignIn()).toBe('/join/tok-1');
+});
+
+it('back from signing in, asks before joining: the person signed in may not be who opened the link', async () => {
+  vi.mocked(joinWithInviteLink).mockResolvedValue({ id: 't5', name: 'Rakia' });
+  renderPage(AFTER_SIGN_IN);
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'Join this team?' })).toBeInTheDocument();
+  expect(screen.getByText(/as ana@example.com\?/)).toBeInTheDocument();
+  expect(joinWithInviteLink).not.toHaveBeenCalled();
+
+  await userEvent.click(screen.getByRole('button', { name: 'JOIN THE TEAM' }));
+  expect(await screen.findByText('landed on /teams/t5')).toBeInTheDocument();
+  expect(joinWithInviteLink).toHaveBeenCalledTimes(1);
+});
+
+it('back from signing in, offers the teams list instead of joining', async () => {
+  renderPage(AFTER_SIGN_IN);
+  await userEvent.click(await screen.findByRole('link', { name: 'ALL TEAMS' }));
+  expect(await screen.findByText('landed on /teams')).toBeInTheDocument();
+  expect(joinWithInviteLink).not.toHaveBeenCalled();
+});
+
+it('forgets the link when someone signs out on this page, so it never reaches the next account', async () => {
+  vi.mocked(getMe).mockResolvedValue(signedIn({ id: 't2', name: 'Mine', members: [] }));
+  vi.mocked(joinWithInviteLink).mockRejectedValue(new ApiError(409, 'already_in_team', 'in a team'));
+  rememberAfterSignIn('/join/older-link');
+  renderPage();
+  await screen.findByRole('alert');
+
+  vi.mocked(signOut).mockResolvedValue(undefined);
+  vi.mocked(getMe).mockResolvedValue(SIGNED_OUT);
+  await userEvent.click(screen.getByRole('button', { name: 'sign out' }));
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'Sign in first' })).toBeInTheDocument();
+  expect(localStorage.getItem('hacksofia-after-sign-in')).toBeNull();
+});
+
+it('turns into "Sign in first" when the session lapsed, instead of a retry that can never work', async () => {
+  vi.mocked(joinWithInviteLink).mockRejectedValue(new ApiError(401, 'not_logged_in', 'signed out'));
+  renderPage();
+  vi.mocked(getMe).mockResolvedValue(SIGNED_OUT);
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'Sign in first' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'SIGN IN' })).toBeInTheDocument();
+});
+
+it('offers a retry when the session can’t be read, instead of asking a signed-in person to sign in', async () => {
+  vi.mocked(getMe)
+    .mockRejectedValueOnce(new ApiError(500, 'internal_error', 'boom'))
+    .mockRejectedValueOnce(new ApiError(500, 'internal_error', 'boom')); // StrictMode loads the session twice
+  vi.mocked(joinWithInviteLink).mockResolvedValue({ id: 't5' });
+  renderPage();
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.internal_error'));
+  expect(localStorage.getItem('hacksofia-after-sign-in')).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'TRY AGAIN' }));
+  expect(await screen.findByText('landed on /teams/t5')).toBeInTheDocument();
 });
 
 it('explains a dead link', async () => {

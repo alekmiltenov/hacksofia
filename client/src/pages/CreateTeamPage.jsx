@@ -20,28 +20,39 @@ const NAME_MAX = 40;
 // /teams/new: a teamless participant with a complete profile creates a team and becomes its leader.
 export default function CreateTeamPage() {
   const { t } = useTranslation();
-  const { user, team, isLoading } = useSession();
+  const { isLoading } = useSession();
 
   if (isLoading) return <PageMessage>{t('createTeam.loading')}</PageMessage>;
   return (
     <section className="container section create-team">
       <PageHeader eyebrow={t('createTeam.eyebrow')} title={t('createTeam.title')} description={t('createTeam.description')} />
-      {!user ? (
-        <Button to="/#register">{t('createTeam.signIn')}</Button>
-      ) : !user.isProfileComplete ? (
-        <Alert tone="warning" title={t('createTeam.incompleteTitle')}>
-          {errorMessage('profile_incomplete')}
-          <Button variant="ghost" size="s" to="/account">{t('createTeam.completeProfile')}</Button>
-        </Alert>
-      ) : team ? (
-        <Alert tone="info" title={errorMessage('already_in_team')}>
-          <Button variant="ghost" size="s" to={`/teams/${team.id}`}>{t('createTeam.openTeam', { name: team.name })}</Button>
-        </Alert>
-      ) : (
-        <CreateTeamForm />
-      )}
+      <CreateTeamGate />
     </section>
   );
+}
+
+// The form, or why this person can't create a team and where to go instead
+function CreateTeamGate() {
+  const { t } = useTranslation();
+  const { user, team } = useSession();
+
+  if (!user) return <Button to="/#register">{t('createTeam.signIn')}</Button>;
+  if (!user.isProfileComplete) {
+    return (
+      <Alert tone="warning" title={t('createTeam.incompleteTitle')}>
+        {errorMessage('profile_incomplete')}
+        <Button variant="ghost" size="s" to="/account">{t('createTeam.completeProfile')}</Button>
+      </Alert>
+    );
+  }
+  if (team) {
+    return (
+      <Alert tone="info" title={errorMessage('already_in_team')}>
+        <Button variant="ghost" size="s" to={`/teams/${team.id}`}>{t('createTeam.openTeam', { name: team.name })}</Button>
+      </Alert>
+    );
+  }
+  return <CreateTeamForm />;
 }
 
 function CreateTeamForm() {
@@ -67,6 +78,8 @@ function CreateTeamForm() {
       await refresh();
       navigate(`/teams/${created.id}`);
     } catch (caught) {
+      // A lapsed session, an incomplete profile or a team joined meanwhile: the gate above then shows the way on
+      await refresh();
       setError(caught);
       setSaving(false);
     }

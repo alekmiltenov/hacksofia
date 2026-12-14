@@ -1,7 +1,7 @@
 // Where to go once someone signs in, for a page that needs a signed-in visitor (an invite link, /join/:token).
 // The backend's sign-in always ends on /sign-in/confirm (email) or / (Google), so the page is remembered here.
-// localStorage, because the email link often opens in a new tab. Only for an hour: an old one would otherwise
-// send someone into a team the next time they sign in.
+// localStorage, because the email link often opens in a new tab. Only for an hour, and forgotten on sign-out. The
+// page it leads back to must still ask before doing anything: whoever signs in next in this browser may be someone else.
 
 const STORAGE_KEY = 'hacksofia-after-sign-in';
 const MAX_AGE_MS = 60 * 60 * 1000;
@@ -17,10 +17,19 @@ export function rememberAfterSignIn(path) {
 /** The remembered path, or null. Reading it forgets it, so it's used once. */
 export function takeAfterSignIn() {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    const saved = localStorage.getItem(STORAGE_KEY);
     localStorage.removeItem(STORAGE_KEY);
-    return saved && Date.now() - saved.savedAt < MAX_AGE_MS ? saved.path : null;
+    const { path, savedAt } = JSON.parse(saved) ?? {};
+    return Date.now() - savedAt < MAX_AGE_MS ? path : null;
   } catch {
     return null;
+  }
+}
+
+export function forgetAfterSignIn() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    /* storage blocked: nothing was stored */
   }
 }

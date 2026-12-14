@@ -84,12 +84,28 @@ it('shows a taken name and the server field errors on the name field', async () 
 });
 
 it('shows other errors above the form', async () => {
-  vi.mocked(createTeam).mockRejectedValue(new ApiError(409, 'already_in_team', 'in a team'));
+  vi.mocked(createTeam).mockRejectedValue(new ApiError(500, 'internal_error', 'boom'));
   renderPage();
 
   await userEvent.type(await nameInput(), 'Rakia');
   await submit();
-  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.already_in_team'));
+  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.internal_error'));
+  expect(screen.getByLabelText(/^Team name/)).toBeInTheDocument();
+});
+
+it.each([
+  ['already_in_team', signedIn(USER, { id: 't3', name: 'Rakia' }), 'OPEN Rakia →', '/teams/t3'],
+  ['profile_incomplete', signedIn({ ...USER, isProfileComplete: false }), 'COMPLETE YOUR PROFILE →', '/account'],
+  ['not_logged_in', SIGNED_OUT, 'SIGN IN TO CREATE A TEAM', '/#register'],
+])('re-reads the session after %s and shows the way on', async (code, session, linkName, href) => {
+  vi.mocked(getMe).mockResolvedValueOnce(signedIn()).mockResolvedValue(session);
+  vi.mocked(createTeam).mockRejectedValue(new ApiError(409, code, 'changed meanwhile'));
+  renderPage();
+
+  await userEvent.type(await nameInput(), 'Rakia');
+  await submit();
+  expect(await screen.findByRole('link', { name: linkName })).toHaveAttribute('href', href);
+  expect(screen.queryByLabelText(/^Team name/)).not.toBeInTheDocument();
 });
 
 it('sends an incomplete profile to the account page instead of showing the form', async () => {

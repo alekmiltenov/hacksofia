@@ -54,6 +54,8 @@ it('sends a request and then shows it as pending, from the refreshed session', a
   expect(requestToJoin).toHaveBeenCalledWith('t1');
   expect(await screen.findByText('REQUEST PENDING')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'REQUEST TO JOIN →' })).not.toBeInTheDocument();
+  // the pressed button is gone: focus moves to the pending text, so keyboard and screen reader users hear it
+  expect(screen.getByText(i18n.t('team.join.pendingText')).parentElement).toHaveFocus();
 });
 
 it('cancels the pending request with its id from GET /api/me', async () => {
@@ -65,7 +67,7 @@ it('cancels the pending request with its id from GET /api/me', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'CANCEL REQUEST' }));
 
   expect(cancelJoinRequest).toHaveBeenCalledWith('jr1');
-  expect(await screen.findByRole('button', { name: 'REQUEST TO JOIN →' })).toBeInTheDocument();
+  expect(await screen.findByRole('button', { name: 'REQUEST TO JOIN →' })).toHaveFocus();
 });
 
 it('still shows a pending request on a team that filled up, so it can be cancelled', async () => {
@@ -109,4 +111,31 @@ it('offers nothing to someone already in a team', async () => {
   await act(() => vi.mocked(getMe).mock.results[0].value); // the session has loaded
   expect(screen.queryByRole('button')).not.toBeInTheDocument();
   expect(screen.queryByRole('link')).not.toBeInTheDocument();
+});
+
+it('ignores a tap on an open spot while the session is still loading', async () => {
+  let finishLoading;
+  vi.mocked(getMe).mockReturnValue(new Promise((resolve) => (finishLoading = resolve)));
+  function OpenSpot() {
+    const join = useJoinRequest('t1');
+    return (
+      <>
+        <button type="button" onClick={join.send}>spot</button>
+        <JoinRequestPanel join={join} isFull={false} />
+      </>
+    );
+  }
+  render(
+    <SessionProvider>
+      <MemoryRouter>
+        <OpenSpot />
+      </MemoryRouter>
+    </SessionProvider>,
+  );
+
+  await userEvent.click(screen.getByRole('button', { name: 'spot' }));
+  await act(() => finishLoading(signedIn()));
+
+  expect(await screen.findByRole('button', { name: 'REQUEST TO JOIN →' })).toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });

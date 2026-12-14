@@ -10,7 +10,6 @@ const PATHS = {
   team: (teamId) => `/teams/${encodeURIComponent(teamId)}`,
   person: (personId) => `/people/${encodeURIComponent(personId)}`,
   joinRequests: (teamId) => `/teams/${encodeURIComponent(teamId)}/join-requests`,
-  cancelJoinRequest: (requestId) => `/join-requests/${encodeURIComponent(requestId)}/cancel`,
   joinWithInviteLink: (token) => `/join/${encodeURIComponent(token)}`,
   settings: '/settings',
   sponsors: '/sponsors',
@@ -49,10 +48,6 @@ export async function createTeam(name) {
 
 export async function requestToJoin(teamId) {
   await request(PATHS.joinRequests(teamId), { method: 'POST' });
-}
-
-export async function cancelJoinRequest(requestId) {
-  await request(PATHS.cancelJoinRequest(requestId), { method: 'POST' });
 }
 
 /** Joins the team of an invite link at once. Returns the team. */

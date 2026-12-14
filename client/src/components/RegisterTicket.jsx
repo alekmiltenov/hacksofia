@@ -224,8 +224,9 @@ function useProfileStepAfterGoogle({ user, isLoading }) {
     if (isLoading || !isGooglePending()) return;
     setGooglePending(false);
     if (!user) return;
-    const next = takeAfterSignIn() ?? (user.isProfileComplete ? null : '/account');
-    if (next) navigate(next);
+    const returnPath = takeAfterSignIn();
+    if (returnPath) navigate(returnPath, { state: { afterSignIn: true } });
+    else if (!user.isProfileComplete) navigate('/account');
   }, [isLoading, user, navigate]);
 }
 

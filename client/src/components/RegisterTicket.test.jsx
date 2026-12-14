@@ -1,17 +1,20 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
-import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { getMe, requestSignInLink } from '../api/hackathonApi.js';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { getMe, joinWithInviteLink, requestSignInLink } from '../api/hackathonApi.js';
 import { SessionProvider } from '../hooks/useSession.jsx';
 import i18n from '../i18n/i18n.js';
+import JoinPage from '../pages/JoinPage.jsx';
 import { ToastProvider } from '../ui/Toast.jsx';
+import { rememberAfterSignIn } from '../utils/afterSignIn.js';
 import RegisterTicket from './RegisterTicket.jsx';
 
 vi.mock('../api/client.js', () => ({ USE_MOCK_DATA: false }));
 vi.mock('../api/hackathonApi.js', () => ({
   getGoogleSignInUrl: vi.fn(),
   getMe: vi.fn(),
+  joinWithInviteLink: vi.fn(),
   requestSignInLink: vi.fn(),
   signOut: vi.fn(),
 }));
@@ -42,6 +45,12 @@ beforeAll(() => i18n.changeLanguage('en'));
 beforeEach(() => {
   vi.mocked(getMe).mockReset().mockResolvedValue(SIGNED_OUT);
   vi.mocked(requestSignInLink).mockReset().mockResolvedValue(undefined);
+  vi.mocked(joinWithInviteLink).mockReset();
+});
+
+afterEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
 });
 
 it('sends the link with the bot check token, then asks to check the inbox', async () => {
@@ -90,4 +99,46 @@ it('shows who is signed in and sends an incomplete profile on to the profile ste
   expect(await screen.findByText('HI, ANA.')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'FINISH YOUR PROFILE →' })).toHaveAttribute('href', '/account');
   expect(screen.queryByRole('textbox', { name: 'Email address' })).not.toBeInTheDocument();
+});
+
+function Landed() {
+  const { pathname } = useLocation();
+  return <p>landed on {pathname}</p>;
+}
+
+// Back from Google on the home page, as in main.jsx
+function renderHomeAfterGoogle() {
+  sessionStorage.setItem('hacksofia-google-sign-in', '1');
+  render(
+    <SessionProvider>
+      <MemoryRouter>
+        <ToastProvider>
+          <Routes>
+            <Route path="/" element={<RegisterTicket />} />
+            <Route path="/join/:token" element={<JoinPage />} />
+            <Route path="*" element={<Landed />} />
+          </Routes>
+        </ToastProvider>
+      </MemoryRouter>
+    </SessionProvider>,
+  );
+}
+
+const ANA = { id: 'u1', name: 'Ana Petrova', email: 'ana@example.com', isProfileComplete: true };
+
+it('after Google, goes back to an invite link opened before, and asks before joining', async () => {
+  rememberAfterSignIn('/join/tok-1');
+  vi.mocked(getMe).mockResolvedValue({ ...SIGNED_OUT, user: ANA });
+  renderHomeAfterGoogle();
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'Join this team?' })).toBeInTheDocument();
+  expect(screen.getByText(/as ana@example.com\?/)).toBeInTheDocument();
+  expect(joinWithInviteLink).not.toHaveBeenCalled();
+  expect(localStorage.getItem('hacksofia-after-sign-in')).toBeNull();
+});
+
+it('after Google with no invite link, sends an incomplete profile on to the profile step', async () => {
+  vi.mocked(getMe).mockResolvedValue({ ...SIGNED_OUT, user: { ...ANA, isProfileComplete: false } });
+  renderHomeAfterGoogle();
+  expect(await screen.findByText('landed on /account')).toBeInTheDocument();
 });

@@ -47,7 +47,7 @@ export default function SignInConfirmPage() {
     }
     const { user, team } = await session.refresh();
     const returnPath = user && takeAfterSignIn(); // an invite link opened before signing in
-    if (returnPath) navigate(returnPath, { replace: true });
+    if (returnPath) navigate(returnPath, { replace: true, state: { afterSignIn: true } });
     else if (user && !user.isProfileComplete) navigate('/account', { replace: true });
     else navigate(team ? `/teams/${team.id}` : '/teams', { replace: true });
   }

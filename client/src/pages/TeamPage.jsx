@@ -100,7 +100,13 @@ function OpenSpot({ role, number, onJoin, isPending }) {
   const { t } = useTranslation();
   return (
     <li className="lineup__spot lineup__spot--open">
-      <button type="button" className="lineup__link" onClick={onJoin} aria-label={t('team.joinAs', { role })}>
+      <button
+        type="button"
+        className="lineup__link"
+        onClick={onJoin}
+        aria-disabled={isPending || undefined}
+        aria-label={t(isPending ? 'team.join.pendingAs' : 'team.joinAs', { role })}
+      >
         <span className="lineup__stage">
           <svg className="lineup__outline" viewBox="0 0 100 160" aria-hidden="true">
             <path d={FIGURE_PATH} vectorEffect="non-scaling-stroke" />

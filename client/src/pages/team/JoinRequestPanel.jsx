@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../../hooks/useSession.jsx';
 import { errorMessage } from '../../i18n/format.js';
@@ -11,12 +12,24 @@ import './JoinRequestPanel.css';
 export default function JoinRequestPanel({ join, isFull }) {
   const { t } = useTranslation();
   const { user, team, isLoading } = useSession();
+  const panelRef = useRef(null);
+  const isPending = Boolean(join.pending);
+  const wasPending = useRef(isPending);
+
+  useEffect(() => {
+    if (isPending === wasPending.current) return;
+    wasPending.current = isPending;
+    // The pressed button was replaced, so focus fell to the page: move it to what replaced it, which a screen reader reads
+    if (document.activeElement !== document.body) return;
+    panelRef.current?.querySelector(isPending ? '.join-request__pending' : 'button')?.focus();
+  }, [isPending]);
+
   if (isLoading) return null;
   const action = joinAction({ join, isFull, user, hasTeam: Boolean(team), t });
   if (!action && !join.error) return null;
 
   return (
-    <div className="join-request">
+    <div className="join-request" ref={panelRef}>
       {action}
       {join.error && (
         <Alert tone="error" className="join-request__error">
@@ -33,7 +46,7 @@ export default function JoinRequestPanel({ join, isFull }) {
 function joinAction({ join, isFull, user, hasTeam, t }) {
   if (join.pending) {
     return (
-      <div className="join-request__pending">
+      <div className="join-request__pending" tabIndex={-1}>
         <Badge tone="outline">{t('team.join.pending')}</Badge>
         <p className="join-request__text">{t('team.join.pendingText')}</p>
         <Button variant="outline" size="s" loading={join.busy === 'cancel'} onClick={join.cancel}>{t('team.join.cancel')}</Button>
