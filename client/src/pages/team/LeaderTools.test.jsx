@@ -6,6 +6,7 @@ import { getMe, getTracks } from '../../api/hackathonApi.js';
 import { ApiError } from '../../api/client.js';
 import { handOver, removeMember, resetInviteLink, updateTeam } from '../../api/teamApi.js';
 import { SessionProvider } from '../../hooks/useSession.jsx';
+import { errorMessage } from '../../i18n/format.js';
 import i18n from '../../i18n/i18n.js';
 import { ToastProvider } from '../../ui/Toast.jsx';
 import TeamTools from './TeamTools.jsx';
@@ -116,6 +117,21 @@ it('reloads the team when a settings save is forbidden, so the leader tools can 
   await user.click(screen.getByRole('button', { name: 'SAVE SETTINGS' }));
   expect(await screen.findByText('You don’t have permission to do this.')).toBeInTheDocument();
   expect(onChange).toHaveBeenCalled();
+});
+
+it.each([
+  ['a server error', new ApiError(500, 'internal_error', 'oops')],
+  ['a dropped connection', new TypeError('Failed to fetch')],
+])('keeps the page and the typed settings after %s', async (label, failure) => {
+  const user = userEvent.setup();
+  vi.mocked(updateTeam).mockRejectedValueOnce(failure);
+  const onChange = renderTools(signedIn('leader'));
+  const name = await screen.findByLabelText('Team name');
+  await user.type(name, 'X');
+  await user.click(screen.getByRole('button', { name: 'SAVE SETTINGS' }));
+  expect(await screen.findByText(errorMessage(failure.code))).toBeInTheDocument();
+  expect(onChange).not.toHaveBeenCalled();
+  expect(name).toHaveValue('RakiaX');
 });
 
 it('asks before removing a member or handing the team over', async () => {
