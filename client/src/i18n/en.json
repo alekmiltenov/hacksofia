@@ -297,7 +297,7 @@
     "leave": {
       "title": "Leave the team",
       "text": "You become teamless and can join another team.",
-      "aloneText": "You are the only member, so leaving deletes the team.",
+      "aloneText": "You are the only member, so leaving deletes the team and its project.",
       "button": "LEAVE TEAM",
       "confirmTitle": "Leave the team?",
       "confirmText": "To come back, you’ll need an invitation or the leader’s OK.",
@@ -305,7 +305,8 @@
       "done": "You left the team.",
       "deleted": "You left, and the team was deleted.",
       "handOverTitle": "Hand over the team first",
-      "handOverText": "You lead a team with other members. Make one of them the leader, then you can leave."
+      "handOverText": "You lead a team with other members. Make one of them the leader, then you can leave.",
+      "ifLastText": "If everyone else has left by the time you confirm, leaving deletes the team and its project."
     },
     "requests": {
       "title": "Join requests",

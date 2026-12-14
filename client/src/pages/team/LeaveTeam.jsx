@@ -13,22 +13,23 @@ import { useToast } from '../../ui/Toast.jsx';
 // Any member can leave. A leader alone deletes the team by leaving; with others they must hand over first.
 export default function LeaveTeam({ teamId, isLeader, isAlone }) {
   const { t } = useTranslation();
-  const { refresh } = useSession();
+  const { user, refresh } = useSession();
   const navigate = useNavigate();
   const showToast = useToast();
   const [isOpen, setIsOpen] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
   const [error, setError] = useState(null);
-  const [deletesTeam, setDeletesTeam] = useState(false); // from the team as read just before asking
+  const [isLastMember, setIsLastMember] = useState(false); // from the team as read just before asking
 
-  // The others may have left since the page loaded, so read the team again before warning (or not) about deleting it
+  // Members may have left or the leadership changed since the page loaded, so read the team again before warning.
+  // The last member is always the leader, and the leader leaving alone deletes the team.
   async function askFirst() {
     setError(null);
     setIsChecking(true);
     try {
       const team = await getTeam(teamId);
-      setDeletesTeam(isLeader && team.members.length === 1);
+      setIsLastMember(team.members.length === 1 && team.members[0].id === user.id);
       setIsOpen(true);
     } catch (caught) {
       setError(caught);
@@ -47,7 +48,9 @@ export default function LeaveTeam({ teamId, isLeader, isAlone }) {
       setIsOpen(false);
       return;
     }
-    showToast(t(deletesTeam ? 'teamTools.leave.deleted' : 'teamTools.leave.done'), { tone: 'success' });
+    // The others may also have left while the dialog was open: only the team being gone says it was deleted
+    const isDeleted = await getTeam(teamId).then(() => false, (caught) => caught.code === 'not_found');
+    showToast(t(isDeleted ? 'teamTools.leave.deleted' : 'teamTools.leave.done'), { tone: 'success' });
     navigate('/teams');
     await refresh();
   }
@@ -73,7 +76,14 @@ export default function LeaveTeam({ teamId, isLeader, isAlone }) {
         onCancel={() => setIsOpen(false)}
         loading={isLeaving}
       >
-        <p>{t(deletesTeam ? 'teamTools.leave.aloneText' : 'teamTools.leave.confirmText')}</p>
+        {isLastMember ? (
+          <p>{t('teamTools.leave.aloneText')}</p>
+        ) : (
+          <>
+            <p>{t('teamTools.leave.confirmText')}</p>
+            <p>{t('teamTools.leave.ifLastText')}</p>
+          </>
+        )}
       </ConfirmDialog>
     </div>
   );
