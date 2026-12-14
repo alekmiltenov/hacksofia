@@ -6,6 +6,7 @@ import { useSession } from '../hooks/useSession.jsx';
 import { errorMessage } from '../i18n/format.js';
 import { isAdmin } from '../pages/admin/AdminGuard.jsx';
 import Button from '../ui/Button.jsx';
+import IconButton from '../ui/IconButton.jsx';
 import { useToast } from '../ui/Toast.jsx';
 import { scrollBehavior } from '../utils/seeded.js';
 import LanguageSwitch from './LanguageSwitch.jsx';
@@ -83,21 +84,21 @@ export default function Nav() {
         </nav>
 
         <LanguageSwitch />
-        <Link to={account.to} className="nav__register button button--accent" onClick={sameSpot(account.to)}>
+        <Button to={account.to} shadow className="nav__register" onClick={sameSpot(account.to)}>
           <span className="nav__register-label">{account.label}</span>
-        </Link>
+        </Button>
         {user && <Button variant="ghost" size="s" className="nav__sign-out" onClick={signOutAndClose}>{t('nav.signOut')}</Button>}
-        <button
-          type="button"
+        <IconButton
+          variant="outline"
           className="nav__menu-button"
-          aria-label={t(menuOpen ? 'nav.closeMenu' : 'nav.openMenu')}
+          label={t(menuOpen ? 'nav.closeMenu' : 'nav.openMenu')}
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen(!menuOpen)}
         >
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
             <path d={menuOpen ? 'M4 4L16 16M16 4L4 16' : 'M2 5H18M2 10H18M2 15H18'} />
           </svg>
-        </button>
+        </IconButton>
       </div>
 
       {menuOpen && (

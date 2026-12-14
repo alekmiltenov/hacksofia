@@ -1,5 +1,5 @@
 /* Button and IconButton: square, heavy, uppercase. Solid buttons lift on hover (a hard shadow appears)
-   and press flat when clicked. Codifies .button / .button--* from global.css. */
+   and press flat when clicked. */
 .ui-button {
   --button-shadow: var(--white);
   display: inline-flex;
