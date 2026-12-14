@@ -11,6 +11,8 @@ export default function ActionsDemo({ number }) {
     <Section eyebrow={number} title="Actions">
       <Demo label="Variants">
         {VARIANTS.map((variant) => <Button key={variant} variant={variant}>{variant}</Button>)}
+        <Button variant="chip" aria-pressed="true">chip on</Button>
+        <Button variant="chip" aria-pressed="false">chip off</Button>
       </Demo>
       <Demo label="On a light area">
         {/* .ink-block marks a light area, like the teams page: focus rings and ghost turn to its ink */}
@@ -18,6 +20,8 @@ export default function ActionsDemo({ number }) {
           <Button variant="dark">dark</Button>
           <Button variant="outline">outline</Button>
           <Button variant="ghost">ghost →</Button>
+          <Button variant="chip" aria-pressed="true">chip on</Button>
+          <Button variant="chip" aria-pressed="false">chip off</Button>
           <Button variant="outline" className="sg-focus">focus</Button>
         </div>
       </Demo>

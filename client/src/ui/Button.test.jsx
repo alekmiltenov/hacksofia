@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -89,6 +90,31 @@ describe('Button', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(onClick).not.toHaveBeenCalled();
+  });
+});
+
+describe('Button variant chip', () => {
+  it('passes aria-pressed on, so a filter says whether it is on', () => {
+    render(<><Button variant="chip" aria-pressed>All</Button><Button variant="chip" aria-pressed={false}>Wanted</Button></>);
+    expect(screen.getByRole('button', { name: 'All', pressed: true })).toHaveClass('ui-button--chip');
+    expect(screen.getByRole('button', { name: 'Wanted', pressed: false })).toHaveClass('ui-button--chip');
+  });
+
+  // Vitest doesn't apply imported stylesheets, so add the one under test.
+  it('fills when on: with the accent on dark areas, with the ink on light ones', () => {
+    const style = document.head.appendChild(document.createElement('style'));
+    style.textContent = readFileSync('src/ui/Button.css', 'utf8');
+    render(
+      <div style={{ '--accent': 'rgb(1, 2, 3)', '--black': 'rgb(4, 5, 6)' }}>
+        <Button variant="chip" aria-pressed>Dark</Button>
+        <div className="ink-block"><Button variant="chip" aria-pressed>Light</Button></div>
+      </div>,
+    );
+
+    // --black is the page itself on dark areas, so filling with it there would look the same as off
+    expect(getComputedStyle(screen.getByRole('button', { name: 'Dark' })).backgroundColor).toBe('rgb(1, 2, 3)');
+    expect(getComputedStyle(screen.getByRole('button', { name: 'Light' })).backgroundColor).toBe('rgb(4, 5, 6)');
+    style.remove();
   });
 });
 
