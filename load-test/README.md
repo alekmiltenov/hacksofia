@@ -32,7 +32,7 @@ read -rs SESSION_COOKIES && export SESSION_COOKIES    # bash: paste, then Enter
 $env:SESSION_COOKIES = Read-Host                     # PowerShell: paste, then Enter
 ```
 
-Both ask for the value instead of taking it on the command line, so it doesn't end up in your shell history.
+Both ask for the value instead of taking it on the command line, so it doesn't end up in your shell history. PowerShell's `Read-Host` takes at most 1,022 characters; for a longer list, use bash.
 
 A cookie signs in as that user, so sign out in the browser after the test.
 
@@ -71,5 +71,5 @@ For the real event, note that the server doesn't yet trust the proxy's forwarded
 
 1. Find the public IP of the machine that runs k6.
 2. Add an [IP Access rule](https://developers.cloudflare.com/waf/tools/ip-access-rules/) for it with the action **Allow**. It bypasses custom rules, rate limiting rules and managed rules, and stops Bot Fight Mode from triggering.
-3. An IP Access rule isn't documented to cover DDoS protection. Only if Security Events shows that the HTTP DDoS rules acted on the test, lower their sensitivity to **Essentially Off** for the run ([override parameters](https://developers.cloudflare.com/ddos-protection/managed-rulesets/http/override-parameters/)). Without Cloudflare Enterprise this change applies to every request to the domain, **production included**, so keep that run short.
-4. After the test, delete the IP Access rule and, if you changed it, restore the DDoS sensitivity straight away.
+3. An IP Access rule isn't documented to cover DDoS protection. Only if Security Events shows that the HTTP DDoS rules acted on the test, lower their sensitivity to **Essentially Off** for the run ([override parameters](https://developers.cloudflare.com/ddos-protection/managed-rulesets/http/override-parameters/)). Unless the plan is Enterprise with Advanced DDoS Protection, which can limit an override to some requests, it applies to every request to the domain. If staging and production share the domain, that is **production too**, so keep that run short.
+4. After the test, straight away: delete the IP Access rule, delete the Access Bypass policy if you added one, and restore the DDoS sensitivity if you changed it.

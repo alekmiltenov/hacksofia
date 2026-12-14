@@ -45,7 +45,7 @@ export default function ({ teamIds }) {
   // Undefined (signed out) when no cookies were given.
   const cookie = SESSION_COOKIES[__VU % SESSION_COOKIES.length];
 
-  // Every page of the site starts with these.
+  // The site loads these once per visit; asking on every page makes the test a worst case.
   http.batch([
     ['GET', `${BASE_URL}/api/me`, null, sessionParams(cookie)],
     `${BASE_URL}/api/settings`,
