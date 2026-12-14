@@ -97,7 +97,7 @@ function Suspect({ member, number }) {
   const role = skillName(member.role);
   return (
     <li className={`lineup__spot${member.isLeader ? ' lineup__spot--leader' : ''}`}>
-      <Link to={`/hackers/${member.id}`} className="lineup__link" aria-label={`${name}, ${role}`}>
+      <Link to={`/hackers/${member.id}`} className="lineup__link" aria-label={role ? `${name}, ${role}` : name}>
         <span className="lineup__stage">
           <span className="lineup__figure" style={{ width: `${height}%`, WebkitMaskImage: FIGURE_MASK, maskImage: FIGURE_MASK }} />
         </span>
