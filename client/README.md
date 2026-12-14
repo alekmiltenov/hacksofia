@@ -59,8 +59,9 @@ Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `
   signs out on the server and refreshes. Without a backend nobody is ever signed in.
 - **After sign-in** people with an incomplete profile go to `/account` (`pages/AccountPage.jsx`), which says why: no team
   until the profile is complete. Its parts (`pages/account/`) are tabs on wider screens and stacked on phones: the
-  profile form (rules in `profile.js`, matching `server/src/schemas/profile.ts`), placeholders for the avatar and the
-  inbox, the language (saved as `locale` for emails, and switches the site) and deleting the account.
+  profile form (rules in `profile.js`, matching `server/src/schemas/profile.ts`), a placeholder for the avatar, the inbox
+  (pending invitations and join requests, counted on its tab and the nav's account link), the language (saved as
+  `locale` for emails, and switches the site) and deleting the account.
 
 ## Admin area
 
@@ -79,11 +80,12 @@ itself; the screens only follow it.
   (`ResultsPublishing.jsx`). Visitors see them on `/leaderboard` (`pages/LeaderboardPage.jsx`); the nav and home page
   link there only once published.
 
-### Add a list section (mentors, judges, sponsors)
+### Add a list section
 
 `pages/admin/AdminResource.jsx` is the whole list page: search box, sortable `Table` with EDIT and DELETE on each row,
 add/edit in a `Dialog` form that shows the server's field errors, delete after a `ConfirmDialog`, toasts, reload after
-each change. `AdminTracksPage.jsx` is the example to copy:
+each change. `AdminTracksPage.jsx` is the example to copy; mentors, judges and sponsors are built the same way, with the
+shared pieces below.
 
 1. Add the calls to `api/adminApi.js` (`listMentors`, `createMentor`, `updateMentor`, `deleteMentor`).
 2. Create `pages/admin/AdminMentorsPage.jsx` that renders `<AdminResource … />` with:
@@ -95,12 +97,21 @@ each change. `AdminTracksPage.jsx` is the example to copy:
      list, for a default that depends on it);
    - `Fields`: a component `({ values, errors, onChange(field, value) })` with one `Field` per input. `errors` is keyed
      by the API's field names, so name the form values like the API fields;
+   - `dialogSize="l"` for side-by-side fields, and `texts.saveErrors` (`{ code: text }`) where a save error needs more
+     than the shared message (`mentor_full` on the mentors page);
    - `save(values, item)`: turn the values into the request body and create (`item` null) or update;
      `remove(item)`: delete;
    - `reorder(items)`: optional, for a list saved in an order (results): adds up and down buttons to each row and saves
      the new order. It needs `texts.moveUp(item)` and `texts.moveDown(item)`, and unsortable columns.
 3. Add its `<Route>` in `AdminArea.jsx` and its `to` in `SECTIONS`, with the text under `admin.<section>` in both
    `i18n/*.json`, and a test next to it (`AdminTracksPage.test.jsx` shows how).
+
+Shared by the content pages:
+
+- `contentList(name)` in `api/adminApi.js`: `list`, `save(item, body)` and `remove(item)` for `/admin/<name>`.
+- `AdminFields.jsx`: `TextField` (one line or `multiline`), `BilingualFields` (`<name>Bg` and `<name>En` side by side),
+  `ImageUrlField` (with a preview), `VisibleField`, and `textValues` / `optionalValues` to fill the form and build the body.
+- `NameCell.jsx`: the name column with the picture and the HIDDEN mark; `ImagePreview.jsx` shows the picture.
 
 ## Deploy
 

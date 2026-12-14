@@ -1,17 +1,17 @@
 import { createContext, useCallback, useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { createResult, deleteResult, listResults, listTeams, updateResult } from '../../api/adminApi.js';
+import { listTeams, resultsApi } from '../../api/adminApi.js';
 import { localized } from '../../i18n/format.js';
 import Field from '../../ui/Field.jsx';
 import Select from '../../ui/Select.jsx';
-import TextArea from '../../ui/TextArea.jsx';
-import TextInput from '../../ui/TextInput.jsx';
+import { BilingualFields, TextField, optionalValues, textValues } from './AdminFields.jsx';
 import AdminResource from './AdminResource.jsx';
 import ResultsPublishing from './ResultsPublishing.jsx';
 
 // server/API.md, admin results
 const MAX_AWARD_LENGTH = 100;
 const MAX_NOTE_LENGTH = 300;
+const OPTIONAL = ['awardBg', 'awardEn', 'note'];
 
 const TeamsContext = createContext([]); // the team picker's choices: AdminResource gives Fields no other props
 
@@ -21,7 +21,7 @@ export default function AdminResultsPage() {
 
   // Results only carry a teamId
   const load = useCallback(async () => {
-    const [results, loadedTeams] = await Promise.all([listResults(), listTeams()]);
+    const [results, loadedTeams] = await Promise.all([resultsApi.list(), listTeams()]);
     setTeams(loadedTeams);
     const names = new Map(loadedTeams.map((team) => [team.id, team.name]));
     return results.map((result) => ({ ...result, teamName: names.get(result.teamId) ?? '' }));
@@ -59,7 +59,8 @@ export default function AdminResultsPage() {
         toForm={toForm}
         Fields={ResultFields}
         save={saveResult}
-        remove={(result) => deleteResult(result.id)}
+        remove={resultsApi.remove}
+        dialogSize="l"
         reorder={saveOrder}
       />
       <ResultsPublishing />
@@ -67,34 +68,28 @@ export default function AdminResultsPage() {
   );
 }
 
-function ResultFields({ values, errors, onChange }) {
+function ResultFields(form) {
   const { t } = useTranslation();
+  const { values, errors, onChange } = form;
   const teams = useContext(TeamsContext);
   const options = teams
     .map((team) => ({ value: team.id, label: team.name }))
     .sort((a, b) => a.label.localeCompare(b.label));
-  const input = (name) => ({ value: values[name], onChange: (event) => onChange(name, event.target.value) });
 
   return (
     <>
       <Field label={t('admin.results.team')} required error={errors.teamId}>
-        <Select options={options} placeholder={t('admin.results.chooseTeam')} {...input('teamId')} />
+        <Select
+          value={values.teamId}
+          placeholder={t('admin.results.chooseTeam')}
+          options={options}
+          onChange={(event) => onChange('teamId', event.target.value)}
+        />
       </Field>
-      <Field label={t('admin.results.place')} hint={t('admin.results.placeHint')} error={errors.place}>
-        <TextInput type="number" min={1} {...input('place')} />
-      </Field>
-      <Field label={t('admin.results.awardBg')} error={errors.awardBg}>
-        <TextInput maxLength={MAX_AWARD_LENGTH} {...input('awardBg')} />
-      </Field>
-      <Field label={t('admin.results.awardEn')} hint={t('admin.results.awardEnHint')} error={errors.awardEn}>
-        <TextInput maxLength={MAX_AWARD_LENGTH} {...input('awardEn')} />
-      </Field>
-      <Field label={t('admin.results.note')} hint={t('admin.results.noteHint')} error={errors.note}>
-        <TextArea maxLength={MAX_NOTE_LENGTH} {...input('note')} />
-      </Field>
-      <Field label={t('admin.results.order')} hint={t('admin.results.orderHint')} required error={errors.order}>
-        <TextInput type="number" {...input('order')} />
-      </Field>
+      <TextField {...form} name="place" label={t('admin.results.place')} hint={t('admin.results.placeHint')} type="number" min="1" />
+      <BilingualFields {...form} name="award" label={t('admin.results.award')} maxLength={MAX_AWARD_LENGTH} />
+      <TextField {...form} name="note" label={t('admin.results.note')} hint={t('admin.results.noteHint')} multiline maxLength={MAX_NOTE_LENGTH} />
+      <TextField {...form} name="order" label={t('admin.results.order')} hint={t('admin.results.orderHint')} type="number" required />
     </>
   );
 }
@@ -102,30 +97,24 @@ function ResultFields({ values, errors, onChange }) {
 // A new result goes last
 function toForm(result, results) {
   return {
-    teamId: result?.teamId ?? '',
+    ...textValues(result, ['teamId', ...OPTIONAL]),
     place: String(result?.place ?? ''),
-    awardBg: result?.awardBg ?? '',
-    awardEn: result?.awardEn ?? '',
-    note: result?.note ?? '',
     order: String(result?.order ?? Math.max(0, ...results.map((other) => other.order)) + 1),
   };
 }
 
 function saveResult(values, result) {
-  const body = {
+  return resultsApi.save(result, {
     teamId: values.teamId,
     place: values.place === '' ? null : Number(values.place),
-    awardBg: values.awardBg.trim() || null,
-    awardEn: values.awardEn.trim() || null,
-    note: values.note.trim() || null,
+    ...optionalValues(values, OPTIONAL),
     order: Number(values.order),
-  };
-  return result ? updateResult(result.id, body) : createResult(body);
+  });
 }
 
 // Numbers them all from 1: swapping two orders would do nothing for results that share one
 async function saveOrder(results) {
   for (const [index, result] of results.entries()) {
-    if (result.order !== index + 1) await updateResult(result.id, { order: index + 1 });
+    if (result.order !== index + 1) await resultsApi.save(result, { order: index + 1 });
   }
 }

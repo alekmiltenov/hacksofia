@@ -18,16 +18,18 @@ import { useToast } from '../../ui/Toast.jsx';
  * One admin list page: search + sortable Table, add/edit in a Dialog form, delete after a ConfirmDialog.
  * How a section uses it: client/README.md, "Admin area". AdminTracksPage.jsx is the example.
  *
- * texts    { title, description, caption, add, addTitle, editTitle, deleteTitle, deleteText(item), empty }
+ * texts    { title, description, caption, add, addTitle, editTitle, deleteTitle, deleteText(item), empty,
+ *            saveErrors? { code: text } where a save error needs more than the shared message }
  * load()   → the items; columns are Table columns (Edit and Delete are added)
  * searchText(item) → the text the search box matches
  * toForm(item, items) → the form's values; item is null for a new one, items is the loaded list
  * Fields   component ({ values, errors, onChange(field, value) }) with the form's Fields
  * save(values, item) creates (item null) or updates; remove(item) deletes
+ * dialogSize: the form Dialog's size, 'l' for side by side fields
  * reorder(items)   optional, for lists load() returns in a saved order: adds up and down buttons to each row and saves the
  *                  new order. Needs texts.moveUp(item) and texts.moveDown(item); leave the columns unsortable.
  */
-export default function AdminResource({ texts, load, columns, searchText, toForm, Fields, save, remove, reorder }) {
+export default function AdminResource({ texts, load, columns, searchText, toForm, Fields, dialogSize, save, remove, reorder }) {
   const { t } = useTranslation();
   const showToast = useToast();
   const [items, setItems] = useState(null); // null while loading
@@ -153,6 +155,8 @@ export default function AdminResource({ texts, load, columns, searchText, toForm
       {editing && (
         <FormDialog
           title={editing.item ? texts.editTitle : texts.addTitle}
+          size={dialogSize}
+          saveErrors={texts.saveErrors}
           initialValues={toForm(editing.item, items ?? [])}
           Fields={Fields}
           submit={(values) => save(values, editing.item)}
@@ -176,13 +180,21 @@ export default function AdminResource({ texts, load, columns, searchText, toForm
 }
 
 // Mounted fresh for every add or edit, so it starts from that item's values.
-function FormDialog({ title, initialValues, Fields, submit, onSaved, onClose }) {
+function FormDialog({ title, size, saveErrors, initialValues, Fields, submit, onSaved, onClose }) {
   const { t } = useTranslation();
   const formId = useId();
+  const formRef = useRef(null);
   const [values, setValues] = useState(initialValues);
   const [error, setError] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const fieldErrors = Object.fromEntries(Object.entries(error?.fields ?? {}).map(([field, code]) => [field, errorMessage(code)]));
+
+  // A long form scrolls inside the dialog, so bring what went wrong into view
+  useEffect(() => {
+    if (!error) return;
+    const problem = formRef.current.querySelector('[aria-invalid="true"]') ?? formRef.current.firstElementChild;
+    problem.scrollIntoView?.({ block: 'center' }); // jsdom has no scrolling
+  }, [error]);
 
   async function onSubmit(event) {
     event.preventDefault();
@@ -206,9 +218,9 @@ function FormDialog({ title, initialValues, Fields, submit, onSaved, onClose }) 
     </>
   );
   return (
-    <Dialog open title={title} onClose={close} actions={actions} closeLabel={t('common.dismiss')}>
-      <form id={formId} className="admin__form" onSubmit={onSubmit}>
-        {error && <FormError title={errorMessage(error.code)} />}
+    <Dialog open title={title} size={size} onClose={close} actions={actions} closeLabel={t('common.dismiss')}>
+      <form ref={formRef} id={formId} className="admin__form" onSubmit={onSubmit}>
+        {error && <FormError title={saveErrors?.[error.code] ?? errorMessage(error.code)} />}
         <Fields values={values} errors={fieldErrors} onChange={(field, value) => setValues((old) => ({ ...old, [field]: value }))} />
       </form>
     </Dialog>

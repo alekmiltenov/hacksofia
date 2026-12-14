@@ -5,8 +5,6 @@ import { API_URL, request } from './client.js';
 
 const PATHS = {
   settings: '/admin/settings',
-  results: '/admin/results',
-  result: (resultId) => `/admin/results/${encodeURIComponent(resultId)}`,
   users: '/admin/users',
   teams: '/teams',
   incompleteTeams: '/admin/teams/incomplete',
@@ -58,20 +56,19 @@ export async function deleteTrack(trackId) {
   await request(PATHS.track(trackId), { method: 'DELETE' });
 }
 
-// Returned in leaderboard order
-export async function listResults() {
-  return (await request(PATHS.results)).results;
+// Mentors, judges, sponsors and results share one shape: GET and POST /admin/<name>, PATCH and DELETE /admin/<name>/:id.
+// list() → the items; save(item, body) creates (item null) or updates; remove(item) deletes.
+function contentList(name) {
+  const path = `/admin/${name}`;
+  const itemPath = (item) => `${path}/${encodeURIComponent(item.id)}`;
+  return {
+    list: async () => (await request(path))[name],
+    save: (item, body) => request(item ? itemPath(item) : path, { method: item ? 'PATCH' : 'POST', body }),
+    remove: (item) => request(itemPath(item), { method: 'DELETE' }),
+  };
 }
 
-/** body: { teamId, place, awardBg, awardEn, note, order } */
-export async function createResult(body) {
-  return (await request(PATHS.results, { method: 'POST', body })).result;
-}
-
-export async function updateResult(resultId, body) {
-  return (await request(PATHS.result(resultId), { method: 'PATCH', body })).result;
-}
-
-export async function deleteResult(resultId) {
-  await request(PATHS.result(resultId), { method: 'DELETE' });
-}
+export const mentorsApi = contentList('mentors');
+export const judgesApi = contentList('judges');
+export const sponsorsApi = contentList('sponsors');
+export const resultsApi = contentList('results'); // listed in leaderboard order

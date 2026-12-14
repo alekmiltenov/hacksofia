@@ -2,18 +2,13 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import {
-  createResult, deleteResult, getAdminSettings, listResults, listTeams, updateAdminSettings, updateResult,
-} from '../../api/adminApi.js';
+import { getAdminSettings, listTeams, resultsApi, updateAdminSettings } from '../../api/adminApi.js';
 import i18n from '../../i18n/i18n.js';
 import { ToastProvider } from '../../ui/Toast.jsx';
 import AdminResultsPage from './AdminResultsPage.jsx';
 
 vi.mock('../../api/adminApi.js', () => ({
-  listResults: vi.fn(),
-  createResult: vi.fn(),
-  updateResult: vi.fn(),
-  deleteResult: vi.fn(),
+  resultsApi: { list: vi.fn(), save: vi.fn(), remove: vi.fn() },
   listTeams: vi.fn(),
   getAdminSettings: vi.fn(),
   updateAdminSettings: vi.fn(),
@@ -27,6 +22,8 @@ const RESULTS = [
   result('r2', 'b', 5, { place: 2, note: '87 points' }),
   result('r3', 'c', 5, { awardBg: 'Дизайн' }),
 ];
+// What the page passes back to the API calls: the result with its team's name
+const RESULTS_WITH_NAMES = RESULTS.map((entry, i) => ({ ...entry, teamName: TEAMS[[1, 0, 2][i]].name }));
 
 const renderPage = () => render(<MemoryRouter><ToastProvider><AdminResultsPage /></ToastProvider></MemoryRouter>);
 const teamCells = () => screen.getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell')[2].textContent);
@@ -37,11 +34,10 @@ const button = (name) => screen.getByRole('button', { name });
 beforeAll(() => i18n.changeLanguage('en'));
 
 beforeEach(() => {
-  vi.mocked(listResults).mockReset().mockResolvedValue(RESULTS);
+  vi.mocked(resultsApi.list).mockReset().mockResolvedValue(RESULTS);
   vi.mocked(listTeams).mockReset().mockResolvedValue(TEAMS);
-  vi.mocked(createResult).mockReset().mockResolvedValue({});
-  vi.mocked(updateResult).mockReset().mockResolvedValue({});
-  vi.mocked(deleteResult).mockReset().mockResolvedValue(undefined);
+  vi.mocked(resultsApi.save).mockReset().mockResolvedValue({});
+  vi.mocked(resultsApi.remove).mockReset().mockResolvedValue(null);
   vi.mocked(getAdminSettings).mockReset().mockResolvedValue({ leaderboardPublished: false });
   vi.mocked(updateAdminSettings).mockReset()
     .mockImplementation(async ({ leaderboardPublished }) => ({ settings: { leaderboardPublished } }));
@@ -71,7 +67,7 @@ it('adds a result for a picked team, last in the order, with empty fields sent a
   await user.type(within(dialog).getByRole('textbox', { name: /Award in English/ }), 'Best design');
   await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
 
-  expect(createResult).toHaveBeenCalledWith({ teamId: 'c', place: 3, awardBg: null, awardEn: 'Best design', note: null, order: 6 });
+  expect(resultsApi.save).toHaveBeenCalledWith(null, { teamId: 'c', place: 3, awardBg: null, awardEn: 'Best design', note: null, order: 6 });
   expect(await screen.findByText('Saved.')).toBeInTheDocument();
 });
 
@@ -87,11 +83,11 @@ it('edits a result from its current values and can clear them', async () => {
   await user.clear(within(dialog).getByRole('textbox', { name: /Note or score/ }));
   await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
 
-  expect(updateResult).toHaveBeenCalledWith('r2', { teamId: 'b', place: null, awardBg: null, awardEn: null, note: null, order: 5 });
+  expect(resultsApi.save).toHaveBeenCalledWith(RESULTS_WITH_NAMES[1], { teamId: 'b', place: null, awardBg: null, awardEn: null, note: null, order: 5 });
 });
 
 it('shows the server’s field errors next to their inputs', async () => {
-  vi.mocked(createResult).mockRejectedValue({ code: 'validation_failed', fields: { teamId: 'invalid', order: 'too_long' } });
+  vi.mocked(resultsApi.save).mockRejectedValue({ code: 'validation_failed', fields: { teamId: 'invalid', order: 'too_long' } });
   const user = userEvent.setup();
   renderPage();
   await loaded();
@@ -116,7 +112,7 @@ it('deletes a result after confirming', async () => {
   expect(confirm).toHaveTextContent('“Bytes”');
   await user.click(within(confirm).getByRole('button', { name: 'DELETE' }));
 
-  expect(deleteResult).toHaveBeenCalledWith('r2');
+  expect(resultsApi.remove).toHaveBeenCalledWith(RESULTS_WITH_NAMES[1]);
 });
 
 it('moves a result down and saves the new numbering, also where two shared an order', async () => {
@@ -125,7 +121,7 @@ it('moves a result down and saves the new numbering, also where two shared an or
   await loaded();
   expect(button('Move up: Arrays')).toBeDisabled();
   expect(button('Move down: Cache')).toBeDisabled();
-  vi.mocked(listResults).mockResolvedValue([
+  vi.mocked(resultsApi.list).mockResolvedValue([
     { ...RESULTS[0], order: 1 }, { ...RESULTS[2], order: 2 }, { ...RESULTS[1], order: 3 },
   ]);
 
@@ -133,14 +129,14 @@ it('moves a result down and saves the new numbering, also where two shared an or
 
   await waitFor(() => expect(teamCells()).toEqual(['Arrays', 'Cache', 'Bytes']));
   // Arrays already is number 1
-  expect(vi.mocked(updateResult).mock.calls).toEqual([['r3', { order: 2 }], ['r2', { order: 3 }]]);
+  expect(vi.mocked(resultsApi.save).mock.calls.map(([result, body]) => [result.id, body])).toEqual([['r3', { order: 2 }], ['r2', { order: 3 }]]);
 });
 
 it('keeps the focus on the button that moved a result', async () => {
   const user = userEvent.setup();
   renderPage();
   await loaded();
-  vi.mocked(listResults).mockResolvedValue([RESULTS[1], RESULTS[0], RESULTS[2]]);
+  vi.mocked(resultsApi.list).mockResolvedValue([RESULTS[1], RESULTS[0], RESULTS[2]]);
 
   await user.click(button('Move down: Arrays'));
 
@@ -148,14 +144,14 @@ it('keeps the focus on the button that moved a result', async () => {
   expect(button('Move down: Arrays')).toHaveFocus();
 
   // back at the top the up arrow is disabled, so the focus goes to the other one
-  vi.mocked(listResults).mockResolvedValue(RESULTS);
+  vi.mocked(resultsApi.list).mockResolvedValue(RESULTS);
   await user.click(button('Move up: Arrays'));
   await waitFor(() => expect(teamCells()).toEqual(['Arrays', 'Bytes', 'Cache']));
   expect(button('Move down: Arrays')).toHaveFocus();
 });
 
 it('explains a failed move and shows what is saved', async () => {
-  vi.mocked(updateResult).mockRejectedValue({ code: 'not_found' });
+  vi.mocked(resultsApi.save).mockRejectedValue({ code: 'not_found' });
   const user = userEvent.setup();
   renderPage();
   await loaded();
@@ -163,7 +159,7 @@ it('explains a failed move and shows what is saved', async () => {
   await user.click(button('Move up: Bytes'));
 
   expect(await screen.findByText('We couldn’t find what you asked for.')).toBeInTheDocument();
-  expect(listResults).toHaveBeenCalledTimes(2);
+  expect(resultsApi.list).toHaveBeenCalledTimes(2);
   expect(teamCells()).toEqual(['Arrays', 'Bytes', 'Cache']);
 });
 
