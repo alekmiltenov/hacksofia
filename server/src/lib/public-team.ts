@@ -14,6 +14,8 @@ export const publicTeamSelect = {
   projectDescription: true,
   repoUrl: true,
   websiteUrl: true,
+  snapshotSha: true,
+  snapshotAt: true,
   stack: true,
   openRoles: true,
   targetSize: true,
@@ -48,6 +50,8 @@ export function serializePublicTeam(team: PublicTeam) {
       description: team.projectDescription,
       repoUrl: team.repoUrl,
       websiteUrl: team.websiteUrl,
+      snapshotSha: team.snapshotSha,
+      snapshotAt: team.snapshotAt?.toISOString() ?? null,
     },
   };
 }

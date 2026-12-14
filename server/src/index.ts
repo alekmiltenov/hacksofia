@@ -37,14 +37,20 @@ if (process.env.NODE_ENV === 'production') {
   }
 }
 
-const [{ app }, { db, googleSignInDb }, { createShutdownHandler }] =
-  await Promise.all([
-    import('./app.js'),
-    import('./lib/db.js'),
-    import('./lib/shutdown.js'),
-  ]);
+const [
+  { app },
+  { db, googleSignInDb },
+  { createShutdownHandler },
+  { startSnapshotTimer },
+] = await Promise.all([
+  import('./app.js'),
+  import('./lib/db.js'),
+  import('./lib/shutdown.js'),
+  import('./services/repo-snapshot.js'),
+]);
 
 const server = app.listen(port);
+startSnapshotTimer();
 const shutdown = createShutdownHandler({
   server,
   async disconnect() {
