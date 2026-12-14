@@ -115,6 +115,9 @@ it('creates and renames a team at the Unicode length limits with a public respon
     ],
     mentor: null,
     track: null,
+    stack: [],
+    openRoles: [],
+    targetSize: null,
     project: {
       title: null,
       description: null,

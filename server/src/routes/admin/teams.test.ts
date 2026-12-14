@@ -144,6 +144,35 @@ it('updates team information and leadership, replaces a mentor while selection i
     );
 });
 
+it('sets the stack, open roles and target size and logs them', async () => {
+  const patch = {
+    stack: ['React', 'Go'],
+    openRoles: ['Designer'],
+    targetSize: 4,
+  };
+  await write('patch', teamPath)
+    .send(patch)
+    .expect(200)
+    .expect(({ body }) => expect(body).toMatchObject({ team: patch }));
+  expect(await db.adminLog.findMany({ where: { adminId } })).toMatchObject([
+    {
+      action: 'team.update',
+      targetId: teamId,
+      before: { stack: [], openRoles: [], targetSize: null },
+      after: patch,
+    },
+  ]);
+  await write('patch', teamPath)
+    .send({ stack: ['react', 'React'] })
+    .expect(400)
+    .expect(({ body }) =>
+      expect(body).toMatchObject({
+        error: 'validation_failed',
+        fields: { stack: 'invalid' },
+      }),
+    );
+});
+
 it('deletes the team, frees its members, and logs its pre-delete state', async () => {
   await db.joinRequest.create({ data: { teamId, userId: candidateId } });
   await db.invitation.create({ data: { teamId, userId: candidateId } });

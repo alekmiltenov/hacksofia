@@ -70,6 +70,9 @@ model Team {
   projectDescription String?
   repoUrl            String?
   websiteUrl         String?
+  stack              String[]      @default([])
+  openRoles          String[]      @default([])
+  targetSize         Int?
   createdAt          DateTime      @default(now())
   leader             User          @relation("TeamLeader", fields: [leaderId, id], references: [id, teamId], onDelete: NoAction, onUpdate: NoAction)
   members            User[]        @relation("TeamMembers")

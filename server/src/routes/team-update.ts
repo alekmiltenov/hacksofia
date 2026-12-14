@@ -23,16 +23,15 @@ export async function updateTeam(
     if (!isMember) {
       throw new AppError(403, 'forbidden', 'Only members can edit the team.');
     }
-    if (
-      team.leaderId !== userId &&
-      (patch.name !== undefined || patch.trackId !== undefined)
-    ) {
+    const hasLeaderField =
+      patch.name !== undefined ||
+      patch.trackId !== undefined ||
+      patch.targetSize !== undefined;
+    if (team.leaderId !== userId && hasLeaderField) {
       throw new AppError(
         403,
         'forbidden',
-        patch.name !== undefined
-          ? 'Only the leader can rename the team.'
-          : 'Only the leader can change the team track.',
+        'Only the leader can change the team name, track or target size.',
       );
     }
     if (patch.trackId && !track) {
