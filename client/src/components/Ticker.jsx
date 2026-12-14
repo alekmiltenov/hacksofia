@@ -8,13 +8,15 @@ export default function Ticker() {
   const ticker = getTicker(useEventContent());
   const lines = [...ticker, ...ticker];
   return (
-    <div className="ticker ink-block font-display" aria-hidden="true">
-      <Marquee seconds={24}>
-        {lines.flatMap((line, i) => [
-          <span key={`t${i}`} className="ticker__item">{line}</span>,
-          <span key={`d${i}`} className="ticker__dot">●</span>,
-        ])}
-      </Marquee>
+    <div className="ticker-clip">
+      <div className="ticker ink-block font-display" aria-hidden="true">
+        <Marquee seconds={24}>
+          {lines.flatMap((line, i) => [
+            <span key={`t${i}`} className="ticker__item">{line}</span>,
+            <span key={`d${i}`} className="ticker__dot">●</span>,
+          ])}
+        </Marquee>
+      </div>
     </div>
   );
 }
