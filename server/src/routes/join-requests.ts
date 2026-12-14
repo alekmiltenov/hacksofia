@@ -76,25 +76,33 @@ joinRequests.get(
         'Sign in to view join requests.',
       );
 
-    const team = await db.team.findUnique({
-      where: { id },
-      select: { leaderId: true },
-    });
-    if (!team) {
-      throw new AppError(404, 'not_found', 'This team does not exist.');
-    }
-    if (team.leaderId !== session.user.id) {
-      throw new AppError(
-        403,
-        'forbidden',
-        'Only the leader can view join requests.',
-      );
-    }
-    const pending = await db.joinRequest.findMany({
-      where: { teamId: id, status: 'pending' },
-      select: { ...joinRequestSelect, user: { select: publicProfileSelect } },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-    });
+    const pending = await db.$transaction(
+      async (tx) => {
+        const team = await tx.team.findUnique({
+          where: { id },
+          select: { leaderId: true },
+        });
+        if (!team) {
+          throw new AppError(404, 'not_found', 'This team does not exist.');
+        }
+        if (team.leaderId !== session.user.id) {
+          throw new AppError(
+            403,
+            'forbidden',
+            'Only the leader can view join requests.',
+          );
+        }
+        return tx.joinRequest.findMany({
+          where: { teamId: id, status: 'pending' },
+          select: {
+            ...joinRequestSelect,
+            user: { select: publicProfileSelect },
+          },
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        });
+      },
+      { isolationLevel: 'RepeatableRead' },
+    );
     return res.json({
       joinRequests: pending.map(({ user, ...joinRequest }) => ({
         ...joinRequest,

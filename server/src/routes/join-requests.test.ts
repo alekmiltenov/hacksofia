@@ -188,6 +188,60 @@ it('lets the requester cancel silently and apply to the team again', async () =>
   await post(path, requester).expect(201);
 });
 
+it('reads leader and pending requests from one snapshot without locking', async () => {
+  const leader = await login(leaderId);
+  const memberId = `${teamId}-member`;
+  await db.user.create({
+    data: {
+      ...profile,
+      id: memberId,
+      email: `${memberId}@example.com`,
+      phone: '+359888888888',
+      tshirtSize: 'M',
+      teamId,
+    },
+  });
+
+  const runTransaction = db.$transaction.bind(db);
+  vi.spyOn(db, '$transaction').mockImplementationOnce(
+    (
+      fn: Parameters<typeof db.$transaction>[0],
+      options?: Parameters<typeof db.$transaction>[1],
+    ) => {
+      if (typeof fn !== 'function') {
+        throw new Error('Expected interactive transaction');
+      }
+      return runTransaction(async (tx) => {
+        const findPending = tx.joinRequest.findMany.bind(tx.joinRequest);
+        vi.spyOn(tx.joinRequest, 'findMany').mockImplementationOnce((async (
+          args: Parameters<typeof tx.joinRequest.findMany>[0],
+        ) => {
+          await db.team.update({
+            where: { id: teamId },
+            data: { leaderId: memberId },
+          });
+          await db.joinRequest.create({
+            data: { teamId, userId: requesterId },
+          });
+          return findPending(args);
+        }) as unknown as typeof tx.joinRequest.findMany);
+        return fn(tx);
+      }, options);
+    },
+  );
+
+  await request(app)
+    .get(path)
+    .set('Cookie', leader)
+    .expect(200, { joinRequests: [] });
+
+  await request(app)
+    .get(path)
+    .set('Cookie', leader)
+    .expect(403)
+    .expect(hasError('forbidden'));
+});
+
 function expectEmail(userId: string, subject: string) {
   expect(send).toHaveBeenCalledExactlyOnceWith(
     'https://api.resend.com/emails',
