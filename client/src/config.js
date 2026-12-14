@@ -1,5 +1,7 @@
 // All event details and site copy live here.
 // Change dates, venue, prizes, sponsors and colours in this one file.
+// With a backend, the dates, venue, theme, tracks and sponsors come from the admin API instead
+// (see hooks/useEventContent.jsx), and the values here are only the example data.
 
 import paysafeLogo from './assets/sponsors/paysafe.webp';
 
@@ -25,27 +27,31 @@ export const EVENT = {
   tracks: [],
 };
 
-export const HAS_TRACKS = EVENT.tracks.length > 0;
-
 // The short facts shown in the coloured band under the hero, under the WHEN calendar and WHERE map.
-export const FACTS = [
+export const getFacts = ({ theme }) => [
   { label: 'FORMAT', value: `${EVENT.durationHours} HOURS` },
   { label: 'TEAMS', value: `${EVENT.teamSize.min}–${EVENT.teamSize.max} PEOPLE` },
   { label: 'PRIZES', value: EVENT.prizes },
-  { label: 'THEME', value: EVENT.theme },
+  { label: 'THEME', value: theme },
 ];
 
 // HOW IT WORKS, the five steps on the home page. `now: true` lights a step up (it's open / happening).
 // `when` is the small line above each title: put real dates in as they're set.
-export const HOW_IT_WORKS = [
-  { title: 'SIGN UP', text: 'Your name, email and phone. Takes a minute.', when: 'OPEN NOW', now: true },
-  { title: 'FIND A TEAM', text: `Start a team or join one. Teams are ${EVENT.teamSize.min}–${EVENT.teamSize.max} people.`, when: 'OPEN NOW', now: true },
-  { title: 'THEME REVEAL', text: 'Everyone finds out what to build at the same moment.', when: 'DATE TBA' },
-  { title: `${EVENT.durationHours} HOURS`, text: `Build it, together, at ${EVENT.venue.name}.`, when: EVENT.dates },
+export const getSteps = ({ dates, venue, themeRevealed, signUp, discordUrl }) => [
+  { title: 'SIGN UP', text: 'Your name, email and phone. Takes a minute.', when: signUp.when, now: signUp.isOpen },
+  {
+    title: 'FIND A TEAM',
+    text: `Start a team or join one. Teams are ${EVENT.teamSize.min}–${EVENT.teamSize.max} people.`,
+    when: 'OPEN NOW',
+    now: true,
+    link: discordUrl && { href: discordUrl, label: 'Ask on Discord →' },
+  },
+  { title: 'THEME REVEAL', text: 'Everyone finds out what to build at the same moment.', when: themeRevealed ? 'REVEALED' : 'DATE TBA' },
+  { title: `${EVENT.durationHours} HOURS`, text: `Build it, together${venue.name ? `, at ${venue.name}` : ''}.`, when: dates },
   { title: 'PITCH', text: `Show it on stage. ${EVENT.prizes} in prizes.`, when: 'LAST DAY' },
 ];
 
-// FAQ on the home page, in this order (two columns on desktop). Answers are plain text.
+// FAQ in the footer, in this order (two columns on desktop). Answers are plain text.
 export const FAQ = [
   { q: 'Who can join?', a: 'Students from grades 8–12 and university students.' },
   { q: 'How much does it cost?', a: `Nothing. ${EVENT.name === 'HACKSOFIA' ? 'HackSofia' : EVENT.name} is free.` },
@@ -59,13 +65,13 @@ export const FAQ = [
 ];
 
 // Lines that scroll in the tilted white strip under the hero.
-export const TICKER = [
+export const getTicker = ({ dates, venue, theme, tracks }) => [
   `${EVENT.durationHours} HOURS`,
-  'CAPITAL FORT · SOFIA',
-  EVENT.dates,
+  venue.line.toUpperCase(),
+  dates,
   `TEAMS OF ${EVENT.teamSize.min}–${EVENT.teamSize.max}`,
   `${EVENT.prizes} IN PRIZES`,
-  HAS_TRACKS ? EVENT.tracks.join(' · ').toUpperCase() : `THEME: ${EVENT.theme}`,
+  tracks.length ? tracks.join(' · ').toUpperCase() : `THEME: ${theme}`,
 ];
 
 // Headline sponsor. `logo` is an imported image from src/assets/sponsors/ (or a /public path).
@@ -80,7 +86,7 @@ export const HEADLINE_SPONSOR = {
 };
 
 // Set to false while only the headline sponsor is confirmed (hides both scrolling sponsor/partner strips).
-// Flip to true (or wire to admin /api/sponsors later) when more sponsors and partners join.
+// Flip to true when more sponsors and partners join. Example data only: a backend sends its own list.
 export const SHOW_SPONSOR_STRIPS = false;
 
 // Other sponsors scroll in a strip. `logo` is optional.

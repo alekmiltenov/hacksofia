@@ -2,7 +2,7 @@
 // It uses the prototype's field names; adapters.js turns it into the same UI shapes as the real backend's JSON.
 // displayRole is a made-up job title for the example people; real profiles only have skills.
 
-import { HAS_TRACKS } from '../config.js';
+import { EVENT } from '../config.js';
 import { ApiError } from './client.js';
 
 const wait = (ms = 150) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -541,5 +541,5 @@ export async function requestToJoin() {
 // An example team wants exactly its members plus its open roles. Its track (plain text) shows only once
 // config.js lists tracks.
 function toResponse(team) {
-  return { ...copy(team), track: HAS_TRACKS ? team.track : null, targetSize: team.members.length + team.openRoles.length };
+  return { ...copy(team), track: EVENT.tracks.length > 0 ? team.track : null, targetSize: team.members.length + team.openRoles.length };
 }

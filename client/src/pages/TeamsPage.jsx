@@ -2,17 +2,17 @@ import { useState } from 'react';
 import { listTeams } from '../api/hackathonApi.js';
 import { USE_MOCK_DATA } from '../api/client.js';
 import TeamCard from '../components/TeamCard.jsx';
-import { EVENT } from '../config.js';
 import { useApi } from '../hooks/useApi.js';
+import { useEventContent } from '../hooks/useEventContent.jsx';
 import './TeamsPage.css';
 
-// All teams as cards, with filters (by track once EVENT.tracks is filled in; until then ALL / WANTED). (The home page shows a short departure-board version.)
-
-const FILTERS = ['ALL', ...EVENT.tracks.map((t) => t.toUpperCase()), 'WANTED'];
+// All teams as cards, with filters (by track once there are tracks; until then ALL / WANTED). (The home page shows a short departure-board version.)
 
 export default function TeamsPage() {
   const { data: teams, error, loading } = useApi(listTeams, []);
   const [filter, setFilter] = useState('ALL');
+  const { tracks } = useEventContent();
+  const filters = ['ALL', ...tracks.map((t) => t.toUpperCase()), 'WANTED'];
 
   const visible = (teams ?? []).filter((team) => {
     if (filter === 'ALL') return true;
@@ -29,7 +29,7 @@ export default function TeamsPage() {
             <h1 className="section-title font-display">TEAMS</h1>
           </div>
           <div className="teams__filters font-mono" role="group" aria-label="Filter teams">
-            {FILTERS.map((name) => (
+            {filters.map((name) => (
               <button key={name} type="button" aria-pressed={filter === name} onClick={() => setFilter(name)}>{name}</button>
             ))}
           </div>

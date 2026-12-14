@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import Banner from './components/Banner.jsx';
 import Nav from './components/Nav.jsx';
 import Footer from './components/Footer.jsx';
 import ThemePicker from './components/ThemePicker.jsx';
@@ -9,6 +10,7 @@ export default function Layout() {
   useScrollOnNavigate();
   return (
     <>
+      <Banner />
       <Nav />
       <main>
         <Outlet />
