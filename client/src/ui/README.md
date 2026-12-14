@@ -66,8 +66,8 @@ Switch themes there with the COLOUR button.
 - `ToastProvider` + `useToast` — wrap the app once; `const showToast = useToast(); showToast('Saved', { tone: 'success', title })`. Errors stay until dismissed, the rest leave after 6 s, counted only while the toast isn't hovered or focused and the window is in front. Announced through a polite live region.
 - `Spinner` — busy indicator; `label` (screen readers; `null` = decoration), `size` s | m | l.
 - `Skeleton` — dotted placeholder while loading; `width`, `height`. Hidden from screen readers.
-- `EmptyState` — dashed "nothing here yet" box: `title`, children, `action`.
-- `ErrorState` — loading failed: `title`, children, `onRetry`, `retryLabel`. Role alert.
+- `EmptyState` — dashed "nothing here yet" box: `title`, children, `action`, `titleAs` (the title's element, `p`; `h1` when the box is the whole page).
+- `ErrorState` — loading failed: `title`, children, `onRetry`, `retryLabel`, `action` (another way out, shown when there's no `onRetry`), `titleAs`. Role alert.
 
 **Overlays**
 - `Dialog` — modal: `open`, `onClose`, `title`, children, `actions`, `size` s | m | l. Focuses the first control (not the ×) or `initialFocusRef`, keeps Tab inside (skipping hidden and disabled controls), makes the rest of the page `inert`, Esc closes, locks page scroll, gives focus back to the opener, `aria-modal`. Dialogs can open from inside dialogs. A bottom sheet on phones. Don't use `autoFocus` inside.

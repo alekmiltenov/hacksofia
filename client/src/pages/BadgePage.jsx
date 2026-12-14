@@ -6,6 +6,10 @@ import { useApi } from '../hooks/useApi.js';
 import { errorMessage, personName, skillName } from '../i18n/format.js';
 import { hashString, initials, seededRandom } from '../utils/seeded.js';
 import Avatar from '../components/Avatar.jsx';
+import Button from '../ui/Button.jsx';
+import Card from '../ui/Card.jsx';
+import Section from '../ui/Section.jsx';
+import TagList from '../ui/TagList.jsx';
 import NotFoundPage from './NotFoundPage.jsx';
 import PageMessage from './PageMessage.jsx';
 import './BadgePage.css';
@@ -32,13 +36,12 @@ export default function BadgePage() {
   const grade = person.grade.startsWith('uni') ? t('badge.universityYear', { year: person.grade.slice(3) }) : person.grade;
   const teammates = team ? team.members.filter((m) => m.id !== person.id) : [];
   const badgeNumber = String((hashString(person.id) % 900) + 100).padStart(4, '0');
-  const skillRandom = seededRandom(`${person.id}-skills`);
 
   return (
     <section className="badge-page dots">
       <div className="container badge-page__inner">
         <div className="badge-page__left">
-          <button type="button" className="badge-page__back font-mono" onClick={() => navigate(-1)}>{t('badge.back')}</button>
+          <Button variant="ghost" className="badge-page__back" onClick={() => navigate(-1)}>{t('badge.back')}</Button>
           <div>
             <div className="badge__strap" aria-hidden="true" />
             <article className="badge">
@@ -66,9 +69,9 @@ export default function BadgePage() {
               </div>
             </article>
           </div>
-          {team
-            ? <Link to={`/teams/${team.id}`} className="button button--accent button--shadow badge-page__cta">{t('badge.seeTeam', { name: team.name.toUpperCase() })}</Link>
-            : <Link to="/teams" className="button button--accent button--shadow badge-page__cta">{t('badge.findTeam')}</Link>}
+          <Button size="l" shadow to={team ? `/teams/${team.id}` : '/teams'}>
+            {team ? t('badge.seeTeam', { name: team.name.toUpperCase() }) : t('badge.findTeam')}
+          </Button>
         </div>
 
         <div className="badge-page__right">
@@ -76,27 +79,25 @@ export default function BadgePage() {
             <span className="badge-page__status font-mono">{team ? t('badge.inTeam', { name: team.name.toUpperCase() }) : t('badge.lookingForTeam')}</span>
             {person.bio && <p className="badge-page__bio">{person.bio}</p>}
           </div>
-          {person.skills.length > 0 && (
-            <div>
-              <span className="label">{t('badge.skills')}</span>
-              <div className="badge-page__skills font-display">
-                {person.skills.map((skill) => <span key={skill} style={{ rotate: `${((skillRandom() - 0.5) * 4).toFixed(1)}deg` }}>{skillName(skill).toUpperCase()}</span>)}
-              </div>
-            </div>
-          )}
-          {teammates.length > 0 && (
-            <div>
-              <span className="label">{t('badge.teammates')}</span>
-              <div className="badge-page__mates">
-                {teammates.map((mate) => (
-                  <Link key={mate.id} to={`/hackers/${mate.id}`} className="badge-page__mate">
-                    <Avatar name={personName(mate)} size={48} highlight />
-                    <span><b>{personName(mate)}</b><small className="font-mono">{skillName(mate.role)}</small></span>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          )}
+          <div>
+            {person.skills.length > 0 && (
+              <Section title={t('badge.skills')}>
+                <TagList items={person.skills.map(skillName)} label={t('badge.skills')} />
+              </Section>
+            )}
+            {teammates.length > 0 && (
+              <Section title={t('badge.teammates')}>
+                <div className="badge-page__mates">
+                  {teammates.map((mate) => (
+                    <Card as={Link} key={mate.id} to={`/hackers/${mate.id}`} className="badge-page__mate">
+                      <Avatar name={personName(mate)} size={48} highlight />
+                      <span><b>{personName(mate)}</b><small className="font-mono">{skillName(mate.role)}</small></span>
+                    </Card>
+                  ))}
+                </div>
+              </Section>
+            )}
+          </div>
         </div>
       </div>
     </section>
