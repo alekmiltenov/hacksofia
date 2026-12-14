@@ -17,6 +17,11 @@
   transition: color var(--duration-fast);
 }
 .ui-tabs__tab:hover { color: var(--white); }
+/* Light areas: the greys and white are for dark ones, so the closed tabs take the area's ink */
+.ink-block .ui-tabs__tab:not([aria-selected='true']) { color: inherit; }
+.ink-block .ui-tabs__tab:not([aria-selected='true']):hover { text-decoration: underline; }
+/* Black & white themes: the accent is the light area's own page colour there, so the open tab is filled with its ink */
+[data-mix] .ink-block .ui-tabs__tab[aria-selected='true'] { background: var(--black); color: var(--white); }
 .ui-tabs__tab[aria-selected='true'] { background: var(--accent-fill); background-size: var(--accent-size); animation: var(--accent-anim); color: var(--black); }
 /* the row clips outlines, so the ring sits inside the tab, in the tab's own text colour */
 .ui-tabs__tab:focus-visible { outline: var(--focus-width) solid currentColor; outline-offset: calc(-2 * var(--focus-width)); }

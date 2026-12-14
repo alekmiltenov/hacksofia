@@ -12,6 +12,8 @@ fieldset.ui-field > legend { margin-bottom: var(--space-2); } /* a legend sits o
   text-transform: uppercase;
   color: var(--text-2);
 }
+/* Light areas: the greys are mixed for dark ones, so the label takes the area's ink */
+.ink-block .ui-field__label { color: inherit; }
 .ui-field__required { margin-left: var(--space-1); color: var(--accent); }
 
 .ui-field__hint { margin: 0; font-size: var(--type-body-s); line-height: 1.45; color: var(--text-3); }
