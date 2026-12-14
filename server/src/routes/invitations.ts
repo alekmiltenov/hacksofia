@@ -1,4 +1,5 @@
 import { Router, type RequestHandler, type Response } from 'express';
+import { getSession } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import {
   sendInvitationAnsweredEmail,
@@ -6,6 +7,10 @@ import {
 } from '../lib/email.js';
 import { AppError } from '../lib/errors.js';
 import { logger } from '../lib/logger.js';
+import {
+  publicProfileSelect,
+  serializePublicProfile,
+} from '../lib/public-profile.js';
 import { publicTeamSelect, serializePublicTeam } from '../lib/public-team.js';
 import { createRateLimiter } from '../lib/rate-limit.js';
 import { requireNoBody } from '../lib/require-no-body.js';
@@ -92,6 +97,50 @@ invitations.post(
     return res.status(201).json({ invitation });
   },
 );
+
+invitations.get('/teams/:id/invitations', requireNoBody, async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const { id } = teamParams.parse(req.params);
+  emptyTeamInput.parse(req.query);
+  const session = await getSession(req.headers.cookie);
+  if (!session)
+    throw new AppError(401, 'not_logged_in', 'Sign in to view invitations.');
+
+  const pending = await db.$transaction(
+    async (tx) => {
+      const team = await tx.team.findUnique({
+        where: { id },
+        select: { leaderId: true },
+      });
+      if (!team) {
+        throw new AppError(404, 'not_found', 'This team does not exist.');
+      }
+      if (team.leaderId !== session.user.id) {
+        throw new AppError(
+          403,
+          'forbidden',
+          'Only the leader can view invitations.',
+        );
+      }
+      return tx.invitation.findMany({
+        where: { teamId: id, status: 'pending' },
+        select: {
+          id: true,
+          createdAt: true,
+          user: { select: publicProfileSelect },
+        },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      });
+    },
+    { isolationLevel: 'RepeatableRead' },
+  );
+  return res.json({
+    invitations: pending.map(({ user, ...invitation }) => ({
+      ...invitation,
+      user: serializePublicProfile(user),
+    })),
+  });
+});
 
 const answerInvitation =
   (isAccepted: boolean): RequestHandler =>

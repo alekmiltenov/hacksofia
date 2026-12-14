@@ -1,6 +1,6 @@
 # HackSofia — website frontend
 
-React + Vite. It works with no backend at all (it uses built-in example data). When you point it at your API, it uses real data. You don't need to change anything in the backend: the backend only has to answer the five endpoints below.
+React + Vite. It works with no backend at all (it uses built-in example data). When you point it at the backend in `../server`, it uses real data.
 
 ## Run it
 
@@ -16,75 +16,28 @@ Node 20+.
 
 ## Connect the backend
 
-Copy `.env.example` to `.env` and set **one** variable:
+Copy `.env.example` to `.env`:
 
-| `VITE_API_URL`               | What happens                                              |
-|------------------------------|-----------------------------------------------------------|
-| *(empty)*                    | Example teams/people from `src/api/mockApi.js`. No backend needed. |
-| `/api`                       | Backend on the same domain (recommended, no CORS).        |
-| `https://api.hacksofia.bg`   | Backend on another domain (the backend must allow CORS with credentials). |
+| `VITE_API_URL` | What happens |
+|----------------|--------------|
+| *(empty)*      | Example teams/people from `src/api/mockApi.js`. No backend needed. |
+| `/api`         | The real backend on the same domain (how it runs in production). |
 
-While developing, `API_PROXY_TARGET=http://localhost:8000` makes `npm run dev` forward `/api/*` to your backend, so you don't need CORS during development.
+To run against the local backend:
+
+1. Start it from the repo root (see the root `README.md`): `docker compose up db`, `npm run db:migrate`, `npm run dev`. It listens on `PORT` from the root `.env` (3000 by default).
+2. In `client/.env` set `VITE_API_URL=/api` and `API_PROXY_TARGET=http://localhost:3000`. `npm run dev` then forwards `/api/*` to the backend, so the browser sees one origin and the session cookie just works.
 
 `VITE_API_URL` is baked in at build time, so run `npm run build` again after you change it.
 
-## The API contract
+## The API
 
-Every path is relative to `VITE_API_URL`. Requests send JSON with `credentials: 'include'`, so cookie sessions work.
+Every endpoint, its response shape and its error codes are in [`server/API.md`](../server/API.md). Requests send JSON with `credentials: 'include'`, so cookie sessions work.
+Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `src/api/client.js` throws an `ApiError` with `status`, `code` (the stable `error` value) and `message`, so pages can show friendly text per code.
 
-| Method | Path                          | Used for                     |
-|--------|-------------------------------|------------------------------|
-| GET    | `/teams`                      | Team list on the home page   |
-| GET    | `/teams/:id`                  | Team page                    |
-| GET    | `/people/:id`                 | Hacker badge page            |
-| POST   | `/teams`                      | Registration ticket          |
-| POST   | `/teams/:id/join-requests`    | "Request to join" button     |
-
-**Team**
-```json
-{
-  "id": "rakia",
-  "name": "Rakia Overflow",
-  "track": "fintech",
-  "pitch": "One-line idea",
-  "stack": ["React", "Go"],
-  "members": [{ "id": "stefan", "name": "Stefan Ivanov", "role": "Backend" }],
-  "openRoles": ["Designer"],
-  "size": 4
-}
-```
-`size` (optional) = how many people the team wants in total; it sets the seats on its table on the home page.
-Without it the site uses members + open roles (kept within the event's team size).
-
-**Person**
-```json
-{ "id": "stefan", "name": "Stefan Ivanov", "role": "Backend", "handle": "stefan-dev",
-  "bio": "Short bio", "skills": ["Go", "Postgres"], "teamId": "rakia" }
-```
-
-**POST /teams** — request body:
-```json
-{ "teamName": "Null Pointers", "captainName": "Ana", "email": "ana@x.bg",
-  "teamSize": 4, "track": "AI", "lookingForMembers": true }
-```
-`track` is optional everywhere: while `EVENT.tracks` in `config.js` is empty (theme still secret) the site hides tracks and
-leaves `track` out of this body. Once you fill in tracks, the form asks for one and sends it.
-
-Response: `{ "team": <Team>, "captainId": "<person id>" }`. A bare Team also works; the first member is then used as the captain.
-
-**POST /teams/:id/join-requests** — empty body; any 2xx response counts as success.
-
-Errors: on any non-2xx response the page shows `message` (or `error`) from the JSON body.
-
-### Your backend uses different names? Change one file.
-
-`src/api/adapters.js` is the only place that reads backend JSON. Out of the box it already accepts:
-- camelCase and snake_case
-- common alternatives: `team_id`, `team_name`, `full_name`, `title`, `description`, `tech_stack`, `open_roles`, `github_handle`, `about`, `captain_id`, …
-
-If a field still doesn't match, add its name to the matching `pick(...)` call. If a **path** is different, edit `PATHS` in `src/api/hackathonApi.js`. No component knows about the backend.
-
-> Tested: the app was built against a separate fake backend that uses only snake_case names, numeric ids and extra fields. Team list, team page, badge page and registration all worked with no code changes.
+- `src/api/hackathonApi.js` holds the calls and their paths.
+- `src/api/adapters.js` is the only place that reads backend JSON: it turns teams and public profiles into the shapes the components use (the project title becomes the team's pitch, skill keys become labels, the leader is flagged and listed first). No component reads backend JSON directly.
+- `src/api/mockApi.js` still uses the prototype's field names; the adapters accept those too.
 
 ## Deploy
 
@@ -102,11 +55,11 @@ The app uses real URLs (`/teams/rakia`), so the server must return `index.html` 
 src/
   config.js              ← ALL text: dates, venue, prizes, tracks, sponsors, colours, facts, ticker
   main.jsx               ← routes
-  Layout.jsx             ← nav + footer + colour picker around every page
+  Layout.jsx             ← banner + nav + footer + colour picker around every page
   api/
     client.js            ← fetch wrapper (base URL, JSON, errors)
-    hackathonApi.js      ← the 5 calls + their paths
-    adapters.js          ← backend JSON ⇄ UI shapes (rename fields here)
+    hackathonApi.js      ← the backend calls + their paths
+    adapters.js          ← backend JSON ⇄ UI shapes
     mockApi.js           ← example data used when VITE_API_URL is empty
   pages/                 ← HomePage, TeamPage, BadgePage, NotFoundPage
   components/            ← one component per file, CSS next to it
@@ -121,8 +74,8 @@ src/
       mapData.js           land, Bulgaria, Sofia, the streets round the venue and the photo dots (generated — don't hand-edit)
     TeamsHall.jsx        ← TEAMS on the home page: one chunky table per team, as long as the team is big;
                            filled seat = confirmed, hollow = open; full team = solid table. Hover a table for the team.
-    HowItWorks.jsx       ← the five steps (text in HOW_IT_WORKS in config.js)
-    Faq.jsx              ← the FAQ accordion (questions in FAQ in config.js)
+    HowItWorks.jsx       ← the five steps (text in getSteps in config.js)
+    Faq.jsx              ← the FAQ accordion in the footer (questions in FAQ in config.js)
     HalftoneHero/        ← the animated dot banner
       HalftoneHero.jsx     animation loop, flash cycle, tilt/pointer steering
       halftoneRenderer.js  draws dots (WebGL; falls back to Canvas2D, lighter on weak phones)
@@ -130,7 +83,7 @@ src/
       titleDots.js         the title's own dots: sway, breathe, and grow back to solid near the cursor/finger/tilt
                            (drawn over the static SVG; with reduced motion the SVG just stays still)
       dotGrid.js           the picture, as dot sizes (generated — don't hand-edit)
-  hooks/                 ← useApi, useTheme, useDeviceTilt, useTiltEffect (lean + light vars), useInView, useMyRegistration
+  hooks/                 ← useApi, useEventContent, useTheme, useDeviceTilt, useTiltEffect (lean + light vars), useInView, useMyRegistration
   styles/global.css      ← colour/font tokens, buttons, shared helpers
   utils/theme.js         ← colour theme → CSS variables + hero colours
 scripts/make-dot-grid.py ← turns any photo into dotGrid.js
@@ -140,6 +93,7 @@ public/                  ← static files served as-is: favicon.svg, favicon-32.
 
 ## Common changes
 
+- **Event facts with a backend:** dates, registration deadline, venue, Discord link, banner, theme, tracks and sponsors come from the admin API (`server/API.md`), loaded once by `src/hooks/useEventContent.jsx`; `config.js` is then only the example data, and anything unset shows a placeholder. The map, the footer and the FAQ still read `config.js`.
 - **Theme and tracks:** `EVENT.theme` (shows as "THEME · TO BE REVEALED" in the facts and the strip) and `EVENT.tracks`
   (empty = hidden everywhere; fill it to bring back the form field, board column, card line and filters).
 - **Dates, prizes, contact email, venue:** edit `EVENT` in `src/config.js` (the `[CONTACT EMAIL]` placeholder is still to fill in).

@@ -34,5 +34,12 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            client/package-lock.json
       - run: npm ci
       - run: npm run check
+      - run: npm ci && npm run build
+        working-directory: client
+        env:
+          VITE_API_URL: /api

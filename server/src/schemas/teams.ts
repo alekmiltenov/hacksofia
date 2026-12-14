@@ -22,6 +22,10 @@ export const teamPatch = z
     projectDescription: text(1, 2000).nullable(),
     repoUrl: z.string().trim().regex(githubRepoUrl).nullable(),
     websiteUrl: httpsUrl.nullable(),
+    stack: uniqueTextList(10, 30),
+    openRoles: uniqueTextList(5, 40),
+    // Up to 5, the team cap.
+    targetSize: z.number().int().min(2).max(5).nullable(),
   })
   .partial()
   .refine((patch) => Object.keys(patch).length > 0);
@@ -30,3 +34,22 @@ export const adminTeamPatch = teamPatch.safeExtend({
   leaderId: id.optional(),
   mentorId: id.nullable().optional(),
 });
+
+function uniqueTextList(maxItems: number, maxLength: number) {
+  return z
+    .array(text(1, maxLength))
+    .max(maxItems)
+    .refine((items) => {
+      const keys = items.map(foldCase);
+      return new Set(keys).size === keys.length;
+    });
+}
+
+// Default Unicode case folding: σ/ς and ß/ẞ/SS match, İ and i don't.
+// Dotless ı is left alone because uppercasing would merge it with i.
+function foldCase(value: string) {
+  return value
+    .split('ı')
+    .map((part) => part.toLowerCase().toUpperCase())
+    .join('ı');
+}

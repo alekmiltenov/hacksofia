@@ -1,8 +1,16 @@
 // The ONLY place the frontend talks to the backend.
-// Paths match the contract in README.md. Change a path here if your backend uses a different one.
+// Paths and response shapes are documented in server/API.md.
 
 import { request, USE_MOCK_DATA } from './client.js';
-import { fromRegistrationResponse, toPerson, toRegistrationBody, toTeam } from './adapters.js';
+import {
+  fromRegistrationResponse,
+  toEventSettings,
+  toPerson,
+  toRegistrationBody,
+  toSponsors,
+  toTeam,
+  toTracks,
+} from './adapters.js';
 import * as mock from './mockApi.js';
 
 const PATHS = {
@@ -10,20 +18,23 @@ const PATHS = {
   team: (teamId) => `/teams/${encodeURIComponent(teamId)}`,
   person: (personId) => `/people/${encodeURIComponent(personId)}`,
   joinRequests: (teamId) => `/teams/${encodeURIComponent(teamId)}/join-requests`,
+  settings: '/settings',
+  sponsors: '/sponsors',
+  tracks: '/tracks',
 };
 
 export async function listTeams() {
-  const raw = USE_MOCK_DATA ? await mock.listTeams() : await request(PATHS.teams);
+  const raw = USE_MOCK_DATA ? await mock.listTeams() : (await request(PATHS.teams)).teams;
   return raw.map(toTeam);
 }
 
 export async function getTeam(teamId) {
-  const raw = USE_MOCK_DATA ? await mock.getTeam(teamId) : await request(PATHS.team(teamId));
+  const raw = USE_MOCK_DATA ? await mock.getTeam(teamId) : (await request(PATHS.team(teamId))).team;
   return toTeam(raw);
 }
 
 export async function getPerson(personId) {
-  const raw = USE_MOCK_DATA ? await mock.getPerson(personId) : await request(PATHS.person(personId));
+  const raw = USE_MOCK_DATA ? await mock.getPerson(personId) : (await request(PATHS.person(personId))).person;
   return toPerson(raw);
 }
 
@@ -36,4 +47,17 @@ export async function registerTeam(form) {
 
 export async function requestToJoin(teamId) {
   return USE_MOCK_DATA ? mock.requestToJoin(teamId) : request(PATHS.joinRequests(teamId), { method: 'POST', body: {} });
+}
+
+// Event content. Only called with a backend: without one the site shows config.js (see useEventContent).
+export async function getEventSettings() {
+  return toEventSettings((await request(PATHS.settings)).settings);
+}
+
+export async function getSponsors() {
+  return toSponsors((await request(PATHS.sponsors)).sponsors);
+}
+
+export async function getTracks() {
+  return toTracks((await request(PATHS.tracks)).tracks);
 }

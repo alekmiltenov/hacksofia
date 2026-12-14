@@ -193,6 +193,9 @@ it('requires a leader to transfer or be alone, then deletes the account, team an
             memberIds: [user.id],
             trackId: null,
             mentorId: null,
+            stack: [],
+            openRoles: [],
+            targetSize: null,
             project: {
               title: null,
               description: null,

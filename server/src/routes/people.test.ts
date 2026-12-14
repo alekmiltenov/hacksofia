@@ -13,6 +13,7 @@ const teamless = {
   skills: ['backend'],
   github: 'example-handle',
   bio: 'Looking for teammates.',
+  avatar: null,
 };
 const member = {
   id: randomUUID(),
@@ -22,6 +23,7 @@ const member = {
   skills: [],
   github: null,
   bio: null,
+  avatar: null,
 };
 const newParticipant = {
   id: randomUUID(),
@@ -31,6 +33,7 @@ const newParticipant = {
   skills: [],
   github: null,
   bio: null,
+  avatar: null,
   lookingForTeam: true,
 };
 
