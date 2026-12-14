@@ -78,7 +78,7 @@ itself; the screens only follow it.
 - **Dashboard:** `AdminDashboard.jsx`, the counts and the CSV downloads.
 - **Results:** `AdminResultsPage.jsx`, the leaderboard's entries, with publish and unpublish under them
   (`ResultsPublishing.jsx`). Visitors see them on `/leaderboard` (`pages/LeaderboardPage.jsx`); the nav and home page
-  link there only once published.
+  link there only once published; publishing or unpublishing reads the public settings again, so they follow at once.
 
 ### Add a list section
 

@@ -7,6 +7,7 @@ import i18n from '../../i18n/i18n.js';
 import { ToastProvider } from '../../ui/Toast.jsx';
 import AdminResultsPage from './AdminResultsPage.jsx';
 
+vi.mock('../../hooks/useEventContent.jsx', () => ({ useEventContent: () => ({ refreshSettings: vi.fn() }) }));
 vi.mock('../../api/adminApi.js', () => ({
   resultsApi: { list: vi.fn(), save: vi.fn(), remove: vi.fn() },
   listTeams: vi.fn(),
@@ -83,7 +84,37 @@ it('edits a result from its current values and can clear them', async () => {
   await user.clear(within(dialog).getByRole('textbox', { name: /Note or score/ }));
   await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
 
-  expect(resultsApi.save).toHaveBeenCalledWith(RESULTS_WITH_NAMES[1], { teamId: 'b', place: null, awardBg: null, awardEn: null, note: null, order: 5 });
+  expect(resultsApi.save).toHaveBeenCalledWith(RESULTS_WITH_NAMES[1], { teamId: 'b', place: null, awardBg: null, awardEn: null, note: null });
+});
+
+it('sends a result’s order when the edit changes it', async () => {
+  const user = userEvent.setup();
+  renderPage();
+  await loaded();
+
+  await user.click(within(rowOf('Bytes')).getByRole('button', { name: 'EDIT' }));
+  const dialog = screen.getByRole('dialog', { name: 'Edit result' });
+  const order = within(dialog).getByRole('spinbutton', { name: /Order/ });
+  await user.clear(order);
+  await user.type(order, '2');
+  await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
+
+  expect(vi.mocked(resultsApi.save).mock.lastCall[1]).toHaveProperty('order', 2);
+});
+
+it('doesn’t send the old order when a result is edited while a move is saving', async () => {
+  vi.mocked(resultsApi.save).mockReturnValueOnce(new Promise(() => {})); // the move's first save
+  const user = userEvent.setup();
+  renderPage();
+  await loaded();
+
+  await user.click(button('Move up: Bytes'));
+  await user.click(within(rowOf('Arrays')).getByRole('button', { name: 'EDIT' }));
+  const dialog = screen.getByRole('dialog', { name: 'Edit result' });
+  await user.type(within(dialog).getByRole('textbox', { name: /Note or score/ }), '90 points');
+  await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
+
+  expect(vi.mocked(resultsApi.save).mock.lastCall[1]).toEqual({ teamId: 'a', place: 1, awardBg: 'Голямата награда', awardEn: 'Grand prize', note: '90 points' });
 });
 
 it('shows the server’s field errors next to their inputs', async () => {

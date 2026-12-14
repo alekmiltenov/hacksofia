@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getAdminSettings, updateAdminSettings } from '../../api/adminApi.js';
 import { useApi } from '../../hooks/useApi.js';
+import { useEventContent } from '../../hooks/useEventContent.jsx';
 import { errorMessage } from '../../i18n/format.js';
 import Button from '../../ui/Button.jsx';
 import ConfirmDialog from '../../ui/ConfirmDialog.jsx';
@@ -14,6 +15,7 @@ import { useToast } from '../../ui/Toast.jsx';
 export default function ResultsPublishing() {
   const { t } = useTranslation();
   const showToast = useToast();
+  const { refreshSettings } = useEventContent();
   const [attempt, setAttempt] = useState(0);
   const { data: settings, error } = useApi(getAdminSettings, [attempt]);
   const [savedState, setSavedState] = useState(null); // what the last publish or unpublish returned
@@ -27,6 +29,7 @@ export default function ResultsPublishing() {
     try {
       const saved = await updateAdminSettings({ leaderboardPublished: !isPublished });
       setSavedState(saved.settings.leaderboardPublished);
+      refreshSettings(); // the nav and home page link to the leaderboard only once published
       showToast(t(`admin.results.${action}Done`), { tone: 'success' });
     } catch (caught) {
       showToast(errorMessage(caught.code), { tone: 'error' });
