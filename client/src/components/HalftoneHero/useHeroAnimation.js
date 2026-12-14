@@ -150,6 +150,7 @@ export function useHeroAnimation({ heroRef, canvasRef, fallbackRef, titleRef, ti
     const clearRect = () => { rect = null; };
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(invalidate) : null;
     ro?.observe(hero);
+    if (taglineRef.current) ro?.observe(taglineRef.current); // the dates in it can arrive after the first draw
     window.addEventListener('resize', invalidate);
     window.addEventListener('scroll', clearRect, { capture: true, passive: true });
     hero.addEventListener('pointermove', move);

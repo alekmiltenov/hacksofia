@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { EVENT } from '../../config.js';
+import { useEventContent } from '../../hooks/useEventContent.jsx';
 import { useTheme } from '../../hooks/useTheme.jsx';
 import { prefersReducedMotion } from '../../utils/seeded.js';
 import { buildPhotoCache } from './fortPhoto.js';
@@ -14,6 +15,7 @@ function readColours(el) {
 
 export default function WhereMap({ play }) {
   const { theme } = useTheme();
+  const { venue } = useEventContent();
   const wrapRef = useRef(null);
   const canvasRef = useRef(null);
   const state = useRef({ time: 0, running: false, raf: 0, start: 0, timer: 0, w: 0, h: 0, dpr: 1, caption: CAPTIONS[0].text });
@@ -155,8 +157,8 @@ export default function WhereMap({ play }) {
         <p className="where__caption font-mono" aria-live="off">{caption}</p>
       </div>
       <figcaption className="where__text">
-        <strong className="font-display">{EVENT.venue.name.toUpperCase()}</strong>
-        <span className="font-mono">{EVENT.venue.address}, {EVENT.venue.city} · {EVENT.venue.coordinates}</span>
+        <strong className="font-display">{(venue.name ?? 'Venue to be announced').toUpperCase()}</strong>
+        <span className="font-mono">{[venue.address, venue.coordinates].filter(Boolean).join(' · ')}</span>
       </figcaption>
     </figure>
   );
