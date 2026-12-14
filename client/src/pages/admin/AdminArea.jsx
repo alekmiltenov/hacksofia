@@ -11,6 +11,7 @@ import AdminJudgesPage from './AdminJudgesPage.jsx';
 import AdminLogPage from './AdminLogPage.jsx';
 import AdminMentorsPage from './AdminMentorsPage.jsx';
 import AdminParticipantsPage from './AdminParticipantsPage.jsx';
+import AdminResultsPage from './AdminResultsPage.jsx';
 import AdminSettingsPage from './AdminSettingsPage.jsx';
 import AdminSponsorsPage from './AdminSponsorsPage.jsx';
 import AdminTeamsPage from './AdminTeamsPage.jsx';
@@ -28,7 +29,7 @@ const SECTIONS = [
   { key: 'mentors', to: '/admin/mentors' },
   { key: 'judges', to: '/admin/judges' },
   { key: 'sponsors', to: '/admin/sponsors' },
-  { key: 'results' }, // #159
+  { key: 'results', to: '/admin/results' },
   { key: 'log', to: '/admin/log' },
   { key: 'admins', to: '/admin/admins', isMasterOnly: true },
 ];
@@ -51,6 +52,7 @@ export default function AdminArea() {
           <Route path="mentors" element={<AdminMentorsPage />} />
           <Route path="judges" element={<AdminJudgesPage />} />
           <Route path="sponsors" element={<AdminSponsorsPage />} />
+          <Route path="results" element={<AdminResultsPage />} />
           <Route path="log" element={<AdminLogPage />} />
           {isMaster && <Route path="admins" element={<AdminAdminsPage />} />}
           <Route path="*" element={<NotFoundPage />} />

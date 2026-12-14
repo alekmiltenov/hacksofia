@@ -1,11 +1,13 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useEventContent } from '../hooks/useEventContent.jsx';
 import { useSession } from '../hooks/useSession.jsx';
 import i18n from '../i18n/i18n.js';
 import { ToastProvider } from '../ui/Toast.jsx';
 import Nav from './Nav.jsx';
 
+vi.mock('../hooks/useEventContent.jsx', () => ({ useEventContent: vi.fn() }));
 vi.mock('../hooks/useSession.jsx', () => ({ useSession: vi.fn() }));
 
 // jsdom has no layout: the test sets how wide the links are and tells the observers the size changed.
@@ -37,6 +39,7 @@ describe('Nav', () => {
       return this.classList.contains('nav__links') ? linksWidth.client : 0;
     });
     useSession.mockReturnValue({ user: null, team: null, invitations: [], joinRequests: [], signOut: vi.fn() });
+    useEventContent.mockReturnValue({ leaderboardPublished: false });
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -50,6 +53,16 @@ describe('Nav', () => {
     fireEvent.click(menuButton());
     const menu = screen.getByRole('navigation', { name: i18n.t('nav.mobile') });
     expect(within(menu).getByRole('link', { name: i18n.t('nav.mentors') })).toHaveAttribute('href', '/mentors');
+  });
+
+  it('links to the leaderboard only once it is published', () => {
+    const { unmount } = renderNav();
+    expect(within(mainNav()).queryByRole('link', { name: i18n.t('nav.leaderboard') })).toBeNull();
+    unmount();
+
+    useEventContent.mockReturnValue({ leaderboardPublished: true });
+    renderNav();
+    expect(within(mainNav()).getByRole('link', { name: i18n.t('nav.leaderboard') })).toHaveAttribute('href', '/leaderboard');
   });
 
   it('swaps the links for the menu button while they do not fit, and back once they do', () => {

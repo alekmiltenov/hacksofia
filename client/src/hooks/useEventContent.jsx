@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toEventSettings, toSponsors, toTracks } from '../api/adapters.js';
 import { USE_MOCK_DATA } from '../api/client.js';
@@ -8,6 +8,7 @@ import { formatDate, localized } from '../i18n/format.js';
 
 // The event facts admins can change. Without a backend it's the example data in config.js;
 // with one it starts as placeholders and fills in from the API, loaded once for the whole site.
+// refreshSettings() reads the settings again, after an admin changes one that visitors see.
 
 function exampleContent(i18n) {
   const { calendar, venue, tracks } = EVENT;
@@ -39,21 +40,28 @@ export function EventContentProvider({ children }) {
   const { i18n } = useTranslation();
   const [loaded, setLoaded] = useState({ settings: {}, sponsors: [], tracks: [] });
 
+  const load = useCallback((part, request) => {
+    request()
+      .then((raw) => setLoaded((old) => ({ ...old, [part]: raw })))
+      .catch(() => {}); // a failed request leaves what was there (at first the placeholders) in place
+  }, []);
+  const refreshSettings = useCallback(() => load('settings', getEventSettings), [load]);
+
   useEffect(() => {
     if (USE_MOCK_DATA) return;
-    Object.entries({ settings: getEventSettings, sponsors: getSponsors, tracks: getTracks }).forEach(([part, load]) => {
-      load()
-        .then((raw) => setLoaded((old) => ({ ...old, [part]: raw })))
-        .catch(() => {}); // a failed request leaves its placeholders in place
-    });
+    refreshSettings();
+    load('sponsors', getSponsors);
+    load('tracks', getTracks);
   }, []);
 
   // Rebuilt on a language switch: dates, placeholders and bilingual fields all depend on the language
   const content = useMemo(
-    () =>
-      USE_MOCK_DATA
+    () => ({
+      ...(USE_MOCK_DATA
         ? exampleContent(i18n)
-        : { ...toEventSettings(loaded.settings), ...toSponsors(loaded.sponsors), ...toTracks(loaded.tracks) },
+        : { ...toEventSettings(loaded.settings), ...toSponsors(loaded.sponsors), ...toTracks(loaded.tracks) }),
+      refreshSettings,
+    }),
     [loaded, i18n.language],
   );
 

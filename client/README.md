@@ -92,11 +92,14 @@ itself; the screens only follow it.
 - **Teams:** `AdminTeamsPage.jsx`, an `AdminResource` (form rules in `teamForm.js`, fields in `TeamFields.jsx`) plus the
   members dialog (`TeamMembersDialog.jsx`) and the matching view (`TeamMatching.jsx`). Member changes happen outside
   AdminResource's dialogs, so the page passes it a new `load` after each one to reload the table.
+- **Results:** `AdminResultsPage.jsx`, the leaderboard's entries, with publish and unpublish under them
+  (`ResultsPublishing.jsx`). Visitors see them on `/leaderboard` (`pages/LeaderboardPage.jsx`); the nav and home page
+  link there only once published; publishing or unpublishing reads the public settings again, so they follow at once.
 - **Log:** `AdminLogPage.jsx`, every admin change with its before/after (`logEntries.js` reads the entries). It can hold
   private data, so it is never stored in the browser.
 - **Admins:** `AdminAdminsPage.jsx`, for the master admin only (`isMasterOnly` in `SECTIONS` hides it from others).
 
-### Add a list section (results)
+### Add a list section
 
 `pages/admin/AdminResource.jsx` is the whole list page: search box, sortable `Table` with EDIT and DELETE on each row,
 add/edit in a `Dialog` form that shows the server's field errors, delete after a `ConfirmDialog`, toasts, reload after
@@ -109,7 +112,8 @@ shared pieces below.
      `deleteTitle`, `deleteText(item)`, `empty`);
    - `load`: the list call. Pass the module function itself, not a new arrow each render, or the list reloads forever;
    - `columns`: `Table` columns (EDIT and DELETE are added); `searchText(item)`: the text the search box matches;
-   - `toForm(item)`: the form's values for an item, or the blank form when `item` is `null`;
+   - `toForm(item, items)`: the form's values for an item, or the blank form when `item` is `null` (`items` is the loaded
+     list, for a default that depends on it);
    - `Fields`: a component `({ values, errors, onChange(field, value) })` with one `Field` per input. `errors` is keyed
      by the API's field names, so name the form values like the API fields;
    - `dialogSize="l"` for side-by-side fields;
@@ -120,6 +124,8 @@ shared pieces below.
      `filters` (the controls that set it, shown under the search) for more than the search box, with
      `texts.noMatches`; `noValidate` when `save` and the server check every value and the browser's own `required`
      check would get in the way. `AdminParticipantsPage.jsx` uses all of these.
+   - `reorder(items)`: optional, for a list saved in an order (results): adds up and down buttons to each row and saves
+     the new order. It needs `texts.moveUp(item)` and `texts.moveDown(item)`, and unsortable columns.
 3. Add its `<Route>` in `AdminArea.jsx` and its `to` in `SECTIONS`, with the text under `admin.<section>` in both
    `i18n/*.json`, and a test next to it (`AdminTracksPage.test.jsx` shows how).
 
@@ -155,7 +161,7 @@ src/
     teamApi.js           ← the team tools' calls (project, leave, join requests, invitations)
     adapters.js          ← backend JSON ⇄ UI shapes
     mockApi.js           ← example data used when VITE_API_URL is empty
-  pages/                 ← HomePage, TeamPage, BadgePage, SignInConfirmPage, AccountPage, NotFoundPage
+  pages/                 ← HomePage, TeamPage, BadgePage, LeaderboardPage, SignInConfirmPage, AccountPage, NotFoundPage
     admin/               ← the admin area (see "Admin area" above)
     team/                ← the team tools under a team page, for its members (TeamTools.jsx shows them by role)
   components/            ← one component per file, CSS next to it
