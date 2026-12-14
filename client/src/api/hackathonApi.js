@@ -118,3 +118,12 @@ export async function getGoogleSignInUrl(turnstileToken) {
 export async function signOut() {
   await request(PATHS.signOut, { method: 'POST' });
 }
+
+// Mentors and judges for the mentors page. Only called with a backend: the example data has none.
+export async function getMentors() {
+  return (await request('/mentors')).mentors;
+}
+
+export async function getJudges() {
+  return (await request('/judges')).judges;
+}

@@ -23,6 +23,7 @@ export default function Nav() {
   const links = [
     { to: '/', label: t('nav.home'), end: true },
     { to: '/teams', label: t('nav.teams') },
+    { to: '/mentors', label: t('nav.mentors') },
     ...(team ? [{ to: `/teams/${team.id}`, label: t('nav.myTeam') }] : []),
     ...(user ? [{ to: `/hackers/${user.id}`, label: t('nav.myBadge') }] : []),
     ...(isAdmin(user) ? [{ to: '/admin', label: t('nav.admin') }] : []),
@@ -39,6 +40,7 @@ export default function Nav() {
   const location = useLocation();
   const { headerRef, scrolledRef } = useScrolledHeader();
   const { linksRef, indicator, ghost, onHover, onLeave } = useSlidingIndicator(location.pathname, links.length);
+  const { menuButtonRef, isCompact } = useCompactBar(linksRef, links.length);
 
   // Clicking where you already are changes nothing in the URL, so the router does nothing: scroll ourselves.
   const sameSpot = (to) => (e) => {
@@ -53,7 +55,7 @@ export default function Nav() {
   return (
     <header
       ref={headerRef}
-      className={`nav${menuOpen ? ' nav--open' : ''}${scrolledRef.current ? ' nav--scrolled' : ''}`}
+      className={`nav${menuOpen ? ' nav--open' : ''}${isCompact ? ' nav--compact' : ''}${scrolledRef.current ? ' nav--scrolled' : ''}`}
     >
       <div className="nav__bar container">
         <Link to="/" className="nav__logo" onClick={sameSpot('/')}>
@@ -90,6 +92,7 @@ export default function Nav() {
         </Link>
         {user && <Button variant="ghost" size="s" className="nav__sign-out" onClick={signOutAndClose}>{t('nav.signOut')}</Button>}
         <button
+          ref={menuButtonRef}
           type="button"
           className="nav__menu-button"
           aria-label={t(menuOpen ? 'nav.closeMenu' : 'nav.openMenu')}
@@ -181,6 +184,35 @@ function useSlidingIndicator(pathname, count) {
   const onLeave = () => setGhost((s) => ({ ...s, opacity: 0 }));
 
   return { linksRef, indicator, ghost, onHover, onLeave };
+}
+
+/**
+ * Whether the links don't fit next to the logo and the account controls, so the bar shows the menu button instead
+ * (#226). Phones always do (Nav.css); this covers wider screens with many or long links.
+ */
+function useCompactBar(linksRef, count) {
+  const { i18n } = useTranslation(); // the labels change width with the language
+  const menuButtonRef = useRef(null);
+  const [isCompact, setIsCompact] = useState(false);
+
+  useLayoutEffect(() => {
+    const box = linksRef.current;
+    if (!box) return undefined;
+    const measure = () => {
+      // While compact the links are invisible but still measurable, and the menu button takes its room from them
+      const menuButton = menuButtonRef.current;
+      const gap = parseFloat(getComputedStyle(box.parentElement).columnGap) || 0;
+      const menuRoom = menuButton.offsetWidth ? menuButton.offsetWidth + gap : 0;
+      setIsCompact(box.scrollWidth > box.clientWidth + menuRoom);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    document.fonts?.ready.then(measure);
+    return () => ro.disconnect();
+  }, [linksRef, count, i18n.language]);
+
+  return { menuButtonRef, isCompact };
 }
 
 /** Toggle `.nav--scrolled` directly on the header when scrollY leaves 0 so scrolling never re-renders React. */
