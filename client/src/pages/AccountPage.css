@@ -1,0 +1,26 @@
+.account-page__incomplete { margin-bottom: var(--space-6); }
+
+.account-profile { display: flex; flex-direction: column; gap: var(--space-6); max-width: 880px; }
+.account-profile__group { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
+.account-profile__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--space-5); }
+.account-profile__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-family: var(--font-display);
+  font-stretch: var(--font-display-stretch);
+  font-weight: var(--font-display-weight);
+  font-size: var(--type-display-s);
+  line-height: var(--leading-tight);
+  text-transform: uppercase;
+}
+.account-profile__note { margin: calc(-1 * var(--space-3)) 0 0; color: var(--text-2); }
+/* the private details sit apart, in a box with a dashed edge */
+.account-profile__private { border-style: dashed; }
+.account-profile__save { align-self: flex-start; }
+
+.account-danger { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); max-width: 640px; }
+.account-danger__text { margin: 0; color: var(--text-2); }
+.account-danger__error { align-self: stretch; }

@@ -71,6 +71,16 @@ export async function getMe() {
   return toMe(USE_MOCK_DATA ? { user: null } : await request(PATHS.me));
 }
 
+/** fields: any of the profile fields and `locale` (server/API.md, PATCH /api/me). Returns the new GET /me answer. */
+export async function updateMe(fields) {
+  return toMe(await request(PATHS.me, { method: 'PATCH', body: fields }));
+}
+
+/** Deletes the account and ends its session on the server. */
+export async function deleteMe() {
+  await request(PATHS.me, { method: 'DELETE' });
+}
+
 export async function requestSignInLink(email, turnstileToken) {
   if (!USE_MOCK_DATA) await request(PATHS.signInLink, { method: 'POST', body: { email, turnstileToken } });
 }

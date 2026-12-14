@@ -343,12 +343,83 @@
   "account": {
     "loading": "Loading your account…",
     "eyebrow": "ACCOUNT",
-    "title": "Your profile",
+    "title": "Your account",
+    "hello": "HI, {{name}}.",
     "signedInAs": "Signed in as {{email}}.",
-    "comingTitle": "The profile form is on its way",
-    "comingText": "Soon you’ll fill in your school, skills and contact details here, then create or join a team.",
     "signedOutTitle": "Sign in first",
-    "signIn": "SIGN IN"
+    "signIn": "SIGN IN",
+    "incomplete": {
+      "title": "Finish your profile",
+      "text": "You can create or join a team once your name, school, grade, skills, T-shirt size and phone are filled in."
+    },
+    "tabs": {
+      "label": "Account sections",
+      "profile": "Profile",
+      "avatar": "Avatar",
+      "inbox": "Inbox",
+      "language": "Language",
+      "danger": "Danger zone"
+    },
+    "profile": {
+      "label": "Your profile",
+      "publicTitle": "On your badge",
+      "publicNote": "Everyone can see these on your badge and your team’s page.",
+      "privateBadge": "PRIVATE",
+      "privateTitle": "Just for the organizers",
+      "privateNote": "Visible only to you and the organizers.",
+      "fields": {
+        "name": "Name",
+        "school": "School or university",
+        "grade": "Grade",
+        "skills": "Skills",
+        "github": "GitHub username",
+        "bio": "About you",
+        "email": "Email",
+        "phone": "Phone",
+        "tshirtSize": "T-shirt size",
+        "allergies": "Food allergies"
+      },
+      "required": "required",
+      "lengthHint": "{{min}}–{{max}} characters",
+      "countHint": "Optional · {{count}} of {{max}} characters",
+      "gradePlaceholder": "Choose your grade",
+      "schoolGrade": "Grade {{grade}}",
+      "universityYear": "University, year {{year}}",
+      "githubHint": "Optional. Just the username, like ana-petrova.",
+      "skillsHint": "Pick at least one.",
+      "emailHint": "You sign in with it. Only the organizers can change it.",
+      "phoneHint": "7–15 digits with no spaces, like +359888123456.",
+      "fixFields_one": "Fix {{count}} field to save",
+      "fixFields_other": "Fix {{count}} fields to save",
+      "errorLine": "{{field}}: {{message}}",
+      "save": "SAVE PROFILE",
+      "saved": "Profile saved."
+    },
+    "avatar": {
+      "title": "Your avatar is coming",
+      "text": "Soon you’ll draw your own dot doodle here, shown on your team’s page."
+    },
+    "inbox": {
+      "title": "Your inbox is coming",
+      "text": "Soon your team invitations and join requests will show up here."
+    },
+    "language": {
+      "label": "Language for emails and the site",
+      "hint": "We write our emails to you in this language. Choosing one here switches the site too.",
+      "saved": "Language saved."
+    },
+    "delete": {
+      "text": "Deleting your account removes your profile and signs you out everywhere. It can’t be undone.",
+      "button": "DELETE MY ACCOUNT",
+      "confirmTitle": "Delete your account?",
+      "confirmText": "Your profile and personal details are deleted and you are signed out. If you’re the only member of your team, the team is deleted too. This can’t be undone.",
+      "confirm": "DELETE",
+      "cancel": "CANCEL",
+      "done": "Your account was deleted.",
+      "handOverTitle": "Hand over your team first",
+      "handOverText": "You lead a team with other members. Make another member the leader on your team’s page, then delete your account.",
+      "openTeam": "OPEN MY TEAM"
+    }
   },
   "errors": {
     "unknown": "Something went wrong. Please try again in a moment.",
@@ -382,6 +453,7 @@
     "too_short": "Too short.",
     "too_long": "Too long.",
     "unknown_field": "This field isn’t accepted.",
-    "invalid": "Not a valid value."
+    "invalid": "Not a valid value.",
+    "required": "Fill this in."
   }
 }

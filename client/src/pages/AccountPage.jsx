@@ -1,11 +1,23 @@
+import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../hooks/useSession.jsx';
+import Alert from '../ui/Alert.jsx';
 import Button from '../ui/Button.jsx';
 import EmptyState from '../ui/EmptyState.jsx';
 import PageHeader from '../ui/PageHeader.jsx';
+import Section from '../ui/Section.jsx';
 import Spinner from '../ui/Spinner.jsx';
+import Tabs from '../ui/Tabs.jsx';
+import DeleteAccount from './account/DeleteAccount.jsx';
+import LanguageSettings from './account/LanguageSettings.jsx';
+import ProfileForm from './account/ProfileForm.jsx';
+import { toForm } from './account/profile.js';
+import './AccountPage.css';
 
-// The profile step after sign-in. A placeholder until the profile form arrives (issue #143).
+const PHONE_QUERY = '(max-width: 640px)';
+
+// The signed-in person's account: profile, avatar, inbox, language and deleting the account.
+// New accounts land here after sign-in (SignInConfirmPage) to complete the profile.
 export default function AccountPage() {
   const { t } = useTranslation();
   const { user, isLoading } = useSession();
@@ -19,10 +31,58 @@ export default function AccountPage() {
       </section>
     );
   }
+  return <Account key={user.id} user={user} />;
+}
+
+// Tabs on wider screens, every part stacked on phones.
+function Account({ user }) {
+  const { t } = useTranslation();
+  const isPhone = useIsPhone();
+  const [tab, setTab] = useState('profile');
+  const [form, setForm] = useState(() => toForm(user)); // above the tabs, so a draft survives switching
+  const parts = [
+    { id: 'profile', label: t('account.tabs.profile'), content: <ProfileForm user={user} form={form} onChange={setForm} /> },
+    {
+      id: 'avatar',
+      label: t('account.tabs.avatar'),
+      content: <EmptyState title={t('account.avatar.title')}>{t('account.avatar.text')}</EmptyState>,
+    },
+    {
+      id: 'inbox',
+      label: t('account.tabs.inbox'),
+      content: <EmptyState title={t('account.inbox.title')}>{t('account.inbox.text')}</EmptyState>,
+    },
+    { id: 'language', label: t('account.tabs.language'), content: <LanguageSettings user={user} /> },
+    { id: 'danger', label: t('account.tabs.danger'), content: <DeleteAccount /> },
+  ];
+
   return (
-    <section className="container section">
-      <PageHeader eyebrow={t('account.eyebrow')} title={t('account.title')} description={t('account.signedInAs', { email: user.email })} />
-      <EmptyState title={t('account.comingTitle')}>{t('account.comingText')}</EmptyState>
+    <section className="container section account-page">
+      <PageHeader
+        eyebrow={t('account.eyebrow')}
+        title={user.name ? t('account.hello', { name: user.name }) : t('account.title')}
+        description={t('account.signedInAs', { email: user.email })}
+      />
+      {!user.isProfileComplete && (
+        <Alert tone="warning" title={t('account.incomplete.title')} className="account-page__incomplete">
+          {t('account.incomplete.text')}
+        </Alert>
+      )}
+      {isPhone ? (
+        parts.map((part) => <Section key={part.id} title={part.label}>{part.content}</Section>)
+      ) : (
+        <Tabs label={t('account.tabs.label')} tabs={parts} value={tab} onChange={setTab} />
+      )}
     </section>
   );
+}
+
+function useIsPhone() {
+  return useSyncExternalStore(watchPhoneQuery, () => window.matchMedia?.(PHONE_QUERY).matches ?? false);
+}
+
+function watchPhoneQuery(onChange) {
+  const query = window.matchMedia?.(PHONE_QUERY);
+  query?.addEventListener('change', onChange);
+  return () => query?.removeEventListener('change', onChange);
 }
