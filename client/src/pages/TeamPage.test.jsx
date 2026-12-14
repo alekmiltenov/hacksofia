@@ -8,6 +8,8 @@ import { silhouetteDoodle } from '../utils/figure.js';
 import TeamPage from './TeamPage.jsx';
 
 vi.mock('../api/hackathonApi.js', () => ({ getTeam: vi.fn(), requestToJoin: vi.fn() }));
+// The leader and member tools need a session; this test is only about the lineup
+vi.mock('./team/TeamTools.jsx', () => ({ default: () => null }));
 
 const avatar = encodeDoodle(silhouetteDoodle());
 

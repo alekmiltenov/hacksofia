@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { decodeDoodle, DOODLE_CELLS, DOODLE_COLUMNS, doodleMask, encodeDoodle } from './doodle.js';
+import { describe, expect, it, vi } from 'vitest';
+import { decodeDoodle, DOODLE_CELLS, DOODLE_COLUMNS, doodleMask, encodeDoodle, MAX_MASKS } from './doodle.js';
 import { HEAD_BOX } from './figure.js';
 
 // The same values as the server's tests (server/src/routes/me-avatar.test.ts)
@@ -83,5 +83,31 @@ describe('doodleMask', () => {
     const bodyOnly = new Uint8Array(DOODLE_CELLS);
     bodyOnly[60 * DOODLE_COLUMNS + 20] = 2;
     expect(doodleMask(encodeDoodle(bodyOnly), HEAD_BOX)).toBeNull();
+  });
+
+  it('is null for anything but a string', () => {
+    expect(doodleMask(42)).toBeNull();
+    expect(doodleMask({ toString: () => drawn })).toBeNull();
+  });
+
+  it('keeps at most MAX_MASKS masks, dropping the least recently used, and never an invalid avatar', () => {
+    // Each build ends in one encodeURIComponent call, so counting those counts builds
+    const builds = vi.spyOn(globalThis, 'encodeURIComponent');
+    // Wider and wider crops: cache keys no other test made, that always contain the dots
+    const crop = (n) => `0 0 ${101 + n} 160`;
+    for (let n = 0; n < MAX_MASKS; n += 1) doodleMask(drawn, crop(n));
+    expect(builds).toHaveBeenCalledTimes(MAX_MASKS);
+
+    doodleMask('v1.broken');
+    doodleMask(`${avatar}==`);
+    doodleMask(drawn, crop(0)); // still cached: the invalid ones took no place
+    doodleMask(drawn, crop(MAX_MASKS)); // full: drops crop(1), now the least recently used
+    expect(builds).toHaveBeenCalledTimes(MAX_MASKS + 1);
+
+    doodleMask(drawn, crop(0));
+    expect(builds).toHaveBeenCalledTimes(MAX_MASKS + 1);
+    doodleMask(drawn, crop(1));
+    expect(builds).toHaveBeenCalledTimes(MAX_MASKS + 2);
+    builds.mockRestore();
   });
 });

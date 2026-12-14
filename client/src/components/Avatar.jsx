@@ -15,7 +15,7 @@ export default function Avatar({ name, avatar = null, size = 38, highlight = fal
     <span className={`avatar font-display${highlight ? ' avatar--highlight' : ''}${mask ? ' avatar--doodle' : ''}`} style={style} title={name}>
       {mask ? (
         <>
-          <span className="avatar__doodle" style={{ WebkitMaskImage: mask, maskImage: mask }} />
+          <span className="avatar__doodle" aria-hidden="true" style={{ WebkitMaskImage: mask, maskImage: mask }} />
           <span className="visually-hidden">{initials(name)}</span>
         </>
       ) : initials(name)}

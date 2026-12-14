@@ -56,7 +56,7 @@ export default function BadgePage() {
                   <span className={`badge__photo font-display${photoMask ? ' badge__photo--doodle' : ''}`}>
                     {photoMask ? (
                       <>
-                        <span className="badge__doodle" style={{ WebkitMaskImage: photoMask, maskImage: photoMask }} />
+                        <span className="badge__doodle" aria-hidden="true" style={{ WebkitMaskImage: photoMask, maskImage: photoMask }} />
                         <span className="visually-hidden">{initials(name)}</span>
                       </>
                     ) : initials(name)}

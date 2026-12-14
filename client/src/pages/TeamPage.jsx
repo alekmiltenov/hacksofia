@@ -114,7 +114,7 @@ function Suspect({ member, number }) {
     <li className={`lineup__spot${member.isLeader ? ' lineup__spot--leader' : ''}`}>
       <Link to={`/hackers/${member.id}`} className="lineup__link" aria-label={role ? `${name}, ${role}` : name}>
         <span className="lineup__stage">
-          <span className={`lineup__figure${doodle ? ' lineup__figure--doodle' : ''}`} style={{ width: `${height}%`, WebkitMaskImage: mask, maskImage: mask }} />
+          <span className={`lineup__figure${doodle ? ' lineup__figure--doodle' : ''}`} aria-hidden="true" style={{ width: `${height}%`, WebkitMaskImage: mask, maskImage: mask }} />
         </span>
         <Placard number={number} title={name.split(' ')[0]} subtitle={member.isLeader ? t('team.leader') : role} />
       </Link>

@@ -41,7 +41,8 @@ export function dotPath(column, row, size) {
   return `M${((column + 0.5) * CELL - r).toFixed(2)} ${(row + 0.5) * CELL}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
 }
 
-const masks = new Map(); // `<viewBox> <avatar>` → CSS image, or null
+export const MAX_MASKS = 300; // about 100 people in all three crops; older masks are dropped first
+const masks = new Map(); // `<viewBox> <avatar>` → CSS image, or null; least recently used first
 
 /**
  * A saved `avatar` → a CSS `url()` of its dots, cropped to `viewBox`, for `mask-image`: the element's background then
@@ -49,14 +50,23 @@ const masks = new Map(); // `<viewBox> <avatar>` → CSS image, or null
  * Built once per avatar and crop and reused, so the browser also keeps each drawn image: long lists stay smooth.
  */
 export function doodleMask(avatar, viewBox = '0 0 100 160') {
-  if (!avatar) return null;
+  if (typeof avatar !== 'string') return null;
   const key = `${viewBox} ${avatar}`;
-  if (!masks.has(key)) masks.set(key, buildMask(decodeDoodle(avatar), viewBox));
-  return masks.get(key);
+  if (masks.has(key)) {
+    const mask = masks.get(key);
+    masks.delete(key); // moved to the end: the most recently used
+    masks.set(key, mask);
+    return mask;
+  }
+  const cells = decodeDoodle(avatar);
+  if (!cells) return null;
+  const mask = buildMask(cells, viewBox);
+  if (masks.size >= MAX_MASKS) masks.delete(masks.keys().next().value);
+  masks.set(key, mask);
+  return mask;
 }
 
 function buildMask(cells, viewBox) {
-  if (!cells) return null;
   const [left, top, width, height] = viewBox.split(' ').map(Number);
   let path = '';
   cells.forEach((size, i) => {
