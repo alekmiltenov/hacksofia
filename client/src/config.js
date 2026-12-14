@@ -52,13 +52,13 @@ export const getSteps = ({ dates, venue, themeRevealed, signUp, discordUrl }) =>
 ];
 
 // FAQ in the footer, in this order (two columns on desktop). Answers are plain text.
-export const FAQ = [
+export const getFaq = ({ venue, datesText }) => [
   { q: 'Who can join?', a: 'Students from grades 8–12 and university students.' },
   { q: 'How much does it cost?', a: `Nothing. ${EVENT.name === 'HACKSOFIA' ? 'HackSofia' : EVENT.name} is free.` },
   { q: 'Do I need a team to sign up?', a: 'No. Sign up on your own, then start a team or join one.' },
   { q: 'How big is a team?', a: `${EVENT.teamSize.min} to ${EVENT.teamSize.max} people.` },
   { q: 'What is the theme?', a: 'It gets revealed before the event, to everyone at the same time.' },
-  { q: 'Where and when?', a: `${EVENT.venue.name}, ${EVENT.venue.address}, ${EVENT.venue.city}. ${EVENT.dates[0]}${EVENT.dates.slice(1).toLowerCase()}, exact days coming soon.` },
+  { q: 'Where and when?', a: `${venue.full}. ${datesText}.` },
   // Add these once they're decided:
   // { q: 'What should I bring?', a: '…' },
   // { q: 'I am under 18. Do I need permission?', a: '…' },
