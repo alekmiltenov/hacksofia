@@ -97,7 +97,8 @@ it('rejects non-members, including admins', async () => {
 });
 
 it('accepts different words', async () => {
-  await patch(leader.cookie, { stack: ['Σοφία', 'Σοφίας', 'Go'] }).expect(200);
+  const stack = ['Σοφία', 'Σοφίας', 'kır', 'kir'];
+  await patch(leader.cookie, { stack, openRoles: ['kır', 'kir'] }).expect(200);
 });
 
 it('accepts the item limits', async () => {
@@ -138,6 +139,7 @@ it.each([
     { stack: 'invalid' },
   ],
   ['ß and SS in stack', { stack: ['Straße', 'STRASSE'] }, { stack: 'invalid' }],
+  ['ẞ and ss in stack', { stack: ['STRAẞE', 'strasse'] }, { stack: 'invalid' }],
   [
     'open roles over 5 items',
     { openRoles: Array.from({ length: 6 }, (_, index) => `R${index}`) },

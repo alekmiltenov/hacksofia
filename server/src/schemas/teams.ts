@@ -40,8 +40,16 @@ function uniqueTextList(maxItems: number, maxLength: number) {
     .array(text(1, maxLength))
     .max(maxItems)
     .refine((items) => {
-      // Uppercasing merges σ/ς and ß/ss; lowercasing first covers ẞ.
-      const keys = items.map((item) => item.toLowerCase().toUpperCase());
+      const keys = items.map(foldCase);
       return new Set(keys).size === keys.length;
     });
+}
+
+// Default Unicode case folding: σ/ς and ß/ẞ/SS match, İ and i don't.
+// Dotless ı is left alone because uppercasing would merge it with i.
+function foldCase(value: string) {
+  return value
+    .split('ı')
+    .map((part) => part.toLowerCase().toUpperCase())
+    .join('ı');
 }
