@@ -1,5 +1,6 @@
-import { expect, it } from 'vitest';
-import { decodeDoodle, DOODLE_CELLS, encodeDoodle } from './doodle.js';
+import { describe, expect, it } from 'vitest';
+import { decodeDoodle, DOODLE_CELLS, DOODLE_COLUMNS, doodleMask, encodeDoodle } from './doodle.js';
+import { HEAD_BOX } from './figure.js';
 
 // The same values as the server's tests (server/src/routes/me-avatar.test.ts)
 const bytes = Buffer.alloc(640, 0xfb);
@@ -52,4 +53,35 @@ it.each([
   ['an array', [avatar]],
 ])('rejects a drawing with %s', (_shape, value) => {
   expect(decodeDoodle(value)).toBeNull();
+});
+
+describe('doodleMask', () => {
+  // One large dot in the middle of the head and one low in the body
+  const cells = new Uint8Array(DOODLE_CELLS);
+  cells[14 * DOODLE_COLUMNS + 20] = 3;
+  cells[60 * DOODLE_COLUMNS + 20] = 1;
+  const drawn = encodeDoodle(cells);
+
+  it('gives a CSS image of the dots, built once and reused', () => {
+    const mask = doodleMask(drawn);
+    expect(mask).toMatch(/^url\("data:image\/svg\+xml,/);
+    expect(decodeURIComponent(mask)).toContain(`viewBox='0 0 100 160'`);
+    expect(decodeURIComponent(mask).match(/M/g)).toHaveLength(2);
+    expect(doodleMask(drawn)).toBe(mask);
+  });
+
+  it('keeps only the dots inside the crop', () => {
+    const head = decodeURIComponent(doodleMask(drawn, HEAD_BOX));
+    expect(head).toContain(`viewBox='${HEAD_BOX}'`);
+    expect(head.match(/M/g)).toHaveLength(1);
+  });
+
+  it('is null without a doodle, for an invalid one, and when nothing is drawn in the crop', () => {
+    expect(doodleMask(null)).toBeNull();
+    expect(doodleMask(`${avatar}==`)).toBeNull();
+    expect(doodleMask(encodeDoodle(new Uint8Array(DOODLE_CELLS)))).toBeNull();
+    const bodyOnly = new Uint8Array(DOODLE_CELLS);
+    bodyOnly[60 * DOODLE_COLUMNS + 20] = 2;
+    expect(doodleMask(encodeDoodle(bodyOnly), HEAD_BOX)).toBeNull();
+  });
 });
