@@ -34,6 +34,12 @@
 .badge-page__right { flex: 999 1 460px; display: flex; flex-direction: column; gap: 40px; padding-top: 20px; }
 .badge-page__status { font-size: 13px; letter-spacing: 0.14em; color: var(--accent); }
 .badge-page__bio { margin: 14px 0 0; font-family: var(--font-display); font-stretch: 112%; font-weight: 800; font-size: clamp(24px, 3vw, 40px); line-height: 1.15; }
+/* Small mono labels: the badge's name is the page's big type */
+.badge-page__label { margin: 0 0 var(--space-4); font-weight: 400; }
+/* Big tilted skill chips, the first filled: part of the badge's own look */
+.badge-page__skills { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.badge-page__skills span { padding: 10px var(--space-4); border: var(--border-2) solid var(--white); font-size: var(--type-display-s); }
+.badge-page__skills span:first-child { background: var(--accent); color: var(--black); border-color: var(--accent); }
 .badge-page__mates { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
 .badge-page__mate { display: flex; align-items: center; gap: 12px; padding: 10px; text-decoration: none; }
 .badge-page__mate span:not(.avatar) { display: flex; flex-direction: column; }
