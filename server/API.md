@@ -326,7 +326,7 @@ The `__Host-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Same
 
 The sign-in email links to the frontend page `<BETTER_AUTH_URL origin>/sign-in/confirm?token=...`. Mail services often open links before the person does, so opening a link never signs anyone in. The page reads the address with `GET /api/auth/magic-link/info`, asks "Sign in as <email>?", warns if someone else is already signed in (`GET /api/me`), and signs in only when the person confirms, with `POST /api/auth/magic-link/verify`. Showing the address protects against an attacker sending their own link to a victim.
 
-Tokens are 32 ASCII letters. Links expire 15 minutes after they are requested, are stored only as SHA-256 hashes, and can be confirmed once, also under concurrent confirmations. All three routes below set `Cache-Control: no-store` and `Referrer-Policy: no-referrer`, and return `400 invalid_sign_in_link` for an unknown, expired, or used token.
+Tokens are 32 ASCII letters. Links expire 15 minutes after they are requested, are stored only as SHA-256 hashes, and can be confirmed once, also under concurrent confirmations. Responses from the three routes below, including `429` and errors the routes raise, set `Cache-Control: no-store` and `Referrer-Policy: no-referrer`. A body the shared JSON parser rejects before the request reaches the route (`400 validation_failed` for malformed JSON, or `413 payload_too_large`) gets the standard error response without these headers. `GET /api/auth/magic-link/info` and `POST /api/auth/magic-link/verify` return `400 invalid_sign_in_link` for an unknown, expired, or used token. The legacy `GET /api/auth/magic-link/verify` never reads the token from the database, so it answers any well-formed token with the `303` redirect below.
 
 ### `GET /api/auth/magic-link/info?token=...`
 
@@ -344,8 +344,8 @@ Tokens are 32 ASCII letters. Links expire 15 minutes after they are requested, a
 ### `GET /api/auth/magic-link/verify?token=...`
 
 - The address of links sent before the confirm page existed. The token must be the only query parameter. Send no request body.
-- Returns `303 See Other` to `<BETTER_AUTH_URL origin>/sign-in/confirm?token=...` with the same token. It never uses up the link or sets a cookie, for `GET` and `HEAD` alike.
-- Errors include `400 validation_failed`, `413 payload_too_large`, and `500 internal_error`.
+- Returns `303 See Other` to `<BETTER_AUTH_URL origin>/sign-in/confirm?token=...` with the same token, also when that token is unknown, expired, or used; the confirm page then shows the error from `GET /api/auth/magic-link/info`. It never uses up the link or sets a cookie, for `GET` and `HEAD` alike.
+- Errors (never `invalid_sign_in_link`) include `400 validation_failed` for a missing or malformed token, extra query parameters, or a body, `413 payload_too_large`, and `500 internal_error`.
 - Shares one limit of 600 requests per minute per IP, as resolved by Express, with `POST /api/auth/magic-link/verify`. A `429 too_many_requests` response includes `Retry-After` in seconds.
 
 ### `POST /api/auth/sign-in/google`
