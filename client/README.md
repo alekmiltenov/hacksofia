@@ -102,7 +102,7 @@ The app uses real URLs (`/teams/rakia`), so the server must return `index.html` 
 src/
   config.js              ← ALL text: dates, venue, prizes, tracks, sponsors, colours, facts, ticker
   main.jsx               ← routes
-  Layout.jsx             ← nav + footer + colour picker around every page
+  Layout.jsx             ← banner + nav + footer + colour picker around every page
   api/
     client.js            ← fetch wrapper (base URL, JSON, errors)
     hackathonApi.js      ← the 5 calls + their paths
@@ -121,7 +121,7 @@ src/
       mapData.js           land, Bulgaria, Sofia, the streets round the venue and the photo dots (generated — don't hand-edit)
     TeamsHall.jsx        ← TEAMS on the home page: one chunky table per team, as long as the team is big;
                            filled seat = confirmed, hollow = open; full team = solid table. Hover a table for the team.
-    HowItWorks.jsx       ← the five steps (text in HOW_IT_WORKS in config.js)
+    HowItWorks.jsx       ← the five steps (text in getSteps in config.js)
     Faq.jsx              ← the FAQ accordion in the footer (questions in FAQ in config.js)
     HalftoneHero/        ← the animated dot banner
       HalftoneHero.jsx     animation loop, flash cycle, tilt/pointer steering
@@ -130,7 +130,7 @@ src/
       titleDots.js         the title's own dots: sway, breathe, and grow back to solid near the cursor/finger/tilt
                            (drawn over the static SVG; with reduced motion the SVG just stays still)
       dotGrid.js           the picture, as dot sizes (generated — don't hand-edit)
-  hooks/                 ← useApi, useTheme, useDeviceTilt, useTiltEffect (lean + light vars), useInView, useMyRegistration
+  hooks/                 ← useApi, useEventContent, useTheme, useDeviceTilt, useTiltEffect (lean + light vars), useInView, useMyRegistration
   styles/global.css      ← colour/font tokens, buttons, shared helpers
   utils/theme.js         ← colour theme → CSS variables + hero colours
 scripts/make-dot-grid.py ← turns any photo into dotGrid.js
@@ -140,6 +140,7 @@ public/                  ← static files served as-is: favicon.svg, favicon-32.
 
 ## Common changes
 
+- **Event facts with a backend:** dates, registration deadline, venue, Discord link, banner, theme, tracks and sponsors come from the admin API (`server/API.md`), loaded once by `src/hooks/useEventContent.jsx`; `config.js` is then only the example data, and anything unset shows a placeholder. The map, the footer and the FAQ still read `config.js`.
 - **Theme and tracks:** `EVENT.theme` (shows as "THEME · TO BE REVEALED" in the facts and the strip) and `EVENT.tracks`
   (empty = hidden everywhere; fill it to bring back the form field, board column, card line and filters).
 - **Dates, prizes, contact email, venue:** edit `EVENT` in `src/config.js` (the `[CONTACT EMAIL]` placeholder is still to fill in).

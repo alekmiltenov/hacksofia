@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { EVENT } from '../config.js';
 import { useMyRegistration } from '../hooks/useMyRegistration.js';
@@ -20,6 +20,7 @@ export default function Nav() {
   ];
 
   const location = useLocation();
+  const { headerRef, scrolledRef } = useScrolledHeader();
   const { linksRef, indicator, ghost, onHover, onLeave } = useSlidingIndicator(location.pathname, links.length);
 
   // Clicking where you already are changes nothing in the URL, so the router does nothing: scroll ourselves.
@@ -33,7 +34,10 @@ export default function Nav() {
   };
 
   return (
-    <header className={`nav${menuOpen ? ' nav--open' : ''}`}>
+    <header
+      ref={headerRef}
+      className={`nav${menuOpen ? ' nav--open' : ''}${scrolledRef.current ? ' nav--scrolled' : ''}`}
+    >
       <div className="nav__bar container">
         <Link to="/" className="nav__logo" onClick={sameSpot('/')}>
           <Logo variant="lineSmall" className="nav__logo-svg" label={EVENT.name} />
@@ -152,4 +156,26 @@ function useSlidingIndicator(pathname, count) {
   const onLeave = () => setGhost((s) => ({ ...s, opacity: 0 }));
 
   return { linksRef, indicator, ghost, onHover, onLeave };
+}
+
+/** Toggle `.nav--scrolled` directly on the header when scrollY leaves 0 so scrolling never re-renders React. */
+function useScrolledHeader() {
+  const headerRef = useRef(null);
+  const scrolledRef = useRef(false);
+
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return undefined;
+    const sync = () => {
+      const next = window.scrollY > 0;
+      if (next === scrolledRef.current) return;
+      scrolledRef.current = next;
+      header.classList.toggle('nav--scrolled', next);
+    };
+    sync();
+    window.addEventListener('scroll', sync, { passive: true });
+    return () => window.removeEventListener('scroll', sync);
+  }, []);
+
+  return { headerRef, scrolledRef };
 }

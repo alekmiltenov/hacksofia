@@ -1,13 +1,15 @@
 import { useRef, useState } from 'react';
-import { EVENT, HEADLINE_SPONSOR, PARTNERS, SHOW_SPONSOR_STRIPS, SPONSORS } from '../config.js';
+import { EVENT } from '../config.js';
+import { useEventContent } from '../hooks/useEventContent.jsx';
 import { useTiltEffect } from '../hooks/useTiltEffect.js';
 import Marquee from './Marquee.jsx';
 import './Sponsors.css';
 
 export default function Sponsors() {
-  const showSponsorsStrip = SHOW_SPONSOR_STRIPS && SPONSORS.length > 0;
-  const showPartnersStrip = SHOW_SPONSOR_STRIPS && PARTNERS.length > 0;
-  if (!HEADLINE_SPONSOR && !showSponsorsStrip && !showPartnersStrip) return null;
+  const { headlineSponsor, sponsors, partners } = useEventContent();
+  const showSponsorsStrip = sponsors.length > 0;
+  const showPartnersStrip = partners.length > 0;
+  if (!headlineSponsor && !showSponsorsStrip && !showPartnersStrip) return null;
 
   return (
     <section className="section sponsors" aria-label="Sponsors">
@@ -16,26 +18,26 @@ export default function Sponsors() {
           <h2 className="section-title font-display">SPONSORS</h2>
           <a className="sponsors__cta font-mono" href={`mailto:${EVENT.contactEmail}`}>BECOME A SPONSOR →</a>
         </div>
-        {HEADLINE_SPONSOR && <HeadlineSponsor sponsor={HEADLINE_SPONSOR} />}
+        {headlineSponsor && <HeadlineSponsor sponsor={headlineSponsor} />}
       </div>
 
       {(showSponsorsStrip || showPartnersStrip) && (
         <div className="sponsors__strips">
           {showSponsorsStrip && (
             <Marquee seconds={36}>
-              {SPONSORS.map((sponsor, i) => (
+              {sponsors.map((sponsor, i) => (
                 <div key={i} className="sponsors__tile">
                   {sponsor.logo
                     ? <img src={sponsor.logo} alt={sponsor.name} className="sponsors__tile-logo" />
                     : <b className="sponsors__tile-name font-display">{sponsor.name}</b>}
-                  <small className={`font-mono sponsors__tier${sponsor.tier === 'GOLD' ? ' sponsors__tier--gold' : ''}`}>{sponsor.tier}</small>
+                  <small className={`font-mono sponsors__tier${['GOLD', 'ALPHA'].includes(sponsor.tier) ? ' sponsors__tier--gold' : ''}`}>{sponsor.tier}</small>
                 </div>
               ))}
             </Marquee>
           )}
           {showPartnersStrip && (
             <Marquee seconds={44} reverse>
-              {PARTNERS.map((name, i) => (
+              {partners.map((name, i) => (
                 <span key={i} className="sponsors__partner font-mono">[{name}] <i>✳</i></span>
               ))}
             </Marquee>
@@ -66,7 +68,7 @@ function HeadlineSponsor({ sponsor }) {
         <span className="headline-sponsor__badge font-mono">HEADLINE SPONSOR</span>
         <div>
           <span className="headline-sponsor__name font-display">{sponsor.name.toUpperCase()}</span>
-          <p>{sponsor.blurb}</p>
+          {sponsor.blurb && <p>{sponsor.blurb}</p>}
         </div>
       </div>
       <div ref={stageRef} className="headline-sponsor__stage">
