@@ -260,6 +260,7 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 - Requires a valid database-backed session cookie for a stored admin or the verified master admin email. Send no request body or query parameters.
 - Returns `200 OK` with `{"entries":[{"id","adminId","adminName","action","targetType","targetId","before","after","createdAt"}]}` and `Cache-Control: no-store`. Entries are newest first by `createdAt` (an ISO 8601 timestamp). The list is empty when there are no entries.
 - `adminName` is the account's current name, or `null` if the account was deleted. `adminId` remains available after deletion. `before` and `after` are JSON snapshots, with `null` for an absent state.
+- Deleting an account, by its owner or an admin, replaces every value in the earlier `user.update` snapshots about it with `"[deleted]"` in the same transaction. If the deletion also deletes the account's solo team, every snapshot of that team (including the new `team.delete` entry) gets `"[deleted]"` for `stack`, `openRoles` and each `project` field, since a repo or website link can name its only member. Keys, ids, team names, actions and timestamps stay. Teams that keep other members keep their project links, and other snapshots refer to people by id only.
 - Errors include `400 validation_failed` for bodies or query parameters, `401 not_logged_in` for a missing, invalid, expired, or revoked session, `403 forbidden` for participants, `413 payload_too_large`, and `500 internal_error`.
 
 ### `GET /api/admin/users`
@@ -276,7 +277,7 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 - DELETE takes no request body and returns `204 No Content`. It applies the same account cleanup and leadership rules as `DELETE /api/me`, and requires the master admin when the target has stored role `admin`.
 - When the target has stored role `admin`, including the caller's own account, deleting the account or sending a PATCH that includes `email` requires the master admin. Other admins may still edit profile fields by omitting `email`. A request that violates this rule returns `403 forbidden`.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for insufficient access, a mismatched origin, deletion of the configured master admin, or a change to or from the configured master address, and `404 not_found` for an unknown user. Conflicts are `409 email_taken` if another account uses the address and `409 leader_must_transfer` if the deleted user leads a team with other members. Other errors include `413 payload_too_large` and `500 internal_error`.
-- Successful writes record `user.update` or `user.delete` in the admin log. Updates record changed profile values only. Deletes record the user ID, name and email before deletion, with `null` after deletion.
+- Successful writes record `user.update` or `user.delete` in the admin log. Updates record changed profile values only. Deletes record only the user ID before deletion, with `null` after deletion.
 
 ## Admin CSV exports
 
