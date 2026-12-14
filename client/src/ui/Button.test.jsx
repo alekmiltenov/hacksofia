@@ -92,6 +92,14 @@ describe('Button', () => {
   });
 });
 
+describe('Button variant chip', () => {
+  it('passes aria-pressed on, so a filter says whether it is on', () => {
+    render(<><Button variant="chip" aria-pressed>All</Button><Button variant="chip" aria-pressed={false}>Wanted</Button></>);
+    expect(screen.getByRole('button', { name: 'All', pressed: true })).toHaveClass('ui-button--chip');
+    expect(screen.getByRole('button', { name: 'Wanted', pressed: false })).toHaveClass('ui-button--chip');
+  });
+});
+
 describe('IconButton', () => {
   it('is named by its label', () => {
     render(<IconButton label="Close">×</IconButton>);
