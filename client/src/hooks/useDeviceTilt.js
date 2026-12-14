@@ -1,87 +1,121 @@
 import { useEffect, useRef, useState } from 'react';
 
-// Phone tilt as numbers from -1 to 1, shared by everything that uses it (one sensor listener for the whole page).
-//
-//   useDeviceTilt()       → ref with { active, x, y }; read it inside animation loops (no re-renders)
-//   useTiltPermission()   → { needed, request }; for an "enable tilt" button (iPhone only)
-//
-// Android: works straight away. iPhone: Safari only shows its permission prompt when requestPermission()
-// runs inside a real tap, so we retry on every tap (not on scroll-ends) until it is granted or denied,
-// and the hero also shows an explicit button. Sensors are blocked in some embeds (e.g. preview iframes)
-// and on plain http — then `active` simply stays false and the hero auto-wanders instead.
-
+// One orientation listener and one calibrated sample for all tilt effects.
 const tilt = { active: false, x: 0, y: 0 };
-let status = 'idle'; // idle | listening | denied
+const listeners = new Set();
 const statusListeners = new Set();
+let status = 'idle';
+let users = 0;
+let origin = null;
+let requesting = false;
 
-const clamp = (v) => Math.max(-1, Math.min(1, v));
 const isTouchScreen = () => window.matchMedia('(pointer: coarse)').matches;
-// Desktop Chrome also has requestPermission, but tilt only matters on phones/tablets.
 const needsPermission = () => typeof window.DeviceOrientationEvent?.requestPermission === 'function' && isTouchScreen();
+const changed = (next, previous) => next === 0 ? previous !== 0 : Math.abs(next - previous) >= 0.015;
 
-function onOrientation(e) {
-  if (e.gamma == null || e.beta == null) return;
-  tilt.active = true;
-  tilt.x = clamp(e.gamma / 30); // left/right
-  tilt.y = clamp((e.beta - 40) / 30); // forward/back, 40° ≈ normal holding angle
+function axis(value, neutral) {
+  const delta = ((value - neutral + 540) % 360) - 180;
+  const magnitude = Math.abs(delta);
+  return magnitude <= 2 ? 0 : Math.sign(delta) * Math.min(1, (magnitude - 2) / 28);
+}
+
+function publish(active, x, y) {
+  if (tilt.active === active && !changed(x, tilt.x) && !changed(y, tilt.y)) return;
+  tilt.active = active;
+  tilt.x = x;
+  tilt.y = y;
+  for (const listener of listeners) listener(tilt);
+}
+
+function onOrientation({ beta, gamma }) {
+  if (!Number.isFinite(beta) || !Number.isFinite(gamma)) return;
+  const angle = window.screen.orientation?.angle ?? window.orientation ?? 0;
+  if (origin?.angle !== angle) origin = { beta, gamma, angle };
+  const x = axis(gamma, origin.gamma);
+  const y = axis(beta, origin.beta);
+  switch ((angle + 360) % 360) {
+    case 90: publish(true, y, -x); break;
+    case 180: publish(true, -x, -y); break;
+    case 270: publish(true, -y, x); break;
+    default: publish(true, x, y);
+  }
+}
+
+function syncSensor() {
+  window.removeEventListener('deviceorientation', onOrientation);
+  if (users && status === 'listening' && !document.hidden) {
+    window.addEventListener('deviceorientation', onOrientation);
+  } else {
+    origin = null;
+    publish(false, 0, 0);
+  }
 }
 
 function setStatus(next) {
   status = next;
-  statusListeners.forEach((listener) => listener(next));
+  syncSensor();
+  for (const listener of statusListeners) listener(next);
+  window.removeEventListener('touchend', requestTilt);
+  window.removeEventListener('click', requestTilt);
 }
 
-function startListening() {
-  if (status === 'listening' || !('DeviceOrientationEvent' in window)) return;
-  window.addEventListener('deviceorientation', onOrientation);
-  setStatus('listening');
-}
-
-/** Must be called from a tap/click handler on iPhone. */
+// Safari requires the permission prompt to be requested within a real tap.
 async function requestTilt() {
-  if (status !== 'idle') return;
-  if (!needsPermission()) return startListening();
-  try {
-    const answer = await window.DeviceOrientationEvent.requestPermission();
-    if (answer === 'granted') startListening();
-    else setStatus('denied');
-  } catch {
-    // Not a real tap (iOS rejects those) — stay idle and try again on the next tap.
-  }
-}
-
-let started = false;
-function startOnce() {
-  if (started) return;
-  started = true;
+  if (status !== 'idle' || requesting) return;
   if (!needsPermission()) {
-    startListening();
+    if (typeof window.DeviceOrientationEvent === 'function' && isTouchScreen()) setStatus('listening');
     return;
   }
-  // iOS only lets requestPermission() run inside a tap. Safari sends no `click` for taps on plain areas,
-  // so we also try on `touchend` (a scroll's touchend is rejected; we just try again on the next touch).
-  const onTap = () => {
-    if (status !== 'idle') {
-      window.removeEventListener('touchend', onTap);
-      window.removeEventListener('click', onTap);
-      return;
-    }
-    requestTilt();
-  };
-  window.addEventListener('touchend', onTap, { passive: true });
-  window.addEventListener('click', onTap);
+  requesting = true;
+  try {
+    const answer = await window.DeviceOrientationEvent.requestPermission();
+    setStatus(answer === 'granted' ? 'listening' : 'denied');
+  } catch {
+    // A scroll's touchend can be rejected. Leave the next tap free to retry.
+  } finally {
+    requesting = false;
+  }
 }
 
-export function useDeviceTilt() {
+function retainSensor() {
+  if (users++ === 0) {
+    document.addEventListener('visibilitychange', syncSensor);
+    if (status === 'idle' && needsPermission()) {
+      window.addEventListener('touchend', requestTilt, { passive: true });
+      window.addEventListener('click', requestTilt);
+    } else {
+      requestTilt();
+      syncSensor();
+    }
+  }
+  return () => {
+    if (--users) return;
+    document.removeEventListener('visibilitychange', syncSensor);
+    window.removeEventListener('touchend', requestTilt);
+    window.removeEventListener('click', requestTilt);
+    syncSensor();
+  };
+}
+
+export function subscribeToTilt(listener) {
+  listeners.add(listener);
+  const release = retainSensor();
+  listener(tilt);
+  return () => {
+    listeners.delete(listener);
+    release();
+  };
+}
+
+export function useDeviceTilt(enabled) {
   const ref = useRef(tilt);
-  useEffect(startOnce, []);
+  useEffect(() => enabled ? retainSensor() : undefined, [enabled]);
   return ref;
 }
 
 export function useTiltPermission() {
   const [current, setCurrent] = useState(status);
   useEffect(() => {
-    startOnce();
     statusListeners.add(setCurrent);
     return () => statusListeners.delete(setCurrent);
   }, []);

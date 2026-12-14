@@ -14,10 +14,10 @@ export default function ScrambleText({ text, play = true, delayMs = 0, as: Tag =
 
 /** The scramble effect on its own: returns the text as it should look right now (e.g. for SplitFlap tiles). */
 export function useScrambledText(text, { play = true, delayMs = 0 } = {}) {
-  const [shown, setShown] = useState(play ? scrambled(text, 0) : text);
+  const [shown, setShown] = useState(() => play && !prefersReducedMotion() ? scrambled(text, 0) : text);
 
   useEffect(() => {
-    if (!play || prefersReducedMotion()) {
+    if (!play || document.hidden || prefersReducedMotion()) {
       setShown(text);
       return undefined;
     }
@@ -27,7 +27,16 @@ export function useScrambledText(text, { play = true, delayMs = 0 } = {}) {
       setShown(step >= STEPS ? text : scrambled(text, step / STEPS));
       if (step < STEPS) timer = setTimeout(tick, STEP_MS);
     }, delayMs);
-    return () => clearTimeout(timer);
+    const onVisibility = () => {
+      if (!document.hidden) return;
+      clearTimeout(timer);
+      setShown(text);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [text, play, delayMs]);
 
   return shown;

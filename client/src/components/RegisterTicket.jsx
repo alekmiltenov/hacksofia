@@ -206,7 +206,7 @@ export default function RegisterTicket() {
 function ExecuteRail({ armed, booting, onSlideComplete }) {
   const railRef = useRef(null);
   const knobRef = useRef(null);
-  const sim = useRef({ x: 0, v: 0, target: 0, travel: 1, dragging: false, raf: 0, quarter: 0, done: false });
+  const sim = useRef({ x: 0, v: 0, target: 0, travel: 1, dragging: false, raf: 0, quarter: 0, done: false, pct: 0, visible: false });
   const drag = useRef(null);
   const [pct, setPct] = useState(0);
 
@@ -217,11 +217,14 @@ function ExecuteRail({ armed, booting, onSlideComplete }) {
     railRef.current?.style.setProperty('--x', `${s.x}px`);
     railRef.current?.style.setProperty('--p', p);
     railRef.current?.style.setProperty('--lean', `${lean}deg`);
-    setPct((old) => (Math.round(p * 100) === old ? old : Math.round(p * 100)));
+    const percent = Math.round(p * 100);
+    if (s.pct !== percent) { s.pct = percent; setPct(percent); }
   };
 
   const step = () => {
     const s = sim.current;
+    s.raf = 0;
+    if (!s.visible || document.hidden) return;
     if (s.dragging) {
       const before = s.x;
       s.x += (s.target - s.x) * 0.38; // trails the finger slightly
@@ -235,17 +238,62 @@ function ExecuteRail({ armed, booting, onSlideComplete }) {
     const q = Math.floor((s.x / s.travel) * 4 + 0.001);
     if (s.dragging && q > s.quarter && q < 4) buzz(6);
     s.quarter = q;
-    write();
-    if (s.dragging || Math.abs(s.target - s.x) > 0.3 || Math.abs(s.v) > 0.3) {
-      s.raf = requestAnimationFrame(step);
-    } else {
-      s.x = s.target; s.v = 0; write();
-      s.raf = 0;
-      if (s.done) { s.done = false; buzz([14, 40, 24]); onSlideComplete(); }
+    if (Math.abs(s.target - s.x) > 0.3 || Math.abs(s.v) > 0.3) {
+      write();
+      run();
+      return;
     }
+    s.x = s.target;
+    s.v = 0;
+    write();
+    if (s.done) { s.done = false; buzz([14, 40, 24]); complete.current(); }
   };
-  const run = () => { if (!sim.current.raf) sim.current.raf = requestAnimationFrame(step); };
-  useEffect(() => () => cancelAnimationFrame(sim.current.raf), []);
+  const complete = useRef(onSlideComplete);
+  useEffect(() => { complete.current = onSlideComplete; }, [onSlideComplete]);
+  const run = () => {
+    const s = sim.current;
+    if (s.visible && !document.hidden && !s.raf) s.raf = requestAnimationFrame(step);
+  };
+
+  useEffect(() => {
+    const rail = railRef.current;
+    const s = sim.current;
+    let inView = false;
+    const sync = () => {
+      s.visible = inView && !document.hidden;
+      rail.toggleAttribute('data-paused', !s.visible);
+      if (s.visible) {
+        if (s.done || s.x !== s.target || s.v) run();
+      } else {
+        cancelAnimationFrame(s.raf);
+        s.raf = 0;
+      }
+    };
+    const checkView = () => {
+      const rect = rail.getBoundingClientRect();
+      inView = rect.bottom > 0 && rect.top < window.innerHeight;
+      sync();
+    };
+    const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      sync();
+    }) : null;
+    io?.observe(rail);
+    if (!io) {
+      window.addEventListener('scroll', checkView, { passive: true });
+      window.addEventListener('resize', checkView);
+      checkView();
+    }
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      cancelAnimationFrame(s.raf);
+      s.raf = 0;
+      io?.disconnect();
+      window.removeEventListener('scroll', checkView);
+      window.removeEventListener('resize', checkView);
+      document.removeEventListener('visibilitychange', sync);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the status text sits in the free space right of the knob, so it needs the knob's width
   useLayoutEffect(() => {
@@ -254,9 +302,10 @@ function ExecuteRail({ armed, booting, onSlideComplete }) {
     if (!rail || !knob) return undefined;
     const measure = () => rail.style.setProperty('--knob', `${knob.offsetWidth}px`);
     measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(knob);
-    return () => ro.disconnect();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    ro?.observe(knob);
+    if (!ro) window.addEventListener('resize', measure);
+    return () => { ro?.disconnect(); window.removeEventListener('resize', measure); };
   }, []);
 
   // when the form becomes unfilled again (or after a reset), the knob slides home
@@ -271,8 +320,7 @@ function ExecuteRail({ armed, booting, onSlideComplete }) {
     const s = sim.current;
     s.travel = travel; s.dragging = true; s.done = false;
     drag.current = { id: e.pointerId, startX: e.clientX - s.x, moved: false };
-    e.currentTarget.setPointerCapture(e.pointerId);
-    run();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
   };
 
   const onPointerMove = (e) => {
@@ -283,6 +331,7 @@ function ExecuteRail({ armed, booting, onSlideComplete }) {
     // past the end it stretches a little, like pulling against a stop
     const t = sim.current.travel;
     sim.current.target = raw < 0 ? raw * 0.2 : raw > t ? t + (raw - t) * 0.15 : raw;
+    if (sim.current.target !== sim.current.x) run();
   };
 
   const release = (e) => {
@@ -291,7 +340,7 @@ function ExecuteRail({ armed, booting, onSlideComplete }) {
     const s = sim.current;
     s.dragging = false;
     drag.current = { moved: d.moved };
-    if (d.moved && s.target / s.travel >= 0.72) { s.target = s.travel; s.done = true; } else { s.target = 0; }
+    if (e?.type === 'pointerup' && d.moved && s.target / s.travel >= 0.72) { s.target = s.travel; s.done = true; } else { s.target = 0; }
     run();
   };
 

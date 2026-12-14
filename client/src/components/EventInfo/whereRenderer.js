@@ -281,9 +281,13 @@ function drawMap(ctx, w, h, dpr, view, colours, patterns) {
   ctx.globalAlpha = 1;
 }
 
+export function photoHoldEnd(time) {
+  return time >= PHOTO_START + PHOTO_LENGTH && time < PHOTO_OUT ? PHOTO_OUT : 0;
+}
+
 export function drawFrame(ctx, s, w, h, dpr, time, colours) {
   const photo = time < PHOTO_OUT ? clamp((time - PHOTO_START) / PHOTO_LENGTH) : 1 - clamp((time - PHOTO_OUT) / PHOTO_OUT_LENGTH);
-  if (photo >= 1) {
+  if (photoHoldEnd(time)) {
     drawPhoto(ctx, w, h, dpr, 1, colours, s.photoCache);
     return;
   }
