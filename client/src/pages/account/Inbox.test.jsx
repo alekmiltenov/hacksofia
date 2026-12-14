@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
@@ -120,6 +120,61 @@ it('cancels a join request', async () => {
   expect(await screen.findByText('Nothing pending')).toBeInTheDocument();
   expect(cancelJoinRequest).toHaveBeenCalledWith('j1');
   expect(screen.getByText('Request cancelled.')).toBeInTheDocument();
+});
+
+// Answering with the keyboard: the answered item's buttons are gone afterwards, so focus must go somewhere useful
+async function answerWithKeyboard(name) {
+  button(name).focus();
+  await userEvent.keyboard('{Enter}');
+}
+
+it('moves focus to the next item after declining one', async () => {
+  await openInbox();
+  vi.mocked(getMe).mockResolvedValue(me({ joinRequests: [JOIN_REQUEST] }));
+
+  await answerWithKeyboard('DECLINE the invitation from Rakia');
+
+  await waitFor(() => expect(button('CANCEL REQUEST to join Tram 5')).toHaveFocus());
+});
+
+it('moves focus to the next item when the accepted invitation is gone', async () => {
+  vi.mocked(acceptInvitation).mockRejectedValue({ code: 'not_found' });
+  await openInbox();
+  vi.mocked(getMe).mockResolvedValue(me({ joinRequests: [JOIN_REQUEST] }));
+
+  await answerWithKeyboard('ACCEPT the invitation from Rakia');
+
+  expect(await screen.findByRole('alert')).toBeInTheDocument();
+  await waitFor(() => expect(button('CANCEL REQUEST to join Tram 5')).toHaveFocus());
+});
+
+it('moves focus to the item above once the bottom one is answered', async () => {
+  await openInbox();
+  vi.mocked(getMe).mockResolvedValue(me({ invitations: [INVITATION] }));
+
+  await answerWithKeyboard('CANCEL REQUEST to join Tram 5');
+
+  await waitFor(() => expect(button('ACCEPT the invitation from Rakia')).toHaveFocus());
+});
+
+it('moves focus to the empty inbox once the last item is answered', async () => {
+  vi.mocked(getMe).mockResolvedValue(me({ joinRequests: [JOIN_REQUEST] }));
+  await openInbox();
+  vi.mocked(getMe).mockResolvedValue(me());
+
+  await answerWithKeyboard('CANCEL REQUEST to join Tram 5');
+
+  await waitFor(() => expect(screen.getByText('Nothing pending').parentElement).toHaveFocus());
+});
+
+it('keeps focus on the button when the answer fails and the item stays', async () => {
+  vi.mocked(acceptInvitation).mockRejectedValue({ code: 'team_full' });
+  await openInbox();
+
+  await answerWithKeyboard('ACCEPT the invitation from Rakia');
+
+  expect(await screen.findByRole('alert')).toBeInTheDocument();
+  expect(button('ACCEPT the invitation from Rakia')).toHaveFocus();
 });
 
 it.each([

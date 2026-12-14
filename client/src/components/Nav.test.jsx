@@ -13,6 +13,9 @@ vi.mock('../hooks/useSession.jsx', () => ({ useSession: vi.fn() }));
 // jsdom has no layout: the test sets how wide the links are and tells the observers the size changed.
 let observers = [];
 let linksWidth = { scroll: 0, client: 0 };
+// Nor a stylesheet: below 900px Nav.css hides the links, and the phone query tells whoever listens
+let isPhone = false;
+let phoneListeners = [];
 
 const renderNav = () => render(<ToastProvider><MemoryRouter><Nav /></MemoryRouter></ToastProvider>);
 const mainNav = () => screen.getByRole('navigation', { name: i18n.t('nav.main') });
@@ -23,10 +26,35 @@ function resizeLinks(scroll, client) {
   act(() => observers.forEach((callback) => callback()));
 }
 
+function hiddenStyle() {
+  const { style } = document.createElement('div');
+  style.display = 'none';
+  return style;
+}
+
+// The browser hides the controls the stylesheet hides at once and drops focus from them before the next task,
+// so before the observers report the new size. Above 900px the menu's language switch is hidden too.
+function crossPhoneWidth(phone) {
+  isPhone = phone;
+  act(() => phoneListeners.forEach((listener) => listener()));
+  const hidden = document.querySelector(isPhone ? '.nav__links' : '.nav__sheet .language-switch');
+  if (hidden?.contains(document.activeElement)) document.activeElement.blur();
+  act(() => observers.forEach((callback) => callback()));
+}
+
 describe('Nav', () => {
   beforeEach(() => {
     observers = [];
     linksWidth = { scroll: 0, client: 0 };
+    isPhone = false;
+    phoneListeners = [];
+    vi.stubGlobal('matchMedia', () => ({
+      addEventListener: (type, listener) => phoneListeners.push(listener),
+      removeEventListener: () => {},
+    }));
+    const { getComputedStyle } = window;
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el) =>
+      isPhone && el.classList.contains('nav__links') ? hiddenStyle() : getComputedStyle(el));
     vi.stubGlobal('ResizeObserver', class {
       constructor(callback) { observers.push(callback); }
       observe() {}
@@ -106,6 +134,42 @@ describe('Nav', () => {
     within(mainNav()).getAllByRole('link')[1].focus();
 
     resizeLinks(601, 600);
+    expect(menuButton()).toHaveFocus();
+  });
+
+  it('keeps focus in the bar when the window crosses the phone width', () => {
+    renderNav();
+    resizeLinks(600, 600);
+    within(mainNav()).getAllByRole('link')[1].focus();
+
+    crossPhoneWidth(true);
+    expect(menuButton()).toHaveFocus();
+
+    crossPhoneWidth(false);
+    expect(within(mainNav()).getAllByRole('link')[0]).toHaveFocus();
+  });
+
+  it('closes the menu and moves focus to the first link when the window widens with focus in the menu', () => {
+    renderNav();
+    crossPhoneWidth(true);
+    fireEvent.click(menuButton());
+    const menu = screen.getByRole('navigation', { name: i18n.t('nav.mobile') });
+    within(menu).getByRole('button', { name: 'EN' }).focus();
+
+    crossPhoneWidth(false);
+    expect(screen.queryByRole('navigation', { name: i18n.t('nav.mobile') })).not.toBeInTheDocument();
+    expect(within(mainNav()).getAllByRole('link')[0]).toHaveFocus();
+  });
+
+  it('closes the menu with Escape and gives focus back to the menu button', () => {
+    renderNav();
+    crossPhoneWidth(true);
+    fireEvent.click(menuButton());
+    const menu = screen.getByRole('navigation', { name: i18n.t('nav.mobile') });
+    within(menu).getAllByRole('link')[1].focus();
+
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+    expect(screen.queryByRole('navigation', { name: i18n.t('nav.mobile') })).not.toBeInTheDocument();
     expect(menuButton()).toHaveFocus();
   });
 

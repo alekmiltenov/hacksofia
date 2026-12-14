@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { EVENT } from '../config.js';
@@ -14,6 +15,8 @@ import LanguageSwitch from './LanguageSwitch.jsx';
 import Logo from './Logo/Logo.jsx';
 import PendingCount from './PendingCount.jsx';
 import './Nav.css';
+
+const PHONE_QUERY = '(max-width: 900px)'; // the phone layout in Nav.css
 
 export default function Nav() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -59,6 +62,12 @@ export default function Nav() {
     setMenuOpen(false);
   }, [isCompact, menuButtonRef, linksRef]);
 
+  const closeOnEscape = (e) => {
+    if (e.key !== 'Escape' || !menuOpen) return;
+    close();
+    menuButtonRef.current.focus();
+  };
+
   // Clicking where you already are changes nothing in the URL, so the router does nothing: scroll ourselves.
   const sameSpot = (to) => (e) => {
     close();
@@ -72,6 +81,7 @@ export default function Nav() {
   return (
     <header
       ref={headerRef}
+      onKeyDown={closeOnEscape}
       className={`nav${menuOpen ? ' nav--open' : ''}${isCompact ? ' nav--compact' : ''}${scrolledRef.current ? ' nav--scrolled' : ''}`}
     >
       <div className="nav__bar container">
@@ -231,11 +241,17 @@ function useCompactBar(linksRef, count) {
     ro.observe(box);
     // the links themselves too: their text can grow while the bar keeps its width
     box.querySelectorAll(':scope > a').forEach((link) => ro.observe(link));
+    // Crossing the phone width, the stylesheet hides the focused link (or the menu's language switch) at once, and the
+    // browser drops focus from it before React's next render: swap now, so Nav can still move focus along (#269)
+    const phone = window.matchMedia?.(PHONE_QUERY);
+    const swapNow = () => flushSync(measure);
+    phone?.addEventListener('change', swapNow);
     let isDisposed = false; // the fonts can arrive after the nav is gone
     document.fonts?.ready.then(() => !isDisposed && measure());
     return () => {
       isDisposed = true;
       ro.disconnect();
+      phone?.removeEventListener('change', swapNow);
     };
   }, [linksRef, count, i18n.language]);
 
