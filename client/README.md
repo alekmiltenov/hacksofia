@@ -67,6 +67,40 @@ Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `
   dots in the text colour, so it follows the theme. The editor (`pages/account/AvatarEditor.jsx`) keeps unsaved work
   in `localStorage` until it's saved and asks before the page is left (`LeaveGuard.jsx`).
 
+## Admin area
+
+`/admin`, for organizers (`role` `admin` or `master_admin` from `GET /api/me`). The backend checks every admin request
+itself; the screens only follow it.
+
+- **Guard:** `pages/admin/AdminGuard.jsx` (in the main bundle) asks signed-out visitors to sign in, tells everyone else
+  they're not allowed, and only then loads the area. The area (`pages/admin/AdminArea.jsx` and everything it imports) is
+  its own chunk (`React.lazy` in `main.jsx`), so visitors never download it.
+- **Layout and menu:** `AdminArea.jsx` holds the routes and `SECTIONS`, the menu (a sidebar; a MENU button on phones).
+  A section without `to` shows as "soon".
+- **Calls:** `api/adminApi.js`, through the same `request` as the public calls, so errors are `ApiError`s with `code` and
+  `fields` for `errorMessage()`. The CSV exports are plain links (`PARTICIPANTS_CSV_URL`, `TEAMS_CSV_URL`).
+- **Dashboard:** `AdminDashboard.jsx`, the counts and the CSV downloads.
+
+### Add a list section (mentors, judges, sponsors, results)
+
+`pages/admin/AdminResource.jsx` is the whole list page: search box, sortable `Table` with EDIT and DELETE on each row,
+add/edit in a `Dialog` form that shows the server's field errors, delete after a `ConfirmDialog`, toasts, reload after
+each change. `AdminTracksPage.jsx` is the example to copy:
+
+1. Add the calls to `api/adminApi.js` (`listMentors`, `createMentor`, `updateMentor`, `deleteMentor`).
+2. Create `pages/admin/AdminMentorsPage.jsx` that renders `<AdminResource … />` with:
+   - `texts`: the page's words, from `t()` (`title`, `description`, `caption`, `add`, `addTitle`, `editTitle`,
+     `deleteTitle`, `deleteText(item)`, `empty`);
+   - `load`: the list call. Pass the module function itself, not a new arrow each render, or the list reloads forever;
+   - `columns`: `Table` columns (EDIT and DELETE are added); `searchText(item)`: the text the search box matches;
+   - `toForm(item)`: the form's values for an item, or the blank form when `item` is `null`;
+   - `Fields`: a component `({ values, errors, onChange(field, value) })` with one `Field` per input. `errors` is keyed
+     by the API's field names, so name the form values like the API fields;
+   - `save(values, item)`: turn the values into the request body and create (`item` null) or update;
+     `remove(item)`: delete.
+3. Add its `<Route>` in `AdminArea.jsx` and its `to` in `SECTIONS`, with the text under `admin.<section>` in both
+   `i18n/*.json`, and a test next to it (`AdminTracksPage.test.jsx` shows how).
+
 ## Deploy
 
 `npm run build`, then serve `dist/` from any static host (nginx, Netlify, Vercel, S3, or your backend's static folder).
@@ -88,9 +122,11 @@ src/
   api/
     client.js            ← fetch wrapper (base URL, JSON, errors)
     hackathonApi.js      ← the backend calls + their paths
+    adminApi.js          ← the admin area's calls
     adapters.js          ← backend JSON ⇄ UI shapes
     mockApi.js           ← example data used when VITE_API_URL is empty
   pages/                 ← HomePage, TeamPage, BadgePage, SignInConfirmPage, AccountPage, NotFoundPage
+    admin/               ← the admin area (see "Admin area" above)
   components/            ← one component per file, CSS next to it
     Logo/                ← the Dissolve logo as inline SVG (takes the text colour)
       Logo.jsx             <Logo variant="line" | "lineSmall" | "stack" | "mark" />

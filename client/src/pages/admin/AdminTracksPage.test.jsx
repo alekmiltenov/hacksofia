@@ -1,0 +1,143 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { createTrack, deleteTrack, listTracks, updateTrack } from '../../api/adminApi.js';
+import i18n from '../../i18n/i18n.js';
+import { ToastProvider } from '../../ui/Toast.jsx';
+import AdminTracksPage from './AdminTracksPage.jsx';
+
+// Tracks are the first user of AdminResource, so these tests cover the pattern: list, search, sort, add, edit, delete.
+
+vi.mock('../../api/adminApi.js', () => ({
+  listTracks: vi.fn(),
+  createTrack: vi.fn(),
+  updateTrack: vi.fn(),
+  deleteTrack: vi.fn(),
+}));
+
+const TRACKS = [
+  { id: 't1', nameBg: 'Здраве', nameEn: 'Health' },
+  { id: 't2', nameBg: 'Образование', nameEn: null },
+];
+
+function renderPage() {
+  render(<ToastProvider><AdminTracksPage /></ToastProvider>);
+}
+
+const names = () => screen.getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell')[0].textContent);
+const rowOf = (name) => screen.getByRole('cell', { name }).closest('tr');
+
+beforeAll(() => i18n.changeLanguage('en'));
+
+beforeEach(() => {
+  vi.mocked(listTracks).mockReset().mockResolvedValue(TRACKS);
+  vi.mocked(createTrack).mockReset().mockResolvedValue({});
+  vi.mocked(updateTrack).mockReset().mockResolvedValue({});
+  vi.mocked(deleteTrack).mockReset().mockResolvedValue(undefined);
+});
+
+it('lists the tracks, with a dash for a missing English name', async () => {
+  renderPage();
+
+  expect(await screen.findByRole('cell', { name: 'Здраве' })).toBeInTheDocument();
+  expect(within(rowOf('Образование')).getAllByRole('cell')[1]).toHaveTextContent('—');
+});
+
+it('searches both names and sorts by a column', async () => {
+  const user = userEvent.setup();
+  renderPage();
+  await screen.findByRole('cell', { name: 'Здраве' });
+
+  await user.click(screen.getByRole('button', { name: 'Name in Bulgarian' }));
+  await user.click(screen.getByRole('button', { name: 'Name in Bulgarian' }));
+  expect(names()).toEqual(['Образование', 'Здраве']);
+
+  await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'heal');
+  expect(names()).toEqual(['Здраве']);
+
+  await user.clear(screen.getByRole('searchbox', { name: 'Search' }));
+  await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'nothing like it');
+  expect(screen.getByText('Nothing matches the search')).toBeInTheDocument();
+});
+
+it('says so when there are no tracks yet', async () => {
+  vi.mocked(listTracks).mockResolvedValue([]);
+  renderPage();
+
+  expect(await screen.findByText('No tracks yet')).toBeInTheDocument();
+});
+
+it('adds a track, sending an empty English name as null, and reloads the list', async () => {
+  const user = userEvent.setup();
+  renderPage();
+  await screen.findByRole('cell', { name: 'Здраве' });
+
+  await user.click(screen.getByRole('button', { name: 'NEW TRACK' }));
+  const dialog = screen.getByRole('dialog', { name: 'New track' });
+  await user.type(within(dialog).getByRole('textbox', { name: /Name in Bulgarian/ }), 'Climate');
+  await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
+
+  expect(createTrack).toHaveBeenCalledWith({ nameBg: 'Climate', nameEn: null });
+  expect(await screen.findByText('Saved.')).toBeInTheDocument();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(listTracks).toHaveBeenCalledTimes(2);
+});
+
+it('shows the server’s field errors in the form and keeps it open', async () => {
+  vi.mocked(createTrack).mockRejectedValue({ code: 'validation_failed', fields: { nameBg: 'too_short' } });
+  const user = userEvent.setup();
+  renderPage();
+  await screen.findByRole('cell', { name: 'Здраве' });
+
+  await user.click(screen.getByRole('button', { name: 'NEW TRACK' }));
+  const dialog = screen.getByRole('dialog', { name: 'New track' });
+  await user.type(within(dialog).getByRole('textbox', { name: /Name in Bulgarian/ }), '   ');
+  await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
+
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent('Some of the details are not valid');
+  expect(within(dialog).getByRole('textbox', { name: /Name in Bulgarian/ })).toHaveAccessibleDescription('Too short.');
+});
+
+it('edits a track starting from its current names', async () => {
+  const user = userEvent.setup();
+  renderPage();
+  await screen.findByRole('cell', { name: 'Здраве' });
+
+  await user.click(within(rowOf('Здраве')).getByRole('button', { name: 'EDIT' }));
+  const dialog = screen.getByRole('dialog', { name: 'Edit track' });
+  const nameEn = within(dialog).getByRole('textbox', { name: /Name in English/ });
+  expect(nameEn).toHaveValue('Health');
+  await user.clear(nameEn);
+  await user.type(nameEn, 'Healthcare');
+  await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
+
+  expect(updateTrack).toHaveBeenCalledWith('t1', { nameBg: 'Здраве', nameEn: 'Healthcare' });
+});
+
+it('deletes a track only after confirming', async () => {
+  const user = userEvent.setup();
+  renderPage();
+  await screen.findByRole('cell', { name: 'Здраве' });
+
+  await user.click(within(rowOf('Здраве')).getByRole('button', { name: 'DELETE' }));
+  const confirm = screen.getByRole('alertdialog', { name: 'Delete this track?' });
+  expect(confirm).toHaveTextContent('“Здраве” disappears from the site');
+
+  await user.click(within(confirm).getByRole('button', { name: 'CANCEL' }));
+  expect(deleteTrack).not.toHaveBeenCalled();
+
+  await user.click(within(rowOf('Здраве')).getByRole('button', { name: 'DELETE' }));
+  await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'DELETE' }));
+  expect(deleteTrack).toHaveBeenCalledWith('t1');
+  expect(await screen.findByText('Deleted.')).toBeInTheDocument();
+});
+
+it('explains a failed load and tries again', async () => {
+  vi.mocked(listTracks).mockRejectedValueOnce({ code: 'forbidden' });
+  const user = userEvent.setup();
+  renderPage();
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('You don’t have permission');
+  await user.click(screen.getByRole('button', { name: 'TRY AGAIN' }));
+  expect(await screen.findByRole('cell', { name: 'Здраве' })).toBeInTheDocument();
+});

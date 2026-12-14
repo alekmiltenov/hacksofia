@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { EVENT } from '../config.js';
 import { useSession } from '../hooks/useSession.jsx';
 import { errorMessage } from '../i18n/format.js';
+import { isAdmin } from '../pages/admin/AdminGuard.jsx';
 import Button from '../ui/Button.jsx';
 import { useToast } from '../ui/Toast.jsx';
 import { scrollBehavior } from '../utils/seeded.js';
@@ -23,6 +24,7 @@ export default function Nav() {
     { to: '/teams', label: t('nav.teams') },
     ...(team ? [{ to: `/teams/${team.id}`, label: t('nav.myTeam') }] : []),
     ...(user ? [{ to: `/hackers/${user.id}`, label: t('nav.myBadge') }] : []),
+    ...(isAdmin(user) ? [{ to: '/admin', label: t('nav.admin') }] : []),
   ];
   const account = user
     ? { to: '/account', label: user.name || t('nav.account') }

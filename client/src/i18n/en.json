@@ -10,7 +10,8 @@
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "account": "MY ACCOUNT",
-    "signOut": "SIGN OUT"
+    "signOut": "SIGN OUT",
+    "admin": "ADMIN"
   },
   "meta": {
     "title": "HackSofia — 48h hackathon",
@@ -478,6 +479,73 @@
       "confirm": "LEAVE",
       "cancel": "STAY",
       "avatar": "Your avatar has unsaved changes. The draft stays in this browser, but nobody sees it until you save it."
+    }
+  },
+  "admin": {
+    "eyebrow": "ADMIN",
+    "checking": "Checking your access…",
+    "loading": "Loading…",
+    "retry": "TRY AGAIN",
+    "signInTitle": "Sign in first",
+    "signInText": "The admin area is for the HackSofia organizers only. Sign in to continue.",
+    "signIn": "SIGN IN",
+    "forbiddenTitle": "Not allowed",
+    "forbiddenText": "This part of the site is for the HackSofia organizers only. If you should have access, ask the master admin.",
+    "menuLabel": "Admin sections",
+    "menu": "MENU",
+    "soon": "SOON",
+    "sections": {
+      "dashboard": "Dashboard",
+      "settings": "Settings",
+      "participants": "Participants",
+      "teams": "Teams",
+      "tracks": "Tracks",
+      "mentors": "Mentors",
+      "judges": "Judges",
+      "sponsors": "Sponsors",
+      "results": "Results",
+      "log": "Log",
+      "admins": "Admins"
+    },
+    "dashboard": {
+      "title": "Dashboard",
+      "description": "How registration is going, at a glance.",
+      "loadFailed": "We couldn't load the numbers",
+      "users": "Accounts",
+      "completeProfiles": "Complete profiles",
+      "teams": "Teams",
+      "teamless": "Participants without a team",
+      "incompleteTeams": "Incomplete teams",
+      "exports": "Export",
+      "exportsText": "Spreadsheets of every participant and team, private details included. Keep them among the organizers.",
+      "participantsCsv": "PARTICIPANTS · CSV",
+      "teamsCsv": "TEAMS · CSV"
+    },
+    "resource": {
+      "search": "Search",
+      "actions": "Actions",
+      "edit": "EDIT",
+      "delete": "DELETE",
+      "save": "SAVE",
+      "cancel": "CANCEL",
+      "noMatches": "Nothing matches the search",
+      "loadFailed": "We couldn't load the list",
+      "saved": "Saved.",
+      "deleted": "Deleted."
+    },
+    "tracks": {
+      "title": "Tracks",
+      "description": "Leaders pick one for their team. While there are none, the choice isn't shown.",
+      "caption": "Tracks",
+      "add": "NEW TRACK",
+      "addTitle": "New track",
+      "editTitle": "Edit track",
+      "deleteTitle": "Delete this track?",
+      "deleteText": "“{{name}}” disappears from the site, and teams that picked it are left without a track.",
+      "empty": "No tracks yet",
+      "nameBg": "Name in Bulgarian",
+      "nameEn": "Name in English",
+      "nameEnHint": "Optional. Without it the English site shows the Bulgarian name."
     }
   },
   "errors": {
