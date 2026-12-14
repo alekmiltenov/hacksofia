@@ -5,7 +5,7 @@ import Badge from '../../ui/Badge.jsx';
 import Button from '../../ui/Button.jsx';
 import Card from '../../ui/Card.jsx';
 import Table from '../../ui/Table.jsx';
-import { diffFields, formatValue, hasErasedValues, targetLabel } from './logEntries.js';
+import { diffFields, formatValue, hasErasedValues, isAutomatic, targetLabel } from './logEntries.js';
 
 const NO_NAMES = new Map();
 
@@ -26,7 +26,7 @@ export default function LogEntry({ entry, adminName, names }) {
             <Badge tone="outline">{action}</Badge> {target}
           </p>
           <p className="admin-log__who">
-            {t('admin.log.by', { name: adminName })} ·{' '}
+            {isAutomatic(entry) ? adminName : t('admin.log.by', { name: adminName })} ·{' '}
             <time dateTime={entry.createdAt}>{formatDate(entry.createdAt, { dateStyle: 'medium', timeStyle: 'short' })}</time>
           </p>
         </div>
@@ -51,10 +51,14 @@ export default function LogEntry({ entry, adminName, names }) {
 function LogDiff({ entry, names, caption }) {
   const { t } = useTranslation();
   const value = (side) => (row) => (
-    // A snapshot's own id stays an id: written as the name it would look like the name field
-    <span className={row.isChanged ? 'admin-log__changed' : undefined}>
-      {formatValue(row[side], row.field === 'id' ? NO_NAMES : names)}
-    </span>
+    <div className={row.isChanged ? 'admin-log__changed' : undefined}>
+      {row.field === 'failed' && row[side]?.length ? (
+        <FailedTeams teams={row[side]} />
+      ) : (
+        // A snapshot's own id stays an id: written as the name it would look like the name field
+        formatValue(row[side], row.field === 'id' ? NO_NAMES : names)
+      )}
+    </div>
   );
   const columns = [
     {
@@ -74,7 +78,8 @@ function LogDiff({ entry, names, caption }) {
   const rows = diffFields(entry.before, entry.after);
   return (
     <>
-      <p className="admin-log__id">ID: {entry.targetId}</p>
+      {/* A snapshot run's id is its deadline, already shown as the target */}
+      {entry.targetType !== 'snapshot' && <p className="admin-log__id">ID: {entry.targetId}</p>}
       {hasErasedValues(rows) && <p className="admin-log__erased">{t('admin.log.erasedNote')}</p>}
       <Table
         className="admin-log__diff"
@@ -85,5 +90,19 @@ function LogDiff({ entry, names, caption }) {
         empty={<p>{t('admin.log.noChanges')}</p>}
       />
     </>
+  );
+}
+
+// The teams a snapshot run couldn't record
+function FailedTeams({ teams }) {
+  const { t } = useTranslation();
+  return (
+    <ul className="admin-log__failed">
+      {teams.map((team) => (
+        <li key={team.teamId}>
+          {team.name}: {t(`admin.log.reasons.${team.reason}`, team.reason)}
+        </li>
+      ))}
+    </ul>
   );
 }

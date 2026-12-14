@@ -166,3 +166,98 @@ it('explains a failed load and tries again', async () => {
   await user.click(screen.getByRole('button', { name: 'TRY AGAIN' }));
   expect(await screen.findByRole('list')).toBeInTheDocument();
 });
+
+// One run of the repo snapshot, as the timer logs it (server/API.md, POST /api/admin/snapshot)
+const SNAPSHOT_RUN = {
+  id: 's1',
+  adminId: 'system',
+  adminName: null,
+  action: 'snapshot.run',
+  targetType: 'snapshot',
+  targetId: '2027-02-01T16:00:00.000Z',
+  before: null,
+  after: {
+    deadline: '2027-02-01T16:00:00.000Z',
+    recorded: 3,
+    withoutRepo: 1,
+    failed: [
+      { teamId: 'tm1', name: 'Rakia', reason: 'repo_not_found' },
+      { teamId: 'tm2', name: 'Banitsa', reason: 'no_commits' },
+      { teamId: 'tm3', name: 'Lyutenitsa', reason: 'rate_limited' },
+      { teamId: 'tm4', name: 'Shopska', reason: 'github_error' },
+    ],
+  },
+  createdAt: '2027-02-01T16:01:00.000Z',
+};
+
+async function renderSnapshotRun(language) {
+  await i18n.changeLanguage(language);
+  vi.mocked(listLogEntries).mockResolvedValue([SNAPSHOT_RUN]);
+  render(<AdminLogPage />);
+  await screen.findByRole('list');
+}
+
+// The "after" cell of one field, with the entry's changes open
+async function afterCell(field) {
+  await userEvent.setup().click(screen.getByRole('button', { name: /SHOW CHANGES|ПОКАЖИ ПРОМЕНИТЕ/ }));
+  const row = within(screen.getByRole('table'))
+    .getAllByRole('row')
+    .find((candidate) => candidate.textContent.startsWith(field));
+  return within(row).getAllByRole('cell')[2];
+}
+
+it.each([
+  ['en', 'automatic'],
+  ['bg', 'автоматично'],
+])('says an automatic run was automatic, not a deleted account (%s)', async (language, word) => {
+  await renderSnapshotRun(language);
+
+  expect(entries()[0].querySelector('.admin-log__who').textContent).toMatch(new RegExp(`^${word} · `));
+  expect(entries()[0]).not.toHaveTextContent(/system|deleted account|изтрит профил/);
+  expect(screen.getByRole('option', { name: word })).toHaveValue('system');
+});
+
+it.each([
+  ['en', 'Repo snapshot taken', 'Snapshot · ', 'Snapshot (all)'],
+  ['bg', 'Направена снимка на хранилищата', 'Снимка · ', 'Снимка (всички)'],
+])('labels the snapshot action and target (%s)', async (language, action, target, all) => {
+  await renderSnapshotRun(language);
+
+  expect(titles()[0].startsWith(`${action} ${target}`)).toBe(true);
+  expect(screen.getByRole('option', { name: action })).toBeInTheDocument();
+  expect(screen.getByRole('option', { name: all })).toBeInTheDocument();
+});
+
+it('shows the deadline in Sofia time everywhere, never as an ISO date', async () => {
+  await renderSnapshotRun('en');
+
+  expect(titles()).toEqual(['Repo snapshot taken Snapshot · 1 Feb 2027, 18:00']);
+  expect(await afterCell('deadline')).toHaveTextContent('1 Feb 2027, 18:00');
+  expect(document.body).not.toHaveTextContent('2027-02-01T');
+});
+
+it.each([
+  [
+    'en',
+    [
+      'Rakia: repository missing or private',
+      'Banitsa: no commit before the deadline',
+      'Lyutenitsa: GitHub request limit reached',
+      'Shopska: GitHub error',
+    ],
+  ],
+  [
+    'bg',
+    [
+      'Rakia: хранилището липсва или е частно',
+      'Banitsa: няма комит преди крайния срок',
+      'Lyutenitsa: достигнат е лимитът за заявки към GitHub',
+      'Shopska: грешка от GitHub',
+    ],
+  ],
+])('lists the failed teams by name with the reason (%s)', async (language, lines) => {
+  await renderSnapshotRun(language);
+
+  const items = within(await afterCell('failed')).getAllByRole('listitem');
+  expect(items.map((item) => item.textContent)).toEqual(lines);
+});
