@@ -25,7 +25,8 @@ export function createApp(clientDist: string) {
   const app = express();
 
   app.use(
-    // The built frontend is same-origin apart from Google Fonts (client/index.html).
+    // The built frontend is same-origin apart from Google Fonts (client/index.html)
+    // and Cloudflare Turnstile on sign-in (its script and its iframe).
     // Its map data is bundled, so no tile server is allowed. Helmet's defaults
     // already cover the data: images it uses (tinted favicon, CSS mask).
     helmet({
@@ -33,6 +34,8 @@ export function createApp(clientDist: string) {
         directives: {
           'style-src': ["'self'", 'https://fonts.googleapis.com'],
           'font-src': ["'self'", 'https://fonts.gstatic.com'],
+          'script-src': ["'self'", 'https://challenges.cloudflare.com'],
+          'frame-src': ["'self'", 'https://challenges.cloudflare.com'],
         },
       },
     }),

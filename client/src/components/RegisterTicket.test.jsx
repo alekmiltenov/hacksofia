@@ -1,0 +1,93 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { getMe, requestSignInLink } from '../api/hackathonApi.js';
+import { SessionProvider } from '../hooks/useSession.jsx';
+import i18n from '../i18n/i18n.js';
+import { ToastProvider } from '../ui/Toast.jsx';
+import RegisterTicket from './RegisterTicket.jsx';
+
+vi.mock('../api/client.js', () => ({ USE_MOCK_DATA: false }));
+vi.mock('../api/hackathonApi.js', () => ({
+  getGoogleSignInUrl: vi.fn(),
+  getMe: vi.fn(),
+  requestSignInLink: vi.fn(),
+  signOut: vi.fn(),
+}));
+vi.mock('../hooks/useTurnstile.js', () => ({
+  useTurnstile: () => ({ containerRef: { current: null }, getToken: () => Promise.resolve('turnstile-token') }),
+}));
+
+const SIGNED_OUT = { user: null, team: null, joinRequests: [], invitations: [] };
+
+function renderTicket() {
+  render(
+    <SessionProvider>
+      <MemoryRouter>
+        <ToastProvider>
+          <RegisterTicket />
+        </ToastProvider>
+      </MemoryRouter>
+    </SessionProvider>,
+  );
+}
+
+async function sendLink(email) {
+  await userEvent.type(screen.getByRole('textbox', { name: 'Email address' }), `${email}{Enter}`);
+}
+
+beforeAll(() => i18n.changeLanguage('en'));
+
+beforeEach(() => {
+  vi.mocked(getMe).mockReset().mockResolvedValue(SIGNED_OUT);
+  vi.mocked(requestSignInLink).mockReset().mockResolvedValue(undefined);
+});
+
+it('sends the link with the bot check token, then asks to check the inbox', async () => {
+  renderTicket();
+
+  await sendLink(' Ana@Example.com ');
+
+  expect(requestSignInLink).toHaveBeenCalledWith('ana@example.com', 'turnstile-token');
+  expect(await screen.findByText('CHECK YOUR INBOX.')).toBeInTheDocument();
+  expect(screen.getByText(/We sent a sign-in link to ana@example.com/)).toBeInTheDocument();
+});
+
+it('checks the address before asking the server', async () => {
+  renderTicket();
+
+  await sendLink('not-an-email');
+
+  expect(screen.getByRole('alert')).toHaveTextContent('Enter a valid email address.');
+  expect(requestSignInLink).not.toHaveBeenCalled();
+});
+
+it.each([
+  [{ code: 'too_many_requests', retryAfter: 1500 }, 'Too many attempts. Try again in 25 minutes.'],
+  [{ code: 'too_many_requests' }, 'Too many attempts. Please wait a while and try again.'],
+  [{ code: 'registration_closed' }, 'Registration is closed.'],
+  [{ code: 'turnstile_failed' }, 'The bot check failed. Please try again.'],
+  [{ code: 'email_delivery_failed' }, 'We couldn’t send the email. Please try again in a moment.'],
+  [new TypeError('Failed to fetch'), 'We couldn’t reach the server. Check your connection and try again.'],
+])('explains a failed request (%o)', async (error, message) => {
+  vi.mocked(requestSignInLink).mockRejectedValue(error);
+  renderTicket();
+
+  await sendLink('ana@example.com');
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(message);
+  expect(screen.queryByText('CHECK YOUR INBOX.')).not.toBeInTheDocument();
+});
+
+it('shows who is signed in and sends an incomplete profile on to the profile step', async () => {
+  vi.mocked(getMe).mockResolvedValue({
+    ...SIGNED_OUT,
+    user: { id: 'u1', name: 'Ana Petrova', email: 'ana@example.com', isProfileComplete: false },
+  });
+  renderTicket();
+
+  expect(await screen.findByText('HI, ANA.')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'FINISH YOUR PROFILE →' })).toHaveAttribute('href', '/account');
+  expect(screen.queryByRole('textbox', { name: 'Email address' })).not.toBeInTheDocument();
+});

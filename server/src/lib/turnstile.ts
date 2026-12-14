@@ -7,6 +7,7 @@ const verification = z.object({
   success: z.boolean(),
   hostname: z.string().optional(),
   'error-codes': z.array(z.string()).optional(),
+  metadata: z.object({ result_with_testing_key: z.boolean() }).optional(),
 });
 const serviceErrors = [
   'missing-input-secret',
@@ -45,9 +46,14 @@ export async function verifyTurnstile(token: string) {
   ) {
     throw unavailable;
   }
+  // Cloudflare's test keys, used in development, always answer with the hostname example.com
+  const isDevelopmentTest =
+    process.env.NODE_ENV !== 'production' &&
+    result.data.metadata?.result_with_testing_key === true;
   if (
     !result.data.success ||
-    result.data.hostname?.toLowerCase() !== expectedHostname
+    (result.data.hostname?.toLowerCase() !== expectedHostname &&
+      !isDevelopmentTest)
   ) {
     throw new AppError(
       403,

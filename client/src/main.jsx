@@ -9,8 +9,11 @@ import TeamsPage from './pages/TeamsPage.jsx';
 import TeamPage from './pages/TeamPage.jsx';
 import BadgePage from './pages/BadgePage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
+import SignInConfirmPage from './pages/SignInConfirmPage.jsx';
+import AccountPage from './pages/AccountPage.jsx';
 import { ThemeProvider } from './hooks/useTheme.jsx';
 import { EventContentProvider } from './hooks/useEventContent.jsx';
+import { SessionProvider } from './hooks/useSession.jsx';
 
 // Dev only: the UI kit's style guide (src/ui). Production builds leave it out completely.
 const StyleGuidePage = import.meta.env.DEV ? lazy(() => import('./pages/styleguide/StyleGuidePage.jsx')) : null;
@@ -23,18 +26,22 @@ createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ThemeProvider>
       <EventContentProvider>
-        <Router>
-          <Routes>
-            <Route element={<Layout />}>
-              <Route index element={<HomePage />} />
-              <Route path="teams" element={<TeamsPage />} />
-              <Route path="teams/:teamId" element={<TeamPage />} />
-              <Route path="hackers/:personId" element={<BadgePage />} />
-              {StyleGuidePage && <Route path="styleguide" element={<Suspense><StyleGuidePage /></Suspense>} />}
-              <Route path="*" element={<NotFoundPage />} />
-            </Route>
-          </Routes>
-        </Router>
+        <SessionProvider>
+          <Router>
+            <Routes>
+              <Route element={<Layout />}>
+                <Route index element={<HomePage />} />
+                <Route path="teams" element={<TeamsPage />} />
+                <Route path="teams/:teamId" element={<TeamPage />} />
+                <Route path="hackers/:personId" element={<BadgePage />} />
+                <Route path="sign-in/confirm" element={<SignInConfirmPage />} />
+                <Route path="account" element={<AccountPage />} />
+                {StyleGuidePage && <Route path="styleguide" element={<Suspense><StyleGuidePage /></Suspense>} />}
+                <Route path="*" element={<NotFoundPage />} />
+              </Route>
+            </Routes>
+          </Router>
+        </SessionProvider>
       </EventContentProvider>
     </ThemeProvider>
   </React.StrictMode>,

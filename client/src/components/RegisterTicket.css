@@ -91,12 +91,13 @@
   letter-spacing: -0.02em;
   text-transform: none;
 }
-.manifesto__group { white-space: nowrap; }
-.manifesto__group .manifesto__blank--mono + .manifesto__blank--mono { margin-left: 18px; }
 .manifesto__blank::placeholder { color: color-mix(in srgb, var(--white) 24%, transparent); }
 .manifesto__blank:focus { outline: none; background: color-mix(in srgb, var(--white) 6%, transparent); }
 
-.manifesto__error { margin: 0; color: #FF5A5F; font: 600 14px var(--font-body); }
+.manifesto__error { margin: 0; color: var(--danger); font: 600 14px var(--font-body); }
+/* Turnstile's bot check: takes no room unless Cloudflare wants a click */
+.manifesto__check { padding-inline: clamp(24px, 4vw, 44px); }
+.manifesto__check iframe { margin-top: var(--space-5); }
 
 /* Terminal slide-to-execute rail */
 .rail {
@@ -215,10 +216,9 @@
   font-weight: 700;
   letter-spacing: 0.14em;
 }
-.manifesto__done-title { margin: 0; font-size: clamp(30px, 4.4vw, 56px); line-height: 0.95; color: var(--white); }
-.manifesto__done-copy { margin: 0; max-width: 56ch; color: var(--text-2); font-size: 16px; line-height: 1.55; }
+.manifesto__done-title { margin: 0; overflow-wrap: anywhere; font-size: clamp(30px, 4.4vw, 56px); line-height: 0.95; color: var(--white); }
+.manifesto__done-copy { margin: 0; overflow-wrap: anywhere; max-width: 56ch; color: var(--text-2); font-size: 16px; line-height: 1.55; }
 .manifesto__done-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
-.manifesto__done-actions .button { display: inline-flex; align-items: center; text-decoration: none; font-family: var(--font-mono); font-size: 12px; }
 
 @media (max-width: 640px) {
   .manifesto__steps { grid-template-columns: repeat(2, 1fr); }
@@ -227,10 +227,6 @@
   .manifesto__steps span:nth-child(n + 3) { border-bottom: 0; }
   .manifesto__blank,
   .manifesto__blank--mono { width: 100%; margin: 4px 0 8px; }
-  .manifesto__group { white-space: normal; }
-  .manifesto__group .manifesto__blank--mono + .manifesto__blank--mono { margin-left: 0; }
-  .manifesto__comma { display: none; } /* the name gets its own line here */
-  .manifesto__blank--name { font-size: calc(1em * var(--shrink, 1)); } /* long names shrink to fit the line */
   .rail__label { font-size: 10px; letter-spacing: 0.06em; }
   .rail__knob { min-width: 0; padding: 0 10px 0 12px; font-size: 11px; gap: 8px; }
 }
