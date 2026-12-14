@@ -1,0 +1,44 @@
+import { useTranslation } from 'react-i18next';
+import { useSession } from '../../hooks/useSession.jsx';
+import Section from '../../ui/Section.jsx';
+import Invitations from './Invitations.jsx';
+import JoinRequests from './JoinRequests.jsx';
+import LeaveTeam from './LeaveTeam.jsx';
+import ProjectForm from './ProjectForm.jsx';
+import './TeamTools.css';
+
+// What a team's own people can do on its page (AGENTS.md §7): members edit the project and leave, the leader also
+// answers join requests and invites people. Hiding them is only for clarity: the backend checks every call.
+export default function TeamTools({ team, onChange }) {
+  const { t } = useTranslation();
+  const { user, team: myTeam, refresh } = useSession();
+  if (!user || myTeam?.id !== team.id) return null;
+  const isLeader = team.members.some((member) => member.isLeader && member.id === user.id);
+
+  // The page and the session both show the team, so both load it again
+  async function reload() {
+    onChange();
+    await refresh();
+  }
+
+  return (
+    <div className="team-tools">
+      <Section title={t('teamTools.project.title')} eyebrow={t('teamTools.publicEditable')}>
+        <ProjectForm team={team} onSaved={reload} />
+      </Section>
+      {isLeader && (
+        <>
+          <Section title={t('teamTools.requests.title')} eyebrow={t('teamTools.leaderOnly')}>
+            <JoinRequests teamId={team.id} onAnswered={reload} />
+          </Section>
+          <Section title={t('teamTools.invitations.title')} eyebrow={t('teamTools.leaderOnly')}>
+            <Invitations teamId={team.id} memberCount={team.members.length} />
+          </Section>
+        </>
+      )}
+      <Section title={t('teamTools.leave.title')} eyebrow={t('teamTools.membersOnly')}>
+        <LeaveTeam teamId={team.id} isLeader={isLeader} isAlone={team.members.length === 1} />
+      </Section>
+    </div>
+  );
+}

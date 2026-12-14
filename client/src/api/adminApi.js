@@ -13,6 +13,9 @@ const PATHS = {
   teamMember: (teamId, userId) => `/admin/teams/${encodeURIComponent(teamId)}/members/${encodeURIComponent(userId)}`,
   tracks: '/admin/tracks',
   track: (trackId) => `/admin/tracks/${encodeURIComponent(trackId)}`,
+  log: '/admin/log',
+  admins: '/admin/admins',
+  admin: (userId) => `/admin/admins/${encodeURIComponent(userId)}`,
 };
 
 // Plain links: the browser downloads them with the session cookie (same origin).
@@ -88,3 +91,21 @@ function contentList(name) {
 export const mentorsApi = contentList('mentors');
 export const judgesApi = contentList('judges');
 export const sponsorsApi = contentList('sponsors');
+
+/** Every admin change, newest first. */
+export async function listLogEntries() {
+  return (await request(PATHS.log)).entries;
+}
+
+// Master admin only: who has admin access
+export async function listAdmins() {
+  return (await request(PATHS.admins)).admins;
+}
+
+export async function grantAdmin(userId) {
+  await request(PATHS.admins, { method: 'POST', body: { userId } });
+}
+
+export async function revokeAdmin(userId) {
+  await request(PATHS.admin(userId), { method: 'DELETE' });
+}
