@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../../i18n/format.js';
 import Button from '../../ui/Button.jsx';
@@ -22,10 +22,12 @@ import { useToast } from '../../ui/Toast.jsx';
  * load()   → the items; columns are Table columns (Edit and Delete are added)
  * searchText(item) → the text the search box matches
  * filter(item), filters: optional extra filters; `filters` are their controls, shown under the search
- * errorText(error, item) optional: the message for a failed save or delete; errorMessage(error.code) by default
+ * errorText(error, item) optional: the message for a failed save or delete, where errorMessage(error.code) says too
+ *          little; item is null for a new one
  * toForm(item)     → the form's values; item is null for a new one
  * Fields   component ({ values, errors, onChange(field, value) }) with the form's Fields
  * save(values, item) creates (item null) or updates; remove(item) deletes
+ * dialogSize: the form Dialog's size, 'l' for side by side fields
  */
 export default function AdminResource({
   texts,
@@ -36,6 +38,7 @@ export default function AdminResource({
   filters = null,
   toForm,
   Fields,
+  dialogSize,
   save,
   remove,
   errorText = (error) => errorMessage(error.code),
@@ -127,6 +130,7 @@ export default function AdminResource({
       {editing && (
         <FormDialog
           title={editing.item ? texts.editTitle : texts.addTitle}
+          size={dialogSize}
           initialValues={toForm(editing.item)}
           Fields={Fields}
           submit={(values) => save(values, editing.item)}
@@ -151,13 +155,21 @@ export default function AdminResource({
 }
 
 // Mounted fresh for every add or edit, so it starts from that item's values.
-function FormDialog({ title, initialValues, Fields, submit, errorText, onSaved, onClose }) {
+function FormDialog({ title, size, initialValues, Fields, submit, errorText, onSaved, onClose }) {
   const { t } = useTranslation();
   const formId = useId();
+  const formRef = useRef(null);
   const [values, setValues] = useState(initialValues);
   const [error, setError] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const fieldErrors = Object.fromEntries(Object.entries(error?.fields ?? {}).map(([field, code]) => [field, errorMessage(code)]));
+
+  // A long form scrolls inside the dialog, so bring what went wrong into view
+  useEffect(() => {
+    if (!error) return;
+    const problem = formRef.current.querySelector('[aria-invalid="true"]') ?? formRef.current.firstElementChild;
+    problem.scrollIntoView?.({ block: 'center' }); // jsdom has no scrolling
+  }, [error]);
 
   async function onSubmit(event) {
     event.preventDefault();
@@ -181,10 +193,10 @@ function FormDialog({ title, initialValues, Fields, submit, errorText, onSaved, 
     </>
   );
   return (
-    <Dialog open title={title} onClose={close} actions={actions} closeLabel={t('common.dismiss')}>
+    <Dialog open title={title} size={size} onClose={close} actions={actions} closeLabel={t('common.dismiss')}>
       {/* The page's save() and the server check the values and their errors show at the fields; the browser's own
           required check would block saving a change to someone whose profile still has empty required fields */}
-      <form id={formId} className="admin__form" noValidate onSubmit={onSubmit}>
+      <form ref={formRef} id={formId} className="admin__form" noValidate onSubmit={onSubmit}>
         {error && <FormError title={errorText(error)} />}
         <Fields values={values} errors={fieldErrors} onChange={(field, value) => setValues((old) => ({ ...old, [field]: value }))} />
       </form>

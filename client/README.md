@@ -59,8 +59,9 @@ Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `
   signs out on the server and refreshes. Without a backend nobody is ever signed in.
 - **After sign-in** people with an incomplete profile go to `/account` (`pages/AccountPage.jsx`), which says why: no team
   until the profile is complete. Its parts (`pages/account/`) are tabs on wider screens and stacked on phones: the
-  profile form (rules in `profile.js`, matching `server/src/schemas/profile.ts`), placeholders for the avatar and the
-  inbox, the language (saved as `locale` for emails, and switches the site) and deleting the account.
+  profile form (rules in `profile.js`, matching `server/src/schemas/profile.ts`), a placeholder for the avatar, the inbox
+  (pending invitations and join requests, counted on its tab and the nav's account link), the language (saved as
+  `locale` for emails, and switches the site) and deleting the account.
 
 ## Admin area
 
@@ -81,11 +82,12 @@ itself; the screens only follow it.
   sends only the changed fields, warns before an email change, and lets admins remove a drawing. The list stays in the
   page's state: private details are never written to `localStorage` or anywhere else in the browser.
 
-### Add a list section (mentors, judges, sponsors, results)
+### Add a list section (results)
 
 `pages/admin/AdminResource.jsx` is the whole list page: search box, sortable `Table` with EDIT and DELETE on each row,
 add/edit in a `Dialog` form that shows the server's field errors (it has `noValidate`: `save` and the server check the
-values, not the browser), delete after a `ConfirmDialog`, toasts, reload after each change. `AdminTracksPage.jsx` is the example to copy:
+values, not the browser), delete after a `ConfirmDialog`, toasts, reload after each change. `AdminTracksPage.jsx` is the example to copy; mentors, judges and sponsors are built the same way, with the
+shared pieces below.
 
 1. Add the calls to `api/adminApi.js` (`listMentors`, `createMentor`, `updateMentor`, `deleteMentor`).
 2. Create `pages/admin/AdminMentorsPage.jsx` that renders `<AdminResource … />` with:
@@ -96,13 +98,22 @@ values, not the browser), delete after a `ConfirmDialog`, toasts, reload after e
    - `toForm(item)`: the form's values for an item, or the blank form when `item` is `null`;
    - `Fields`: a component `({ values, errors, onChange(field, value) })` with one `Field` per input. `errors` is keyed
      by the API's field names, so name the form values like the API fields;
+   - `dialogSize="l"` for side-by-side fields;
    - `save(values, item)`: turn the values into the request body and create (`item` null) or update;
      `remove(item)`: delete.
-   - optional: leave `texts.add` out when items can't be created here; `filter(item)` and `filters` (the controls that
-     set it, shown under the search) for more than the search box, with `texts.noMatches`; `errorText(error, item)` to
-     explain a failed save or delete better than `errorMessage(error.code)`. `AdminParticipantsPage.jsx` uses all three.
+   - optional: `errorText(error, item)` where a failed save or delete needs more than `errorMessage(error.code)`
+     (`mentor_full` on the mentors page); leave `texts.add` out when items can't be created here; `filter(item)` and
+     `filters` (the controls that set it, shown under the search) for more than the search box, with
+     `texts.noMatches`. `AdminParticipantsPage.jsx` uses all of these but the first.
 3. Add its `<Route>` in `AdminArea.jsx` and its `to` in `SECTIONS`, with the text under `admin.<section>` in both
    `i18n/*.json`, and a test next to it (`AdminTracksPage.test.jsx` shows how).
+
+Shared by the content pages:
+
+- `contentList(name)` in `api/adminApi.js`: `list`, `save(item, body)` and `remove(item)` for `/admin/<name>`.
+- `AdminFields.jsx`: `TextField` (one line or `multiline`), `BilingualFields` (`<name>Bg` and `<name>En` side by side),
+  `ImageUrlField` (with a preview), `VisibleField`, and `textValues` / `optionalValues` to fill the form and build the body.
+- `NameCell.jsx`: the name column with the picture and the HIDDEN mark; `ImagePreview.jsx` shows the picture.
 
 ## Deploy
 

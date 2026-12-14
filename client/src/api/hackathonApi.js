@@ -20,6 +20,8 @@ const PATHS = {
   sponsors: '/sponsors',
   tracks: '/tracks',
   me: '/me',
+  invitation: (id, action) => `/invitations/${encodeURIComponent(id)}/${action}`,
+  cancelJoinRequest: (id) => `/join-requests/${encodeURIComponent(id)}/cancel`,
   signInLink: '/auth/sign-in/magic-link',
   signInLinkInfo: (token) => `/auth/magic-link/info?token=${encodeURIComponent(token)}`,
   signInLinkConfirm: '/auth/magic-link/verify',
@@ -79,6 +81,19 @@ export async function updateMe(fields) {
 /** Deletes the account and ends its session on the server. */
 export async function deleteMe() {
   await request(PATHS.me, { method: 'DELETE' });
+}
+
+// The inbox. Nobody is signed in without a backend, so there's no example version.
+export async function acceptInvitation(invitationId) {
+  await request(PATHS.invitation(invitationId, 'accept'), { method: 'POST' });
+}
+
+export async function declineInvitation(invitationId) {
+  await request(PATHS.invitation(invitationId, 'decline'), { method: 'POST' });
+}
+
+export async function cancelJoinRequest(joinRequestId) {
+  await request(PATHS.cancelJoinRequest(joinRequestId), { method: 'POST' });
 }
 
 export async function requestSignInLink(email, turnstileToken) {
