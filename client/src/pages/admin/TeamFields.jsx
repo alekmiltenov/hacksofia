@@ -112,9 +112,10 @@ export function ChoicesPending() {
   if (!error) return <Spinner label={t('admin.loading')} />;
   // The button stays, busy, while the retry loads, so the focus on it stays too
   const button = <Button ref={retryRef} variant="outline" size="s" loading={isLoading} onClick={retry}>{t('admin.retry')}</Button>;
+  // The reason goes while TRY AGAIN loads: a new failure adds it back, so screen readers announce that one too
   return (
     <ErrorState title={t('admin.teams.choicesFailed')} action={button}>
-      {errorMessage(error.code)}
+      {!isLoading && errorMessage(error.code)}
     </ErrorState>
   );
 }

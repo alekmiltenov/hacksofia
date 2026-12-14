@@ -328,6 +328,27 @@ it.each([
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 
+it('announces a TRY AGAIN that fails the same way again, keeping focus on the button', async () => {
+  vi.mocked(listUsers).mockRejectedValue(conflict('unknown_error'));
+  const view = userEvent.setup();
+  render(<ToastProvider><AdminTeamsPage /></ToastProvider>);
+  const alert = (await screen.findByText('We couldn’t load the people, tracks and mentors')).closest('[role="alert"]');
+  const reason = alert.querySelector('.ui-state__text');
+  const retry = within(alert).getByRole('button', { name: 'TRY AGAIN' });
+  let fail;
+  vi.mocked(listUsers).mockReturnValue(new Promise((resolve, reject) => (fail = reject)));
+
+  await view.click(retry);
+  expect(alert.querySelector('.ui-state__text')).toBeNull();
+  fail(conflict('unknown_error'));
+
+  // The reason comes back as a new element in the same alert, which screen readers announce
+  await waitFor(() => expect(alert.querySelector('.ui-state__text')).not.toBeNull());
+  expect(alert.querySelector('.ui-state__text')).not.toBe(reason);
+  expect(within(alert).getByRole('button', { name: 'TRY AGAIN' })).toBe(retry);
+  expect(retry).toHaveFocus();
+});
+
 async function removeBorisAndFailTheReload(view) {
   await view.click(within(rowOf('Rakia')).getByRole('button', { name: 'MEMBERS' }));
   const dialog = screen.getByRole('dialog', { name: 'Members of Rakia' });
