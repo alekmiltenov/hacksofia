@@ -12,3 +12,7 @@
 }
 .avatar--highlight { --dot: var(--accent); }
 .avatar--open { border: 2px dashed var(--accent); background: var(--black); color: var(--accent); font-weight: 700; }
+/* A drawn avatar: its dots replace the halftone, in the ink the team page's figures use */
+.avatar--doodle { position: relative; overflow: hidden; background: color-mix(in srgb, var(--white) 6.5%, var(--black)); }
+.avatar__doodle { position: absolute; inset: 0; background: color-mix(in srgb, var(--white) 92%, var(--black)); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+.avatar--highlight .avatar__doodle { background: var(--accent); }

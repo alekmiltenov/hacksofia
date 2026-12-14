@@ -4,6 +4,7 @@ import FactsBand from '../components/FactsBand.jsx';
 import Sponsors from '../components/Sponsors.jsx';
 import TeamsHall from '../components/TeamsHall.jsx';
 import RegisterTicket from '../components/RegisterTicket.jsx';
+import LeaderboardCall from '../components/LeaderboardCall.jsx';
 import HowItWorks from '../components/HowItWorks.jsx';
 import { scrollBehavior } from '../utils/seeded.js';
 
@@ -15,6 +16,7 @@ export default function HomePage() {
     <>
       <HalftoneHero onRegisterClick={scrollToRegister} />
       <Ticker />
+      <LeaderboardCall />
       <FactsBand />
       <HowItWorks />
       <div className="mix-alt">

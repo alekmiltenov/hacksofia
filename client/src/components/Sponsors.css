@@ -46,6 +46,8 @@
   position: relative;
   display: grid;
   place-items: center;
+  /* one cell the size of the plate, so the logo's max-height has something to be a percentage of */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   aspect-ratio: 16 / 7;
   padding: 16px;
   overflow: hidden;

@@ -34,7 +34,7 @@ export default function TeamCard({ team, number }) {
         <p className="team-card__pitch">{team.pitch}</p>
         <div className="team-card__footer">
           <div className="team-card__avatars">
-            {team.members.map((member) => <Avatar key={member.id} name={personName(member)} highlight={member.isLeader} />)}
+            {team.members.map((member) => <Avatar key={member.id} name={personName(member)} avatar={member.avatar} highlight={member.isLeader} />)}
             {Array.from({ length: openSpots }, (_, i) => <Avatar key={`open-${i}`} open />)}
           </div>
           <Button variant="light" to={`/teams/${team.id}`} aria-label={t('teamCard.viewTeam', { name: team.name })}>

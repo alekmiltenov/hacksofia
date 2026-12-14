@@ -26,6 +26,8 @@
 .nav__links { position: relative; display: flex; gap: 2px; flex: 1; align-self: center; }
 .nav__link { position: relative; z-index: 1; padding: 12px; font-size: 13px; letter-spacing: 0.08em; white-space: nowrap; flex-shrink: 0; color: var(--text-2); text-decoration: none; transition: color 0.2s; }
 .nav__link:hover, .nav__link:focus-visible { color: var(--white); }
+/* With every link showing (an admin in a team, results published) they need less padding to stay on one line at 1280 */
+@media (max-width: 1360px) { .nav__link { padding-inline: 8px; } }
 
 /* The solid block under the page you're on. It's a full-width yellow copy of the labels, clipped down to the
    active link; the two clip edges move at different speeds, so it stretches as it slides. */

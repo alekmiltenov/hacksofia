@@ -11,7 +11,7 @@ const pick = (obj, ...keys) => keys.map((k) => obj?.[k]).find((v) => v !== undef
 // `name` may be empty, and `skills`, `role` and `grade` stay as the API sends them: components translate them when they
 // render, so they follow the language switch (personName and skillName in i18n/format.js).
 
-/** UI shape: { id, name, role, handle, bio, school, grade, skills[], lookingForTeam } */
+/** UI shape: { id, name, role, handle, bio, school, grade, skills[], avatar, lookingForTeam } (avatar: the `v1.` doodle or null) */
 export function toPerson(raw) {
   const skills = raw.skills ?? [];
   return {
@@ -23,6 +23,7 @@ export function toPerson(raw) {
     school: raw.school ?? '',
     grade: raw.grade ?? '',
     skills,
+    avatar: raw.avatar ?? null,
     lookingForTeam: raw.lookingForTeam ?? !raw.teamId,
   };
 }
@@ -65,6 +66,12 @@ export function toMe(raw) {
     joinRequests: raw.joinRequests ?? [],
     invitations: raw.invitations ?? [],
   };
+}
+
+/** GET /leaderboard → { published, results[] } in leaderboard order; no results until it's published. */
+export function toLeaderboard(raw) {
+  const results = (raw.results ?? []).map(({ team, ...result }) => ({ ...result, teamName: team.name, projectTitle: team.projectTitle }));
+  return { published: raw.published, results };
 }
 
 /** Registration form → POST /teams body */
