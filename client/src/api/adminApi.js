@@ -7,6 +7,10 @@ const PATHS = {
   users: '/admin/users',
   teams: '/teams',
   incompleteTeams: '/admin/teams/incomplete',
+  adminTeams: '/admin/teams',
+  adminTeam: (teamId) => `/admin/teams/${encodeURIComponent(teamId)}`,
+  teamMembers: (teamId) => `/admin/teams/${encodeURIComponent(teamId)}/members`,
+  teamMember: (teamId, userId) => `/admin/teams/${encodeURIComponent(teamId)}/members/${encodeURIComponent(userId)}`,
   tracks: '/admin/tracks',
   track: (trackId) => `/admin/tracks/${encodeURIComponent(trackId)}`,
 };
@@ -27,6 +31,29 @@ export async function listTeams() {
 /** { teams, teamlessParticipants } */
 export async function getIncompleteTeams() {
   return request(PATHS.incompleteTeams);
+}
+
+/** body: { name, leaderId } */
+export async function createTeam(body) {
+  return (await request(PATHS.adminTeams, { method: 'POST', body })).team;
+}
+
+/** body: any of name, leaderId, trackId, mentorId, targetSize, stack, openRoles and the project fields */
+export async function updateTeam(teamId, body) {
+  return (await request(PATHS.adminTeam(teamId), { method: 'PATCH', body })).team;
+}
+
+export async function deleteTeam(teamId) {
+  await request(PATHS.adminTeam(teamId), { method: 'DELETE' });
+}
+
+/** Adds a teamless user, or moves them from their current team. */
+export async function addTeamMember(teamId, userId) {
+  return (await request(PATHS.teamMembers(teamId), { method: 'POST', body: { userId } })).team;
+}
+
+export async function removeTeamMember(teamId, userId) {
+  await request(PATHS.teamMember(teamId, userId), { method: 'DELETE' });
 }
 
 export async function listTracks() {

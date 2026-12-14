@@ -76,6 +76,9 @@ itself; the screens only follow it.
 - **Calls:** `api/adminApi.js`, through the same `request` as the public calls, so errors are `ApiError`s with `code` and
   `fields` for `errorMessage()`. The CSV exports are plain links (`PARTICIPANTS_CSV_URL`, `TEAMS_CSV_URL`).
 - **Dashboard:** `AdminDashboard.jsx`, the counts and the CSV downloads.
+- **Teams:** `AdminTeamsPage.jsx`, an `AdminResource` (form rules in `teamForm.js`, fields in `TeamFields.jsx`) plus the
+  members dialog (`TeamMembersDialog.jsx`) and the matching view (`TeamMatching.jsx`). Member changes happen outside
+  AdminResource's dialogs, so the page passes it a new `load` after each one to reload the table.
 
 ### Add a list section (results)
 
