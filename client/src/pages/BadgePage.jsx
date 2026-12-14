@@ -82,7 +82,7 @@ export default function BadgePage() {
           <div>
             {person.skills.length > 0 && (
               <Section title={t('badge.skills')}>
-                <TagList items={person.skills.map(skillName)} label={t('badge.skills')} />
+                <TagList items={person.skills.map(skillName)} />
               </Section>
             )}
             {teammates.length > 0 && (
