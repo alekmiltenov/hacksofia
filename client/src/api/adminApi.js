@@ -4,6 +4,7 @@
 import { API_URL, request } from './client.js';
 
 const PATHS = {
+  settings: '/admin/settings',
   users: '/admin/users',
   user: (userId) => `/admin/users/${encodeURIComponent(userId)}`,
   teams: '/teams',
@@ -22,6 +23,15 @@ const PATHS = {
 // Plain links: the browser downloads them with the session cookie (same origin).
 export const PARTICIPANTS_CSV_URL = `${API_URL}/admin/export/participants.csv`;
 export const TEAMS_CSV_URL = `${API_URL}/admin/export/teams.csv`;
+
+export async function getAdminSettings() {
+  return (await request(PATHS.settings)).settings;
+}
+
+/** body: only the settings to change (server/API.md). Returns { settings }, all of them. */
+export async function updateAdminSettings(body) {
+  return request(PATHS.settings, { method: 'PATCH', body });
+}
 
 export async function listUsers() {
   return (await request(PATHS.users)).users;
@@ -86,7 +96,7 @@ export async function deleteTrack(trackId) {
   await request(PATHS.track(trackId), { method: 'DELETE' });
 }
 
-// Mentors, judges and sponsors share one shape: GET and POST /admin/<name>, PATCH and DELETE /admin/<name>/:id.
+// Mentors, judges, sponsors and results share one shape: GET and POST /admin/<name>, PATCH and DELETE /admin/<name>/:id.
 // list() → the items; save(item, body) creates (item null) or updates; remove(item) deletes.
 function contentList(name) {
   const path = `/admin/${name}`;
@@ -101,6 +111,7 @@ function contentList(name) {
 export const mentorsApi = contentList('mentors');
 export const judgesApi = contentList('judges');
 export const sponsorsApi = contentList('sponsors');
+export const resultsApi = contentList('results'); // listed in leaderboard order
 
 /** Every admin change, newest first. */
 export async function listLogEntries() {

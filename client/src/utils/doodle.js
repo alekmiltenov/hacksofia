@@ -30,3 +30,52 @@ export function decodeDoodle(value) {
   // Like the server: only a string that re-encodes to itself, so the last character's unused bits must be zero
   return encodeDoodle(cells) === value ? cells : null;
 }
+
+const CELL = 100 / DOODLE_COLUMNS; // the grid covers a 100 × 160 box
+const RADIUS = [0, 0.45, 0.8, 1.2]; // per dot size, in that box
+
+/** One dot as an SVG path: a circle made of two arcs. Empty for a 0 cell. */
+export function dotPath(column, row, size) {
+  const r = RADIUS[size];
+  if (!r) return '';
+  return `M${((column + 0.5) * CELL - r).toFixed(2)} ${(row + 0.5) * CELL}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+}
+
+export const MAX_MASKS = 300; // about 100 people in all three crops; older masks are dropped first
+const masks = new Map(); // `<viewBox> <avatar>` → CSS image, or null; least recently used first
+
+/**
+ * A saved `avatar` → a CSS `url()` of its dots, cropped to `viewBox`, for `mask-image`: the element's background then
+ * colours the dots, so they follow the theme. null when it isn't a valid doodle or has no dots there.
+ * Built once per avatar and crop and reused, so the browser also keeps each drawn image: long lists stay smooth.
+ */
+export function doodleMask(avatar, viewBox = '0 0 100 160') {
+  if (typeof avatar !== 'string') return null;
+  const key = `${viewBox} ${avatar}`;
+  if (masks.has(key)) {
+    const mask = masks.get(key);
+    masks.delete(key); // moved to the end: the most recently used
+    masks.set(key, mask);
+    return mask;
+  }
+  const cells = decodeDoodle(avatar);
+  if (!cells) return null;
+  const mask = buildMask(cells, viewBox);
+  if (masks.size >= MAX_MASKS) masks.delete(masks.keys().next().value);
+  masks.set(key, mask);
+  return mask;
+}
+
+function buildMask(cells, viewBox) {
+  const [left, top, width, height] = viewBox.split(' ').map(Number);
+  let path = '';
+  cells.forEach((size, i) => {
+    const column = i % DOODLE_COLUMNS;
+    const row = Math.floor(i / DOODLE_COLUMNS);
+    const isInside = (column + 1) * CELL > left && column * CELL < left + width && (row + 1) * CELL > top && row * CELL < top + height;
+    if (isInside) path += dotPath(column, row, size);
+  });
+  if (!path) return null;
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='${viewBox}'><path d='${path}'/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}

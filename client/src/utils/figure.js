@@ -4,6 +4,8 @@ import { DOODLE_CELLS, DOODLE_COLUMNS } from './doodle.js';
 export const FIGURE_PATH = 'M50 15a21 21 0 1 1 0 42a21 21 0 1 1 0-42Z M4 160C4 100 22 64 50 64s46 36 46 96Z';
 // The head's square, for round avatars
 export const HEAD_BOX = '22 8 56 56';
+// The head and shoulders, for the badge photo
+export const BUST_BOX = '10 8 80 80';
 
 const CELL = 100 / DOODLE_COLUMNS;
 

@@ -11,6 +11,8 @@ import AdminJudgesPage from './AdminJudgesPage.jsx';
 import AdminLogPage from './AdminLogPage.jsx';
 import AdminMentorsPage from './AdminMentorsPage.jsx';
 import AdminParticipantsPage from './AdminParticipantsPage.jsx';
+import AdminResultsPage from './AdminResultsPage.jsx';
+import AdminSettingsPage from './AdminSettingsPage.jsx';
 import AdminSponsorsPage from './AdminSponsorsPage.jsx';
 import AdminTeamsPage from './AdminTeamsPage.jsx';
 import AdminTracksPage from './AdminTracksPage.jsx';
@@ -20,14 +22,14 @@ import './Admin.css';
 // its issue adds the page, a <Route> below and a `to` here.
 const SECTIONS = [
   { key: 'dashboard', to: '/admin', end: true },
-  { key: 'settings' }, // #155
+  { key: 'settings', to: '/admin/settings' },
   { key: 'participants', to: '/admin/participants' },
   { key: 'teams', to: '/admin/teams' },
   { key: 'tracks', to: '/admin/tracks' },
   { key: 'mentors', to: '/admin/mentors' },
   { key: 'judges', to: '/admin/judges' },
   { key: 'sponsors', to: '/admin/sponsors' },
-  { key: 'results' }, // #159
+  { key: 'results', to: '/admin/results' },
   { key: 'log', to: '/admin/log' },
   { key: 'admins', to: '/admin/admins', isMasterOnly: true },
 ];
@@ -43,12 +45,14 @@ export default function AdminArea() {
       <div className="admin__page">
         <Routes>
           <Route index element={<AdminDashboard />} />
+          <Route path="settings" element={<AdminSettingsPage />} />
           <Route path="participants" element={<AdminParticipantsPage />} />
           <Route path="teams" element={<AdminTeamsPage />} />
           <Route path="tracks" element={<AdminTracksPage />} />
           <Route path="mentors" element={<AdminMentorsPage />} />
           <Route path="judges" element={<AdminJudgesPage />} />
           <Route path="sponsors" element={<AdminSponsorsPage />} />
+          <Route path="results" element={<AdminResultsPage />} />
           <Route path="log" element={<AdminLogPage />} />
           {isMaster && <Route path="admins" element={<AdminAdminsPage />} />}
           <Route path="*" element={<NotFoundPage />} />

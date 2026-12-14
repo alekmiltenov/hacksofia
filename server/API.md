@@ -18,35 +18,38 @@ Field paths use dots for nesting and numeric array indexes. An empty path refers
 
 All text fields are trimmed of surrounding whitespace, must be well-formed Unicode without NUL characters, and reject empty strings after trimming with `400 validation_failed` (except `bannerBg` and `bannerEn` in `PATCH /api/admin/settings`, where an empty or whitespace-only string clears the public banner). Use `null` to clear nullable fields. All `https://` URL fields are trimmed, well-formed, at most 500 characters, and reject whitespace or control characters.
 
-| HTTP status | Code                         | When it occurs                                                                                                         |
-| ----------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| 400         | `invalid_sign_in_link`       | The email sign-in link is invalid or expired.                                                                          |
-| 400         | `validation_failed`          | Schema validation failed, JSON is malformed, or the body uses an unsupported media type, charset, or content encoding. |
-| 401         | `not_logged_in`              | The operation requires a valid session.                                                                                |
-| 403         | `forbidden`                  | The request fails an origin, authorization, or OAuth check.                                                            |
-| 403         | `turnstile_failed`           | The Turnstile challenge failed.                                                                                        |
-| 404         | `not_found`                  | An API route or resource was not found.                                                                                |
-| 409         | `already_in_team`            | The caller or target user already belongs to a team.                                                                   |
-| 409         | `already_leader`             | The proposed leader is already leading the team.                                                                       |
-| 409         | `email_taken`                | Another account already uses this email address.                                                                       |
-| 409         | `invitation_already_pending` | The team already has a pending invitation for this user.                                                               |
-| 409         | `invitation_not_pending`     | The invitation is no longer pending.                                                                                   |
-| 409         | `leader_must_transfer`       | A leader tried to remove themselves, or tried to leave or delete their account while other members remain.             |
-| 409         | `mentor_already_chosen`      | The team has already chosen a mentor.                                                                                  |
-| 409         | `mentor_full`                | The mentor has no free spots or has more assigned teams than the requested capacity.                                   |
-| 409         | `mentor_selection_closed`    | Mentor selection has not opened yet.                                                                                   |
-| 409         | `profile_incomplete`         | The caller needs to complete their profile before creating or joining a team.                                          |
-| 409         | `registration_closed`        | Registration is closed for new accounts.                                                                               |
-| 409         | `request_already_pending`    | The user already has a pending join request for this team.                                                             |
-| 409         | `request_not_pending`        | The join request is no longer pending.                                                                                 |
-| 409         | `team_full`                  | The team already has five members.                                                                                     |
-| 409         | `team_name_taken`            | Another team already uses the name, ignoring case.                                                                     |
-| 413         | `payload_too_large`          | The JSON body exceeds 100 KB (102,400 bytes).                                                                          |
-| 429         | `too_many_requests`          | The request exceeded a rate limit.                                                                                     |
-| 500         | `internal_error`             | An unexpected error occurred. The response message is generic.                                                         |
-| 503         | `database_unavailable`       | The database health check failed.                                                                                      |
-| 503         | `email_delivery_failed`      | An outgoing email could not be delivered.                                                                              |
-| 503         | `turnstile_unavailable`      | The Turnstile verification service could not be reached.                                                               |
+| HTTP status | Code                             | When it occurs                                                                                                         |
+| ----------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 400         | `invalid_sign_in_link`           | The email sign-in link is invalid or expired.                                                                          |
+| 400         | `validation_failed`              | Schema validation failed, JSON is malformed, or the body uses an unsupported media type, charset, or content encoding. |
+| 401         | `not_logged_in`                  | The operation requires a valid session.                                                                                |
+| 403         | `forbidden`                      | The request fails an origin, authorization, or OAuth check.                                                            |
+| 403         | `turnstile_failed`               | The Turnstile challenge failed.                                                                                        |
+| 404         | `not_found`                      | An API route or resource was not found.                                                                                |
+| 409         | `already_in_team`                | The caller or target user already belongs to a team.                                                                   |
+| 409         | `already_leader`                 | The proposed leader is already leading the team.                                                                       |
+| 409         | `email_taken`                    | Another account already uses this email address.                                                                       |
+| 409         | `invitation_already_pending`     | The team already has a pending invitation for this user.                                                               |
+| 409         | `invitation_not_pending`         | The invitation is no longer pending.                                                                                   |
+| 409         | `leader_must_transfer`           | A leader tried to remove themselves, or tried to leave or delete their account while other members remain.             |
+| 409         | `mentor_already_chosen`          | The team has already chosen a mentor.                                                                                  |
+| 409         | `mentor_full`                    | The mentor has no free spots or has more assigned teams than the requested capacity.                                   |
+| 409         | `mentor_selection_closed`        | Mentor selection has not opened yet.                                                                                   |
+| 409         | `profile_incomplete`             | The caller needs to complete their profile before creating or joining a team.                                          |
+| 409         | `registration_closed`            | Registration is closed for new accounts.                                                                               |
+| 409         | `request_already_pending`        | The user already has a pending join request for this team.                                                             |
+| 409         | `request_not_pending`            | The join request is no longer pending.                                                                                 |
+| 409         | `submission_deadline_changed`    | The submission deadline changed while a manual snapshot ran; nothing was saved.                                        |
+| 409         | `submission_deadline_not_passed` | A manual snapshot was requested before the submission deadline.                                                        |
+| 409         | `submission_deadline_not_set`    | A manual snapshot was requested with no submission deadline set.                                                       |
+| 409         | `team_full`                      | The team already has five members.                                                                                     |
+| 409         | `team_name_taken`                | Another team already uses the name, ignoring case.                                                                     |
+| 413         | `payload_too_large`              | The JSON body exceeds 100 KB (102,400 bytes).                                                                          |
+| 429         | `too_many_requests`              | The request exceeded a rate limit.                                                                                     |
+| 500         | `internal_error`                 | An unexpected error occurred. The response message is generic.                                                         |
+| 503         | `database_unavailable`           | The database health check failed.                                                                                      |
+| 503         | `email_delivery_failed`          | An outgoing email could not be delivered.                                                                              |
+| 503         | `turnstile_unavailable`          | The Turnstile verification service could not be reached.                                                               |
 
 ## `GET /api/health`
 
@@ -72,7 +75,7 @@ A public profile contains `id`, `name`, `school`, `grade`, `skills`, `github`, `
 
 ## Public teams
 
-A public team contains `id`, `name`, `leaderId`, `members`, `mentor`, `track`, `stack`, `openRoles`, `targetSize`, and `project`. `leaderId` identifies one of the members. Each entry in `members` is a public profile with `lookingForTeam: false`. `mentor` contains `id`, `name`, `company`, `expertiseBg`, `expertiseEn`, `contact`, and `photoUrl`, or is `null` when no mentor is selected. Optional mentor fields are `null` when unset. `track` contains `id`, `nameBg`, and `nameEn` (`null` when untranslated), or is `null` when no track is selected. Deleting a track clears the selection. `stack` (technologies the team uses) and `openRoles` (roles the team still needs) are arrays of strings, empty until set. `targetSize` is the total team size the team wants, from 2 to 5, or `null` when unset. `project` is `{"title":...,"description":...,"repoUrl":...,"websiteUrl":...}`; each value is a string or `null` until a member sets it.
+A public team contains `id`, `name`, `leaderId`, `members`, `mentor`, `track`, `stack`, `openRoles`, `targetSize`, and `project`. `leaderId` identifies one of the members. Each entry in `members` is a public profile with `lookingForTeam: false`. `mentor` contains `id`, `name`, `company`, `expertiseBg`, `expertiseEn`, `contact`, and `photoUrl`, or is `null` when no mentor is selected. Optional mentor fields are `null` when unset. `track` contains `id`, `nameBg`, and `nameEn` (`null` when untranslated), or is `null` when no track is selected. Deleting a track clears the selection. `stack` (technologies the team uses) and `openRoles` (roles the team still needs) are arrays of strings, empty until set. `targetSize` is the total team size the team wants, from 2 to 5, or `null` when unset. `project` is `{"title":...,"description":...,"repoUrl":...,"websiteUrl":...,"snapshotSha":...,"snapshotAt":...}`; `title`, `description`, `repoUrl` and `websiteUrl` are strings or `null` until a member sets them. `snapshotSha` is the repo's last commit before the submission deadline (see `POST /api/admin/snapshot`) and `snapshotAt` is the ISO 8601 time it was recorded; both are `null` until a snapshot is recorded. A snapshot belongs to the `repoUrl` it was taken from: while `repoUrl` is changed or cleared, both are `null`, and the next run records the new repo. The commit is at `<repoUrl>/tree/<snapshotSha>`, with a trailing `.git` removed from `repoUrl`.
 
 ### `GET /api/teams`
 
@@ -261,9 +264,18 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 
 - Requires a valid database-backed session cookie for a stored admin or the verified master admin email. Send no request body or query parameters.
 - Returns `200 OK` with `{"entries":[{"id","adminId","adminName","action","targetType","targetId","before","after","createdAt"}]}` and `Cache-Control: no-store`. Entries are newest first by `createdAt` (an ISO 8601 timestamp). The list is empty when there are no entries.
-- `adminName` is the account's current name, or `null` if the account was deleted. `adminId` remains available after deletion. `before` and `after` are JSON snapshots, with `null` for an absent state.
+- `adminName` is the account's current name, or `null` if the account was deleted or the entry is an automatic one (`adminId` `"system"`, see `POST /api/admin/snapshot`). `adminId` remains available after deletion. `before` and `after` are JSON snapshots, with `null` for an absent state.
 - Deleting an account, by its owner or an admin, replaces every value in the earlier `user.update` snapshots about it with `"[deleted]"` in the same transaction. If the deletion also deletes the account's solo team, every snapshot of that team (including the new `team.delete` entry) gets `"[deleted]"` for `stack`, `openRoles` and each `project` field, since a repo or website link can name its only member. The same happens to every earlier-deleted team whose `team.delete` snapshot lists the account as its only member (for example a solo team deleted when an admin moved its member to another team). Keys, ids, team names, actions and timestamps stay, and an empty snapshot stays `{}`. Teams that still exist or were deleted with other members keep their project links, and other snapshots refer to people by id only.
 - Errors include `400 validation_failed` for bodies or query parameters, `401 not_logged_in` for a missing, invalid, expired, or revoked session, `403 forbidden` for participants, `413 payload_too_large`, and `500 internal_error`.
+
+### `POST /api/admin/snapshot`
+
+- Requires the same admin session and `Origin` header as the other admin writes. Send no request body or query parameters.
+- Records each team's repo snapshot for the current `submissionDeadline`. For every team with a `repoUrl`, the server asks the GitHub REST API for the newest commit made strictly before the deadline (`GET /repos/{owner}/{repo}/commits?until=<deadline minus 1 ms>&per_page=1`, since GitHub includes a commit made exactly at `until`; a trailing `.git` is removed from the repo name), stores its SHA in the team's `snapshotSha` and the current time in `snapshotAt`. All results and the log entry are saved together after the last GitHub answer, so a run that stops halfway saves nothing. A team whose `repoUrl` changed during the run, or that was deleted, is not recorded. With `GITHUB_TOKEN` set the requests use GitHub's higher rate limit; without it, GitHub allows 60 requests an hour.
+- Returns `200 OK` with `{"snapshot":{"deadline","recorded","withoutRepo","failed":[{"teamId","name","reason"}]}}`. `recorded` and `withoutRepo` count teams. `reason` is `repo_not_found` (missing or private repo), `no_commits` (no commit before the deadline, or an empty repo), `rate_limited` (GitHub's primary or secondary rate limit: `429`, or `403` with `x-ratelimit-remaining: 0`, a `retry-after` header or a rate limit message; after the first one, the remaining teams are not sent to GitHub and are reported as `rate_limited` too), or `github_error` (any other GitHub answer or a network failure). A failed team keeps its earlier snapshot, and the other teams are still recorded. Running it again overwrites the snapshots it records.
+- Every run writes one `snapshot.run` log entry: `targetType` is `snapshot`, `targetId` is the deadline, `before` is `null`, and `after` is the `snapshot` object above.
+- **Automatic run.** Once the deadline passes, the server checks every minute and runs the same snapshot by itself, once per deadline value, also across restarts. Moving the deadline lets it run again for the new value. A run claims its deadline before it starts and marks it finished in the transaction that saves its results; a claim still unfinished after 15 minutes (the server restarted during the run) is taken over by the next check, and the run that lost its claim saves nothing. The server doesn't start the timer when `NODE_ENV` is `test`. Its log entry has `adminId` `"system"` (no account has this id), so the log endpoint shows it with `adminName: null`.
+- Errors include `400 validation_failed` for a body or query parameters, `401 not_logged_in`, `403 forbidden` for participants or a missing or mismatched origin, `409 submission_deadline_not_set` when no deadline is set, `409 submission_deadline_not_passed` before the deadline, `409 submission_deadline_changed` when the deadline changed during the run (nothing is saved; run it again), `429 too_many_requests` after 10 manual runs in an hour (counted for all admins together, since they share GitHub's rate limit), and `500 internal_error`.
 
 ### `GET /api/admin/users`
 

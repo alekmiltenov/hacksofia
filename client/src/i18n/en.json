@@ -4,6 +4,7 @@
     "mobile": "Mobile",
     "home": "HOME",
     "teams": "TEAMS",
+    "leaderboard": "LEADERBOARD",
     "myTeam": "MY TEAM",
     "myBadge": "MY BADGE",
     "register": "REGISTER",
@@ -11,7 +12,8 @@
     "closeMenu": "Close menu",
     "account": "MY ACCOUNT",
     "signOut": "SIGN OUT",
-    "admin": "ADMIN"
+    "admin": "ADMIN",
+    "mentors": "MENTORS"
   },
   "meta": {
     "title": "HackSofia — 48h hackathon",
@@ -596,6 +598,18 @@
       "avatar": "Your avatar has unsaved changes. The draft stays in this browser, but nobody sees it until you save it."
     }
   },
+  "leaderboard": {
+    "eyebrow": "LEADERBOARD",
+    "title": "RESULTS",
+    "loading": "Loading the results…",
+    "loadFailed": "We couldn't load the results",
+    "soon": "Results coming soon",
+    "soonText": "The organizers publish them after the presentations. Check back later.",
+    "none": "No results yet",
+    "place": "Place",
+    "homeTitle": "THE RESULTS ARE IN",
+    "homeButton": "SEE THE LEADERBOARD →"
+  },
   "admin": {
     "eyebrow": "ADMIN",
     "checking": "Checking your access…",
@@ -621,6 +635,41 @@
       "results": "Results",
       "log": "Log",
       "admins": "Admins"
+    },
+    "results": {
+      "title": "Results",
+      "description": "The leaderboard, in the order visitors see it. Nothing shows until you publish it.",
+      "caption": "Results",
+      "add": "NEW RESULT",
+      "addTitle": "New result",
+      "editTitle": "Edit result",
+      "deleteTitle": "Delete this result?",
+      "deleteText": "The result of “{{name}}” is removed from the leaderboard.",
+      "empty": "No results yet",
+      "team": "Team",
+      "chooseTeam": "Choose a team",
+      "place": "Place",
+      "placeHint": "Optional: leave empty for an award without a place.",
+      "award": "Award",
+      "note": "Note or score",
+      "noteHint": "Optional. Everyone can see it once published.",
+      "order": "Order",
+      "orderHint": "Lower numbers come first.",
+      "moveUp": "Move up: {{name}}",
+      "moveDown": "Move down: {{name}}",
+      "publishing": "Public leaderboard",
+      "published": "Published: everyone can see these results.",
+      "hidden": "Not published: visitors see “Results coming soon”.",
+      "statusFailed": "We couldn't check whether it's published",
+      "view": "VIEW PAGE",
+      "publish": "PUBLISH",
+      "publishTitle": "Publish the leaderboard?",
+      "publishText": "Everyone will see the results, and the site will link to them.",
+      "publishDone": "Leaderboard published.",
+      "unpublish": "UNPUBLISH",
+      "unpublishTitle": "Hide the leaderboard?",
+      "unpublishText": "Visitors will no longer see the results. The entries are kept.",
+      "unpublishDone": "Leaderboard hidden."
     },
     "log": {
       "title": "Log",
@@ -738,6 +787,61 @@
       "exportsText": "Spreadsheets of every participant and team, private details included. Keep them among the organizers.",
       "participantsCsv": "PARTICIPANTS · CSV",
       "teamsCsv": "TEAMS · CSV"
+    },
+    "settings": {
+      "title": "Settings",
+      "description": "Dates, place, theme, banner and leaderboard. All dates and times are Sofia time.",
+      "loadFailed": "We couldn’t load the settings",
+      "dates": "Dates",
+      "place": "Place and links",
+      "theme": "Theme",
+      "banner": "Banner",
+      "leaderboard": "Leaderboard",
+      "fields": {
+        "registrationDeadline": "Registration deadline",
+        "startsAt": "Start",
+        "endsAt": "End",
+        "mentorSelectionOpensAt": "Mentor selection opens",
+        "submissionDeadline": "Submission deadline",
+        "locationBg": "Location in Bulgarian",
+        "locationEn": "Location in English",
+        "discordUrl": "Discord link",
+        "themeBg": "Theme in Bulgarian",
+        "themeEn": "Theme in English",
+        "themeRevealed": "Theme revealed",
+        "bannerBg": "Banner in Bulgarian",
+        "bannerEn": "Banner in English",
+        "leaderboardPublished": "Leaderboard published"
+      },
+      "hints": {
+        "registrationDeadline": "Without a date, sign-ups stay open.",
+        "startsAt": "Without a date, the site says it’s still to be announced.",
+        "endsAt": "The last day of the event.",
+        "mentorSelectionOpensAt": "Without a date, teams can’t pick a mentor.",
+        "submissionDeadline": "When projects are due.",
+        "location": "One line: building, street, city.",
+        "discordUrl": "Must start with https://",
+        "themeRevealed": "Everyone sees the theme once you save.",
+        "banner": "Shown at the top of every page. With no text in either language there is no banner.",
+        "leaderboardPublished": "Everyone sees the results once you save."
+      },
+      "clear": "CLEAR",
+      "clearField": "CLEAR: {{field}}",
+      "preview": "Preview",
+      "previewLanguage": { "bg": "Bulgarian site", "en": "English site" },
+      "previewHidden": "The theme isn’t revealed yet: the site doesn’t show it until you tick “Theme revealed” and save.",
+      "noBanner": "No banner",
+      "save": "SAVE CHANGES",
+      "saved": "Settings saved.",
+      "errorLine": "{{field}}: {{message}}",
+      "invalidTime": "This isn’t a valid time in Sofia. One hour is skipped when the clocks go forward in spring.",
+      "incompleteDate": "Fill in the whole date and time, or erase all of it.",
+      "confirmTitle": "Make it public?",
+      "confirm": "PUBLISH",
+      "confirmText": {
+        "themeRevealed": "The theme becomes visible to everyone.",
+        "leaderboardPublished": "The leaderboard results become visible to everyone."
+      }
     },
     "resource": {
       "search": "Search",
@@ -1026,5 +1130,26 @@
     "emptyText": "Nobody is looking for a team right now.",
     "noMatchesTitle": "No matches",
     "noMatchesText": "Try another name, school or skill."
+  },
+  "mentors": {
+    "eyebrow": "MENTORS · JUDGES",
+    "title": "Mentors and judges",
+    "description": "Every team picks one mentor. Meet the mentors and the judges.",
+    "loading": "Loading mentors and judges…",
+    "loadFailed": "Couldn’t load the mentors and judges",
+    "retry": "TRY AGAIN",
+    "mentorsTitle": "Mentors",
+    "judgesTitle": "Judges",
+    "noMentors": "No mentors announced yet.",
+    "noJudges": "No judges announced yet.",
+    "selectionOpen": "Mentor selection is open. Your team’s leader picks a mentor on the team page.",
+    "selectionOpens": "Mentor selection opens on {{date}}. Then your team’s leader picks a mentor on the team page.",
+    "selectionUnannounced": "The date mentor selection opens hasn’t been announced yet.",
+    "freeSpots_one": "{{count}} FREE SPOT",
+    "freeSpots_other": "{{count}} FREE SPOTS",
+    "full": "FULL",
+    "expertise": "Expertise",
+    "contact": "Contact",
+    "photo": "Photo of {{name}}"
   }
 }

@@ -14,6 +14,9 @@ export const publicTeamSelect = {
   projectDescription: true,
   repoUrl: true,
   websiteUrl: true,
+  snapshotSha: true,
+  snapshotRepoUrl: true,
+  snapshotAt: true,
   stack: true,
   openRoles: true,
   targetSize: true,
@@ -33,6 +36,8 @@ export const publicTeamSelect = {
 } as const satisfies Prisma.TeamSelect;
 
 export function serializePublicTeam(team: PublicTeam) {
+  // A snapshot belongs to the repo it was taken from.
+  const hasSnapshot = team.snapshotRepoUrl === team.repoUrl;
   return {
     id: team.id,
     name: team.name,
@@ -48,6 +53,8 @@ export function serializePublicTeam(team: PublicTeam) {
       description: team.projectDescription,
       repoUrl: team.repoUrl,
       websiteUrl: team.websiteUrl,
+      snapshotSha: hasSnapshot ? team.snapshotSha : null,
+      snapshotAt: hasSnapshot ? (team.snapshotAt?.toISOString() ?? null) : null,
     },
   };
 }
