@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { grantAdmin, listAdmins, listUsers, revokeAdmin } from '../../api/adminApi.js';
@@ -17,7 +17,7 @@ const USERS = [
   { id: 'm1', name: 'Alek', email: 'master@example.test', role: 'master_admin' },
   { id: 'a1', name: 'Bilyana', email: 'bilyana@example.test', role: 'admin' },
   { id: 'u1', name: 'Vesela', email: 'vesela@example.test', role: 'participant' },
-  { id: 'u2', name: '', email: 'new@example.test', role: 'participant' },
+  { id: 'u2', name: null, email: 'new@example.test', role: 'participant' },
 ];
 
 const rowOf = (name) => screen.getByRole('cell', { name }).closest('tr');
@@ -65,6 +65,32 @@ it('finds participants by name or email and makes one an admin', async () => {
   expect(grantAdmin).toHaveBeenCalledWith('u1');
   expect(await screen.findByText('Vesela is now an admin.')).toBeInTheDocument();
   expect(listAdmins).toHaveBeenCalledTimes(2);
+});
+
+it('doesn’t match the search “null” against people without a name', async () => {
+  const user = userEvent.setup();
+  await renderPage();
+
+  await user.type(screen.getByRole('searchbox', { name: 'Find a person' }), 'null');
+  expect(screen.getByText('Nobody matches the search')).toBeInTheDocument();
+});
+
+it('keeps each person’s spinner while several grants run', async () => {
+  const finish = {};
+  vi.mocked(grantAdmin).mockImplementation((id) => new Promise((resolve) => (finish[id] = resolve)));
+  const user = userEvent.setup();
+  await renderPage();
+  await user.type(screen.getByRole('searchbox', { name: 'Find a person' }), 'example');
+  const grantButton = (name) => within(rowOf(name)).getByRole('button', { name: /MAKE ADMIN/ });
+
+  await user.click(grantButton('Vesela'));
+  await user.click(grantButton('new@example.test'));
+  expect(grantButton('Vesela')).toHaveAttribute('aria-busy', 'true');
+  expect(grantButton('new@example.test')).toHaveAttribute('aria-busy', 'true');
+
+  await act(async () => finish.u2());
+  expect(grantButton('Vesela')).toHaveAttribute('aria-busy', 'true');
+  expect(grantButton('new@example.test')).not.toHaveAttribute('aria-busy');
 });
 
 it('revokes only after confirming', async () => {

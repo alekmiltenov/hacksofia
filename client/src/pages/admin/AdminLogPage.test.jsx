@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { listLogEntries, listUsers } from '../../api/adminApi.js';
 import i18n from '../../i18n/i18n.js';
 import AdminLogPage from './AdminLogPage.jsx';
@@ -50,9 +50,8 @@ const entries = () => screen.queryAllByRole('listitem');
 const titles = () => entries().map((entry) => entry.querySelector('.admin-log__what').textContent);
 const filter = (name) => screen.getByRole('combobox', { name });
 
-beforeAll(() => i18n.changeLanguage('en'));
-
-beforeEach(() => {
+beforeEach(async () => {
+  await i18n.changeLanguage('en');
   vi.mocked(listLogEntries).mockReset().mockResolvedValue(ENTRIES);
   vi.mocked(listUsers).mockReset().mockResolvedValue(USERS);
 });
@@ -97,6 +96,23 @@ it('names the ids a snapshot refers to, but keeps its own id', async () => {
 
   const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1);
   expect(rows.map((row) => within(row).getAllByRole('cell')[2].textContent)).toEqual(['tm1', 'Ana', 'Rakia']);
+});
+
+it('explains an erased edit and a deleted account in Bulgarian', async () => {
+  await i18n.changeLanguage('bg');
+  vi.mocked(listUsers).mockResolvedValue([]);
+  vi.mocked(listLogEntries).mockResolvedValue([
+    { ...ENTRIES[0], before: { name: '[deleted]' }, after: { name: '[deleted]' } },
+  ]);
+  const user = userEvent.setup();
+  render(<AdminLogPage />);
+  await screen.findByRole('list');
+  expect(titles()).toEqual(['Редактиран профил Профил · изтрит профил (u1)']);
+  await user.click(screen.getByRole('button', { name: 'ПОКАЖИ ПРОМЕНИТЕ' }));
+
+  expect(screen.getByText(/не може да се покаже какво се е променило/)).toBeInTheDocument();
+  expect(screen.getAllByRole('cell', { name: 'изтрито с профила' })).toHaveLength(2);
+  expect(entries()[0]).not.toHaveTextContent('[deleted]');
 });
 
 it('filters by action, target and admin, together', async () => {

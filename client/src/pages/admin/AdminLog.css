@@ -10,6 +10,7 @@
 .admin-log__who,
 .admin-log__id { font-size: var(--type-body-s); color: var(--text-3); }
 .admin-log__id { margin: var(--space-4) 0 var(--space-2); overflow-wrap: anywhere; }
+.admin-log__erased { margin: 0 0 var(--space-2); font-size: var(--type-body-s); }
 .admin-log__diff { overflow-wrap: anywhere; }
 .admin-log__field { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-family: var(--font-mono); }
 .admin-log__changed { font-weight: 700; }

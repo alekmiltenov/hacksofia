@@ -5,7 +5,7 @@ import Badge from '../../ui/Badge.jsx';
 import Button from '../../ui/Button.jsx';
 import Card from '../../ui/Card.jsx';
 import Table from '../../ui/Table.jsx';
-import { diffFields, formatValue, targetLabel } from './logEntries.js';
+import { diffFields, formatValue, hasErasedValues, targetLabel } from './logEntries.js';
 
 const NO_NAMES = new Map();
 
@@ -71,14 +71,16 @@ function LogDiff({ entry, names, caption }) {
     { key: 'before', label: t('admin.log.before'), render: value('before') },
     { key: 'after', label: t('admin.log.after'), render: value('after') },
   ];
+  const rows = diffFields(entry.before, entry.after);
   return (
     <>
       <p className="admin-log__id">ID: {entry.targetId}</p>
+      {hasErasedValues(rows) && <p className="admin-log__erased">{t('admin.log.erasedNote')}</p>}
       <Table
         className="admin-log__diff"
         caption={caption}
         columns={columns}
-        rows={diffFields(entry.before, entry.after)}
+        rows={rows}
         rowKey="field"
         empty={<p>{t('admin.log.noChanges')}</p>}
       />

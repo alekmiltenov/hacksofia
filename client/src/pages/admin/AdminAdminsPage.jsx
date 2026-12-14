@@ -24,12 +24,12 @@ export default function AdminAdminsPage() {
   const [attempt, setAttempt] = useState(0);
   const { data, error } = useApi(loadPeople, [attempt]);
   const [query, setQuery] = useState('');
-  const [grantingId, setGrantingId] = useState(null);
+  const [grantingIds, setGrantingIds] = useState([]);
   const [revoking, setRevoking] = useState(null);
   const [isRevokeBusy, setIsRevokeBusy] = useState(false);
 
   async function grant(person) {
-    setGrantingId(person.id);
+    setGrantingIds((ids) => [...ids, person.id]);
     try {
       await grantAdmin(person.id);
       showToast(t('admin.admins.granted', { name: personName(person) }), { tone: 'success' });
@@ -37,7 +37,7 @@ export default function AdminAdminsPage() {
     } catch (caught) {
       showToast(errorMessage(caught.code), { tone: 'error' });
     } finally {
-      setGrantingId(null);
+      setGrantingIds((ids) => ids.filter((id) => id !== person.id));
     }
   }
 
@@ -57,7 +57,7 @@ export default function AdminAdminsPage() {
 
   const needle = query.trim().toLocaleLowerCase();
   const candidates = (data?.users ?? []).filter(
-    (person) => person.role === 'participant' && `${person.name} ${person.email}`.toLocaleLowerCase().includes(needle),
+    (person) => person.role === 'participant' && `${person.name ?? ''} ${person.email}`.toLocaleLowerCase().includes(needle),
   );
   const personColumns = [
     { key: 'name', label: t('admin.admins.name'), sortable: true, render: personName },
@@ -85,7 +85,7 @@ export default function AdminAdminsPage() {
       label: t('admin.admins.access'),
       align: 'end',
       render: (person) => (
-        <Button size="s" variant="outline" loading={grantingId === person.id} onClick={() => grant(person)}>
+        <Button size="s" variant="outline" loading={grantingIds.includes(person.id)} onClick={() => grant(person)}>
           {t('admin.admins.grant')}
         </Button>
       ),

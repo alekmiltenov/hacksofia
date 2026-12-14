@@ -41,7 +41,7 @@ function LogList({ entries, names }) {
   if (entries.length === 0) return <EmptyState title={t('admin.log.empty')} />;
 
   const adminName = ({ adminId, adminName: name }) =>
-    name === null ? t('admin.log.deletedAdmin', { id: adminId }) : name || t('common.unnamed');
+    name === null ? t('admin.log.deletedAccount', { id: adminId }) : name || t('common.unnamed');
   const shownEntries = entries.filter(
     (entry) =>
       (!filters.action || entry.action === filters.action) &&

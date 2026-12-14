@@ -1,6 +1,6 @@
 import { beforeAll, expect, it } from 'vitest';
 import i18n from '../../i18n/i18n.js';
-import { diffFields, formatValue, namesById, targetLabel } from './logEntries.js';
+import { diffFields, formatValue, hasErasedValues, namesById, targetLabel } from './logEntries.js';
 
 beforeAll(() => i18n.changeLanguage('en'));
 
@@ -58,4 +58,35 @@ it('names targets from the accounts, then from the newest snapshot, and falls ba
   expect(targetLabel({ targetType: 'team', targetId: 'tm1' }, names)).toBe('Team · Rakia');
   expect(targetLabel({ targetType: 'user', targetId: 'u2' }, names)).toBe('Account · u2');
   expect(targetLabel({ targetType: 'settings', targetId: '1' }, names)).toBe('Settings');
+});
+
+// What the server leaves of the entries about a deleted account (server/API.md)
+const erasedEdit = {
+  targetType: 'user',
+  targetId: 'u9',
+  before: { name: '[deleted]', phone: '[deleted]' },
+  after: { name: '[deleted]', phone: '[deleted]' },
+};
+const accountDelete = { targetType: 'user', targetId: 'u9', before: { id: 'u9' }, after: null };
+
+it('says an erased value was erased, in the page’s language', () => {
+  const rows = diffFields(erasedEdit.before, erasedEdit.after);
+
+  expect(hasErasedValues(rows)).toBe(true);
+  expect(formatValue(rows[0].before, new Map())).toBe('erased with the account');
+  expect(hasErasedValues(diffFields({ phone: '1' }, { phone: '2' }))).toBe(false);
+});
+
+it('finds erased values inside a team’s project', () => {
+  const snapshot = { name: 'Solo', project: { repoUrl: '[deleted]' } };
+
+  expect(hasErasedValues(diffFields(snapshot, snapshot))).toBe(true);
+  expect(hasErasedValues(diffFields(snapshot, null))).toBe(true);
+});
+
+it('calls a deleted account that, not by an erased or missing name', () => {
+  const names = namesById([accountDelete, erasedEdit], []);
+
+  expect(targetLabel(erasedEdit, names)).toBe('Account · deleted account (u9)');
+  expect(targetLabel(accountDelete, names)).toBe('Account · deleted account (u9)');
 });
