@@ -46,7 +46,7 @@ export async function registerTeam(form) {
 }
 
 export async function requestToJoin(teamId) {
-  return USE_MOCK_DATA ? mock.requestToJoin(teamId) : request(PATHS.joinRequests(teamId), { method: 'POST', body: {} });
+  return USE_MOCK_DATA ? mock.requestToJoin(teamId) : request(PATHS.joinRequests(teamId), { method: 'POST' });
 }
 
 // Event content. Only called with a backend: without one the site shows config.js (see useEventContent).
