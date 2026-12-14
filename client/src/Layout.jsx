@@ -27,9 +27,27 @@ function useScrollOnNavigate() {
   useEffect(() => {
     if (!hash) {
       window.scrollTo(0, 0);
-      return;
+      return undefined;
     }
-    // wait a frame so the target section exists after navigation
-    requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' }));
+    const target = document.getElementById(hash.slice(1));
+    if (!target) return undefined;
+
+    // Content above the section (banner, lazy map, team tables) changes height while the page loads, so aim again on
+    // each change. The observer also fires once right away: that is the first scroll.
+    const observer = new ResizeObserver(() => target.scrollIntoView({ behavior: 'smooth' }));
+    observer.observe(document.body);
+
+    // Never fight the visitor: stop at their first input, or once the page has had time to settle.
+    const inputs = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    const stop = () => {
+      observer.disconnect();
+      inputs.forEach((name) => window.removeEventListener(name, stop));
+    };
+    inputs.forEach((name) => window.addEventListener(name, stop, { passive: true }));
+    const timer = setTimeout(stop, 5000);
+    return () => {
+      clearTimeout(timer);
+      stop();
+    };
   }, [pathname, hash]);
 }
