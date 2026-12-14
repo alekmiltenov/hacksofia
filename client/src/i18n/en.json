@@ -264,6 +264,66 @@
     "skills": "SKILLS",
     "teammates": "TEAMMATES"
   },
+  "teamTools": {
+    "membersOnly": "ONLY YOUR TEAM SEES THIS",
+    "leaderOnly": "ONLY THE LEADER SEES THIS",
+    "publicEditable": "PUBLIC · ANY MEMBER CAN EDIT",
+    "cancel": "CANCEL",
+    "loading": "Loading…",
+    "loadFailed": "Couldn’t load this list",
+    "retry": "TRY AGAIN",
+    "project": {
+      "title": "Project",
+      "save": "SAVE PROJECT",
+      "saved": "Project saved.",
+      "unchanged": "Nothing changed, so there was nothing to save.",
+      "fields": {
+        "projectTitle": "Project title",
+        "projectDescription": "Description",
+        "repoUrl": "GitHub repo",
+        "websiteUrl": "Website",
+        "stack": "Stack",
+        "openRoles": "Open roles"
+      },
+      "hints": {
+        "projectTitle": "Up to {{max}} characters.",
+        "projectDescription": "Plain text, up to {{max}} characters.",
+        "repoUrl": "https://github.com/owner/repo",
+        "websiteUrl": "A link that starts with https://",
+        "stack": "Separate with commas, up to {{max}}, each up to 30 characters. For example: React, Python",
+        "openRoles": "Roles you still need, separated with commas, up to {{max}}, each up to 40 characters."
+      }
+    },
+    "leave": {
+      "title": "Leave the team",
+      "text": "You become teamless and can join another team.",
+      "aloneText": "You are the only member, so leaving deletes the team and its project.",
+      "button": "LEAVE TEAM",
+      "confirmTitle": "Leave the team?",
+      "confirmText": "To come back, you’ll need an invitation or the leader’s OK.",
+      "confirm": "LEAVE",
+      "done": "You left the team.",
+      "deleted": "You left, and the team was deleted.",
+      "handOverTitle": "Hand over the team first",
+      "handOverText": "You lead a team with other members. Make one of them the leader, then you can leave.",
+      "ifLastText": "If everyone else has left by the time you confirm, leaving deletes the team and its project."
+    },
+    "requests": {
+      "title": "Join requests",
+      "empty": "No pending requests.",
+      "accept": "ACCEPT",
+      "decline": "DECLINE"
+    },
+    "invitations": {
+      "title": "Invite people",
+      "who": "Participant without a team",
+      "pick": "Choose a person",
+      "nobody": "Everyone without a team is already invited, or there’s nobody without a team.",
+      "invite": "INVITE",
+      "pending": "Pending invitations",
+      "cancel": "CANCEL INVITATION"
+    }
+  },
   "themePicker": {
     "toggle": "COLOUR",
     "label": "Colour theme",
