@@ -75,12 +75,17 @@ itself; the screens only follow it.
 - **Calls:** `api/adminApi.js`, through the same `request` as the public calls, so errors are `ApiError`s with `code` and
   `fields` for `errorMessage()`. The CSV exports are plain links (`PARTICIPANTS_CSV_URL`, `TEAMS_CSV_URL`).
 - **Dashboard:** `AdminDashboard.jsx`, the counts and the CSV downloads.
+- **Participants:** `AdminParticipantsPage.jsx`, every account with its private details, on `AdminResource` with extra
+  filters (`ParticipantFilters.jsx`) and no "new" button (accounts come from signing in). The edit form
+  (`ParticipantFields.jsx`, `participant.js`) uses the account page's profile rules and words (`pages/account/profile.js`),
+  sends only the changed fields, warns before an email change, and lets admins remove a drawing. The list stays in the
+  page's state: private details are never written to `localStorage` or anywhere else in the browser.
 
 ### Add a list section (mentors, judges, sponsors, results)
 
 `pages/admin/AdminResource.jsx` is the whole list page: search box, sortable `Table` with EDIT and DELETE on each row,
-add/edit in a `Dialog` form that shows the server's field errors, delete after a `ConfirmDialog`, toasts, reload after
-each change. `AdminTracksPage.jsx` is the example to copy:
+add/edit in a `Dialog` form that shows the server's field errors (it has `noValidate`: `save` and the server check the
+values, not the browser), delete after a `ConfirmDialog`, toasts, reload after each change. `AdminTracksPage.jsx` is the example to copy:
 
 1. Add the calls to `api/adminApi.js` (`listMentors`, `createMentor`, `updateMentor`, `deleteMentor`).
 2. Create `pages/admin/AdminMentorsPage.jsx` that renders `<AdminResource … />` with:
@@ -93,6 +98,9 @@ each change. `AdminTracksPage.jsx` is the example to copy:
      by the API's field names, so name the form values like the API fields;
    - `save(values, item)`: turn the values into the request body and create (`item` null) or update;
      `remove(item)`: delete.
+   - optional: leave `texts.add` out when items can't be created here; `filter(item)` and `filters` (the controls that
+     set it, shown under the search) for more than the search box, with `texts.noMatches`; `errorText(error, item)` to
+     explain a failed save or delete better than `errorMessage(error.code)`. `AdminParticipantsPage.jsx` uses all three.
 3. Add its `<Route>` in `AdminArea.jsx` and its `to` in `SECTIONS`, with the text under `admin.<section>` in both
    `i18n/*.json`, and a test next to it (`AdminTracksPage.test.jsx` shows how).
 

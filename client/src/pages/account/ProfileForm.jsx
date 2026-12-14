@@ -124,8 +124,8 @@ export default function ProfileForm({ user, form, onChange }) {
   );
 }
 
-// '8'–'12' are school grades, 'uni1'–'uni6' university years (AGENTS.md §6)
-function gradeOptions(t) {
+// '8'–'12' are school grades, 'uni1'–'uni6' university years (AGENTS.md §6). The admin participants page uses them too.
+export function gradeOptions(t) {
   return GRADES.map((grade) => ({
     value: grade,
     label: grade.startsWith('uni') ? t('account.profile.universityYear', { year: grade.slice(3) }) : t('account.profile.schoolGrade', { grade }),

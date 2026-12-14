@@ -1,0 +1,30 @@
+/* Participants list and edit form. Controls come from src/ui; this only places them. */
+.admin-participants__filters { display: grid; gap: var(--space-3); margin-bottom: var(--space-5); }
+.admin-participants__chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.admin-participants__selects { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--space-3); }
+
+/* A cell with a second, quieter line (email + phone, school + grade, T-shirt + allergies) */
+.admin-participants__main,
+.admin-participants__sub { display: block; overflow-wrap: break-word; }
+.admin-participants__sub,
+.admin-participants__muted { color: var(--text-3); }
+/* Addresses can be long and have no spaces: let them wrap anywhere so the table fits */
+.admin-participants__email { overflow-wrap: anywhere; }
+.admin-participants__badges { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+
+.admin-participants__group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--type-label);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.admin-participants__drawing { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+
+@media (max-width: 640px) {
+  .admin-participants__selects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
