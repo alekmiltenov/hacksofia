@@ -8,10 +8,13 @@ import PageHeader from '../ui/PageHeader.jsx';
 import Section from '../ui/Section.jsx';
 import Spinner from '../ui/Spinner.jsx';
 import Tabs from '../ui/Tabs.jsx';
+import AvatarEditor from './account/AvatarEditor.jsx';
 import DeleteAccount from './account/DeleteAccount.jsx';
 import LanguageSettings from './account/LanguageSettings.jsx';
+import LeaveGuard from './account/LeaveGuard.jsx';
 import ProfileForm from './account/ProfileForm.jsx';
 import { toForm } from './account/profile.js';
+import { useAvatarDraft } from './account/useAvatarDraft.js';
 import './AccountPage.css';
 
 const PHONE_QUERY = '(max-width: 640px)';
@@ -40,12 +43,13 @@ function Account({ user }) {
   const isPhone = useIsPhone();
   const [tab, setTab] = useState('profile');
   const [form, setForm] = useState(() => toForm(user)); // above the tabs, so a draft survives switching
+  const avatarDraft = useAvatarDraft(user); // the same, with its undo history
   const parts = [
     { id: 'profile', label: t('account.tabs.profile'), content: <ProfileForm user={user} form={form} onChange={setForm} /> },
     {
       id: 'avatar',
       label: t('account.tabs.avatar'),
-      content: <EmptyState title={t('account.avatar.title')}>{t('account.avatar.text')}</EmptyState>,
+      content: <AvatarEditor user={user} draft={avatarDraft} />,
     },
     {
       id: 'inbox',
@@ -73,6 +77,7 @@ function Account({ user }) {
       ) : (
         <Tabs label={t('account.tabs.label')} tabs={parts} value={tab} onChange={setTab} />
       )}
+      <LeaveGuard isBlocking={avatarDraft.isDirty}>{t('account.leave.avatar')}</LeaveGuard>
     </section>
   );
 }

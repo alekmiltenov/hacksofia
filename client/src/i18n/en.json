@@ -396,8 +396,61 @@
       "saved": "Profile saved."
     },
     "avatar": {
-      "title": "Your avatar is coming",
-      "text": "Soon you’ll draw your own dot doodle here, shown on your team’s page."
+      "intro": "Draw your own figure in dots. It replaces the plain figure on your team’s page, so everyone gets their own look.",
+      "board_one": "Your avatar drawing: a grid of 40 × 64 dots over a head-and-shoulders figure, {{count}} dot drawn.",
+      "board_other": "Your avatar drawing: a grid of 40 × 64 dots over a head-and-shoulders figure, {{count}} dots drawn.",
+      "hint": "Draw with a mouse, pen or finger. Shortcuts: Ctrl+Z undo, Ctrl+Y redo, Ctrl+S save.",
+      "tool": {
+        "label": "Tool",
+        "draw": "Draw",
+        "erase": "Erase"
+      },
+      "dotSize": {
+        "label": "Dot size",
+        "1": "Small",
+        "2": "Medium",
+        "3": "Large"
+      },
+      "brush": {
+        "label": "Brush",
+        "1": "1 dot",
+        "2": "3 dots wide",
+        "3": "5 dots wide"
+      },
+      "editLabel": "Edit the drawing",
+      "undo": "UNDO",
+      "redo": "REDO",
+      "clear": "CLEAR",
+      "silhouette": "START FROM MY SILHOUETTE",
+      "preview": {
+        "title": "Preview",
+        "member": "Team page",
+        "leader": "As leader",
+        "round": "Small avatar"
+      },
+      "status": {
+        "saving": "Saving…",
+        "unsaved": "Unsaved changes. A draft is kept in this browser until you save.",
+        "saved": "Saved. Your team’s page shows this drawing.",
+        "none": "No avatar yet. Your team’s page shows the plain figure."
+      },
+      "save": "SAVE AVATAR",
+      "saved": "Avatar saved.",
+      "remove": "REMOVE AVATAR",
+      "removed": "Avatar removed.",
+      "removeConfirm": {
+        "title": "Remove your avatar?",
+        "text": "Your team’s page goes back to the plain figure. You can draw a new one any time.",
+        "confirm": "REMOVE",
+        "cancel": "CANCEL"
+      },
+      "fieldError": "Drawing: {{message}}",
+      "restored": {
+        "title": "We kept your unsaved drawing",
+        "text": "It isn’t saved yet. Save it, or go back to your saved avatar.",
+        "discard": "DISCARD THE DRAFT",
+        "dismiss": "Hide this message"
+      }
     },
     "inbox": {
       "title": "Your inbox is coming",
@@ -419,6 +472,12 @@
       "handOverTitle": "Hand over your team first",
       "handOverText": "You lead a team with other members. Make another member the leader on your team’s page, then delete your account.",
       "openTeam": "OPEN MY TEAM"
+    },
+    "leave": {
+      "title": "Leave without saving?",
+      "confirm": "LEAVE",
+      "cancel": "STAY",
+      "avatar": "Your avatar has unsaved changes. The draft stays in this browser, but nobody sees it until you save it."
     }
   },
   "errors": {
