@@ -1,4 +1,6 @@
 import { afterAll } from 'vitest';
-import { db } from '../src/lib/db.js';
+import { db, googleSignInDb } from '../src/lib/db.js';
 
-afterAll(() => db.$disconnect());
+afterAll(async () => {
+  await Promise.all([db.$disconnect(), googleSignInDb.$disconnect()]);
+});

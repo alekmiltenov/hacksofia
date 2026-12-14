@@ -1,7 +1,7 @@
 import { APIError } from 'better-auth/api';
 import { z } from 'zod';
 import { Prisma } from '../generated/prisma/client.js';
-import { db } from './db.js';
+import { db, googleSignInDb } from './db.js';
 
 const registrationClosedError = z.object({
   driverAdapterError: z.object({
@@ -9,7 +9,7 @@ const registrationClosedError = z.object({
   }),
 });
 
-export const authDatabase = db.$extends({
+const authQueries = Prisma.defineExtension({
   query: {
     user: {
       async create({ args, query }) {
@@ -31,6 +31,9 @@ export const authDatabase = db.$extends({
     },
   },
 });
+
+export const authDatabase = db.$extends(authQueries);
+export const googleSignInDatabase = googleSignInDb.$extends(authQueries);
 
 export async function lockEmailSignIn(
   tx: Pick<Prisma.TransactionClient, '$executeRaw'>,

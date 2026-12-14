@@ -12,7 +12,7 @@ import {
 } from '../../test/google-sign-in.js';
 import { app } from '../app.js';
 import { authOrigin } from '../lib/auth.js';
-import { authDatabase } from '../lib/auth-database.js';
+import { authDatabase, googleSignInDatabase } from '../lib/auth-database.js';
 
 it('validates callback input, binds state to the browser, and consumes state once', async () => {
   const { url, cookie } = await startGoogle();
@@ -115,7 +115,8 @@ it('rejects a cookieless callback before starting a database transaction', async
     state: url.searchParams.get('state') ?? '',
     code: 'test-code',
   };
-  const transactionSpy = vi.spyOn(authDatabase, '$transaction');
+  const sharedTransaction = vi.spyOn(authDatabase, '$transaction');
+  const googleTransaction = vi.spyOn(googleSignInDatabase, '$transaction');
 
   try {
     const cookieless = await request(app)
@@ -130,8 +131,51 @@ it('rejects a cookieless callback before starting a database transaction', async
       .query(query)
       .expect(403);
     expect(emptyCookie.body).toMatchObject({ error: 'forbidden' });
-    expect(transactionSpy).not.toHaveBeenCalled();
+    expect(sharedTransaction).not.toHaveBeenCalled();
+    expect(googleTransaction).not.toHaveBeenCalled();
   } finally {
-    transactionSpy.mockRestore();
+    sharedTransaction.mockRestore();
+    googleTransaction.mockRestore();
   }
+});
+
+it('lists teams while all five Google callback connections are busy', async () => {
+  const signIns = await Promise.all(
+    Array.from({ length: 5 }, () => startGoogle()),
+  );
+  const resumeGoogle = Promise.withResolvers<void>();
+  const fetchGoogle = fetchProvider.getMockImplementation();
+  if (!fetchGoogle) throw new Error('Expected a Google fetch mock.');
+
+  let tokenRequests = 0;
+  fetchProvider.mockImplementation(async (...args) => {
+    if (getFetchUrl(args[0]) === tokenEndpoint) {
+      tokenRequests++;
+      await resumeGoogle.promise;
+    }
+    return fetchGoogle(...args);
+  });
+  const sharedTransaction = vi.spyOn(authDatabase, '$transaction');
+  const callbacks = signIns.map(async ({ url, cookie }) =>
+    request(app)
+      .get(callbackPath)
+      .set('Cookie', cookie)
+      .query({ state: url.searchParams.get('state'), code: 'test-code' }),
+  );
+  const settledCallbacks = Promise.allSettled(callbacks);
+
+  try {
+    await vi.waitFor(() => expect(tokenRequests).toBe(5), { timeout: 3000 });
+    await request(app)
+      .get('/api/teams')
+      .timeout({ deadline: 1500 })
+      .expect(200);
+    expect(sharedTransaction).not.toHaveBeenCalled();
+  } finally {
+    resumeGoogle.resolve();
+    await settledCallbacks;
+    sharedTransaction.mockRestore();
+  }
+
+  for (const response of await Promise.all(callbacks)) sessionCookie(response);
 });
