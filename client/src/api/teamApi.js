@@ -46,3 +46,17 @@ export async function cancelInvitation(invitationId) {
 export async function listTeamlessPeople() {
   return (await request('/people?lookingForTeam=true')).people.map(toPerson);
 }
+
+// The leader's tools (server/API.md, "Team writes")
+
+export async function removeMember(teamId, userId) {
+  await request(`${team(teamId)}/members/${encodeURIComponent(userId)}`, { method: 'DELETE' });
+}
+
+export async function handOver(teamId, userId) {
+  await request(`${team(teamId)}/leader`, { method: 'POST', body: { userId } });
+}
+
+export async function resetInviteLink(teamId) {
+  await request(`${team(teamId)}/invite-link/reset`, { method: 'POST' });
+}

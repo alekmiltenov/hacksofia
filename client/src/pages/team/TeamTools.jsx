@@ -1,14 +1,18 @@
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../../hooks/useSession.jsx';
 import Section from '../../ui/Section.jsx';
+import InviteLink from './InviteLink.jsx';
 import Invitations from './Invitations.jsx';
 import JoinRequests from './JoinRequests.jsx';
 import LeaveTeam from './LeaveTeam.jsx';
+import Members from './Members.jsx';
 import ProjectForm from './ProjectForm.jsx';
+import TeamSettings from './TeamSettings.jsx';
 import './TeamTools.css';
 
-// What a team's own people can do on its page (AGENTS.md §7): members edit the project and leave, the leader also
-// answers join requests and invites people. Hiding them is only for clarity: the backend checks every call.
+// What a team's own people can do on its page (AGENTS.md §7): members edit the project and leave; the leader also
+// edits the team, manages members, answers join requests and invites people.
+// Hiding them is only for clarity: the backend checks every call.
 export default function TeamTools({ team, onChange }) {
   const { t } = useTranslation();
   const { user, team: myTeam, refresh } = useSession();
@@ -28,6 +32,15 @@ export default function TeamTools({ team, onChange }) {
       </Section>
       {isLeader && (
         <>
+          <Section title={t('teamTools.settings.title')} eyebrow={t('teamTools.leaderOnly')}>
+            <TeamSettings team={team} onSaved={reload} />
+          </Section>
+          <Section title={t('teamTools.members.title')} eyebrow={t('teamTools.leaderOnly')}>
+            <Members team={team} onChange={reload} />
+          </Section>
+          <Section title={t('teamTools.inviteLink.title')} eyebrow={t('teamTools.leaderOnly')}>
+            <InviteLink teamId={team.id} />
+          </Section>
           <Section title={t('teamTools.requests.title')} eyebrow={t('teamTools.leaderOnly')}>
             <JoinRequests teamId={team.id} onAnswered={reload} />
           </Section>

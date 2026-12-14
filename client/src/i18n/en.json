@@ -321,6 +321,45 @@
       "invite": "INVITE",
       "pending": "Pending invitations",
       "cancel": "CANCEL INVITATION"
+    },
+    "settings": {
+      "title": "Team settings",
+      "name": "Team name",
+      "nameHint": "3 to 40 characters. No two teams can have the same name.",
+      "track": "Track",
+      "noTrack": "No track",
+      "size": "Team size you want",
+      "sizeHint": "How many people, you included. Until it’s set, the team stays open up to 5.",
+      "noSize": "Not set",
+      "save": "SAVE SETTINGS",
+      "saved": "Team settings saved."
+    },
+    "members": {
+      "title": "Members",
+      "alone": "You’re the only member so far.",
+      "handOver": "MAKE LEADER",
+      "handOverFor": "Make {{name}} the leader",
+      "remove": "REMOVE",
+      "removeFor": "Remove {{name}} from the team",
+      "handOverTitle": "Make {{name}} the leader?",
+      "handOverText": "You stay in the team as a member, and {{name}} gets the leader’s tools. Only the new leader can hand the team back.",
+      "removeTitle": "Remove {{name}}?",
+      "removeText": "{{name}} gets an email and becomes teamless. To come back, they’ll need an invitation or your OK.",
+      "handOverDone": "{{name}} is now the leader.",
+      "removeDone": "{{name}} was removed from the team."
+    },
+    "inviteLink": {
+      "title": "Invite link",
+      "text": "Anyone signed in without a team who opens this link joins the team at once. Share it only with people you want.",
+      "label": "Your team’s link",
+      "copy": "COPY LINK",
+      "copied": "Link copied.",
+      "copyFailed": "Couldn’t copy the link. Select it and copy it yourself.",
+      "reset": "RESET LINK",
+      "resetTitle": "Reset the invite link?",
+      "resetText": "The current link stops working at once, and you get a new one to share.",
+      "resetConfirm": "RESET",
+      "resetDone": "The invite link was reset."
     }
   },
   "themePicker": {
