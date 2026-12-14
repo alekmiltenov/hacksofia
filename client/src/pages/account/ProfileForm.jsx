@@ -15,7 +15,7 @@ import Select from '../../ui/Select.jsx';
 import TextArea from '../../ui/TextArea.jsx';
 import TextInput from '../../ui/TextInput.jsx';
 import { useToast } from '../../ui/Toast.jsx';
-import { countCharacters, GRADES, LIMITS, SKILLS, toFieldErrors, toForm, toProfileBody, TSHIRT_SIZES, validateProfile } from './profile.js';
+import { countCharacters, gradeOptions, LIMITS, SKILLS, toFieldErrors, toForm, toProfileBody, TSHIRT_SIZES, validateProfile } from './profile.js';
 
 const fieldId = (field) => `account-${field}`;
 
@@ -122,12 +122,4 @@ export default function ProfileForm({ user, form, onChange }) {
       <Button type="submit" loading={isSaving} className="account-profile__save">{t('account.profile.save')}</Button>
     </form>
   );
-}
-
-// '8'–'12' are school grades, 'uni1'–'uni6' university years (AGENTS.md §6)
-function gradeOptions(t) {
-  return GRADES.map((grade) => ({
-    value: grade,
-    label: grade.startsWith('uni') ? t('account.profile.universityYear', { year: grade.slice(3) }) : t('account.profile.schoolGrade', { grade }),
-  }));
 }

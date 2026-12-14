@@ -56,12 +56,12 @@ All text fields are trimmed of surrounding whitespace, must be well-formed Unico
 
 ## Public profiles
 
-A public profile contains `id`, `name`, `school`, `grade`, `skills`, `github`, `bio`, `avatar`, and `lookingForTeam`. `school`, `grade`, `github`, `bio`, and `avatar` (an [avatar doodle](#avatar-doodle)) can be `null`. Profiles are available from signup, and a new account can have an empty `name` and `skills` array. All accounts use the same public fields and membership filter. `lookingForTeam` is `true` when the account belongs to no team. Creating or joining a team requires profile completion.
+A public profile contains `id`, `name`, `school`, `grade`, `skills`, `github`, `bio`, `avatar`, and `lookingForTeam`. `school`, `grade`, `github`, `bio`, and `avatar` (an [avatar doodle](#avatar-doodle)) can be `null`. Profiles are available from signup, and a new account can have an empty `name` and `skills` array. All accounts use the same public fields. `lookingForTeam` is `true` when the account belongs to no team. Creating or joining a team requires profile completion.
 
 ### `GET /api/people`
 
 - Access is public. Send no request body. The optional query parameter `lookingForTeam` accepts the literal `true`. Unknown and repeated query parameters are rejected.
-- Returns `200 OK` with `{"people":[...]}` containing public profiles. With the filter, only profiles with `lookingForTeam: true` are returned. Without it, the list includes every profile. An empty result is `{"people":[]}`.
+- Returns `200 OK` with `{"people":[...]}` containing public profiles. With the filter, only people who can join a team are returned: participants (not admins or the master admin) who have no team and have a complete profile (see `isProfileComplete` under `GET /api/me`). So a profile with `lookingForTeam: true` is not necessarily in the filtered list. Without the filter, the list includes every profile. An empty result is `{"people":[]}`.
 - Errors include `400 validation_failed`, `413 payload_too_large`, and `500 internal_error`.
 
 ### `GET /api/people/:id`
@@ -163,6 +163,8 @@ For creation, send JSON `{"name":"Team name"}`. The name must contain 3–40 Uni
 ## Invitations
 
 All invitation routes require a session. The four POST routes also require the site origin and share a limit of 600 requests per minute per IP as resolved by Express. A `429 too_many_requests` response includes `Retry-After` in seconds. IDs use ASCII letters, digits, hyphens, and underscores. Emails are sent in the recipient's saved language after the change commits; a delivery failure is logged and does not change the response.
+
+Common errors on the four POST routes are `400 validation_failed`, `401 not_logged_in`, `403 forbidden` (the caller isn't the invitee for accept and decline, or the team leader for invite and cancel, or the `Origin` header is missing or different), `413 payload_too_large`, and `500 internal_error`.
 
 ### `POST /api/teams/:id/invitations`
 
