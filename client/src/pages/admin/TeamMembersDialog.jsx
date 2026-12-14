@@ -1,0 +1,93 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { addTeamMember, removeTeamMember } from '../../api/adminApi.js';
+import { personName } from '../../i18n/format.js';
+import Alert from '../../ui/Alert.jsx';
+import Badge from '../../ui/Badge.jsx';
+import Button from '../../ui/Button.jsx';
+import ConfirmDialog from '../../ui/ConfirmDialog.jsx';
+import Dialog from '../../ui/Dialog.jsx';
+import Field from '../../ui/Field.jsx';
+import Select from '../../ui/Select.jsx';
+import { useToast } from '../../ui/Toast.jsx';
+import { memberCount, showMemberError } from './memberChange.js';
+
+// A team's members: remove one, or add anyone (a teamless user, or someone moved out of another team).
+// team is the public team; users are all accounts from GET /api/admin/users. onChanged reloads both.
+export default function TeamMembersDialog({ team, users, onChanged, onClose }) {
+  const { t } = useTranslation();
+  const showToast = useToast();
+  const [chosenId, setChosenId] = useState('');
+  const [removing, setRemoving] = useState(null);
+  const [isBusy, setIsBusy] = useState(false);
+  const chosen = users.find((user) => user.id === chosenId);
+  const others = users.filter((user) => user.teamId !== team.id).sort((a, b) => (a.teamId ? 1 : 0) - (b.teamId ? 1 : 0)); // teamless first
+  const options = others.map((user) => ({ value: user.id, label: userLabel(t, user) }));
+
+  async function change(action, run, successText) {
+    setIsBusy(true);
+    try {
+      await run();
+      showToast(successText, { tone: 'success' });
+      setChosenId('');
+      onChanged();
+    } catch (caught) {
+      showMemberError(showToast, caught, action);
+    } finally {
+      setIsBusy(false);
+      setRemoving(null); // the toast says how it went
+    }
+  }
+
+  const add = () => change('move', () => addTeamMember(team.id, chosen.id), t('admin.teams.added', { name: personName(chosen), team: team.name }));
+  const remove = () => change('remove', () => removeTeamMember(team.id, removing.id), t('admin.teams.removed', { name: personName(removing), team: team.name }));
+  // Closing mid-change would hide whether it went through
+  const close = () => !isBusy && onClose();
+
+  return (
+    <Dialog open title={t('admin.teams.membersTitle', { name: team.name })} onClose={close} closeLabel={t('common.dismiss')}>
+      <p className="admin__note">{t('admin.teams.membersCount', { members: memberCount(team) })}</p>
+      <ul className="admin__members">
+        {team.members.map((member) => (
+          <li key={member.id} className="admin__member">
+            <span>
+              {personName(member)}
+              {member.id === team.leaderId && <> <Badge tone="outline">{t('admin.teams.leaderBadge')}</Badge></>}
+            </span>
+            <Button size="s" variant="danger" onClick={() => setRemoving(member)} disabled={isBusy}>{t('admin.teams.remove')}</Button>
+          </li>
+        ))}
+      </ul>
+      <div className="admin__add-member">
+        <Field className="admin__add-field" label={t('admin.teams.addPerson')} hint={t('admin.teams.addPersonHint')}>
+          <Select options={options} placeholder={t('admin.teams.choosePerson')} value={chosenId} onChange={(event) => setChosenId(event.target.value)} />
+        </Field>
+        <Button onClick={add} disabled={!chosen} loading={isBusy && !removing}>{t('admin.teams.add')}</Button>
+      </div>
+      {chosen && isSoloInTeam(chosen, users) && (
+        <Alert tone="warning">{t('admin.teams.moveDeletesTeam', { name: personName(chosen), team: chosen.teamName })}</Alert>
+      )}
+      <ConfirmDialog
+        open={removing !== null}
+        title={t('admin.teams.removeTitle')}
+        confirmLabel={t('admin.teams.remove')}
+        cancelLabel={t('admin.resource.cancel')}
+        loading={isBusy}
+        onConfirm={remove}
+        onCancel={() => !isBusy && setRemoving(null)}
+      >
+        <p>{removing && t('admin.teams.removeText', { name: personName(removing), team: team.name })}</p>
+      </ConfirmDialog>
+    </Dialog>
+  );
+}
+
+// "Ana · ana@example.com · Rakia" or "… · no team"
+function userLabel(t, user) {
+  return [personName(user), user.email, user.teamName ?? t('admin.teams.noTeam')].join(' · ');
+}
+
+// Moving the only member of a team deletes that team (server/API.md, "Admin team membership")
+function isSoloInTeam(user, users) {
+  return Boolean(user.teamId) && users.filter((other) => other.teamId === user.teamId).length === 1;
+}
