@@ -1,6 +1,8 @@
 /* Admin area layout. Controls come from src/ui; this only places them. */
 .admin { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--space-7); align-items: start; }
 .admin__page { min-width: 0; }
+/* The column is narrow and some titles are one long word ("Направления"): a step smaller than on the site, so none splits */
+.admin__page .ui-page-header__title { font-size: var(--type-display-l); }
 
 /* Section menu: a sticky sidebar on desktop */
 .admin__menu { position: sticky; top: calc(var(--control-l) + var(--space-6)); }
@@ -82,4 +84,9 @@ a.admin__section:not(.active):hover { color: var(--white); }
   .admin__menu--open .admin__sections { display: grid; }
   .admin__matching-columns { grid-template-columns: minmax(0, 1fr); }
   .admin__bilingual { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* On the smallest phones "Направления" needs one step smaller still */
+@media (max-width: 340px) {
+  .admin__page .ui-page-header__title { font-size: var(--type-display-m); }
 }
