@@ -15,7 +15,10 @@ export function formatDate(value, options = { dateStyle: 'long' }) {
 
 /** Like formatDate, for two days of an event: "6 – 8 February 2027". */
 export function formatDateRange(from, to, options = { dateStyle: 'long' }) {
-  return new Intl.DateTimeFormat(LOCALES[i18n.language], { timeZone: 'Europe/Sofia', ...options }).formatRange(from, to);
+  const start = new Date(from ?? NaN);
+  const end = new Date(to ?? NaN);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return '';
+  return new Intl.DateTimeFormat(LOCALES[i18n.language], { timeZone: 'Europe/Sofia', ...options }).formatRange(start, end);
 }
 
 export function formatNumber(value, options) {

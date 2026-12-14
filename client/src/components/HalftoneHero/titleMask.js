@@ -38,6 +38,7 @@ function drawText(g, heroRect, el, font, outlinePx) {
   if ('letterSpacing' in g) g.letterSpacing = `${size * font.letterSpacingEm}px`;
 
   const lines = el.innerText.split('\n').filter((line) => line.trim());
+  if (!lines.length) return;
   const lineHeight = font.lineHeight ? size * font.lineHeight : rect.height / lines.length;
   // Fallback fonts (Cyrillic) don't measure the same on a canvas as on the page: stretch to the width on screen
   const stretch = rect.width / Math.max(...lines.map((line) => g.measureText(line).width));

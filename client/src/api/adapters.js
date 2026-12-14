@@ -82,7 +82,7 @@ export function toEventSettings(raw) {
   const startsAt = raw.startsAt ? new Date(raw.startsAt) : null;
   const endsAt = raw.endsAt ? new Date(raw.endsAt) : null;
   let datesText = i18n.t('event.dateTba'); // the dates as written in a sentence
-  if (startsAt) datesText = endsAt ? formatDateRange(startsAt, endsAt) : formatDate(startsAt);
+  if (startsAt) datesText = (endsAt ? formatDateRange(startsAt, endsAt) : formatDate(startsAt)) || datesText;
   // localized() falls back to Bulgarian; the last fallback covers text an admin wrote in English only
   const text = (field) => localized(raw, field) || raw[`${field}En`];
   return {
