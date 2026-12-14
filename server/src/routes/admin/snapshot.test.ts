@@ -1,57 +1,35 @@
-import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { login } from '../../../test/join-requests.js';
+import {
+  adminId,
+  cleanUp,
+  createTeam,
+  deadline,
+  github,
+  mockGitHub,
+  prefix,
+  setDeadline,
+  sha,
+  slowAnswers,
+} from '../../../test/repo-snapshot.js';
 import { app } from '../../app.js';
 import { authOrigin } from '../../lib/auth.js';
 import { db } from '../../lib/db.js';
-import { runDueSnapshot } from '../../services/repo-snapshot.js';
+import { recordSnapshots } from '../../services/repo-snapshot.js';
 
-const prefix = randomUUID();
-const adminId = `${prefix}-admin`;
 const participantId = `${prefix}-participant`;
 const path = '/api/admin/snapshot';
-const deadline = new Date('2026-02-01T18:00:00.000Z');
-const sha = 'a'.repeat(40);
 const oldSha = 'b'.repeat(40);
-const github = vi.fn<typeof fetch>();
-let teamCount = 0;
 let adminCookie: string;
 
 type TeamBody = {
   team: { project: { snapshotSha: string | null; snapshotAt: string | null } };
 };
 
-// Each team's repo name picks the GitHub answer below.
-const repos: Record<string, () => Response> = {
-  ok: () => Response.json([{ sha }]),
-  missing: () => Response.json({ message: 'Not Found' }, { status: 404 }),
-  empty: () => Response.json([]),
-  'empty-repo': () => Response.json({}, { status: 409 }),
-  limited: () =>
-    Response.json(
-      {},
-      { status: 403, headers: { 'x-ratelimit-remaining': '0' } },
-    ),
-  'too-many': () => Response.json({}, { status: 429 }),
-  broken: () => Response.json({}, { status: 502 }),
-  offline: () => {
-    throw new TypeError('fetch failed');
-  },
-};
-
 beforeEach(async () => {
   await cleanUp();
-  vi.stubGlobal(
-    'fetch',
-    github.mockReset().mockImplementation(
-      (url) =>
-        new Promise((resolve) => {
-          const repo = new URL(url as string).pathname.split('/')[3];
-          resolve(repos[repo]());
-        }),
-    ),
-  );
+  mockGitHub();
   await db.user.createMany({
     data: [adminId, participantId].map((id) => ({
       id,
@@ -69,55 +47,16 @@ afterEach(async () => {
   await cleanUp();
 });
 
-async function cleanUp() {
-  await db.$transaction([
-    db.adminLog.deleteMany({
-      where: { adminId: { in: [adminId, 'system'] } },
-    }),
-    db.team.deleteMany({ where: { leaderId: { startsWith: prefix } } }),
-    db.user.deleteMany({ where: { id: { startsWith: prefix } } }),
-    db.settings.deleteMany({ where: { id: 1 } }),
-    db.snapshotRun.deleteMany(),
-  ]);
-}
-
-async function createTeam(repo: string | null, snapshotSha?: string) {
-  const id = `${prefix}-${repo ?? 'none'}`;
-  await db.$transaction(async (tx) => {
-    await tx.user.create({
-      data: { id, name: 'Leader', email: `${id}@example.com` },
-    });
-    await tx.team.create({
-      data: {
-        id,
-        name: `Team ${repo ?? 'none'}`,
-        leaderId: id,
-        inviteToken: id,
-        // Distinct times keep the run's team order fixed.
-        createdAt: new Date(Date.UTC(2026, 0, 1) + teamCount++),
-        repoUrl: repo && `https://github.com/owner/${repo}`,
-        snapshotSha,
-        snapshotAt: snapshotSha && new Date(0),
-      },
-    });
-    await tx.user.update({ where: { id }, data: { teamId: id } });
-  });
-  return id;
-}
-
-function setDeadline(submissionDeadline: Date) {
-  return db.settings.upsert({
-    where: { id: 1 },
-    create: { submissionDeadline },
-    update: { submissionDeadline },
-  });
-}
-
 function runSnapshot() {
   return request(app)
     .post(path)
     .set('Origin', authOrigin)
     .set('Cookie', adminCookie);
+}
+
+async function getProject(teamId: string) {
+  const response = await request(app).get(`/api/teams/${teamId}`).expect(200);
+  return (response.body as TeamBody).team.project;
 }
 
 it('rejects visitors and participants', async () => {
@@ -137,12 +76,7 @@ it('rejects visitors and participants', async () => {
 it('requires the site origin and no body', async () => {
   await setDeadline(deadline);
   await request(app).post(path).set('Cookie', adminCookie).expect(403);
-  await request(app)
-    .post(path)
-    .set('Origin', authOrigin)
-    .set('Cookie', adminCookie)
-    .send({ force: true })
-    .expect(400);
+  await runSnapshot().send({ force: true }).expect(400);
   expect(github).not.toHaveBeenCalled();
 });
 
@@ -166,11 +100,9 @@ it('records each team and reports the ones that failed', async () => {
   const okId = await createTeam('ok');
   const missingId = await createTeam('missing', oldSha);
   await createTeam(null);
-  const failing = ['empty', 'empty-repo', 'limited', 'too-many', 'broken'];
-  for (const repo of failing) {
+  for (const repo of ['empty', 'empty-repo', 'broken', 'offline']) {
     await createTeam(repo);
   }
-  await createTeam('offline');
 
   const snapshot = {
     deadline: deadline.toISOString(),
@@ -180,8 +112,6 @@ it('records each team and reports the ones that failed', async () => {
       ['missing', 'repo_not_found'],
       ['empty', 'no_commits'],
       ['empty-repo', 'no_commits'],
-      ['limited', 'rate_limited'],
-      ['too-many', 'rate_limited'],
       ['broken', 'github_error'],
       ['offline', 'github_error'],
     ].map(([repo, reason]) => ({
@@ -191,22 +121,20 @@ it('records each team and reports the ones that failed', async () => {
     })),
   };
   await runSnapshot().expect(200, { snapshot });
-  const until = encodeURIComponent(deadline.toISOString());
+  // GitHub includes a commit made exactly at `until`.
   const [url, init] = github.mock.calls[0];
   expect(url).toBe(
-    `https://api.github.com/repos/owner/ok/commits?until=${until}&per_page=1`,
+    'https://api.github.com/repos/owner/ok/commits?until=2026-02-01T17%3A59%3A59.999Z&per_page=1',
   );
   expect(init?.headers).not.toHaveProperty('Authorization');
 
-  const team = await request(app).get(`/api/teams/${okId}`).expect(200);
-  const { project } = (team.body as TeamBody).team;
+  const project = await getProject(okId);
   expect(project.snapshotSha).toBe(sha);
   expect(Date.parse(project.snapshotAt ?? '')).toBeGreaterThan(
     Date.now() - 60_000,
   );
   // A failure keeps the earlier snapshot.
-  const missing = await request(app).get(`/api/teams/${missingId}`);
-  expect((missing.body as TeamBody).team.project).toMatchObject({
+  expect(await getProject(missingId)).toMatchObject({
     snapshotSha: oldSha,
     snapshotAt: new Date(0).toISOString(),
   });
@@ -223,6 +151,16 @@ it('records each team and reports the ones that failed', async () => {
   ]);
 });
 
+it('asks for commits before a deadline with milliseconds', async () => {
+  await createTeam('ok');
+  await recordSnapshots(new Date('2026-02-01T18:00:00.500Z'), adminId).catch(
+    () => undefined,
+  );
+  expect(github.mock.calls[0][0]).toContain(
+    'until=2026-02-01T18%3A00%3A00.499Z',
+  );
+});
+
 it('sends GITHUB_TOKEN when it is set', async () => {
   vi.stubEnv('GITHUB_TOKEN', 'test-token');
   await setDeadline(deadline);
@@ -234,40 +172,109 @@ it('sends GITHUB_TOKEN when it is set', async () => {
   expect(init?.headers).toHaveProperty('Authorization', 'Bearer test-token');
 });
 
-it('runs automatically once per deadline', async () => {
-  const teamId = await createTeam('ok');
-  await setDeadline(new Date(Date.now() + 60_000));
-  await runDueSnapshot();
-  expect(github).not.toHaveBeenCalled();
-
+it('looks up a repo URL that ends in .git', async () => {
   await setDeadline(deadline);
-  await runDueSnapshot();
-  await runDueSnapshot();
-  expect(github).toHaveBeenCalledTimes(1);
+  const teamId = await createTeam('ok.git');
+
+  const response = await runSnapshot().expect(200);
+
+  expect(response.body).toMatchObject({ snapshot: { recorded: 1 } });
+  expect(github.mock.calls[0][0]).toMatch(
+    /^https:\/\/api\.github\.com\/repos\/owner\/ok\/commits\?/,
+  );
   const team = await db.team.findUniqueOrThrow({ where: { id: teamId } });
   expect(team.snapshotSha).toBe(sha);
+});
 
-  const log = await request(app)
-    .get('/api/admin/log')
-    .set('Cookie', adminCookie)
-    .expect(200);
-  expect((log.body as { entries: unknown[] }).entries).toContainEqual(
-    expect.objectContaining({
-      adminId: 'system',
-      adminName: null,
-      action: 'snapshot.run',
-      targetId: deadline.toISOString(),
-    }),
-  );
+it.each(['limited', 'retry-after', 'secondary', 'too-many'])(
+  'reports a %s answer as rate limited and stops asking GitHub',
+  async (repo) => {
+    await setDeadline(deadline);
+    await createTeam(repo);
+    await createTeam('ok');
 
-  const movedDeadline = new Date(deadline.getTime() + 60_000);
-  await setDeadline(movedDeadline);
-  await runDueSnapshot();
-  await runDueSnapshot();
-  expect(github).toHaveBeenCalledTimes(2);
-  expect(
-    await db.adminLog.count({
-      where: { adminId: 'system', action: 'snapshot.run' },
-    }),
-  ).toBe(2);
+    const snapshot = await recordSnapshots(deadline, adminId);
+
+    expect(snapshot.failed.map(({ reason }) => reason)).toEqual([
+      'rate_limited',
+      'rate_limited',
+    ]);
+    expect(github).toHaveBeenCalledTimes(1);
+  },
+);
+
+it('shows a snapshot only with the repo it was taken from', async () => {
+  await setDeadline(deadline);
+  const teamId = await createTeam('ok');
+  await recordSnapshots(deadline, adminId);
+
+  const team = { where: { id: teamId } };
+  await db.team.update({
+    ...team,
+    data: { repoUrl: 'https://github.com/o/x' },
+  });
+  expect(await getProject(teamId)).toMatchObject({
+    snapshotSha: null,
+    snapshotAt: null,
+  });
+  await db.team.update({ ...team, data: { repoUrl: null } });
+  expect((await getProject(teamId)).snapshotSha).toBeNull();
+  await db.team.update({
+    ...team,
+    data: { repoUrl: 'https://github.com/owner/ok' },
+  });
+  expect((await getProject(teamId)).snapshotSha).toBe(sha);
+});
+
+it('skips a team whose repo changed during the run', async () => {
+  await setDeadline(deadline);
+  const teamId = await createTeam('slow');
+  const run = recordSnapshots(deadline, adminId);
+  await vi.waitFor(() => expect(slowAnswers).toHaveLength(1));
+
+  await db.team.update({
+    where: { id: teamId },
+    data: { repoUrl: 'https://github.com/owner/other' },
+  });
+  slowAnswers[0](Response.json([{ sha }]));
+
+  expect(await run).toMatchObject({ recorded: 0 });
+  const team = await db.team.findUniqueOrThrow({ where: { id: teamId } });
+  expect(team.snapshotSha).toBeNull();
+});
+
+it('saves nothing when the deadline moved during the run', async () => {
+  await setDeadline(deadline);
+  const teamId = await createTeam('slow');
+  const oldRun = runSnapshot().then((response) => response);
+  await vi.waitFor(() => expect(slowAnswers).toHaveLength(1));
+
+  const newDeadline = new Date(deadline.getTime() + 60_000);
+  await setDeadline(newDeadline);
+  const newRun = recordSnapshots(newDeadline, adminId);
+  await vi.waitFor(() => expect(slowAnswers).toHaveLength(2));
+  slowAnswers[1](Response.json([{ sha }]));
+  await newRun;
+  slowAnswers[0](Response.json([{ sha: oldSha }]));
+
+  expect((await oldRun).body).toEqual({
+    error: 'submission_deadline_changed',
+    message: 'The submission deadline changed during the run. Run it again.',
+  });
+  const team = await db.team.findUniqueOrThrow({ where: { id: teamId } });
+  expect(team.snapshotSha).toBe(sha);
+  const entries = await db.adminLog.findMany({ where: { adminId } });
+  expect(entries).toMatchObject([{ targetId: newDeadline.toISOString() }]);
+});
+
+// Keep last: earlier runs in this file count toward the limit.
+it('rate-limits manual runs', async () => {
+  await setDeadline(deadline);
+  for (let i = 0; i < 10; i++) {
+    await runSnapshot();
+  }
+  await runSnapshot().expect(429, {
+    error: 'too_many_requests',
+    message: 'Try again later.',
+  });
 });

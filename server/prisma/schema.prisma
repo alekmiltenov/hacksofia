@@ -74,6 +74,8 @@ model Team {
   openRoles          String[]      @default([])
   targetSize         Int?
   snapshotSha        String?
+  // The repoUrl the snapshot was taken from; a later repo change hides it.
+  snapshotRepoUrl    String?
   // When the snapshot was recorded, not when the commit was made.
   snapshotAt         DateTime?
   createdAt          DateTime      @default(now())
@@ -216,8 +218,9 @@ model AdminLog {
 // One row per submission deadline the automatic snapshot has claimed, so it
 // runs once per deadline, also across restarts.
 model SnapshotRun {
-  deadline  DateTime @id
-  createdAt DateTime @default(now())
+  deadline   DateTime  @id
+  claimedAt  DateTime
+  finishedAt DateTime?
 }
 
 model Track {

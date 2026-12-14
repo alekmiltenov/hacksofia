@@ -50,7 +50,10 @@ const [
 ]);
 
 const server = app.listen(port);
-startSnapshotTimer();
+// Tests that start the server must not call GitHub or touch snapshots.
+if (process.env.NODE_ENV !== 'test') {
+  startSnapshotTimer();
+}
 const shutdown = createShutdownHandler({
   server,
   async disconnect() {
