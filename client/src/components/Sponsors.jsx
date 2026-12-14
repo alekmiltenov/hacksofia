@@ -3,6 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { EVENT } from '../config.js';
 import { useEventContent } from '../hooks/useEventContent.jsx';
 import { useTiltEffect } from '../hooks/useTiltEffect.js';
+import Badge from '../ui/Badge.jsx';
+import Button from '../ui/Button.jsx';
+import Card from '../ui/Card.jsx';
+import PageHeader from '../ui/PageHeader.jsx';
 import Marquee from './Marquee.jsx';
 import './Sponsors.css';
 
@@ -16,10 +20,11 @@ export default function Sponsors() {
   return (
     <section className="section sponsors" aria-label={t('sponsors.title')}>
       <div className="container">
-        <div className="section-head">
-          <h2 className="section-title font-display">{t('sponsors.title')}</h2>
-          <a className="sponsors__cta font-mono" href={`mailto:${EVENT.contactEmail}`}>{t('sponsors.become')}</a>
-        </div>
+        <PageHeader
+          titleAs="h2"
+          title={t('sponsors.title')}
+          actions={<Button variant="ghost" size="s" href={`mailto:${EVENT.contactEmail}`}>{t('sponsors.become')}</Button>}
+        />
         {headlineSponsor && <HeadlineSponsor sponsor={headlineSponsor} />}
       </div>
 
@@ -66,9 +71,9 @@ function HeadlineSponsor({ sponsor }) {
     : <span className="font-mono">{t('sponsors.logo')}</span>;
 
   return (
-    <article ref={cardRef} className="headline-sponsor">
+    <Card as="article" shadow ref={cardRef} className="headline-sponsor">
       <div className="headline-sponsor__text">
-        <span className="headline-sponsor__badge font-mono">{t('sponsors.headline')}</span>
+        <Badge stamp className="headline-sponsor__badge">{t('sponsors.headline')}</Badge>
         <div>
           <span className="headline-sponsor__name font-display">{sponsor.name.toUpperCase()}</span>
           {sponsor.blurb && <p>{sponsor.blurb}</p>}
@@ -82,6 +87,6 @@ function HeadlineSponsor({ sponsor }) {
           <div className={plateClass}>{content}</div>
         )}
       </div>
-    </article>
+    </Card>
   );
 }

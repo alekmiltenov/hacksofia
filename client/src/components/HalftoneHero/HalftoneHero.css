@@ -14,7 +14,6 @@
   cursor: crosshair;
   touch-action: pan-y;
 }
-.hero--paused, .hero--paused :is(.hero__cta, .hero__location) { animation-play-state: paused; }
 .hero__canvas[hidden] { display: none; }
 .hero__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
@@ -56,18 +55,17 @@
   align-items: flex-end;
   gap: 12px;
 }
-.hero__cta {
-  padding: 15px 24px;
-  font-size: 16px;
-  letter-spacing: 0.04em;
+/* outline Buttons in the banner's own colours, which swap on every flash */
+.hero .hero__cta {
+  padding-block: 15px;
+  line-height: 1.55;
   background: var(--hero-bg);
   background-size: var(--accent-size);
   animation: var(--accent-anim);
-  color: var(--hero-ink);
-  border: 2px solid var(--hero-ink);
-  box-shadow: 5px 5px 0 var(--hero-ink);
 }
-.hero__tilt { padding: 10px 14px; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; color: var(--hero-paper); background: var(--hero-ink); border: 2px solid var(--hero-paper); }
+.hero .hero__tilt { font-family: var(--font-mono); font-stretch: normal; font-weight: 700; letter-spacing: 0.1em; color: var(--hero-paper); background: var(--hero-ink); }
 .hero__location { padding: 4px 8px; font-size: 12px; font-weight: 700; background: var(--hero-bg); background-size: var(--accent-size); animation: var(--accent-anim); }
+/* after the rules above: their `animation` would set it running again */
+.hero--paused, .hero--paused :is(.hero__cta, .hero__location) { animation-play-state: paused; }
 
 .hero--glitch .hero__heading { transform: translateX(-6px) skewX(-4deg); }

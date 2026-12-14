@@ -1,4 +1,4 @@
-/* Codifies .section-head + .eyebrow + .section-title from global.css */
+/* The head of a page or of a section: eyebrow, display title, actions on the title's baseline */
 .ui-page-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--space-4) var(--space-5); margin-bottom: var(--space-6); }
 .ui-page-header__text { flex: 1 1 420px; min-width: 0; }
 .ui-page-header__eyebrow { margin: 0 0 var(--space-4); font-family: var(--font-mono); font-size: var(--type-label); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--text-3); }
@@ -15,6 +15,10 @@
 }
 .ui-page-header__description { max-width: 52ch; margin: var(--space-4) 0 0; overflow-wrap: anywhere; font-size: var(--type-body-l); color: var(--text-2); }
 .ui-page-header__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+/* A ghost call to action lines its text up with the page edge, not its padding */
+.ui-page-header__actions > .ui-button--ghost { margin-inline: calc(-1 * (var(--space-2) + var(--border-2))); }
+/* A section's title is short and sizes to itself, so the actions only wrap when they don't fit beside it */
+.ui-page-header--section > .ui-page-header__text { flex-basis: auto; }
 
 /* Light areas: the accent can't be read on them, so the eyebrow's <b> sits on an ink chip */
 .ink-block .ui-page-header__eyebrow { color: var(--text-4); }
