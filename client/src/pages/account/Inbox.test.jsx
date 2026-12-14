@@ -1,0 +1,147 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { acceptInvitation, cancelJoinRequest, declineInvitation, getMe, getTeam } from '../../api/hackathonApi.js';
+import { SessionProvider } from '../../hooks/useSession.jsx';
+import i18n from '../../i18n/i18n.js';
+import { ToastProvider } from '../../ui/Toast.jsx';
+import AccountPage from '../AccountPage.jsx';
+
+vi.mock('../../api/hackathonApi.js', () => ({
+  acceptInvitation: vi.fn(),
+  cancelJoinRequest: vi.fn(),
+  declineInvitation: vi.fn(),
+  getMe: vi.fn(),
+  getTeam: vi.fn(),
+}));
+
+const USER = { id: 'u1', email: 'ana@example.com', name: 'Ana Petrova', skills: ['frontend'], locale: 'en', isProfileComplete: true };
+const INVITATION = { id: 'i1', createdAt: '2026-12-14T10:00:00.000Z', team: { id: 't1', name: 'Rakia' } };
+const JOIN_REQUEST = { id: 'j1', createdAt: '2026-12-14T11:00:00.000Z', team: { id: 't2', name: 'Tram 5' } };
+const me = ({ invitations = [], joinRequests = [], user = USER } = {}) => ({ user, team: null, invitations, joinRequests });
+
+function Landed() {
+  const { pathname } = useLocation();
+  return <p>landed on {pathname}</p>;
+}
+
+async function openInbox() {
+  render(
+    <SessionProvider>
+      <MemoryRouter initialEntries={['/account']}>
+        <ToastProvider>
+          <Routes>
+            <Route path="/account" element={<AccountPage />} />
+            <Route path="*" element={<Landed />} />
+          </Routes>
+        </ToastProvider>
+      </MemoryRouter>
+    </SessionProvider>,
+  );
+  await userEvent.click(await screen.findByRole('tab', { name: /^Inbox/ }));
+}
+
+const inboxTab = () => screen.getByRole('tab', { name: /^Inbox/ });
+const button = (name) => screen.getByRole('button', { name });
+
+beforeAll(() => i18n.changeLanguage('en'));
+
+beforeEach(() => {
+  vi.mocked(getMe).mockReset().mockResolvedValue(me({ invitations: [INVITATION], joinRequests: [JOIN_REQUEST] }));
+  vi.mocked(getTeam).mockReset().mockImplementation(async (id) => ({ id, members: id === 't1' ? [{}, {}] : [{}] }));
+  vi.mocked(acceptInvitation).mockReset().mockResolvedValue(undefined);
+  vi.mocked(declineInvitation).mockReset().mockResolvedValue(undefined);
+  vi.mocked(cancelJoinRequest).mockReset().mockResolvedValue(undefined);
+});
+
+it('lists pending invitations and requests with their teams and counts them on the tab', async () => {
+  await openInbox();
+
+  expect(screen.getByRole('link', { name: 'Rakia' })).toHaveAttribute('href', '/teams/t1');
+  expect(screen.getByRole('link', { name: 'Tram 5' })).toHaveAttribute('href', '/teams/t2');
+  expect(await screen.findByText('2 members')).toBeInTheDocument();
+  expect(await screen.findByText('1 member')).toBeInTheDocument();
+  expect(inboxTab()).toHaveAccessibleName('Inbox 2 pending');
+  expect(screen.queryByText('Nothing pending')).not.toBeInTheDocument();
+});
+
+it('shows the empty state and no badge when nothing is pending', async () => {
+  vi.mocked(getMe).mockResolvedValue(me());
+  await openInbox();
+
+  expect(screen.getByText('Nothing pending')).toBeInTheDocument();
+  expect(inboxTab()).toHaveAccessibleName('Inbox');
+});
+
+it('accepts an invitation, refreshes the session and goes to the team page', async () => {
+  await openInbox();
+
+  await userEvent.click(button('ACCEPT the invitation from Rakia'));
+
+  expect(await screen.findByText('landed on /teams/t1')).toBeInTheDocument();
+  expect(acceptInvitation).toHaveBeenCalledWith('i1');
+  expect(getMe).toHaveBeenCalledTimes(2);
+});
+
+it('declines an invitation and takes it off the list and the badge', async () => {
+  await openInbox();
+  vi.mocked(getMe).mockResolvedValue(me({ joinRequests: [JOIN_REQUEST] }));
+
+  await userEvent.click(button('DECLINE the invitation from Rakia'));
+
+  expect(await screen.findByText('Invitation declined.')).toBeInTheDocument();
+  expect(declineInvitation).toHaveBeenCalledWith('i1');
+  expect(screen.queryByRole('link', { name: 'Rakia' })).not.toBeInTheDocument();
+  expect(inboxTab()).toHaveAccessibleName('Inbox 1 pending');
+});
+
+it('cancels a join request', async () => {
+  vi.mocked(getMe).mockResolvedValue(me({ joinRequests: [JOIN_REQUEST] }));
+  await openInbox();
+  vi.mocked(getMe).mockResolvedValue(me());
+
+  await userEvent.click(button('CANCEL REQUEST to join Tram 5'));
+
+  expect(await screen.findByText('Nothing pending')).toBeInTheDocument();
+  expect(cancelJoinRequest).toHaveBeenCalledWith('j1');
+  expect(screen.getByText('Request cancelled.')).toBeInTheDocument();
+});
+
+it.each([
+  ['team_full', 'This team is already full.'],
+  ['already_in_team', 'Already in a team. Each participant can only be in one.'],
+])('explains %s and keeps the invitation that is still pending', async (code, message) => {
+  vi.mocked(acceptInvitation).mockRejectedValue({ code });
+  await openInbox();
+
+  await userEvent.click(button('ACCEPT the invitation from Rakia'));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(message);
+  expect(screen.getByRole('link', { name: 'Rakia' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'GO TO PROFILE' })).not.toBeInTheDocument();
+  expect(getMe).toHaveBeenCalledTimes(2);
+});
+
+it('drops an invitation that is gone and says why', async () => {
+  vi.mocked(declineInvitation).mockRejectedValue({ code: 'not_found' });
+  await openInbox();
+  vi.mocked(getMe).mockResolvedValue(me());
+
+  await userEvent.click(button('DECLINE the invitation from Rakia'));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('We couldn’t find what you asked for.');
+  expect(await screen.findByText('Nothing pending')).toBeInTheDocument();
+});
+
+it('links an incomplete profile to the Profile section', async () => {
+  vi.mocked(getMe).mockResolvedValue(me({ invitations: [INVITATION], user: { ...USER, isProfileComplete: false } }));
+  vi.mocked(acceptInvitation).mockRejectedValue({ code: 'profile_incomplete' });
+  await openInbox();
+
+  await userEvent.click(button('ACCEPT the invitation from Rakia'));
+  await userEvent.click(await screen.findByRole('button', { name: 'GO TO PROFILE' }));
+
+  expect(screen.getByRole('tab', { name: 'Profile' })).toHaveAttribute('aria-selected', 'true');
+  expect(screen.getByLabelText(/^Name/)).toHaveFocus();
+});
