@@ -18,9 +18,9 @@ const teamless = {
 const member = {
   id: randomUUID(),
   name: 'Team Member',
-  school: null,
-  grade: null,
-  skills: [],
+  school: 'Example School',
+  grade: '10',
+  skills: ['backend'],
   github: null,
   bio: null,
   avatar: null,
@@ -36,6 +36,17 @@ const newParticipant = {
   avatar: null,
   lookingForTeam: true,
 };
+const completeProfile = {
+  name: 'Complete Profile',
+  school: 'Example School',
+  grade: '10',
+  skills: ['backend'],
+  phone: '+359888000222',
+  tshirtSize: 'M',
+  emailVerified: true,
+};
+const participant = { ...teamless, id: randomUUID() };
+const masterId = randomUUID();
 
 beforeAll(async () => {
   await db.$transaction(async (tx) => {
@@ -53,7 +64,27 @@ beforeAll(async () => {
       },
     });
     await tx.user.create({
-      data: { ...member, email: `${member.id}@example.com` },
+      data: {
+        ...completeProfile,
+        ...member,
+        email: `${member.id}@example.com`,
+      },
+    });
+    await tx.user.create({
+      data: {
+        ...completeProfile,
+        ...participant,
+        email: `${participant.id}@example.com`,
+        allergies: 'Nuts',
+      },
+    });
+    // The master admin's stored role stays `participant`; only the email marks them.
+    await tx.user.create({
+      data: {
+        ...completeProfile,
+        id: masterId,
+        email: 'master@example.com',
+      },
     });
     await tx.user.create({
       data: {
@@ -78,7 +109,17 @@ afterAll(async () => {
   await db.$transaction([
     db.team.deleteMany({ where: { id: teamId } }),
     db.user.deleteMany({
-      where: { id: { in: [teamless.id, member.id, newParticipant.id] } },
+      where: {
+        id: {
+          in: [
+            teamless.id,
+            member.id,
+            newParticipant.id,
+            participant.id,
+            masterId,
+          ],
+        },
+      },
     }),
   ]);
 });
@@ -96,25 +137,29 @@ describe('people', () => {
       .expect(200, { person: newParticipant });
   });
 
-  it('lists public profiles with or without the teamless filter', async () => {
+  it('lists every profile without the filter', async () => {
     const all = await request(app).get('/api/people').expect(200);
     const { people } = all.body as { people: unknown[] };
     expect(people).toContainEqual({ ...teamless, lookingForTeam: true });
     expect(people).toContainEqual({ ...member, lookingForTeam: false });
     expect(people).toContainEqual(newParticipant);
+    for (const id of [participant.id, masterId]) {
+      expect(people).toContainEqual(expect.objectContaining({ id }));
+    }
+  });
 
-    const filtered = await request(app)
+  it('lists only participants who can join a team when filtered', async () => {
+    const response = await request(app)
       .get('/api/people?lookingForTeam=true')
       .expect(200);
-    const { people: teamlessPeople } = filtered.body as { people: unknown[] };
-    expect(teamlessPeople).toContainEqual({
-      ...teamless,
-      lookingForTeam: true,
-    });
-    expect(teamlessPeople).toContainEqual(newParticipant);
-    expect(teamlessPeople).not.toContainEqual(
-      expect.objectContaining({ id: member.id }),
-    );
+    const { people } = response.body as { people: { id: string }[] };
+    // An exact match also proves that no private field is returned.
+    expect(people).toContainEqual({ ...participant, lookingForTeam: true });
+    const ids = people.map((person) => person.id);
+    // `teamless` is an admin with a complete profile; `member` has a team.
+    for (const id of [teamless.id, masterId, newParticipant.id, member.id]) {
+      expect(ids).not.toContain(id);
+    }
   });
 
   it.each([
