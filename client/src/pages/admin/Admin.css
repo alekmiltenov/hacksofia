@@ -44,6 +44,15 @@ a.admin__section:not(.active):hover { color: var(--white); }
 .admin__search { max-width: 360px; margin-bottom: var(--space-4); }
 .admin__row-actions { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
 .admin__form { display: grid; gap: var(--space-4); }
+.admin__bilingual { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
+
+/* Content lists: mentors, judges, sponsors */
+.admin__name { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); overflow-wrap: anywhere; }
+/* the plate behind a picture is the one the site puts logos on, so a dark logo stays visible */
+.admin__preview { width: 56px; height: 56px; padding: var(--space-1); object-fit: contain; background: var(--white); }
+.admin__preview-failed { font-size: var(--type-body-s); color: var(--text-3); }
+/* a long address wraps instead of squeezing the other columns */
+.admin__link { display: inline-block; max-width: 32ch; color: inherit; overflow-wrap: anywhere; }
 
 @media (max-width: 640px) {
   .admin { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
@@ -51,4 +60,5 @@ a.admin__section:not(.active):hover { color: var(--white); }
   .admin__menu-toggle { display: inline-flex; width: 100%; justify-content: space-between; }
   .admin__sections { display: none; margin-top: var(--space-2); }
   .admin__menu--open .admin__sections { display: grid; }
+  .admin__bilingual { grid-template-columns: minmax(0, 1fr); }
 }

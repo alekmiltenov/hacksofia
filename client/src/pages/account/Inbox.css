@@ -1,0 +1,18 @@
+.account-inbox { display: flex; flex-direction: column; gap: var(--space-6); max-width: 640px; }
+.account-inbox__group { display: flex; flex-direction: column; gap: var(--space-4); }
+.account-inbox__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-stretch: var(--font-display-stretch);
+  font-weight: var(--font-display-weight);
+  font-size: var(--type-display-s);
+  line-height: var(--leading-tight);
+  text-transform: uppercase;
+}
+.account-inbox__list { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.account-inbox__item { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-4); }
+/* team names have no required spaces, so a long one may break anywhere */
+.account-inbox__item > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.account-inbox__team { font-weight: 700; color: inherit; }
+.account-inbox__members { margin: var(--space-1) 0 0; font-family: var(--font-mono); font-size: var(--type-label-s); color: var(--text-2); }
+.account-inbox__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
