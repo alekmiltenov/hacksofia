@@ -146,7 +146,7 @@ export default function RegisterTicket() {
                     setEmail(e.target.value);
                     setError(null);
                   }}
-                  placeholder="you@school.bg"
+                  placeholder={t('signUp.emailPlaceholder')}
                   aria-label={t('signUp.emailLabel')}
                   aria-invalid={error?.code === 'validation_failed' || undefined}
                   autoComplete="email"

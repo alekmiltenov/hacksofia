@@ -216,8 +216,8 @@
   font-weight: 700;
   letter-spacing: 0.14em;
 }
-.manifesto__done-title { margin: 0; font-size: clamp(30px, 4.4vw, 56px); line-height: 0.95; color: var(--white); }
-.manifesto__done-copy { margin: 0; max-width: 56ch; color: var(--text-2); font-size: 16px; line-height: 1.55; }
+.manifesto__done-title { margin: 0; overflow-wrap: anywhere; font-size: clamp(30px, 4.4vw, 56px); line-height: 0.95; color: var(--white); }
+.manifesto__done-copy { margin: 0; overflow-wrap: anywhere; max-width: 56ch; color: var(--text-2); font-size: 16px; line-height: 1.55; }
 .manifesto__done-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
 
 @media (max-width: 640px) {

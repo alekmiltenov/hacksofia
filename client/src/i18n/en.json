@@ -131,6 +131,7 @@
     "title": "SIGN UP",
     "google": "CONTINUE WITH GOOGLE",
     "emailLabel": "Email address",
+    "emailPlaceholder": "you@school.bg",
     "emailError": "Enter a valid email address.",
     "previewCopy": "Preview only: this copy of the site has no backend, so no email was sent and nobody is signed in.",
     "sentCopy": "We sent a sign-in link to {{email}}. It works once, for 15 minutes. Open it to finish your profile and create or join a team.",

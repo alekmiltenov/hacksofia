@@ -27,6 +27,7 @@ export function SessionProvider({ children }) {
 
   const signOut = useCallback(async () => {
     await requestSignOut();
+    setMe(SIGNED_OUT);
     await refresh();
   }, [refresh]);
 
