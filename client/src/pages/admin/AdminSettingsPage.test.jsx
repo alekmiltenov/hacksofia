@@ -7,6 +7,8 @@ import { ToastProvider } from '../../ui/Toast.jsx';
 import AdminSettingsPage from './AdminSettingsPage.jsx';
 
 vi.mock('../../api/adminApi.js', () => ({ getAdminSettings: vi.fn(), updateAdminSettings: vi.fn() }));
+const refreshSettings = vi.fn();
+vi.mock('../../hooks/useEventContent.jsx', () => ({ useEventContent: () => ({ refreshSettings }) }));
 
 const SETTINGS = {
   // Seconds, which the form doesn't show: an untouched date must not be sent back rounded
@@ -31,7 +33,12 @@ const respond = (body) => Promise.resolve({ settings: { ...SETTINGS, ...body } }
 
 async function renderPage() {
   const user = userEvent.setup();
-  render(<ToastProvider><AdminSettingsPage /></ToastProvider>);
+  render(
+    <ToastProvider>
+      <a href="/teams">Teams</a>
+      <AdminSettingsPage />
+    </ToastProvider>,
+  );
   await screen.findByRole('form', { name: 'Settings' });
   return user;
 }
@@ -41,11 +48,19 @@ const saveButton = () => screen.getByRole('button', { name: 'SAVE CHANGES' });
 // jsdom's user.type can't fill a datetime-local, so set its value the way the picker would
 const pick = (name, value) => fireEvent.change(field(name), { target: { value } });
 
+// true when the browser would ask before closing or reloading the tab
+function asksBeforeClosing() {
+  const event = new Event('beforeunload', { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+
 beforeAll(() => i18n.changeLanguage('en'));
 
 beforeEach(() => {
   vi.mocked(getAdminSettings).mockReset().mockResolvedValue(SETTINGS);
   vi.mocked(updateAdminSettings).mockReset().mockImplementation(respond);
+  refreshSettings.mockReset();
 });
 
 it('shows the stored settings with dates in Sofia time, and nothing to save yet', async () => {
@@ -75,6 +90,8 @@ it('sends only what changed, with Sofia’s offset on dates, then says it saved'
   expect(await screen.findByText('Settings saved.')).toBeInTheDocument();
   expect(field('Location in English')).toHaveValue('Capital Fort, Sofia');
   expect(saveButton()).toBeDisabled();
+  // The header banner and the event facts load the saved settings again
+  expect(refreshSettings).toHaveBeenCalledOnce();
 });
 
 it('clears a date and a text with null', async () => {
@@ -177,6 +194,35 @@ it('explains a refused save by its code', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('That’s too much data to send.');
   expect(screen.queryByText('Settings saved.')).not.toBeInTheDocument();
   expect(saveButton()).toBeEnabled();
+  expect(refreshSettings).not.toHaveBeenCalled();
+});
+
+it('asks before leaving with unsaved changes, and not once they are saved', async () => {
+  const user = await renderPage();
+  expect(asksBeforeClosing()).toBe(false);
+
+  await user.type(field('Banner in English'), 'Hello');
+  expect(asksBeforeClosing()).toBe(true);
+  await user.click(screen.getByRole('link', { name: 'Teams' }));
+  const confirm = screen.getByRole('alertdialog', { name: 'Leave without saving?' });
+  expect(confirm).toHaveTextContent('The settings have unsaved changes.');
+  await user.click(within(confirm).getByRole('button', { name: 'STAY' }));
+  expect(field('Banner in English')).toHaveValue('Hello');
+
+  await user.click(saveButton());
+  await screen.findByText('Settings saved.');
+  expect(asksBeforeClosing()).toBe(false);
+});
+
+it('still asks after a failed save', async () => {
+  vi.mocked(updateAdminSettings).mockRejectedValue({ code: 'payload_too_large' });
+  const user = await renderPage();
+
+  await user.type(field('Banner in English'), 'Hello');
+  await user.click(saveButton());
+
+  await screen.findByRole('alert');
+  expect(asksBeforeClosing()).toBe(true);
 });
 
 it('does not send a time that Sofia’s spring change skips', async () => {
