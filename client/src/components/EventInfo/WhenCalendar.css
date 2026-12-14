@@ -1,6 +1,9 @@
 /* WHEN: big year + a tear-off calendar pad. Paper = var(--white), ink = var(--black), so it follows every theme. */
 .cal { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .cal__year { font-size: clamp(64px, 9.5vw, 132px); line-height: 0.86; letter-spacing: -0.01em; }
+/* The word that stands in for the year (СКОРО, TBA) can be wider than four digits: size it to the column too */
+.cal--undated { container-type: inline-size; }
+.cal--undated .cal__year { font-size: min(clamp(64px, 9.5vw, 132px), 95cqi / var(--letters)); }
 
 /* Stacked layout: the calendar spans the screen, so clip flipping pages at the screen edges (the .container gutter)
    or they widen the page. Side by side they need the room next to the calendar, so no clip there. */
