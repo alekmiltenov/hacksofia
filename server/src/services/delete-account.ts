@@ -99,9 +99,10 @@ async function deleteAccountInTransaction(
         after: null,
       });
     }
-    // After the team.delete entry, so its snapshot is scrubbed too.
-    await scrubTeamLog(tx, team.id);
   }
+  // After the team.delete entry, so its snapshot is scrubbed too.
+  const soloTeamId = team?.leaderId === where.id ? team.id : null;
+  await scrubTeamLog(tx, where.id, soloTeamId);
 
   await deleteMagicLinks(tx, [normalizeEmail(email)]);
   // Foreign keys cascade to all provider accounts and sessions.
