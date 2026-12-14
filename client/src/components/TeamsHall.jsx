@@ -63,7 +63,7 @@ export default function TeamsHall() {
 
           <aside className="hall__side" aria-label="Teams hiring now">
             <p className="hall__side-title font-mono">● HIRING NOW · {hiring.length} {hiring.length === 1 ? 'TEAM' : 'TEAMS'}</p>
-            {hiring.length === 0 && !loading && <p className="hall__side-empty">Every team is full right now. Start your own.</p>}
+            {hiring.length === 0 && !loading && !error && <p className="hall__side-empty">Every team is full right now. Start your own.</p>}
             <ul className="hall__hiring">
               {hiring.slice(0, HIRING_LIMIT).map((team) => {
                 const open = team.size - team.members.length;

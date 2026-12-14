@@ -5,6 +5,7 @@ import { getTeam, requestToJoin } from '../api/hackathonApi.js';
 import { useApi } from '../hooks/useApi.js';
 import { useTiltEffect } from '../hooks/useTiltEffect.js';
 import { seededRandom } from '../utils/seeded.js';
+import NotFoundPage from './NotFoundPage.jsx';
 import PageMessage from './PageMessage.jsx';
 import './TeamPage.css';
 
@@ -25,10 +26,12 @@ export default function TeamPage() {
   const wallRef = useTiltEffect(); // the height chart drifts a little behind the figures
 
   if (loading) return <PageMessage>Loading team…</PageMessage>;
-  if (error) return <PageMessage title="Team not found">This team doesn’t exist or was removed.</PageMessage>;
+  if (error?.status === 404) return <NotFoundPage />;
+  if (error) return <PageMessage title="Couldn’t load the team">Something went wrong. Please try again in a moment.</PageMessage>;
 
-  const spots = team.members.length + team.openRoles.length;
-  const isFull = team.openRoles.length === 0;
+  const openSpots = Math.max(0, team.size - team.members.length);
+  const spots = team.members.length + openSpots;
+  const isFull = openSpots === 0;
 
   async function join() {
     if (joinState === 'sending' || joinState === 'sent') return;
@@ -48,7 +51,7 @@ export default function TeamPage() {
         <div className="team-page__top font-mono">
           <Link to="/teams" className="team-page__back">← ALL TEAMS</Link>
           {HAS_TRACKS && team.track && <span>TRACK · {team.track.toUpperCase()}</span>}
-          <span>{team.members.length}/{spots} {isFull ? '· FULL' : `· ${team.openRoles.length} OPEN`}</span>
+          <span>{team.members.length}/{spots} {isFull ? '· FULL' : `· ${openSpots} OPEN`}</span>
         </div>
         <h1 className="team-page__name font-display">{team.name}</h1>
         {team.pitch && <p className="team-page__pitch">{team.pitch}</p>}
@@ -59,10 +62,10 @@ export default function TeamPage() {
           </div>
           <ol className="lineup__row">
             {team.members.map((member, i) => (
-              <Suspect key={member.id} member={member} number={i + 1} isCaptain={i === 0} />
+              <Suspect key={member.id} member={member} number={i + 1} />
             ))}
-            {team.openRoles.map((role, i) => (
-              <OpenSpot key={`open-${i}`} role={role} number={team.members.length + i + 1} onJoin={join} joinState={joinState} />
+            {Array.from({ length: openSpots }, (_, i) => (
+              <OpenSpot key={`open-${i}`} role={team.openRoles[i] ?? 'ANY ROLE'} number={team.members.length + i + 1} onJoin={join} joinState={joinState} />
             ))}
           </ol>
         </div>
@@ -83,15 +86,15 @@ export default function TeamPage() {
 }
 
 /** A member: dotted silhouette (height varies per person) + placard. Links to their badge. */
-function Suspect({ member, number, isCaptain }) {
+function Suspect({ member, number }) {
   const height = 80 + seededRandom(member.id)() * 20; // figure size, % of the tallest
   return (
-    <li className={`lineup__spot${isCaptain ? ' lineup__spot--captain' : ''}`}>
+    <li className={`lineup__spot${member.isLeader ? ' lineup__spot--leader' : ''}`}>
       <Link to={`/hackers/${member.id}`} className="lineup__link" aria-label={`${member.name}, ${member.role}`}>
         <span className="lineup__stage">
           <span className="lineup__figure" style={{ width: `${height}%`, WebkitMaskImage: FIGURE_MASK, maskImage: FIGURE_MASK }} />
         </span>
-        <Placard number={number} title={member.name.split(' ')[0]} subtitle={isCaptain ? 'CAPTAIN' : member.role} />
+        <Placard number={number} title={member.name.split(' ')[0]} subtitle={member.isLeader ? 'LEADER' : member.role} />
       </Link>
     </li>
   );

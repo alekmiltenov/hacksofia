@@ -16,7 +16,7 @@ export default function TeamsPage() {
 
   const visible = (teams ?? []).filter((team) => {
     if (filter === 'ALL') return true;
-    if (filter === 'WANTED') return team.openRoles.length > 0;
+    if (filter === 'WANTED') return team.size > team.members.length;
     return team.track === filter;
   });
 
@@ -25,7 +25,7 @@ export default function TeamsPage() {
       <div className="container">
         <div className="section-head">
           <div>
-            <div className="eyebrow teams__eyebrow"><b>{teams ? teams.length : '…'}</b>REGISTERED</div>
+            <div className="eyebrow teams__eyebrow"><b>{teams ? teams.length : error ? '–' : '…'}</b>REGISTERED</div>
             <h1 className="section-title font-display">TEAMS</h1>
           </div>
           <div className="teams__filters font-mono" role="group" aria-label="Filter teams">

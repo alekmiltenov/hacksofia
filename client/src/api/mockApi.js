@@ -1,10 +1,11 @@
 // Example data used when no backend is configured (VITE_API_URL empty).
-// It is shaped exactly like the backend responses described in README.md,
-// so it also documents what the real API should return.
+// It uses the prototype's field names; adapters.js turns it into the same UI shapes as the real backend's JSON.
+
+import { ApiError } from './client.js';
 
 const wait = (ms = 150) => new Promise((resolve) => setTimeout(resolve, ms));
 const copy = (value) => JSON.parse(JSON.stringify(value));
-const notFound = (what) => Object.assign(new Error(`${what} not found`), { status: 404 });
+const notFound = (what) => new ApiError(404, 'not_found', `${what} not found.`);
 
 const teams = [
   {
