@@ -4,13 +4,10 @@
 import { request, USE_MOCK_DATA } from './client.js';
 import {
   fromRegistrationResponse,
-  toEventSettings,
   toMe,
   toPerson,
   toRegistrationBody,
-  toSponsors,
   toTeam,
-  toTracks,
 } from './adapters.js';
 import * as mock from './mockApi.js';
 
@@ -53,20 +50,20 @@ export async function registerTeam(form) {
 }
 
 export async function requestToJoin(teamId) {
-  return USE_MOCK_DATA ? mock.requestToJoin(teamId) : request(PATHS.joinRequests(teamId), { method: 'POST', body: {} });
+  return USE_MOCK_DATA ? mock.requestToJoin(teamId) : request(PATHS.joinRequests(teamId), { method: 'POST' });
 }
 
 // Event content. Only called with a backend: without one the site shows config.js (see useEventContent).
 export async function getEventSettings() {
-  return toEventSettings((await request(PATHS.settings)).settings);
+  return (await request(PATHS.settings)).settings;
 }
 
 export async function getSponsors() {
-  return toSponsors((await request(PATHS.sponsors)).sponsors);
+  return (await request(PATHS.sponsors)).sponsors;
 }
 
 export async function getTracks() {
-  return toTracks((await request(PATHS.tracks)).tracks);
+  return (await request(PATHS.tracks)).tracks;
 }
 
 // Sessions. The example data has no accounts, so without a backend nobody is ever signed in.

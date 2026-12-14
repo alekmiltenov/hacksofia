@@ -13,15 +13,15 @@ import './RegisterTicket.css';
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
 const GOOGLE_PENDING_KEY = 'hacksofia-google-sign-in';
 const STAGES = [
-  { at: 0, text: '0x1F // HANDSHAKE' },
-  { at: 0.3, text: '0x7A // VERIFYING PAYLOAD' },
-  { at: 0.6, text: '0xC4 // SIGNING KEY' },
-  { at: 0.85, text: '0xFF // ACCESS GRANTED' },
+  { at: 0, key: 'signUp.stageHandshake' },
+  { at: 0.3, key: 'signUp.stageVerify' },
+  { at: 0.6, key: 'signUp.stageSign' },
+  { at: 0.85, key: 'signUp.stageGranted' },
 ];
 
-function stageText(progress) {
-  for (let i = STAGES.length - 1; i >= 0; i--) if (progress >= STAGES[i].at) return STAGES[i].text;
-  return STAGES[0].text;
+function stageKey(progress) {
+  for (let i = STAGES.length - 1; i >= 0; i--) if (progress >= STAGES[i].at) return STAGES[i].key;
+  return STAGES[0].key;
 }
 
 // Section 04, the sign-in step: a fill-in-the-blank sentence with a hacker-style slide-to-execute rail.
@@ -48,10 +48,10 @@ export default function RegisterTicket() {
   const isArmed = hasEmail && !isBusy;
   const isSignedIn = Boolean(session.user);
   const steps = [
-    [t('signIn.steps.email'), hasEmail || status === 'sent' || isSignedIn],
-    [t('signIn.steps.check'), isBusy || status === 'sent' || isSignedIn],
-    [t('signIn.steps.sent'), status === 'sent' || isSignedIn],
-    [t('signIn.steps.signedIn'), isSignedIn],
+    [t('signUp.steps.email'), hasEmail || status === 'sent' || isSignedIn],
+    [t('signUp.steps.check'), isBusy || status === 'sent' || isSignedIn],
+    [t('signUp.steps.sent'), status === 'sent' || isSignedIn],
+    [t('signUp.steps.signedIn'), isSignedIn],
   ];
 
   async function submit(e) {
@@ -99,14 +99,14 @@ export default function RegisterTicket() {
   }
 
   return (
-    <section id="register" className="section manifesto dots" aria-label={t('signIn.sectionLabel')}>
+    <section id="register" className="section manifesto dots" aria-label={t('signUp.label')}>
       <div className="container">
         <div className="manifesto__head">
-          <h2 className="section-title font-display">{t('signIn.title')}</h2>
+          <h2 className="section-title font-display">{t('signUp.title')}</h2>
           {!isSignedIn && (
             <button type="button" className="manifesto__google font-mono" disabled={isBusy} aria-busy={isGoogleBusy || undefined} onClick={continueWithGoogle}>
               <GoogleMark />
-              <span>{t('signIn.google')}</span>
+              <span>{t('signUp.google')}</span>
               <span aria-hidden="true">→</span>
             </button>
           )}
@@ -123,20 +123,20 @@ export default function RegisterTicket() {
             <SignedIn session={session} />
           ) : status === 'sent' ? (
             <div className="manifesto__done" role="status">
-              <div className="manifesto__stamp font-mono">{t(USE_MOCK_DATA ? 'signIn.previewStamp' : 'signIn.sentStamp')}</div>
-              <p className="manifesto__done-title font-display">{t('signIn.sentTitle')}</p>
+              <div className="manifesto__stamp font-mono">{t(USE_MOCK_DATA ? 'signUp.previewStamp' : 'signUp.sentStamp')}</div>
+              <p className="manifesto__done-title font-display">{t('signUp.sentTitle')}</p>
               <p className="manifesto__done-copy">
-                {USE_MOCK_DATA ? t('signIn.previewCopy') : t('signIn.sentCopy', { email: sentTo })}
+                {USE_MOCK_DATA ? t('signUp.previewCopy') : t('signUp.sentCopy', { email: sentTo })}
               </p>
               <div className="manifesto__done-actions">
-                <Button variant="outline" size="s" onClick={reset}>{t('signIn.otherEmail')}</Button>
-                <Button size="s" to="/teams">{t('signIn.exploreTeams')}</Button>
+                <Button variant="outline" size="s" onClick={reset}>{t('signUp.otherEmail')}</Button>
+                <Button size="s" to="/teams">{t('signUp.explore')}</Button>
               </div>
             </div>
           ) : (
             <form className="manifesto__form" onSubmit={submit} noValidate>
               <p className="manifesto__sentence font-display">
-                <span>{t('signIn.sentence')} </span>
+                <span>{t('signUp.sentence')} </span>
                 <input
                   className="manifesto__blank manifesto__blank--mono"
                   style={{ '--chars': Math.max(18, email.length + 2) }}
@@ -147,7 +147,7 @@ export default function RegisterTicket() {
                     setError(null);
                   }}
                   placeholder="you@school.bg"
-                  aria-label={t('signIn.emailLabel')}
+                  aria-label={t('signUp.emailLabel')}
                   aria-invalid={error?.code === 'validation_failed' || undefined}
                   autoComplete="email"
                   maxLength={254}
@@ -184,33 +184,33 @@ function SignedIn({ session }) {
 
   return (
     <div className="manifesto__done" role="status">
-      <div className="manifesto__stamp font-mono">{t('signIn.signedInStamp')}</div>
+      <div className="manifesto__stamp font-mono">{t('signUp.signedInStamp')}</div>
       <p className="manifesto__done-title font-display">
-        {user.name ? t('signIn.helloName', { name: user.name.split(' ')[0].toUpperCase() }) : t('signIn.signedInTitle')}
+        {user.name ? t('signUp.helloName', { name: user.name.split(' ')[0].toUpperCase() }) : t('signUp.signedInTitle')}
       </p>
       <p className="manifesto__done-copy">
-        {t(user.isProfileComplete ? 'signIn.signedInCopy' : 'signIn.finishProfileCopy', { email: user.email })}
+        {t(user.isProfileComplete ? 'signUp.signedInCopy' : 'signUp.finishProfileCopy', { email: user.email })}
       </p>
       <div className="manifesto__done-actions">
         {!user.isProfileComplete ? (
-          <Button size="s" to="/account">{t('signIn.finishProfile')}</Button>
+          <Button size="s" to="/account">{t('signUp.finishProfile')}</Button>
         ) : team ? (
-          <Button size="s" to={`/teams/${team.id}`}>{t('signIn.myTeam')}</Button>
+          <Button size="s" to={`/teams/${team.id}`}>{t('signUp.myTeam')}</Button>
         ) : (
-          <Button size="s" to="/teams">{t('signIn.exploreTeams')}</Button>
+          <Button size="s" to="/teams">{t('signUp.explore')}</Button>
         )}
-        <Button variant="outline" size="s" loading={isSigningOut} onClick={signOut}>{t('signIn.signOut')}</Button>
+        <Button variant="outline" size="s" loading={isSigningOut} onClick={signOut}>{t('signUp.signOut')}</Button>
       </div>
     </div>
   );
 }
 
 function signInErrorText(error, t) {
-  if (!error.code) return t('signIn.networkError'); // fetch failed: the server couldn't be reached
-  if (error.code === 'validation_failed') return t('signIn.invalidEmail');
-  if (error.code === 'not_found') return t('signIn.googleUnavailable'); // Google sign-in is turned off on the server
+  if (!error.code) return t('signUp.networkError'); // fetch failed: the server couldn't be reached
+  if (error.code === 'validation_failed') return t('signUp.emailError');
+  if (error.code === 'not_found') return t('signUp.googleUnavailable'); // Google sign-in is turned off on the server
   if (error.code === 'too_many_requests' && error.retryAfter) {
-    return t('signIn.retryIn', { count: Math.ceil(error.retryAfter / 60) });
+    return t('signUp.retryIn', { count: Math.ceil(error.retryAfter / 60) });
   }
   return errorMessage(error.code);
 }
@@ -250,6 +250,7 @@ function isGooglePending() {
  * ticks with a tiny vibration every quarter of the way and buzzes when it lands.
  */
 function ExecuteRail({ armed, booting, onSlideComplete }) {
+  const { t } = useTranslation();
   const railRef = useRef(null);
   const knobRef = useRef(null);
   const sim = useRef({ x: 0, v: 0, target: 0, travel: 1, dragging: false, raf: 0, quarter: 0, done: false, pct: 0, visible: false });
@@ -397,11 +398,11 @@ function ExecuteRail({ armed, booting, onSlideComplete }) {
 
   const shown = booting ? 100 : pct;
   const statusLine = booting
-    ? '0xFF // GRANTING ACCESS…'
+    ? t('signUp.granting')
     : shown > 2
-      ? `[${String(shown).padStart(3, '0')}%] ${stageText(shown / 100)}` // percent first, so it shows even when the text gets cut on phones
+      ? `[${String(shown).padStart(3, '0')}%] ${t(stageKey(shown / 100))}` // percent first, so it shows even when the text gets cut on phones
       : armed
-        ? 'SLIDE TO SIGN UP →'
+        ? t('signUp.slide')
         : '';
 
   return (
@@ -424,7 +425,7 @@ function ExecuteRail({ armed, booting, onSlideComplete }) {
         onLostPointerCapture={() => { if (drag.current?.id != null) release(); }}
         onClick={onClick}
       >
-        <span>{booting ? 'RUNNING…' : '$ EXECUTE'}</span>
+        <span>{t(booting ? 'signUp.running' : 'signUp.execute')}</span>
         <span className="rail__grip" aria-hidden="true"><i /><i /><i /></span>
       </button>
     </div>

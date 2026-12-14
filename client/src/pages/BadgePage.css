@@ -41,5 +41,5 @@
 .badge-page__skills span:first-child { background: var(--accent); color: var(--black); border-color: var(--accent); }
 .badge-page__mates { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
 .badge-page__mate { display: flex; align-items: center; gap: 12px; padding: 10px; color: var(--white); text-decoration: none; background: var(--surface); border: 2px solid var(--grey-border); }
-.badge-page__mate span { display: flex; flex-direction: column; }
+.badge-page__mate span:not(.avatar) { display: flex; flex-direction: column; }
 .badge-page__mate small { font-size: 11px; color: var(--grey-text); }

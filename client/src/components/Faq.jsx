@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { EVENT, getFaq } from '../config.js';
 import { useEventContent } from '../hooks/useEventContent.jsx';
 import './Faq.css';
@@ -7,14 +8,15 @@ import './Faq.css';
 export default function Faq() {
   const [open, setOpen] = useState(0);
   const baseId = useId();
-  const faq = getFaq(useEventContent());
+  const { t } = useTranslation();
+  const faq = getFaq(useEventContent(), t);
   if (!faq.length) return null;
   const half = Math.ceil(faq.length / 2);
   return (
     <section id="faq" aria-labelledby="faq-title">
       <div className="faq__head">
-        <h2 id="faq-title" className="faq__title font-display">FAQ</h2>
-        <a className="faq__cta font-mono" href={`mailto:${EVENT.contactEmail}`}>STILL STUCK? EMAIL US →</a>
+        <h2 id="faq-title" className="faq__title font-display">{t('faq.title')}</h2>
+        <a className="faq__cta font-mono" href={`mailto:${EVENT.contactEmail}`}>{t('faq.email')}</a>
       </div>
       {/* first half in the left column, second half in the right: on phones they stack in order */}
       <div className="faq__list">
@@ -25,7 +27,7 @@ export default function Faq() {
               const isOpen = open === i;
               const id = `${baseId}-${i}`;
               return (
-                <div key={item.q} className={`faq__item${isOpen ? ' faq__item--open' : ''}`}>
+                <div key={i} className={`faq__item${isOpen ? ' faq__item--open' : ''}`}>
                   <h3 className="faq__q">
                     <button
                       type="button"

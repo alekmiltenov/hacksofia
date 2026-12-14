@@ -1,50 +1,61 @@
-import { createContext, useContext, useEffect, useState } from 'react';
-import { toEventSettings } from '../api/adapters.js';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { toEventSettings, toSponsors, toTracks } from '../api/adapters.js';
 import { USE_MOCK_DATA } from '../api/client.js';
 import { getEventSettings, getSponsors, getTracks } from '../api/hackathonApi.js';
 import { EVENT, HEADLINE_SPONSOR, PARTNERS, SHOW_SPONSOR_STRIPS, SPONSORS } from '../config.js';
+import { formatDate, localized } from '../i18n/format.js';
 
 // The event facts admins can change. Without a backend it's the example data in config.js;
 // with one it starts as placeholders and fills in from the API, loaded once for the whole site.
 
-const EXAMPLE = {
-  dates: EVENT.dates,
-  datesText: `${EVENT.dates[0]}${EVENT.dates.slice(1).toLowerCase()}, exact days coming soon`,
-  calendar: EVENT.calendar,
-  venue: {
-    name: EVENT.venue.name,
-    address: `${EVENT.venue.address}, ${EVENT.venue.city}`,
-    full: `${EVENT.venue.name}, ${EVENT.venue.address}, ${EVENT.venue.city}`,
-    line: `${EVENT.venue.name} · ${EVENT.venue.city}`,
-    coordinates: EVENT.venue.coordinates,
-  },
-  theme: EVENT.theme,
-  themeRevealed: false,
-  signUp: { isOpen: true, when: 'OPEN NOW' },
-  discordUrl: null,
-  banner: null,
-  leaderboardPublished: false,
-  tracks: EVENT.tracks,
-  trackNames: EVENT.tracks.map((name) => ({ nameBg: name })),
-  headlineSponsor: HEADLINE_SPONSOR,
-  sponsors: SHOW_SPONSOR_STRIPS ? SPONSORS : [],
-  partners: SHOW_SPONSOR_STRIPS ? PARTNERS : [],
-};
-const UNSET = { ...toEventSettings({}), tracks: [], trackNames: [], headlineSponsor: null, sponsors: [], partners: [] };
+function exampleContent(i18n) {
+  const { calendar, venue, tracks } = EVENT;
+  const [address, city] = [localized(venue, 'address'), localized(venue, 'city')];
+  const month = formatDate(new Date(Date.UTC(calendar.year, calendar.month - 1, 15)), { month: 'long' });
+  const monthYear = `${month[0].toUpperCase()}${month.slice(1)} ${calendar.year}`;
+  return {
+    ...toEventSettings({ themeBg: EVENT.themeBg, themeEn: EVENT.themeEn }),
+    dates: monthYear.toUpperCase(),
+    datesText: i18n.t('event.daysSoon', { month: monthYear }),
+    calendar,
+    venue: {
+      name: venue.name,
+      address: `${address}, ${city}`,
+      full: `${venue.name}, ${address}, ${city}`,
+      line: `${venue.name} · ${city}`,
+      coordinates: venue.coordinates,
+    },
+    trackNames: tracks.map((name) => ({ nameBg: name })),
+    headlineSponsor: { ...HEADLINE_SPONSOR, blurb: localized(HEADLINE_SPONSOR, 'blurb') },
+    sponsors: SHOW_SPONSOR_STRIPS ? SPONSORS.map((s) => ({ ...s, name: localized(s, 'name') })) : [],
+    partners: SHOW_SPONSOR_STRIPS ? PARTNERS.map((partner) => localized(partner, 'name')) : [],
+  };
+}
 
-const EventContext = createContext(EXAMPLE);
+const EventContext = createContext(null);
 
 export function EventContentProvider({ children }) {
-  const [content, setContent] = useState(USE_MOCK_DATA ? EXAMPLE : UNSET);
+  const { i18n } = useTranslation();
+  const [loaded, setLoaded] = useState({ settings: {}, sponsors: [], tracks: [] });
 
   useEffect(() => {
     if (USE_MOCK_DATA) return;
-    [getEventSettings, getSponsors, getTracks].forEach((load) => {
+    Object.entries({ settings: getEventSettings, sponsors: getSponsors, tracks: getTracks }).forEach(([part, load]) => {
       load()
-        .then((part) => setContent((old) => ({ ...old, ...part })))
+        .then((raw) => setLoaded((old) => ({ ...old, [part]: raw })))
         .catch(() => {}); // a failed request leaves its placeholders in place
     });
   }, []);
+
+  // Rebuilt on a language switch: dates, placeholders and bilingual fields all depend on the language
+  const content = useMemo(
+    () =>
+      USE_MOCK_DATA
+        ? exampleContent(i18n)
+        : { ...toEventSettings(loaded.settings), ...toSponsors(loaded.sponsors), ...toTracks(loaded.tracks) },
+    [loaded, i18n.language],
+  );
 
   return <EventContext.Provider value={content}>{children}</EventContext.Provider>;
 }

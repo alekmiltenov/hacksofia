@@ -4,7 +4,7 @@ import { LOGOS } from '../Logo/logoData.js';
 // so the halftone leaves a clean letter-shaped gap around the title instead of a box.
 
 const TITLE_FONT = { family: 'Archivo', weight: '900', stretch: 'expanded', letterSpacingEm: 0.01, lineHeight: 0.92 };
-const TAGLINE_FONT = { family: '"Space Mono"', weight: '700', stretch: 'normal', letterSpacingEm: 0.12 };
+const TAGLINE_FONT = { family: '"Space Mono", ui-monospace, monospace', weight: '700', stretch: 'normal', letterSpacingEm: 0.12 };
 const BLUR_PX = 3;
 
 
@@ -38,16 +38,25 @@ function drawText(g, heroRect, el, font, outlinePx) {
   if ('letterSpacing' in g) g.letterSpacing = `${size * font.letterSpacingEm}px`;
 
   const lines = el.innerText.split('\n').filter((line) => line.trim());
+  if (!lines.length) return;
   const lineHeight = font.lineHeight ? size * font.lineHeight : rect.height / lines.length;
+  // Fallback fonts (Cyrillic) don't measure the same on a canvas as on the page: stretch to the width on screen
+  const stretch = rect.width / Math.max(...lines.map((line) => g.measureText(line).width));
+  const x = rect.left - heroRect.left;
   lines.forEach((line, i) => {
     const m = g.measureText(line);
     const ascent = m.fontBoundingBoxAscent ?? m.actualBoundingBoxAscent;
     const descent = m.fontBoundingBoxDescent ?? m.actualBoundingBoxDescent;
     const baseline = rect.top - heroRect.top + i * lineHeight + (lineHeight - ascent - descent) / 2 + ascent;
-    const x = rect.left - heroRect.left;
+    g.save();
+    g.translate(x, baseline);
+    g.scale(stretch, 1);
     g.lineWidth = outlinePx;
-    g.strokeText(line, x, baseline);
-    g.fillText(line, x, baseline);
+    g.strokeText(line, 0, 0);
+    g.fillText(line, 0, 0);
+    // no dots in the spaces either: around the tagline's "·" they read as punctuation
+    g.fillRect(0, -size, g.measureText(line).width, size * 1.25);
+    g.restore();
   });
 }
 
