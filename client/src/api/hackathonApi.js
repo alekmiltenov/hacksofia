@@ -15,6 +15,7 @@ const PATHS = {
   teams: '/teams',
   team: (teamId) => `/teams/${encodeURIComponent(teamId)}`,
   person: (personId) => `/people/${encodeURIComponent(personId)}`,
+  peopleLookingForTeam: '/people?lookingForTeam=true',
   joinRequests: (teamId) => `/teams/${encodeURIComponent(teamId)}/join-requests`,
   settings: '/settings',
   sponsors: '/sponsors',
@@ -117,4 +118,11 @@ export async function getGoogleSignInUrl(turnstileToken) {
 
 export async function signOut() {
   await request(PATHS.signOut, { method: 'POST' });
+}
+
+/** Everyone without a team. */
+export async function listPeopleLookingForTeam() {
+  // Everyone in the example data is on a team
+  const raw = USE_MOCK_DATA ? [] : (await request(PATHS.peopleLookingForTeam)).people;
+  return raw.map(toPerson);
 }

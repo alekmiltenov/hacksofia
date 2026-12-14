@@ -1,5 +1,4 @@
 /* TEAMS: the hall, live. Chunky tables sized to the team, seats shaped like chairs. Colours follow the theme. */
-.hall__head { align-items: flex-end; }
 .hall__stats { display: flex; gap: clamp(24px, 3.5vw, 44px); margin: 0; }
 .hall__stat { display: flex; flex-direction: column-reverse; gap: 6px; }
 .hall__stat dt { font-size: 12px; letter-spacing: 0.12em; color: var(--text-3); }
@@ -19,6 +18,7 @@
   border: 2px solid var(--line-2);
 }
 .hall__message { width: 100%; margin: 0; text-align: center; font-size: 13px; letter-spacing: 0.1em; color: var(--text-3); }
+.hall__error { width: 100%; }
 
 /* one table: seats on top, the slab, seats below */
 .hall__table {
@@ -96,21 +96,18 @@
 /* hiring now */
 .hall__side { display: flex; flex-direction: column; gap: 6px; }
 .hall__side-title { margin: 0 0 4px; font-size: 12px; letter-spacing: 0.14em; color: var(--accent); }
-.hall__side-empty { margin: 0; color: var(--text-3); }
 .hall__hiring { margin: 0; padding: 0; list-style: none; }
 .hall__hiring li { display: flex; align-items: center; gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--line-2); }
 .hall__hiring li > div { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .hall__hiring-name { font-size: 15px; line-height: 1.1; }
 .hall__hiring-meta { font-size: 11px; letter-spacing: 0.06em; color: var(--accent); }
-.hall__ask { flex: none; padding: 10px 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--black); background: var(--accent-fill); text-decoration: none; }
+.hall__ask { flex: none; }
 .hall__actions { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
-.hall__actions .button { justify-content: center; text-decoration: none; }
 
 @media (max-width: 980px) {
   .hall__body { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 600px) {
-  .hall__head { flex-direction: column; align-items: flex-start; }
   .hall__floor { gap: 18px 18px; }
   .hall__card { display: none; } /* a tap opens the team straight away */
   .hall__free:nth-of-type(n + 9) { display: none; } /* fewer empty tables on a small screen */

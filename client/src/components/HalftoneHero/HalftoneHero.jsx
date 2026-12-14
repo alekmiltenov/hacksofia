@@ -7,6 +7,7 @@ import { useEventContent } from '../../hooks/useEventContent.jsx';
 import { localized } from '../../i18n/format.js';
 import { prefersReducedMotion } from '../../utils/seeded.js';
 import { heroColours, isAnimated, isMono } from '../../utils/theme.js';
+import Button from '../../ui/Button.jsx';
 import Logo from '../Logo/Logo.jsx';
 import { DOT_GRID } from './dotGrid.js';
 import { useHeroAnimation } from './useHeroAnimation.js';
@@ -69,9 +70,9 @@ export default function HalftoneHero({ onRegisterClick, grid = DOT_GRID }) {
         </span>
       </div>
       <div className="hero__footer">
-        <button type="button" className="hero__cta font-display" onClick={onRegisterClick}>{t('hero.register')}</button>
+        <Button variant="outline" size="l" shadow className="hero__cta" onClick={onRegisterClick}>{t('hero.register')}</Button>
         {tiltPermission.needed && !reduced && (
-          <button type="button" className="hero__tilt font-mono" onClick={tiltPermission.request}>{t('hero.tilt')}</button>
+          <Button variant="outline" size="s" className="hero__tilt" onClick={tiltPermission.request}>{t('hero.tilt')}</Button>
         )}
         <span className="hero__location font-mono">
           {[venue.line.toUpperCase(), venue.coordinates].filter(Boolean).join(' · ')}

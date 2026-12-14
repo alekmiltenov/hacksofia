@@ -1,39 +1,9 @@
 .manifesto { background-color: var(--black); }
 
-.manifesto__head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 16px;
-  margin-bottom: 24px;
-}
-
-.manifesto__google {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 46px;
-  padding: 10px 18px;
-  background: var(--white);
-  color: var(--black);
-  border: 2px solid var(--white);
-  box-shadow: 5px 5px 0 var(--accent-2);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  transition: transform 0.14s, background 0.14s, border-color 0.14s;
-}
-.manifesto__google:hover {
-  background: var(--accent);
-  border-color: var(--accent);
-  transform: translate(-2px, -2px);
-}
-
-.manifesto__sheet {
+/* a Card with its own, darker ground; the steps strip and the form pad themselves */
+.manifesto .manifesto__sheet {
+  padding: 0;
   background: color-mix(in srgb, var(--white) 2%, var(--black)); /* #0F0F0F in the dark themes */
-  border: 2px solid var(--white);
-  box-shadow: 10px 10px 0 var(--accent-2);
 }
 
 .manifesto__steps {
@@ -94,7 +64,6 @@
 .manifesto__blank::placeholder { color: color-mix(in srgb, var(--white) 24%, transparent); }
 .manifesto__blank:focus { outline: none; background: color-mix(in srgb, var(--white) 6%, transparent); }
 
-.manifesto__error { margin: 0; color: var(--danger); font: 600 14px var(--font-body); }
 /* Turnstile's bot check: takes no room unless Cloudflare wants a click */
 .manifesto__check { padding-inline: clamp(24px, 4vw, 44px); }
 .manifesto__check iframe { margin-top: var(--space-5); }
@@ -207,15 +176,7 @@
   gap: 16px;
   padding: clamp(28px, 4vw, 48px);
 }
-.manifesto__stamp {
-  align-self: flex-start;
-  padding: 6px 12px;
-  background: var(--accent);
-  color: var(--black);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-}
+.manifesto__stamp { align-self: flex-start; }
 .manifesto__done-title { margin: 0; overflow-wrap: anywhere; font-size: clamp(30px, 4.4vw, 56px); line-height: 0.95; color: var(--white); }
 .manifesto__done-copy { margin: 0; overflow-wrap: anywhere; max-width: 56ch; color: var(--text-2); font-size: 16px; line-height: 1.55; }
 .manifesto__done-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
