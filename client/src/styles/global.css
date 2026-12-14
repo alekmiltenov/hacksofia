@@ -37,7 +37,6 @@
   --line-2: color-mix(in srgb, var(--white) 20%, var(--black));
   --surface: color-mix(in srgb, var(--white) 4%, var(--black)); /* panels a step off the page */
   --muted-on-white: color-mix(in srgb, var(--black) 62%, var(--white)); /* secondary text on var(--white) cards */
-  --ink-2: color-mix(in srgb, var(--black) 66%, var(--accent)); /* secondary text on accent paper */
 }
 
 /* The accent for thin marks that must stand out from the area behind them: focus rings and ghost buttons.
@@ -95,29 +94,7 @@ a { color: inherit; }
 /* Layout helpers */
 .container { max-width: 1280px; margin: 0 auto; padding-inline: clamp(16px, 3vw, 32px); }
 .section { padding-block: clamp(56px, 7vw, 88px); }
-.section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 30px; }
-.section-title { margin: 0; font-size: clamp(40px, 6vw, 84px); line-height: 0.9; }
-.eyebrow { display: flex; align-items: baseline; gap: 14px; margin-bottom: 22px; font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.14em; color: var(--text-3); }
-.eyebrow b { color: var(--accent); }
 .label { font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.14em; color: var(--text-3); }
-
-/* Buttons */
-.button {
-  text-decoration: none;
-  min-height: 44px;
-  padding: 12px 18px;
-  border: 0;
-  font-family: var(--font-display);
-  font-stretch: var(--font-display-stretch);
-  font-weight: var(--font-display-weight);
-  font-size: 14px;
-  letter-spacing: 0.04em;
-}
-.button--accent { background: var(--accent-fill); background-size: var(--accent-size); animation: var(--accent-anim); color: var(--black); }
-.button--dark { background: var(--black); color: var(--accent); }
-.button--light { background: var(--white); color: var(--black); }
-.button--outline { background: none; border: 2px solid currentColor; }
-.button--shadow { box-shadow: 5px 5px 0 var(--white); }
 
 /* Big accent areas use var(--accent-fill) with this flow, so animated gradient themes move (see utils/theme.js) */
 @keyframes accent-flow { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }

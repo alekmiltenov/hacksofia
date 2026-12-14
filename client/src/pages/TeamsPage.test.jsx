@@ -9,7 +9,9 @@ import { useSession } from '../hooks/useSession.jsx';
 import i18n from '../i18n/i18n.js';
 import TeamsPage from './TeamsPage.jsx';
 
-vi.mock('../api/hackathonApi.js', () => ({ listTeams: vi.fn() }));
+vi.mock('../api/hackathonApi.js', () => ({ listTeams: vi.fn(), listPeopleLookingForTeam: vi.fn(() => Promise.resolve([])) }));
+// The people view has its own tests (teams/TeamViews.test.jsx)
+vi.mock('./teams/PeopleView.jsx', () => ({ default: () => 'people view' }));
 vi.mock('../hooks/useEventContent.jsx', () => ({ useEventContent: () => ({ trackNames: [] }) }));
 vi.mock('../hooks/useSession.jsx', () => ({ useSession: vi.fn() }));
 
@@ -17,7 +19,7 @@ const member = (id) => ({ id, name: `Person ${id}` });
 const full = toTeam({ id: 'full', name: 'Full Table', targetSize: 2, members: [member('a'), member('b')] });
 const open = toTeam({ id: 'open', name: 'Open Table', targetSize: 3, members: [member('c')] });
 
-const renderPage = () => render(<MemoryRouter><TeamsPage /></MemoryRouter>);
+const renderPage = (url = '/teams') => render(<MemoryRouter initialEntries={[url]}><TeamsPage /></MemoryRouter>);
 const viewLink = (name) => screen.queryByRole('link', { name: i18n.t('teamCard.viewTeam', { name }) });
 
 describe('TeamsPage', () => {
@@ -57,6 +59,14 @@ describe('TeamsPage', () => {
     expect(all).toHaveAttribute('aria-pressed', 'false');
     expect(viewLink('Full Table')).not.toBeInTheDocument();
     expect(viewLink('Open Table')).toBeInTheDocument();
+  });
+
+  it('shows the team filters only on the teams view', async () => {
+    listTeams.mockResolvedValue([open]);
+    renderPage('/teams?view=people');
+    expect(screen.getByText('people view')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: i18n.t('teams.filter') })).not.toBeInTheDocument();
+    expect(viewLink('Open Table')).not.toBeInTheDocument();
   });
 
   it('shows the loading line until the teams arrive', () => {

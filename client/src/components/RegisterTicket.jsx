@@ -7,7 +7,11 @@ import { useSession } from '../hooks/useSession.jsx';
 import { useTurnstile } from '../hooks/useTurnstile.js';
 import { errorMessage } from '../i18n/format.js';
 import { takeAfterSignIn } from '../utils/afterSignIn.js';
+import Alert from '../ui/Alert.jsx';
+import Badge from '../ui/Badge.jsx';
 import Button from '../ui/Button.jsx';
+import Card from '../ui/Card.jsx';
+import PageHeader from '../ui/PageHeader.jsx';
 import { useToast } from '../ui/Toast.jsx';
 import './RegisterTicket.css';
 
@@ -102,18 +106,19 @@ export default function RegisterTicket() {
   return (
     <section id="register" className="section manifesto dots" aria-label={t('signUp.label')}>
       <div className="container">
-        <div className="manifesto__head">
-          <h2 className="section-title font-display">{t('signUp.title')}</h2>
-          {!isSignedIn && (
-            <button type="button" className="manifesto__google font-mono" disabled={isBusy} aria-busy={isGoogleBusy || undefined} onClick={continueWithGoogle}>
+        <PageHeader
+          titleAs="h2"
+          title={t('signUp.title')}
+          actions={!isSignedIn && (
+            <Button variant="light" shadow loading={isGoogleBusy} disabled={isSending} onClick={continueWithGoogle}>
               <GoogleMark />
               <span>{t('signUp.google')}</span>
               <span aria-hidden="true">→</span>
-            </button>
+            </Button>
           )}
-        </div>
+        />
 
-        <div className="manifesto__sheet always-dark">
+        <Card shadow className="manifesto__sheet always-dark">
           <div className="manifesto__steps font-mono" aria-hidden="true">
             {steps.map(([label, isLit]) => <span key={label} className={isLit ? 'is-lit' : ''}>{label}</span>)}
           </div>
@@ -124,7 +129,7 @@ export default function RegisterTicket() {
             <SignedIn session={session} />
           ) : status === 'sent' ? (
             <div className="manifesto__done" role="status">
-              <div className="manifesto__stamp font-mono">{t(USE_MOCK_DATA ? 'signUp.previewStamp' : 'signUp.sentStamp')}</div>
+              <Badge className="manifesto__stamp">{t(USE_MOCK_DATA ? 'signUp.previewStamp' : 'signUp.sentStamp')}</Badge>
               <p className="manifesto__done-title font-display">{t('signUp.sentTitle')}</p>
               <p className="manifesto__done-copy">
                 {USE_MOCK_DATA ? t('signUp.previewCopy') : t('signUp.sentCopy', { email: sentTo })}
@@ -156,12 +161,12 @@ export default function RegisterTicket() {
                 />
               </p>
 
-              {error && <p className="manifesto__error" role="alert">{signInErrorText(error, t)}</p>}
+              {error && <Alert tone="error">{signInErrorText(error, t)}</Alert>}
 
               <ExecuteRail armed={isArmed} booting={isSending} onSlideComplete={() => submit(null)} />
             </form>
           )}
-        </div>
+        </Card>
       </div>
     </section>
   );
@@ -185,7 +190,7 @@ function SignedIn({ session }) {
 
   return (
     <div className="manifesto__done" role="status">
-      <div className="manifesto__stamp font-mono">{t('signUp.signedInStamp')}</div>
+      <Badge className="manifesto__stamp">{t('signUp.signedInStamp')}</Badge>
       <p className="manifesto__done-title font-display">
         {user.name ? t('signUp.helloName', { name: user.name.split(' ')[0].toUpperCase() }) : t('signUp.signedInTitle')}
       </p>
