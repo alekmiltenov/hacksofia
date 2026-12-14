@@ -27,6 +27,9 @@ To run against the local backend:
 
 1. Start it from the repo root (see the root `README.md`): `docker compose up db`, `npm run db:migrate`, `npm run dev`. It listens on `PORT` from the root `.env` (3000 by default).
 2. In `client/.env` set `VITE_API_URL=/api` and `API_PROXY_TARGET=http://localhost:3000`. `npm run dev` then forwards `/api/*` to the backend, so the browser sees one origin and the session cookie just works.
+3. To sign in, set `BETTER_AUTH_URL` in the root `.env` to this dev server's address (`http://localhost:5173`). The backend only accepts
+   writes from that origin, and its sign-in emails link there. In development they are printed in the server's output, not sent.
+   The bot check uses Cloudflare's always-pass test keys (`VITE_TURNSTILE_SITE_KEY` in `.env.example`).
 
 `VITE_API_URL` is baked in at build time, so run `npm run build` again after you change it.
 
@@ -38,6 +41,24 @@ Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `
 - `src/api/hackathonApi.js` holds the calls and their paths.
 - `src/api/adapters.js` is the only place that reads backend JSON: it turns teams and public profiles into the shapes the components use (the project title becomes the team's pitch, the leader is flagged and listed first). No component reads backend JSON directly.
 - `src/api/mockApi.js` still uses the prototype's field names; the adapters accept those too.
+
+## Sign-in and the session
+
+- **Sign in** happens in the register section on the home page (`components/RegisterTicket.jsx`): an email link or
+  Google, both behind Cloudflare Turnstile (`hooks/useTurnstile.js`). The email link opens `/sign-in/confirm?token=…`
+  (`pages/SignInConfirmPage.jsx`), which shows the address and signs in only when the person presses the button.
+- **Who is signed in:** `useSession()` from `hooks/useSession.jsx`, shared by the whole site:
+
+  ```jsx
+  const { user, team, joinRequests, invitations, isLoading, refresh, signOut } = useSession();
+  ```
+
+  `user` is `null` when signed out, otherwise the `GET /api/me` user (`name`, `email`, `role`, `isProfileComplete`, …;
+  `server/API.md`). `team` is the person's team (a `toTeam` team plus its `inviteToken`) or `null`. Call `refresh()` after
+  anything that changes them (saving the profile, joining or leaving a team); it returns the new values. `signOut()`
+  signs out on the server and refreshes. Without a backend nobody is ever signed in.
+- **After sign-in** people with an incomplete profile go to `/account`, the profile step (`pages/AccountPage.jsx`, a
+  placeholder until the profile form arrives).
 
 ## Deploy
 
@@ -61,7 +82,7 @@ src/
     hackathonApi.js      ← the backend calls + their paths
     adapters.js          ← backend JSON ⇄ UI shapes
     mockApi.js           ← example data used when VITE_API_URL is empty
-  pages/                 ← HomePage, TeamPage, BadgePage, NotFoundPage
+  pages/                 ← HomePage, TeamPage, BadgePage, SignInConfirmPage, AccountPage, NotFoundPage
   components/            ← one component per file, CSS next to it
     Logo/                ← the Dissolve logo as inline SVG (takes the text colour)
       Logo.jsx             <Logo variant="line" | "lineSmall" | "stack" | "mark" />
@@ -90,7 +111,7 @@ src/
       titleDots.js         the title's own dots: sway, breathe, and grow back to solid near the cursor/finger/tilt
                            (drawn over the static SVG; with reduced motion the SVG just stays still)
       dotGrid.js           the picture, as dot sizes (generated — don't hand-edit)
-  hooks/                 ← useApi, useEventContent, useTheme, useDeviceTilt, useTiltEffect (lean + light vars), useInView, useMyRegistration
+  hooks/                 ← useApi, useEventContent, useSession, useTurnstile, useTheme, useDeviceTilt, useTiltEffect (lean + light vars), useInView
   styles/global.css      ← colour/font tokens, buttons, shared helpers
   utils/theme.js         ← colour theme → CSS variables + hero colours
 scripts/make-dot-grid.py ← turns any photo into dotGrid.js
@@ -131,7 +152,7 @@ public/                  ← static files served as-is: favicon.svg, favicon-32.
   1. Create `src/pages/MyPage.jsx`.
   2. Add `<Route path="my-page" element={<MyPage />} />` in `src/main.jsx`.
   3. Link to it from `src/components/Nav.jsx`.
-- **"Your team / your badge" links:** after registering, the ids are kept in the browser (`src/hooks/useMyRegistration.js`). If you add real logins, replace that hook with a call to your "current user" endpoint. It is the only place that needs to change.
+- **"My team / my badge" links:** the nav shows them from `useSession()` once someone is signed in.
 
 ## Credits
 

@@ -72,6 +72,9 @@
 }
 
 .nav__register { display: inline-flex; align-items: center; white-space: nowrap; font-size: 13px; text-decoration: none; box-shadow: 4px 4px 0 var(--white); }
+/* Signed in, the register button shows the person's name: long names are cut short */
+.nav__register-label { flex-shrink: 0; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
+.nav__sheet-sign-out { margin: 12px 0; }
 
 .nav__menu-button { display: none; width: 44px; height: 44px; padding: 0; align-items: center; justify-content: center; background: none; border: 1px solid var(--line-2); }
 
@@ -84,5 +87,9 @@
 @media (max-width: 900px) {
   .nav__links { display: none; }
   .nav__menu-button { display: flex; margin-left: auto; }
+  .nav__sign-out { display: none; }
+  /* room for REGISTER and about as long a name; the menu button never gets squeezed */
+  .nav__register-label { max-width: 8em; }
+  .nav__menu-button { flex-shrink: 0; }
   .nav--open .nav__sheet { display: block; }
 }

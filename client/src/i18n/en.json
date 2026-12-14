@@ -8,7 +8,9 @@
     "myBadge": "MY BADGE",
     "register": "REGISTER",
     "openMenu": "Open menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "account": "MY ACCOUNT",
+    "signOut": "SIGN OUT"
   },
   "language": {
     "label": "Language"
@@ -16,7 +18,8 @@
   "common": {
     "backHome": "BACK HOME",
     "unnamed": "Unnamed hacker",
-    "track": "TRACK · {{name}}"
+    "track": "TRACK · {{name}}",
+    "dismiss": "Dismiss"
   },
   "notFound": {
     "message": "This page doesn’t exist."
@@ -143,6 +146,65 @@
     "gamedev": "Game dev",
     "security": "Security",
     "business": "Business"
+  },
+  "signIn": {
+    "sectionLabel": "Sign up for HackSofia",
+    "title": "SIGN UP",
+    "google": "CONTINUE WITH GOOGLE",
+    "steps": {
+      "email": "01 EMAIL",
+      "check": "02 BOT CHECK",
+      "sent": "03 LINK SENT",
+      "signedIn": "04 SIGNED IN"
+    },
+    "sentence": "HI, I’M IN. SEND MY SIGN-IN LINK TO",
+    "emailLabel": "Email address",
+    "invalidEmail": "Enter a valid email address.",
+    "networkError": "We couldn’t reach the server. Check your connection and try again.",
+    "googleUnavailable": "Google sign-in isn’t available right now. Use an email link instead.",
+    "retryIn_one": "Too many attempts. Try again in {{count}} minute.",
+    "retryIn_other": "Too many attempts. Try again in {{count}} minutes.",
+    "sentStamp": "● SIGN-IN LINK SENT",
+    "previewStamp": "● PREVIEW",
+    "sentTitle": "CHECK YOUR INBOX.",
+    "sentCopy": "We sent a sign-in link to {{email}}. It works once, for 15 minutes. Open it to finish your profile and create or join a team.",
+    "previewCopy": "Preview only: this copy of the site has no backend, so no email was sent and nobody is signed in.",
+    "otherEmail": "USE ANOTHER EMAIL",
+    "exploreTeams": "EXPLORE TEAMS →",
+    "signedInStamp": "● SIGNED IN",
+    "helloName": "HI, {{name}}.",
+    "signedInTitle": "YOU’RE IN.",
+    "signedInCopy": "Signed in as {{email}}. Next: create a team or join one.",
+    "finishProfileCopy": "Signed in as {{email}}. Finish your profile before you create or join a team.",
+    "finishProfile": "FINISH YOUR PROFILE →",
+    "myTeam": "MY TEAM →",
+    "signOut": "SIGN OUT"
+  },
+  "signInConfirm": {
+    "loading": "Checking your sign-in link…",
+    "eyebrow": "SIGN IN",
+    "title": "Sign in as <email>{{email}}</email>?",
+    "description": "Check that this is your address. Opening the link alone signs nobody in.",
+    "otherAccountTitle": "You’re signed in as {{current}}.",
+    "otherAccount": "Signing in switches this browser to {{email}}. If this link isn’t yours, cancel.",
+    "sameAccount": "You’re already signed in with this address.",
+    "confirm": "SIGN IN",
+    "cancel": "CANCEL",
+    "brokenTitle": "This link doesn’t work any more",
+    "brokenText": "Sign-in links work once and expire after 15 minutes. Request a new one.",
+    "newLink": "REQUEST A NEW LINK",
+    "loadFailed": "We couldn’t check the link",
+    "retry": "TRY AGAIN"
+  },
+  "account": {
+    "loading": "Loading your account…",
+    "eyebrow": "ACCOUNT",
+    "title": "Your profile",
+    "signedInAs": "Signed in as {{email}}.",
+    "comingTitle": "The profile form is on its way",
+    "comingText": "Soon you’ll fill in your school, skills and contact details here, then create or join a team.",
+    "signedOutTitle": "Sign in first",
+    "signIn": "SIGN IN"
   },
   "errors": {
     "unknown": "Something went wrong. Please try again in a moment.",

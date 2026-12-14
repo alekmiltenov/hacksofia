@@ -326,6 +326,8 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 
 The `__Host-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `SameSite=Lax`, with path `/` and no `Domain` attribute. Sessions expire 30 days after creation and are checked against PostgreSQL. The registration deadline only applies to new accounts. An absent deadline leaves registration open. At and after the deadline, account creation fails with `409 registration_closed`. Existing accounts can still sign in, and existing sessions remain active until expiry or revocation.
 
+Turnstile checks must come from the `BETTER_AUTH_URL` hostname. Outside production, answers to Cloudflare's [test keys](https://developers.cloudflare.com/turnstile/troubleshooting/testing/) are also accepted, since those always report the hostname `example.com`; `.env.example` uses the always-pass test secret.
+
 ### `POST /api/auth/sign-in/magic-link`
 
 - Access is public. Send JSON with `email` and `turnstileToken` only. No query parameters are accepted. The email is trimmed and lowercased before validation and throttling. Pass the Cloudflare Turnstile widget response as `turnstileToken`.

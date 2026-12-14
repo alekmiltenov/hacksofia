@@ -183,13 +183,18 @@ describe('built frontend', () => {
     expect(response.body).toMatchObject({ error: 'not_found' });
   });
 
-  it('allows only Google Fonts beyond its own origin', async () => {
+  it('allows only Google Fonts and Turnstile beyond its own origin', async () => {
     const response = await request(site).get('/').expect(200);
     const policy = response.get('Content-Security-Policy');
 
     expect(policy).toContain("style-src 'self' https://fonts.googleapis.com;");
     expect(policy).toContain("font-src 'self' https://fonts.gstatic.com");
-    expect(policy).toContain("script-src 'self';");
+    expect(policy).toContain(
+      "script-src 'self' https://challenges.cloudflare.com;",
+    );
+    expect(policy).toContain(
+      "frame-src 'self' https://challenges.cloudflare.com",
+    );
   });
 
   it('starts without a built frontend and serves only the API', async () => {

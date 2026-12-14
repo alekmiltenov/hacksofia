@@ -10,7 +10,7 @@ Full step-by-step commands and env vars are in `README.md` (Deploy section) and 
 
 - [ ] **Render (Frankfurt):** Create the managed PostgreSQL database (private / **not** publicly reachable) and the web service from `render.yaml`.
 - [ ] **Render daily backups:** Confirm automatic daily Postgres backups are enabled on the production database.
-- [ ] **Environment variables in Render:** Set `MASTER_ADMIN_EMAIL`, `BETTER_AUTH_SECRET` (random 32+ bytes), `BETTER_AUTH_URL`, `DATABASE_URL`, `RESEND_API_KEY`, `EMAIL_FROM`, `TURNSTILE_SECRET_KEY`, and (if using Google sign-in) `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
+- [ ] **Environment variables in Render:** Set `MASTER_ADMIN_EMAIL`, `BETTER_AUTH_SECRET` (random 32+ bytes), `BETTER_AUTH_URL`, `DATABASE_URL`, `RESEND_API_KEY`, `EMAIL_FROM`, `TURNSTILE_SECRET_KEY`, `VITE_TURNSTILE_SITE_KEY` (the Turnstile site key, read when the frontend is built), and (if using Google sign-in) `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
 - [ ] **Cloudflare:** Point domain nameservers to Cloudflare, add the custom domain in Render, proxy the DNS record (orange cloud), and set SSL/TLS mode to **Full (strict)**. Never leave dangling DNS/CNAME records pointing to deleted services (prevents subdomain takeover).
 - [ ] **Cloudflare Turnstile:** Create separate Turnstile widgets/keys for staging and production (each restricted to its exact hostname — the backend verifies `hostname` on every sign-in).
 - [ ] **Email DNS (Resend):** Add and verify **SPF**, **DKIM**, and **DMARC** records for the sending domain.

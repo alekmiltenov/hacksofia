@@ -5,6 +5,7 @@ import { request, USE_MOCK_DATA } from './client.js';
 import {
   fromRegistrationResponse,
   toEventSettings,
+  toMe,
   toPerson,
   toRegistrationBody,
   toSponsors,
@@ -21,6 +22,12 @@ const PATHS = {
   settings: '/settings',
   sponsors: '/sponsors',
   tracks: '/tracks',
+  me: '/me',
+  signInLink: '/auth/sign-in/magic-link',
+  signInLinkInfo: (token) => `/auth/magic-link/info?token=${encodeURIComponent(token)}`,
+  signInLinkConfirm: '/auth/magic-link/verify',
+  googleSignIn: '/auth/sign-in/google',
+  signOut: '/auth/sign-out',
 };
 
 export async function listTeams() {
@@ -60,4 +67,32 @@ export async function getSponsors() {
 
 export async function getTracks() {
   return toTracks((await request(PATHS.tracks)).tracks);
+}
+
+// Sessions. The example data has no accounts, so without a backend nobody is ever signed in.
+export async function getMe() {
+  return toMe(USE_MOCK_DATA ? { user: null } : await request(PATHS.me));
+}
+
+export async function requestSignInLink(email, turnstileToken) {
+  if (!USE_MOCK_DATA) await request(PATHS.signInLink, { method: 'POST', body: { email, turnstileToken } });
+}
+
+/** The address an email sign-in link signs in. Doesn't use the link up. */
+export async function getSignInLinkEmail(token) {
+  return (await request(PATHS.signInLinkInfo(token))).email;
+}
+
+/** Uses the link up and signs in: the server sets the session cookie. */
+export async function confirmSignInLink(token) {
+  await request(PATHS.signInLinkConfirm, { method: 'POST', body: { token } });
+}
+
+/** The Google page to send the visitor to. Google sends them back to the home page, signed in. */
+export async function getGoogleSignInUrl(turnstileToken) {
+  return (await request(PATHS.googleSignIn, { method: 'POST', body: { turnstileToken } })).url;
+}
+
+export async function signOut() {
+  await request(PATHS.signOut, { method: 'POST' });
 }

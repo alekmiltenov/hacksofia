@@ -1,13 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import { USE_MOCK_DATA } from '../api/client.js';
-import { useEventContent } from '../hooks/useEventContent.jsx';
-import { prefersReducedMotion } from '../utils/seeded.js';
+import { getGoogleSignInUrl, requestSignInLink } from '../api/hackathonApi.js';
+import { useSession } from '../hooks/useSession.jsx';
+import { useTurnstile } from '../hooks/useTurnstile.js';
+import { errorMessage } from '../i18n/format.js';
+import Button from '../ui/Button.jsx';
+import { useToast } from '../ui/Toast.jsx';
 import './RegisterTicket.css';
 
-const EMPTY = { name: '', email: '', phone: '' };
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
-const PHONE_CHARS_RE = /^[+\d\s().-]+$/;
+const GOOGLE_PENDING_KEY = 'hacksofia-google-sign-in';
 const STAGES = [
   { at: 0, text: '0x1F // HANDSHAKE' },
   { at: 0.3, text: '0x7A // VERIFYING PAYLOAD' },
@@ -15,181 +19,145 @@ const STAGES = [
   { at: 0.85, text: '0xFF // ACCESS GRANTED' },
 ];
 
-function isValidPhone(value) {
-  const trimmed = value.trim();
-  if (!PHONE_CHARS_RE.test(trimmed)) return false;
-  const digits = trimmed.replace(/\D/g, '');
-  return digits.length >= 7 && digits.length <= 15;
-}
-
 function stageText(progress) {
   for (let i = STAGES.length - 1; i >= 0; i--) if (progress >= STAGES[i].at) return STAGES[i].text;
   return STAGES[0].text;
 }
 
-// Section 04: Fill-in-the-blank manifesto signup with a hacker-style slide-to-execute rail.
-// Account creation only (Google or passwordless email link); team creation/joining happens after sign-in.
+// Section 04, the sign-in step: a fill-in-the-blank sentence with a hacker-style slide-to-execute rail.
+// Email sends a one-time sign-in link (it opens /sign-in/confirm); Google goes through the backend's Google flow.
+// The profile and the team come after sign-in.
 export default function RegisterTicket() {
-  const [form, setForm] = useState(EMPTY);
-  const [status, setStatus] = useState('idle'); // idle | booting | done
-  const [errorText, setErrorText] = useState('');
-  const [result, setResult] = useState(null);
-  const bootTimer = useRef(0);
-  const { venue } = useEventContent();
+  const { t, i18n } = useTranslation();
+  const session = useSession();
+  const [email, setEmail] = useState('');
+  const [status, setStatus] = useState('idle'); // idle | sending | sent
+  const [sentTo, setSentTo] = useState(''); // '' after a Google preview (no email)
+  const [isGoogleBusy, setGoogleBusy] = useState(false);
+  const [error, setError] = useState(null); // an ApiError, or { code } from a local check
+  const { containerRef, getToken } = useTurnstile({
+    enabled: !USE_MOCK_DATA && !session.isLoading && !session.user,
+    language: i18n.language,
+  });
+  useProfileStepAfterGoogle(session);
 
-  useEffect(() => () => clearTimeout(bootTimer.current), []);
-
-  const update = (field) => (e) => {
-    setForm((prev) => ({ ...prev, [field]: e.target.value }));
-    if (errorText) setErrorText('');
-  };
-
-  const cleanName = form.name.trim();
-  const cleanEmail = form.email.trim().toLowerCase();
-  const cleanPhone = form.phone.trim();
-  const hasName = cleanName.length >= 2 && cleanName.length <= 60;
+  const cleanEmail = email.trim().toLowerCase();
   const hasEmail = EMAIL_RE.test(cleanEmail);
-  const hasPhone = isValidPhone(cleanPhone);
-  const missing = [!hasName && 'NAME', !hasEmail && 'EMAIL', !hasPhone && 'PHONE'].filter(Boolean);
-  const isBooting = status === 'booting';
-  const isArmed = missing.length === 0 && !isBooting;
+  const isSending = status === 'sending';
+  const isBusy = isSending || isGoogleBusy;
+  const isArmed = hasEmail && !isBusy;
+  const isSignedIn = Boolean(session.user);
+  const steps = [
+    [t('signIn.steps.email'), hasEmail || status === 'sent' || isSignedIn],
+    [t('signIn.steps.check'), isBusy || status === 'sent' || isSignedIn],
+    [t('signIn.steps.sent'), status === 'sent' || isSignedIn],
+    [t('signIn.steps.signedIn'), isSignedIn],
+  ];
 
-  function submit(e, immediate = false) {
+  async function submit(e) {
     e?.preventDefault();
-    if (isBooting) return;
-    if (!hasName) { setErrorText('Name must be 2–60 characters.'); return; }
-    if (!hasEmail) { setErrorText('Enter a valid email address.'); return; }
-    if (!hasPhone) { setErrorText('Enter a valid phone number (e.g. +359 88 123 4567).'); return; }
-
-    setErrorText('');
-    const finish = () => {
-      setResult({ kind: 'email', name: cleanName, email: cleanEmail });
-      setStatus('done');
-    };
-    if (immediate || prefersReducedMotion()) {
-      finish();
+    if (isBusy) return;
+    if (!hasEmail) {
+      setError({ code: 'validation_failed' });
       return;
     }
-    setStatus('booting');
-    bootTimer.current = setTimeout(finish, 380);
+    setError(null);
+    setStatus('sending');
+    try {
+      await requestSignInLink(cleanEmail, USE_MOCK_DATA ? '' : await getToken());
+      setSentTo(cleanEmail);
+      setStatus('sent');
+    } catch (caught) {
+      setError(caught);
+      setStatus('idle');
+    }
   }
 
-  function handleGoogle() {
-    if (isBooting) return;
-    setErrorText('');
-    setResult({ kind: 'google' });
-    setStatus('done');
+  async function continueWithGoogle() {
+    if (isBusy) return;
+    setError(null);
+    if (USE_MOCK_DATA) {
+      setSentTo('');
+      setStatus('sent');
+      return;
+    }
+    setGoogleBusy(true);
+    try {
+      const url = await getGoogleSignInUrl(await getToken());
+      setGooglePending(true);
+      window.location.assign(url);
+    } catch (caught) {
+      setError(caught);
+      setGoogleBusy(false);
+    }
   }
 
   function reset() {
-    clearTimeout(bootTimer.current);
-    setForm(EMPTY);
-    setResult(null);
-    setErrorText('');
+    setEmail('');
+    setError(null);
     setStatus('idle');
   }
 
   return (
-    <section id="register" className="section manifesto dots" aria-label="Sign up for HackSofia">
+    <section id="register" className="section manifesto dots" aria-label={t('signIn.sectionLabel')}>
       <div className="container">
         <div className="manifesto__head">
-          <h2 className="section-title font-display">SIGN UP</h2>
-          <button type="button" className="manifesto__google font-mono" disabled={isBooting} onClick={handleGoogle}>
-            <GoogleMark />
-            <span>CONTINUE WITH GOOGLE</span>
-            <span aria-hidden="true">→</span>
-          </button>
+          <h2 className="section-title font-display">{t('signIn.title')}</h2>
+          {!isSignedIn && (
+            <button type="button" className="manifesto__google font-mono" disabled={isBusy} aria-busy={isGoogleBusy || undefined} onClick={continueWithGoogle}>
+              <GoogleMark />
+              <span>{t('signIn.google')}</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          )}
         </div>
 
         <div className="manifesto__sheet always-dark">
           <div className="manifesto__steps font-mono" aria-hidden="true">
-            <span className={hasName ? 'is-lit' : ''}>01 NAME</span>
-            <span className={hasEmail ? 'is-lit' : ''}>02 EMAIL</span>
-            <span className={hasPhone ? 'is-lit' : ''}>03 PHONE</span>
-            <span className={isArmed || isBooting || status === 'done' ? 'is-lit' : ''}>
-              {status === 'done' ? '04 VERIFIED' : isBooting ? '04 RUNNING' : isArmed ? '04 READY' : '04 LOCKED'}
-            </span>
+            {steps.map(([label, isLit]) => <span key={label} className={isLit ? 'is-lit' : ''}>{label}</span>)}
           </div>
+          {/* outside the form, so the widget isn't torn out of the page when the form gives way to "check your inbox" */}
+          <div ref={containerRef} className="manifesto__check" />
 
-          {status === 'done' && result ? (
+          {isSignedIn ? (
+            <SignedIn session={session} />
+          ) : status === 'sent' ? (
             <div className="manifesto__done" role="status">
-              <div className="manifesto__stamp font-mono">
-                {result.kind === 'google'
-                  ? '● PREVIEW · GOOGLE SIGN-IN'
-                  : (USE_MOCK_DATA ? '● PREVIEW · EMAIL LINK' : '● SIGN-IN LINK SENT')}
-              </div>
-              <p className="manifesto__done-title font-display">
-                {result.kind === 'google'
-                  ? 'GOOGLE SIGN-IN CONNECTS AT LAUNCH.'
-                  : `SEE YOU ${venue.name ? `AT ${venue.name.toUpperCase()}` : 'THERE'}, ${result.name.split(' ')[0].toUpperCase()}.`}
-              </p>
+              <div className="manifesto__stamp font-mono">{t(USE_MOCK_DATA ? 'signIn.previewStamp' : 'signIn.sentStamp')}</div>
+              <p className="manifesto__done-title font-display">{t('signIn.sentTitle')}</p>
               <p className="manifesto__done-copy">
-                {result.kind === 'google'
-                  ? 'This design preview has no live auth backend yet. Once connected, this signs you in with Google so you can finish your profile and create or join a team.'
-                  : USE_MOCK_DATA
-                    ? `Preview only — no email was sent to ${result.email}. Once the backend is wired, this sends a 15-minute sign-in link; you’ll form or join a team inside your account.`
-                    : `We sent a 15-minute sign-in link to ${result.email}. Open it to finish your profile and create or join a team.`}
+                {USE_MOCK_DATA ? t('signIn.previewCopy') : t('signIn.sentCopy', { email: sentTo })}
               </p>
-              <div className="manifesto__done-actions font-mono">
-                <Link to="/teams" className="button button--accent">EXPLORE TEAMS →</Link>
-                <button type="button" className="button button--outline" onClick={reset}>SIGN UP ANOTHER</button>
+              <div className="manifesto__done-actions">
+                <Button variant="outline" size="s" onClick={reset}>{t('signIn.otherEmail')}</Button>
+                <Button size="s" to="/teams">{t('signIn.exploreTeams')}</Button>
               </div>
             </div>
           ) : (
             <form className="manifesto__form" onSubmit={submit} noValidate>
               <p className="manifesto__sentence font-display">
-                <span>HI, I’M </span>
-                {/* the name and its comma stay together, so a line never starts with "," */}
-                <span className="manifesto__group">
-                  <input
-                    className="manifesto__blank manifesto__blank--name"
-                    style={{ '--chars': Math.max(11, form.name.length + 2), '--shrink': Math.min(1, 14 / Math.max(14, form.name.length)) }}
-                    value={form.name}
-                    onChange={update('name')}
-                    placeholder="YOUR NAME"
-                    aria-label="Your name"
-                    autoComplete="name"
-                    maxLength={60}
-                    required
-                  />
-                  <span className="manifesto__comma">,</span>
-                </span>{' '}
-                <span className="manifesto__group">REACH ME AT</span>{' '}
-                {/* email and phone travel as a pair */}
-                <span className="manifesto__group">
-                  <input
-                    className="manifesto__blank manifesto__blank--mono"
-                    style={{ '--chars': Math.max(18, form.email.length + 2) }}
-                    type="email"
-                    value={form.email}
-                    onChange={update('email')}
-                    placeholder="you@school.bg"
-                    aria-label="Email address"
-                    autoComplete="email"
-                    required
-                  />
-                  <input
-                    className="manifesto__blank manifesto__blank--mono"
-                    style={{ '--chars': Math.max(16, form.phone.length + 2) }}
-                    type="tel"
-                    value={form.phone}
-                    onChange={update('phone')}
-                    placeholder="+359 88 123 4567"
-                    aria-label="Phone number"
-                    autoComplete="tel"
-                    maxLength={24}
-                    required
-                  />
-                </span>
+                <span>{t('signIn.sentence')} </span>
+                <input
+                  className="manifesto__blank manifesto__blank--mono"
+                  style={{ '--chars': Math.max(18, email.length + 2) }}
+                  type="email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setError(null);
+                  }}
+                  placeholder="you@school.bg"
+                  aria-label={t('signIn.emailLabel')}
+                  aria-invalid={error?.code === 'validation_failed' || undefined}
+                  autoComplete="email"
+                  maxLength={254}
+                  required
+                />
               </p>
 
-              {errorText && <p className="manifesto__error" role="alert">{errorText}</p>}
+              {error && <p className="manifesto__error" role="alert">{signInErrorText(error, t)}</p>}
 
-              <ExecuteRail
-                armed={isArmed}
-                booting={isBooting}
-                onSlideComplete={() => submit(null, true)}
-              />
+              <ExecuteRail armed={isArmed} booting={isSending} onSlideComplete={() => submit(null)} />
             </form>
           )}
         </div>
@@ -197,6 +165,83 @@ export default function RegisterTicket() {
     </section>
   );
 }
+
+function SignedIn({ session }) {
+  const { t } = useTranslation();
+  const showToast = useToast();
+  const [isSigningOut, setSigningOut] = useState(false);
+  const { user, team } = session;
+
+  async function signOut() {
+    setSigningOut(true);
+    try {
+      await session.signOut();
+    } catch (caught) {
+      showToast(errorMessage(caught.code), { tone: 'error' });
+    }
+    setSigningOut(false);
+  }
+
+  return (
+    <div className="manifesto__done" role="status">
+      <div className="manifesto__stamp font-mono">{t('signIn.signedInStamp')}</div>
+      <p className="manifesto__done-title font-display">
+        {user.name ? t('signIn.helloName', { name: user.name.split(' ')[0].toUpperCase() }) : t('signIn.signedInTitle')}
+      </p>
+      <p className="manifesto__done-copy">
+        {t(user.isProfileComplete ? 'signIn.signedInCopy' : 'signIn.finishProfileCopy', { email: user.email })}
+      </p>
+      <div className="manifesto__done-actions">
+        {!user.isProfileComplete ? (
+          <Button size="s" to="/account">{t('signIn.finishProfile')}</Button>
+        ) : team ? (
+          <Button size="s" to={`/teams/${team.id}`}>{t('signIn.myTeam')}</Button>
+        ) : (
+          <Button size="s" to="/teams">{t('signIn.exploreTeams')}</Button>
+        )}
+        <Button variant="outline" size="s" loading={isSigningOut} onClick={signOut}>{t('signIn.signOut')}</Button>
+      </div>
+    </div>
+  );
+}
+
+function signInErrorText(error, t) {
+  if (!error.code) return t('signIn.networkError'); // fetch failed: the server couldn't be reached
+  if (error.code === 'validation_failed') return t('signIn.invalidEmail');
+  if (error.code === 'not_found') return t('signIn.googleUnavailable'); // Google sign-in is turned off on the server
+  if (error.code === 'too_many_requests' && error.retryAfter) {
+    return t('signIn.retryIn', { count: Math.ceil(error.retryAfter / 60) });
+  }
+  return errorMessage(error.code);
+}
+
+// Google sends people back to the home page. A brand-new account goes on to the profile step from there.
+function useProfileStepAfterGoogle({ user, isLoading }) {
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (isLoading || !isGooglePending()) return;
+    setGooglePending(false);
+    if (user && !user.isProfileComplete) navigate('/account');
+  }, [isLoading, user, navigate]);
+}
+
+function setGooglePending(isPending) {
+  try {
+    if (isPending) sessionStorage.setItem(GOOGLE_PENDING_KEY, '1');
+    else sessionStorage.removeItem(GOOGLE_PENDING_KEY);
+  } catch {
+    /* storage blocked: they just stay on the home page */
+  }
+}
+
+function isGooglePending() {
+  try {
+    return sessionStorage.getItem(GOOGLE_PENDING_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 
 /**
  * Slide-to-execute rail. Quiet until the form is filled in; then the knob can be dragged (or just clicked).
