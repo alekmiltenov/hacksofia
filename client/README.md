@@ -105,7 +105,7 @@ shared pieces below.
      (`mentor_full` on the mentors page); leave `texts.add` out when items can't be created here; `filter(item)` and
      `filters` (the controls that set it, shown under the search) for more than the search box, with
      `texts.noMatches`; `noValidate` when `save` and the server check every value and the browser's own `required`
-     check would get in the way. `AdminParticipantsPage.jsx` uses all of these but the first.
+     check would get in the way. `AdminParticipantsPage.jsx` uses all of these.
 3. Add its `<Route>` in `AdminArea.jsx` and its `to` in `SECTIONS`, with the text under `admin.<section>` in both
    `i18n/*.json`, and a test next to it (`AdminTracksPage.test.jsx` shows how).
 

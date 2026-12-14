@@ -68,6 +68,13 @@ afterEach(() => {
   expect(JSON.stringify({ ...sessionStorage })).not.toContain('example.test');
 });
 
+it('lets a long address break before the @ instead of widening the table', async () => {
+  await renderPage();
+
+  const email = within(rowOf('Ana Petrova')).getByText('ana@example.test');
+  expect(email.innerHTML).toBe('ana<wbr>@example.test');
+});
+
 it('lists everyone with their private details, team, role and profile state', async () => {
   await renderPage();
 

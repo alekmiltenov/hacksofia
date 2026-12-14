@@ -64,7 +64,10 @@ function useColumns() {
       key: 'email',
       label: t('admin.participants.columns.contact'),
       sortable: true,
-      render: (user) => <Lines main={<span className="admin-participants__email">{user.email}</span>} sub={user.phone} />,
+      render: (user) => {
+        const [local, domain] = user.email.split('@');
+        return <Lines main={<span className="admin-participants__email">{local}<wbr />@{domain}</span>} sub={user.phone} />;
+      },
     },
     {
       key: 'school',

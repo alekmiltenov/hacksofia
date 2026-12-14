@@ -8,8 +8,8 @@
 .admin-participants__sub { display: block; overflow-wrap: break-word; }
 .admin-participants__sub,
 .admin-participants__muted { color: var(--text-3); }
-/* Addresses can be long and have no spaces: let long ones wrap anywhere so the table fits, but keep short ones whole */
-.admin-participants__email { display: inline-block; min-width: 18ch; overflow-wrap: anywhere; }
+/* Addresses have no spaces: they break first before the @ (a <wbr> in the markup), and anywhere only when a part is still too long */
+.admin-participants__email { overflow-wrap: anywhere; }
 .admin-participants__badges { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
 
 .admin-participants__group {
