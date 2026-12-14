@@ -9,7 +9,7 @@ import {
   serializePublicTeam,
   teamSnapshot,
 } from '../lib/public-team.js';
-import { scrubAdminLog, writeAdminLog } from './admin-log.js';
+import { scrubTeamLog, scrubUserLog, writeAdminLog } from './admin-log.js';
 import { deleteLoneLeaderTeam, lockTeam, lockUser } from './team-membership.js';
 
 type Target =
@@ -81,32 +81,33 @@ async function deleteAccountInTransaction(
       );
     }
   }
-  let deletedTeam;
   if (team?.leaderId === where.id) {
-    if (isAdmin) {
-      deletedTeam = await tx.team.findUniqueOrThrow({
+    const deletedTeam =
+      isAdmin &&
+      (await tx.team.findUniqueOrThrow({
         where: { id: team.id },
         select: publicTeamSelect,
-      });
-    }
+      }));
     await deleteLoneLeaderTeam(tx, team.id);
-  }
-
-  await deleteMagicLinks(tx, [normalizeEmail(email)]);
-  // Foreign keys cascade to all provider accounts and sessions.
-  await tx.user.delete({ where });
-  await scrubAdminLog(tx, where.id);
-  if (isAdmin) {
     if (deletedTeam) {
       await writeAdminLog(tx, {
         adminId: target.adminId,
         action: 'team.delete',
         targetType: 'team',
-        targetId: deletedTeam.id,
+        targetId: team.id,
         before: teamSnapshot(serializePublicTeam(deletedTeam)),
         after: null,
       });
     }
+    // After the team.delete entry, so its snapshot is scrubbed too.
+    await scrubTeamLog(tx, team.id);
+  }
+
+  await deleteMagicLinks(tx, [normalizeEmail(email)]);
+  // Foreign keys cascade to all provider accounts and sessions.
+  await tx.user.delete({ where });
+  await scrubUserLog(tx, where.id);
+  if (isAdmin) {
     await writeAdminLog(tx, {
       adminId: target.adminId,
       action: 'user.delete',

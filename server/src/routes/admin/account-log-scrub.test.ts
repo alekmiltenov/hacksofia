@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { beforeEach, expect, it } from 'vitest';
-import { adminCookie, adminId, write } from '../../../test/admin-users.js';
+import { adminId, write } from '../../../test/admin-users.js';
 import { email, signInByEmail, subject } from '../../../test/google-sign-in.js';
 import { app } from '../../app.js';
 import { authOrigin } from '../../lib/auth.js';
@@ -12,6 +12,13 @@ const privateValues = {
   allergies: 'Peanuts',
   tshirtSize: 'XL',
 };
+const marked = {
+  phone: '[deleted]',
+  allergies: '[deleted]',
+  tshirtSize: '[deleted]',
+};
+// Repeated 0xfb bytes encode to both `-` and `_`.
+const avatar = `v1.${Buffer.alloc(640, 0xfb).toString('base64url')}`;
 
 let userId: string;
 let userCookie: string;
@@ -32,35 +39,23 @@ it('replaces only the deleted account’s values and keeps the audit trail', asy
     .send({ email: `${subject}-new@example.com`, phone: '+359888000000' })
     .expect(200);
   await write('patch', otherId).send(privateValues).expect(200);
-  // The team.create and team.delete snapshots refer to the user by id.
-  await request(app)
-    .post('/api/admin/teams')
-    .set('Cookie', adminCookie)
-    .set('Origin', authOrigin)
-    .send({ name: `Team ${subject.slice(0, 8)}`, leaderId: userId })
-    .expect(201);
   const before = await findLogs();
 
   await write('delete', userId).expect(204);
 
   const logs = await findLogs();
-  const marked = {
-    phone: '[deleted]',
-    allergies: '[deleted]',
-    tshirtSize: '[deleted]',
-  };
   const changedLater = { email: '[deleted]', phone: '[deleted]' };
-  expect(logs.slice(0, 4)).toEqual([
+  expect(logs.slice(0, 3)).toEqual([
     { ...before[0], before: marked, after: marked },
     { ...before[1], before: changedLater, after: changedLater },
     before[2],
-    before[3],
   ]);
-  expect(logs.slice(4)).toMatchObject([
-    { action: 'team.delete', before: { leaderId: userId } },
-    { action: 'user.delete', targetId: userId, after: null },
-  ]);
-  expect(logs[5].before).toEqual({ id: userId });
+  expect(logs[3]).toMatchObject({
+    action: 'user.delete',
+    targetId: userId,
+    before: { id: userId },
+    after: null,
+  });
 });
 
 it('also scrubs when the user deletes their own account', async () => {
@@ -74,11 +69,51 @@ it('also scrubs when the user deletes their own account', async () => {
 
   const [log, ...rest] = await findLogs();
   expect(rest).toEqual([]);
-  expect(log.after).toEqual({
-    phone: '[deleted]',
-    allergies: '[deleted]',
-    tshirtSize: '[deleted]',
+  expect(log.after).toEqual(marked);
+});
+
+it('replaces a drawing an admin removed', async () => {
+  await request(app)
+    .patch('/api/me')
+    .set('Cookie', userCookie)
+    .set('Origin', authOrigin)
+    .send({ avatar })
+    .expect(200);
+  await write('patch', userId).send({ avatar: null }).expect(200);
+  const [entry] = await findLogs();
+  expect(entry).toMatchObject({ before: { avatar }, after: { avatar: null } });
+
+  await write('delete', userId).expect(204);
+
+  const [scrubbed] = await findLogs();
+  expect(scrubbed).toEqual({
+    ...entry,
+    before: { avatar: '[deleted]' },
+    after: { avatar: '[deleted]' },
   });
+  expect(JSON.stringify(await findLogs())).not.toContain(avatar.slice(3, 40));
+});
+
+it('scrubs thousands of entries well inside the transaction timeout', async () => {
+  const entry = {
+    adminId,
+    action: 'user.update',
+    targetType: 'user',
+    targetId: userId,
+    before: privateValues,
+    after: privateValues,
+  };
+  await db.adminLog.createMany({ data: Array(3000).fill(entry) });
+  const startedAt = performance.now();
+
+  await write('delete', userId).expect(204);
+
+  // Interactive transactions time out after 5 seconds.
+  expect(performance.now() - startedAt).toBeLessThan(2500);
+  const scrubbed = await db.adminLog.count({
+    where: { targetId: userId, before: { equals: marked } },
+  });
+  expect(scrubbed).toBe(3000);
 });
 
 it('keeps the values if the deletion rolls back', async () => {

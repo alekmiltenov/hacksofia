@@ -205,6 +205,9 @@ model AdminLog {
   before     Json?
   after      Json
   createdAt  DateTime @default(dbgenerated("clock_timestamp()"))
+
+  // Account deletion scrubs every entry about the user and their solo team.
+  @@index([targetType, targetId])
 }
 
 model Track {

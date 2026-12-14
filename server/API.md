@@ -260,7 +260,7 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 - Requires a valid database-backed session cookie for a stored admin or the verified master admin email. Send no request body or query parameters.
 - Returns `200 OK` with `{"entries":[{"id","adminId","adminName","action","targetType","targetId","before","after","createdAt"}]}` and `Cache-Control: no-store`. Entries are newest first by `createdAt` (an ISO 8601 timestamp). The list is empty when there are no entries.
 - `adminName` is the account's current name, or `null` if the account was deleted. `adminId` remains available after deletion. `before` and `after` are JSON snapshots, with `null` for an absent state.
-- Deleting an account, by its owner or an admin, replaces every value in the earlier `user.update` snapshots about it with `"[deleted]"` in the same transaction. Keys, ids, actions and timestamps stay. Other snapshots refer to people by id only.
+- Deleting an account, by its owner or an admin, replaces every value in the earlier `user.update` snapshots about it with `"[deleted]"` in the same transaction. If the deletion also deletes the account's solo team, every snapshot of that team (including the new `team.delete` entry) gets `"[deleted]"` for `stack`, `openRoles` and each `project` field, since a repo or website link can name its only member. Keys, ids, team names, actions and timestamps stay. Teams that keep other members keep their project links, and other snapshots refer to people by id only.
 - Errors include `400 validation_failed` for bodies or query parameters, `401 not_logged_in` for a missing, invalid, expired, or revoked session, `403 forbidden` for participants, `413 payload_too_large`, and `500 internal_error`.
 
 ### `GET /api/admin/users`
