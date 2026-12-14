@@ -143,6 +143,32 @@ describe('Button shadow', () => {
   });
 });
 
+describe('Button press', () => {
+  // jsdom never matches :hover or :active, so attributes stand in for both; the pointer stays over a pressed button.
+  it.each(['accent', 'dark', 'light', 'danger', 'outline', 'chip'])('presses a hovered %s button flat, with or without a shadow', (variant) => {
+    const style = document.head.appendChild(document.createElement('style'));
+    style.textContent = readFileSync('src/ui/Button.css', 'utf8')
+      .replaceAll(':hover', '[data-hover]')
+      .replaceAll(':active', '[data-active]')
+      .replaceAll('var(--button-shadow)', 'red')
+      .replaceAll('var(--shadow-s)', '4px 4px 0')
+      .replaceAll('var(--shadow-m)', '5px 5px 0');
+    render(
+      <>
+        <Button variant={variant} shadow data-hover data-active>Shadowed</Button>
+        <Button variant={variant} data-hover data-active>Plain</Button>
+      </>,
+    );
+
+    for (const name of ['Shadowed', 'Plain']) {
+      const pressed = getComputedStyle(screen.getByRole('button', { name }));
+      expect(pressed.boxShadow).toBe('none');
+      expect(pressed.transform).toBe('translate(2px, 2px)');
+    }
+    style.remove();
+  });
+});
+
 describe('IconButton', () => {
   it('is named by its label', () => {
     render(<IconButton label="Close">×</IconButton>);

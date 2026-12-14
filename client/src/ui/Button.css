@@ -58,12 +58,13 @@
 .ink-block .ui-button--chip[aria-pressed='true'] { border-color: var(--black); background-color: var(--black); color: var(--accent); }
 
 .ui-button--shadow { box-shadow: var(--shadow-m) var(--button-shadow); }
-.ui-button:is(.ui-button--accent, .ui-button--dark, .ui-button--light, .ui-button--danger, .ui-button--outline):not(:disabled, [aria-disabled='true']):hover {
+/* :where keeps this rule as specific as the shadow and pressed rules below, so their order decides:
+   a hover lifts, a shadowed hover grows, and a press goes flat even with the pointer still over the button */
+.ui-button:where(.ui-button--accent, .ui-button--dark, .ui-button--light, .ui-button--danger, .ui-button--outline):not(:disabled, [aria-disabled='true']):hover {
   transform: translate(-2px, -2px);
   box-shadow: var(--shadow-s) var(--button-shadow);
 }
-/* both classes, to outweigh the variants' hover rule above */
-.ui-button.ui-button--shadow:not(:disabled, [aria-disabled='true']):hover { box-shadow: 7px 7px 0 var(--button-shadow); }
+.ui-button--shadow:not(:disabled, [aria-disabled='true']):hover { box-shadow: 7px 7px 0 var(--button-shadow); }
 .ui-button:not(.ui-button--ghost, :disabled, [aria-disabled='true']):active { transform: translate(2px, 2px); box-shadow: none; }
 
 /* Disabled looks the same in every variant: a dashed outline, like an empty seat */
