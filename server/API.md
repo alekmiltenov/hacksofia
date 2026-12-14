@@ -72,7 +72,7 @@ A public profile contains `id`, `name`, `school`, `grade`, `skills`, `github`, `
 
 ## Public teams
 
-A public team contains `id`, `name`, `leaderId`, `members`, `mentor`, `track`, and `project`. `leaderId` identifies one of the members. Each entry in `members` is a public profile with `lookingForTeam: false`. `mentor` contains `id`, `name`, `company`, `expertiseBg`, `expertiseEn`, `contact`, and `photoUrl`, or is `null` when no mentor is selected. Optional mentor fields are `null` when unset. `track` contains `id`, `nameBg`, and `nameEn` (`null` when untranslated), or is `null` when no track is selected. Deleting a track clears the selection. `project` is `{"title":...,"description":...,"repoUrl":...,"websiteUrl":...}`; each value is a string or `null` until a member sets it.
+A public team contains `id`, `name`, `leaderId`, `members`, `mentor`, `track`, `stack`, `openRoles`, `targetSize`, and `project`. `leaderId` identifies one of the members. Each entry in `members` is a public profile with `lookingForTeam: false`. `mentor` contains `id`, `name`, `company`, `expertiseBg`, `expertiseEn`, `contact`, and `photoUrl`, or is `null` when no mentor is selected. Optional mentor fields are `null` when unset. `track` contains `id`, `nameBg`, and `nameEn` (`null` when untranslated), or is `null` when no track is selected. Deleting a track clears the selection. `stack` (technologies the team uses) and `openRoles` (roles the team still needs) are arrays of strings, empty until set. `targetSize` is the total team size the team wants, from 2 to 5, or `null` when unset. `project` is `{"title":...,"description":...,"repoUrl":...,"websiteUrl":...}`; each value is a string or `null` until a member sets it.
 
 ### `GET /api/teams`
 
@@ -103,7 +103,7 @@ For creation, send JSON `{"name":"Team name"}`. The name must contain 3–40 Uni
 
 ### `PATCH /api/teams/:id`
 
-- Any team member can edit the project. Only the team leader can rename the team or change its track. Other users, including admins who are not members, get `403 forbidden`.
+- Any team member can edit the project, `stack` and `openRoles`. Only the team leader can rename the team or change its track or `targetSize`. Other users, including admins who are not members, get `403 forbidden`.
 - Send a JSON object with at least one of the fields below and no others. An omitted field keeps its value, and `null` clears a project field. A request with any rejected field saves nothing.
   - `name`: leader only, same rules as creation.
   - `trackId`: leader only, an existing track ID from `GET /api/tracks` or `null` to clear the selection. An unknown ID returns `400 validation_failed` with `fields: {"trackId":"invalid"}`.
@@ -111,7 +111,11 @@ For creation, send JSON `{"name":"Team name"}`. The name must contain 3–40 Uni
   - `projectDescription`: plain text, 1–2,000 Unicode code points after trimming. Line breaks are kept.
   - `repoUrl`: `https://github.com/<owner>/<repo>` with no trailing slash, extra path, query, or fragment. The owner uses letters, digits, and single hyphens, up to 39 characters. The repo uses letters, digits, `.`, `_`, and `-`, up to 100 characters. The server does not check that the repo exists or is public.
   - `websiteUrl`: any `https://` URL.
-- Project text and website URLs cannot contain NUL characters or unpaired surrogates. `400 validation_failed` lists the rejected fields in `fields`, for example `{"projectTitle":"too_long","repoUrl":"invalid"}`.
+  - `stack`: an array of at most 10 items, each 1–30 Unicode code points after trimming. `[]` clears it.
+  - `openRoles`: an array of at most 5 items, each 1–40 Unicode code points after trimming. `[]` clears it.
+  - `targetSize`: leader only, an integer from 2 to 5, or `null` to clear it.
+- `stack` and `openRoles` items cannot repeat, ignoring case (`fields: {"stack":"invalid"}`). Errors on one item name its index, for example `{"stack.0":"too_long"}`.
+- Project text, `stack` and `openRoles` items, and website URLs cannot contain NUL characters or unpaired surrogates. `400 validation_failed` lists the rejected fields in `fields`, for example `{"projectTitle":"too_long","repoUrl":"invalid"}`.
 - Returns `200 OK` with `{"team":{...}}` in the public team format.
 
 ### `POST /api/teams/:id/leave`
@@ -564,10 +568,10 @@ Text fields and `photoUrl` cannot contain NUL characters or unpaired surrogates.
 
 ## Admin team management
 
-These endpoints require an admin or master admin session cookie and the configured site origin in the `Origin` header. They accept no query parameters and set `Cache-Control: no-store`. Each successful write commits with a `team.create`, `team.update`, or `team.delete` log entry. The snapshots include the team ID, name, leader ID, member IDs, track ID, mentor ID, and project fields. An absent state is `null`.
+These endpoints require an admin or master admin session cookie and the configured site origin in the `Origin` header. They accept no query parameters and set `Cache-Control: no-store`. Each successful write commits with a `team.create`, `team.update`, or `team.delete` log entry. The snapshots include the team ID, name, leader ID, member IDs, track ID, mentor ID, `stack`, `openRoles`, `targetSize`, and project fields. An absent state is `null`.
 
 - `POST /api/admin/teams` accepts `{ "name", "leaderId" }`. Names are trimmed, 3–40 characters, and unique regardless of case. The teamless user becomes the sole member and leader, even if their profile is incomplete. Their pending join requests and invitations are cancelled. Returns `201 Created` with `{"team":{...}}` in the same shape as `GET /api/teams/:id`. Returns `404 not_found` for an unknown leader and `409 already_in_team` or `409 team_name_taken` for conflicts.
-- `PATCH /api/admin/teams/:id` accepts a nonempty JSON object. The fields `name`, `trackId`, `projectTitle`, `projectDescription`, `repoUrl` and `websiteUrl` use the same validation rules as `PATCH /api/teams/:id`. Set `leaderId` to an existing member. Set `mentorId` to any existing mentor, including hidden mentors, or `null` to clear it. Admins can assign or replace a mentor regardless of the selection opening date. Keeping the current mentor uses no additional spot. Returns `200 OK` with `{"team":{...}}` in the same shape as `GET /api/teams/:id`. Unknown IDs return `404 not_found`, an existing user outside the team returns `400 validation_failed` with `fields.leaderId` set to `invalid`, and conflicts return `409 team_name_taken` or `409 mentor_full`.
+- `PATCH /api/admin/teams/:id` accepts a nonempty JSON object. The fields `name`, `trackId`, `projectTitle`, `projectDescription`, `repoUrl`, `websiteUrl`, `stack`, `openRoles` and `targetSize` use the same validation rules as `PATCH /api/teams/:id`. Set `leaderId` to an existing member. Set `mentorId` to any existing mentor, including hidden mentors, or `null` to clear it. Admins can assign or replace a mentor regardless of the selection opening date. Keeping the current mentor uses no additional spot. Returns `200 OK` with `{"team":{...}}` in the same shape as `GET /api/teams/:id`. Unknown IDs return `404 not_found`, an existing user outside the team returns `400 validation_failed` with `fields.leaderId` set to `invalid`, and conflicts return `409 team_name_taken` or `409 mentor_full`.
 - `DELETE /api/admin/teams/:id` accepts no request body. Returns `204 No Content`, removes the team, project, join requests and invitations, and makes its members teamless. An unknown team returns `404 not_found`.
 
 Common errors include `400 validation_failed` for invalid or unknown input, `401 not_logged_in` for a missing or invalid session, `403 forbidden` for participants or a missing or mismatched origin, `413 payload_too_large`, and `500 internal_error`.

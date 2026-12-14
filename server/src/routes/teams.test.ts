@@ -36,6 +36,9 @@ const teams = [
     })),
     mentor: null,
     track: null,
+    stack: [],
+    openRoles: [],
+    targetSize: null,
     project: {
       title: 'Project title',
       description: 'Project description',
@@ -50,6 +53,9 @@ const teams = [
     members: [{ ...soloLeader, lookingForTeam: false }],
     mentor: null,
     track: null,
+    stack: [],
+    openRoles: [],
+    targetSize: null,
     project: {
       title: null,
       description: null,
