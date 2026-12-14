@@ -41,20 +41,28 @@ const limitMemberRemovalPerUser = createRateLimiter({
 
 teams.get('/', requireNoBody, async (req, res) => {
   emptyTeamInput.parse(req.query);
-  const teams = await db.team.findMany({
-    select: publicTeamSelect,
-    orderBy: { id: 'asc' },
-  });
+  const teams = await db.$transaction(
+    (tx) =>
+      tx.team.findMany({
+        select: publicTeamSelect,
+        orderBy: { id: 'asc' },
+      }),
+    { isolationLevel: 'RepeatableRead' },
+  );
   return res.json({ teams: teams.map(serializePublicTeam) });
 });
 
 teams.get('/:id', requireNoBody, async (req, res) => {
   const { id } = teamParams.parse(req.params);
   emptyTeamInput.parse(req.query);
-  const team = await db.team.findUnique({
-    where: { id },
-    select: publicTeamSelect,
-  });
+  const team = await db.$transaction(
+    (tx) =>
+      tx.team.findUnique({
+        where: { id },
+        select: publicTeamSelect,
+      }),
+    { isolationLevel: 'RepeatableRead' },
+  );
   if (!team) {
     throw new AppError(404, 'not_found', 'This team does not exist.');
   }

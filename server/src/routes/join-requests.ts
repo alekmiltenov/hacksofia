@@ -21,7 +21,6 @@ import {
   resolveJoinRequest,
   joinRequestSelect,
 } from '../services/join-requests.js';
-import { lockLeaderTeam } from '../services/team-membership.js';
 
 export const joinRequests = Router();
 const limitJoinRequests = createRateLimiter();
@@ -77,13 +76,24 @@ joinRequests.get(
         'Sign in to view join requests.',
       );
 
-    const pending = await db.$transaction(async (tx) => {
-      await lockLeaderTeam(tx, id, session.user.id, 'view join requests');
-      return tx.joinRequest.findMany({
-        where: { teamId: id, status: 'pending' },
-        select: { ...joinRequestSelect, user: { select: publicProfileSelect } },
-        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      });
+    const team = await db.team.findUnique({
+      where: { id },
+      select: { leaderId: true },
+    });
+    if (!team) {
+      throw new AppError(404, 'not_found', 'This team does not exist.');
+    }
+    if (team.leaderId !== session.user.id) {
+      throw new AppError(
+        403,
+        'forbidden',
+        'Only the leader can view join requests.',
+      );
+    }
+    const pending = await db.joinRequest.findMany({
+      where: { teamId: id, status: 'pending' },
+      select: { ...joinRequestSelect, user: { select: publicProfileSelect } },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
     return res.json({
       joinRequests: pending.map(({ user, ...joinRequest }) => ({
