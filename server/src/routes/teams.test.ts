@@ -15,6 +15,7 @@ const profile = {
   skills: ['backend'],
   github: 'example-handle',
   bio: 'Building a project.',
+  avatar: null,
 };
 const leader = { ...profile, id: `${prefix}-1`, name: 'Team Leader' };
 const member = { ...profile, id: `${prefix}-2`, name: 'Team Member' };
@@ -36,6 +37,9 @@ const teams = [
     })),
     mentor: null,
     track: null,
+    stack: [],
+    openRoles: [],
+    targetSize: null,
     project: {
       title: 'Project title',
       description: 'Project description',
@@ -50,6 +54,9 @@ const teams = [
     members: [{ ...soloLeader, lookingForTeam: false }],
     mentor: null,
     track: null,
+    stack: [],
+    openRoles: [],
+    targetSize: null,
     project: {
       title: null,
       description: null,

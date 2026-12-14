@@ -100,6 +100,9 @@ it('deletes the previous team and cleans up its pending items when moving a solo
           memberIds: [candidateId],
           trackId: null,
           mentorId: null,
+          stack: [],
+          openRoles: [],
+          targetSize: null,
           project: {
             title: null,
             description: null,

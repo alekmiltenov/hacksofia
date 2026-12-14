@@ -1,9 +1,10 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { getPerson, getTeam } from '../api/hackathonApi.js';
+import { getPerson, listTeams } from '../api/hackathonApi.js';
 import { EVENT } from '../config.js';
 import { useApi } from '../hooks/useApi.js';
 import { hashString, initials, seededRandom } from '../utils/seeded.js';
 import Avatar from '../components/Avatar.jsx';
+import NotFoundPage from './NotFoundPage.jsx';
 import PageMessage from './PageMessage.jsx';
 import './BadgePage.css';
 
@@ -13,12 +14,14 @@ export default function BadgePage() {
   const navigate = useNavigate();
   const { data, error, loading } = useApi(async () => {
     const person = await getPerson(personId);
-    const team = person.teamId ? await getTeam(person.teamId).catch(() => null) : null;
+    // A public profile doesn't name its team, so find the team that lists this person.
+    const team = person.lookingForTeam ? null : (await listTeams()).find((t) => t.members.some((m) => m.id === person.id)) ?? null;
     return { person, team };
   }, [personId]);
 
   if (loading) return <PageMessage>Loading badge…</PageMessage>;
-  if (error) return <PageMessage title="Hacker not found">This profile doesn’t exist.</PageMessage>;
+  if (error?.status === 404) return <NotFoundPage />;
+  if (error) return <PageMessage title="Couldn’t load the badge">Something went wrong. Please try again in a moment.</PageMessage>;
 
   const { person, team } = data;
   const teammates = team ? team.members.filter((m) => m.id !== person.id) : [];
@@ -42,12 +45,14 @@ export default function BadgePage() {
                   <span className="badge__photo font-display">{initials(person.name)}</span>
                   <div>
                     <h1 className="badge__name font-display">{person.name}</h1>
-                    <span className="badge__role font-mono">{person.role.toUpperCase()}</span>
+                    {person.role && <span className="badge__role font-mono">{person.role.toUpperCase()}</span>}
                   </div>
                 </div>
                 <div className="badge__footer">
                   <dl className="badge__facts font-mono">
                     <dt>TEAM</dt><dd>{team ? team.name.toUpperCase() : 'NO TEAM YET'}</dd>
+                    {person.school && <><dt>SCHOOL</dt><dd>{person.school.toUpperCase()}</dd></>}
+                    {person.grade && <><dt>GRADE</dt><dd>{person.grade.toUpperCase()}</dd></>}
                     {person.handle && <><dt>GITHUB</dt><dd>@{person.handle}</dd></>}
                   </dl>
                   <QrPattern seed={person.id} />
