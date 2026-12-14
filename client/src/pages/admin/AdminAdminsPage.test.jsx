@@ -1,0 +1,107 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { grantAdmin, listAdmins, listUsers, revokeAdmin } from '../../api/adminApi.js';
+import i18n from '../../i18n/i18n.js';
+import { ToastProvider } from '../../ui/Toast.jsx';
+import AdminAdminsPage from './AdminAdminsPage.jsx';
+
+vi.mock('../../api/adminApi.js', () => ({ grantAdmin: vi.fn(), listAdmins: vi.fn(), listUsers: vi.fn(), revokeAdmin: vi.fn() }));
+vi.mock('../../hooks/useSession.jsx', () => ({ useSession: () => ({ user: { id: 'm1', role: 'master_admin' } }) }));
+
+const ADMINS = [
+  { id: 'm1', name: 'Alek', email: 'master@example.test' },
+  { id: 'a1', name: 'Bilyana', email: 'bilyana@example.test' },
+];
+const USERS = [
+  { id: 'm1', name: 'Alek', email: 'master@example.test', role: 'master_admin' },
+  { id: 'a1', name: 'Bilyana', email: 'bilyana@example.test', role: 'admin' },
+  { id: 'u1', name: 'Vesela', email: 'vesela@example.test', role: 'participant' },
+  { id: 'u2', name: '', email: 'new@example.test', role: 'participant' },
+];
+
+const rowOf = (name) => screen.getByRole('cell', { name }).closest('tr');
+
+async function renderPage() {
+  render(<ToastProvider><AdminAdminsPage /></ToastProvider>);
+  await screen.findByRole('cell', { name: 'Bilyana' });
+}
+
+beforeAll(() => i18n.changeLanguage('en'));
+
+beforeEach(() => {
+  vi.mocked(listAdmins).mockReset().mockResolvedValue(ADMINS);
+  vi.mocked(listUsers).mockReset().mockResolvedValue(USERS);
+  vi.mocked(grantAdmin).mockReset().mockResolvedValue(undefined);
+  vi.mocked(revokeAdmin).mockReset().mockResolvedValue(undefined);
+});
+
+it('lists the admins, with the master admin protected', async () => {
+  await renderPage();
+
+  expect(within(rowOf('Alek')).getByText('MASTER · PROTECTED')).toBeInTheDocument();
+  expect(within(rowOf('Alek')).queryByRole('button')).not.toBeInTheDocument();
+  expect(within(rowOf('Bilyana')).getByRole('button', { name: 'REVOKE' })).toBeInTheDocument();
+});
+
+it('finds participants by name or email and makes one an admin', async () => {
+  const user = userEvent.setup();
+  await renderPage();
+  expect(screen.queryByRole('table', { name: 'People found' })).not.toBeInTheDocument();
+  const search = screen.getByRole('searchbox', { name: 'Find a person' });
+
+  // Admins aren't offered again
+  await user.type(search, 'bilyana');
+  expect(screen.getByText('Nobody matches the search')).toBeInTheDocument();
+
+  await user.clear(search);
+  await user.type(search, 'NEW@');
+  expect(within(rowOf('new@example.test')).getAllByRole('cell')[0]).toHaveTextContent('Unnamed hacker');
+
+  await user.clear(search);
+  await user.type(search, 'vese');
+  await user.click(within(rowOf('Vesela')).getByRole('button', { name: 'MAKE ADMIN' }));
+
+  expect(grantAdmin).toHaveBeenCalledWith('u1');
+  expect(await screen.findByText('Vesela is now an admin.')).toBeInTheDocument();
+  expect(listAdmins).toHaveBeenCalledTimes(2);
+});
+
+it('revokes only after confirming', async () => {
+  const user = userEvent.setup();
+  await renderPage();
+
+  await user.click(within(rowOf('Bilyana')).getByRole('button', { name: 'REVOKE' }));
+  const confirm = screen.getByRole('alertdialog', { name: 'Revoke admin access?' });
+  expect(confirm).toHaveTextContent('Bilyana goes back to being a participant');
+  await user.click(within(confirm).getByRole('button', { name: 'CANCEL' }));
+  expect(revokeAdmin).not.toHaveBeenCalled();
+
+  await user.click(within(rowOf('Bilyana')).getByRole('button', { name: 'REVOKE' }));
+  await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'REVOKE' }));
+  expect(revokeAdmin).toHaveBeenCalledWith('a1');
+  expect(await screen.findByText('Bilyana is no longer an admin.')).toBeInTheDocument();
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  expect(listAdmins).toHaveBeenCalledTimes(2);
+});
+
+it('shows the server’s refusal', async () => {
+  vi.mocked(revokeAdmin).mockRejectedValue({ code: 'forbidden' });
+  const user = userEvent.setup();
+  await renderPage();
+
+  await user.click(within(rowOf('Bilyana')).getByRole('button', { name: 'REVOKE' }));
+  await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'REVOKE' }));
+
+  expect(await screen.findByText('You don’t have permission to do this.')).toBeInTheDocument();
+});
+
+it('explains a failed load and tries again', async () => {
+  vi.mocked(listAdmins).mockRejectedValueOnce({ code: 'forbidden' });
+  const user = userEvent.setup();
+  render(<ToastProvider><AdminAdminsPage /></ToastProvider>);
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('You don’t have permission to do this.');
+  await user.click(screen.getByRole('button', { name: 'TRY AGAIN' }));
+  expect(await screen.findByRole('cell', { name: 'Bilyana' })).toBeInTheDocument();
+});

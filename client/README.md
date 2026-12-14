@@ -75,6 +75,9 @@ itself; the screens only follow it.
 - **Calls:** `api/adminApi.js`, through the same `request` as the public calls, so errors are `ApiError`s with `code` and
   `fields` for `errorMessage()`. The CSV exports are plain links (`PARTICIPANTS_CSV_URL`, `TEAMS_CSV_URL`).
 - **Dashboard:** `AdminDashboard.jsx`, the counts and the CSV downloads.
+- **Log:** `AdminLogPage.jsx`, every admin change with its before/after (`logEntries.js` reads the entries). It can hold
+  private data, so it is never stored in the browser.
+- **Admins:** `AdminAdminsPage.jsx`, for the master admin only (`isMasterOnly` in `SECTIONS` hides it from others).
 
 ### Add a list section (mentors, judges, sponsors, results)
 

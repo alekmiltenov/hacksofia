@@ -448,6 +448,107 @@
       "log": "Log",
       "admins": "Admins"
     },
+    "log": {
+      "title": "Log",
+      "description": "Every change made by organizers, newest first. Times are Sofia time.",
+      "loadFailed": "We couldn’t load the log",
+      "empty": "Nothing has been changed yet",
+      "noMatches": "No entries match the filters",
+      "count_one": "{{count}} entry",
+      "count_other": "{{count}} entries",
+      "filters": {
+        "action": "Action",
+        "target": "Target",
+        "admin": "Admin"
+      },
+      "all": "All",
+      "allOfType": "{{type}} (all)",
+      "by": "by {{name}}",
+      "deletedAdmin": "deleted account ({{id}})",
+      "show": "SHOW CHANGES",
+      "hide": "HIDE CHANGES",
+      "field": "Field",
+      "before": "Before",
+      "after": "After",
+      "changed": "CHANGED",
+      "noChanges": "No fields were changed.",
+      "targets": {
+        "judge": "Judge",
+        "mentor": "Mentor",
+        "result": "Result",
+        "settings": "Settings",
+        "sponsor": "Sponsor",
+        "team": "Team",
+        "track": "Track",
+        "user": "Account"
+      },
+      "actions": {
+        "admin": {
+          "grant": "Admin granted",
+          "revoke": "Admin revoked"
+        },
+        "judge": {
+          "create": "Judge added",
+          "update": "Judge edited",
+          "delete": "Judge deleted"
+        },
+        "mentor": {
+          "create": "Mentor added",
+          "update": "Mentor edited",
+          "delete": "Mentor deleted"
+        },
+        "result": {
+          "create": "Result added",
+          "update": "Result edited",
+          "delete": "Result deleted"
+        },
+        "settings": {
+          "update": "Settings changed"
+        },
+        "sponsor": {
+          "create": "Sponsor added",
+          "update": "Sponsor edited",
+          "delete": "Sponsor deleted"
+        },
+        "team": {
+          "create": "Team created",
+          "update": "Team edited",
+          "delete": "Team deleted",
+          "member_add": "Member added",
+          "member_remove": "Member removed"
+        },
+        "track": {
+          "create": "Track added",
+          "update": "Track edited",
+          "delete": "Track deleted"
+        },
+        "user": {
+          "update": "Account edited",
+          "delete": "Account deleted"
+        }
+      }
+    },
+    "admins": {
+      "title": "Admins",
+      "description": "Admins can see and change everything in this area, private details included. Only you, the master admin, decide who they are.",
+      "caption": "Admins",
+      "loadFailed": "We couldn’t load the admins",
+      "name": "Name",
+      "email": "Email",
+      "access": "Access",
+      "master": "MASTER · PROTECTED",
+      "revoke": "REVOKE",
+      "revokeTitle": "Revoke admin access?",
+      "revokeText": "{{name}} goes back to being a participant and loses access to the admin area.",
+      "revoked": "{{name}} is no longer an admin.",
+      "grantTitle": "Grant admin",
+      "search": "Find a person",
+      "searchHint": "Type part of a name or email.",
+      "searchCaption": "People found",
+      "noMatches": "Nobody matches the search",
+      "grant": "MAKE ADMIN",
+      "granted": "{{name}} is now an admin."
+    },
     "dashboard": {
       "title": "Dashboard",
       "description": "How registration is going, at a glance.",

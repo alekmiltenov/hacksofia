@@ -1,0 +1,61 @@
+import { beforeAll, expect, it } from 'vitest';
+import i18n from '../../i18n/i18n.js';
+import { diffFields, formatValue, namesById, targetLabel } from './logEntries.js';
+
+beforeAll(() => i18n.changeLanguage('en'));
+
+const changed = (before, after) => diffFields(before, after).filter((row) => row.isChanged).map((row) => row.field);
+
+it('marks only the fields that differ, lists included', () => {
+  const before = { name: 'Rakia', memberIds: ['u1', 'u2'], targetSize: 3, trackId: null };
+  const after = { name: 'Rakia', memberIds: ['u1'], targetSize: 4, trackId: null };
+
+  expect(diffFields(before, after).map((row) => row.field)).toEqual(['memberIds', 'name', 'targetSize', 'trackId']);
+  expect(changed(before, after)).toEqual(['memberIds', 'targetSize']);
+});
+
+it('compares a nested object field by field', () => {
+  const before = { project: { title: 'Old', repoUrl: null } };
+  const after = { project: { title: 'New', repoUrl: null } };
+
+  expect(diffFields(before, after)).toContainEqual({ field: 'project.title', before: 'Old', after: 'New', isChanged: true });
+  expect(changed(before, after)).toEqual(['project.title']);
+});
+
+it('counts everything set on a created or deleted thing as changed, but not the empty fields', () => {
+  const sponsor = { name: 'Acme', websiteUrl: null, isVisible: false };
+
+  expect(changed(null, sponsor)).toEqual(['isVisible', 'name']);
+  expect(changed(sponsor, null)).toEqual(['isVisible', 'name']);
+});
+
+it('has no fields for empty snapshots', () => {
+  expect(diffFields({}, {})).toEqual([]);
+});
+
+it('writes values as text: names for known ids, Sofia time for dates, a dash for nothing', () => {
+  const names = new Map([['u1', 'Ana']]);
+
+  expect(formatValue(['u1', 'u9'], names)).toBe('Ana, u9');
+  expect(formatValue([], names)).toBe('[]');
+  expect(formatValue('', names)).toBe('""');
+  expect(formatValue(null, names)).toBe('—');
+  expect(formatValue(false, names)).toBe('false');
+  expect(formatValue(0, names)).toBe('0');
+  // Sofia is two hours ahead of UTC in winter
+  expect(formatValue('2027-02-01T22:30:00.000Z', names)).toBe('2 Feb 2027, 00:30');
+});
+
+it('names targets from the accounts, then from the newest snapshot, and falls back to the id', () => {
+  const entries = [
+    { targetType: 'track', targetId: 't1', before: { nameBg: 'Ново' }, after: null },
+    { targetType: 'track', targetId: 't1', before: { nameBg: 'Старо' }, after: { nameBg: 'Ново' } },
+  ];
+  const names = namesById(entries, [{ id: 'u1', name: 'Ana', teamId: 'tm1', teamName: 'Rakia' }, { id: 'u2', name: null }]);
+
+  expect(targetLabel(entries[0], names)).toBe('Track · Ново');
+  expect(targetLabel({ targetType: 'user', targetId: 'u1' }, names)).toBe('Account · Ana');
+  expect(targetLabel({ targetType: 'team', targetId: 'tm1' }, names)).toBe('Team · Rakia');
+  expect(targetLabel({ targetType: 'user', targetId: 'u2' }, names)).toBe('Account · u2');
+  expect(targetLabel({ targetType: 'settings', targetId: '1' }, names)).toBe('Settings');
+});
