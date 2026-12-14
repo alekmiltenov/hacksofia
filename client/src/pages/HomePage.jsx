@@ -5,9 +5,8 @@ import Sponsors from '../components/Sponsors.jsx';
 import TeamsHall from '../components/TeamsHall.jsx';
 import RegisterTicket from '../components/RegisterTicket.jsx';
 import HowItWorks from '../components/HowItWorks.jsx';
-import Faq from '../components/Faq.jsx';
 
-// The landing page, top to bottom. Reorder or remove sections here.
+// The landing page, top to bottom (the FAQ is in the footer). Reorder or remove sections here.
 // .mix-alt marks the sections that swap to the ink colour in the mixed black & white themes.
 export default function HomePage() {
   const scrollToRegister = () => document.getElementById('register')?.scrollIntoView({ behavior: 'smooth' });
@@ -21,9 +20,8 @@ export default function HomePage() {
         <Sponsors />
       </div>
       <TeamsHall />
-      <RegisterTicket />
       <div className="mix-alt">
-        <Faq />
+        <RegisterTicket />
       </div>
     </>
   );

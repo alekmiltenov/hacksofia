@@ -122,7 +122,7 @@ src/
     TeamsHall.jsx        ← TEAMS on the home page: one chunky table per team, as long as the team is big;
                            filled seat = confirmed, hollow = open; full team = solid table. Hover a table for the team.
     HowItWorks.jsx       ← the five steps (text in HOW_IT_WORKS in config.js)
-    Faq.jsx              ← the FAQ accordion (questions in FAQ in config.js)
+    Faq.jsx              ← the FAQ accordion in the footer (questions in FAQ in config.js)
     HalftoneHero/        ← the animated dot banner
       HalftoneHero.jsx     animation loop, flash cycle, tilt/pointer steering
       halftoneRenderer.js  draws dots (WebGL; falls back to Canvas2D, lighter on weak phones)
