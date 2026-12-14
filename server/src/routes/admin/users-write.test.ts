@@ -4,6 +4,7 @@ import { expect, it } from 'vitest';
 import { adminCookie, adminId, write } from '../../../test/admin-users.js';
 import {
   completeGoogle,
+  confirmEmailLink,
   email,
   expectUser,
   masterEmail,
@@ -143,7 +144,7 @@ it('rejects a normalized duplicate address and protects the master identity', as
 it('requires a leader to transfer or be alone, then deletes the account, team and credentials', async () => {
   const cookie = sessionCookie(await completeGoogle());
   const user = await db.user.findUniqueOrThrow({ where: { email } });
-  const link = await requestEmailLink(email);
+  const token = await requestEmailLink(email);
   const team = await db.$transaction(async (tx) => {
     const team = await tx.team.create({
       data: {
@@ -173,8 +174,7 @@ it('requires a leader to transfer or be alone, then deletes the account, team an
     expect(await db.user.findUnique({ where: { id: user.id } })).toBeNull();
     expect(await db.session.count({ where: { userId: user.id } })).toBe(0);
     expect(await db.account.count({ where: { userId: user.id } })).toBe(0);
-    await request(app)
-      .get(link)
+    await confirmEmailLink(token)
       .expect(400)
       .expect(hasError('invalid_sign_in_link'));
     const logs = await db.adminLog.findMany({ where: { adminId } });

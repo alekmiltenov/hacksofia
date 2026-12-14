@@ -134,17 +134,25 @@ export async function requestEmailLink(email: string) {
     .send({ email, turnstileToken: 'challenge' })
     .expect(200);
   const link = new URL(emailLink);
-  return link.pathname + link.search;
+  expect(link.origin + link.pathname).toBe(`${authOrigin}/sign-in/confirm`);
+  return link.searchParams.get('token') ?? '';
+}
+
+export function confirmEmailLink(token: string) {
+  return request(app)
+    .post('/api/auth/magic-link/verify')
+    .set('Origin', authOrigin)
+    .send({ token });
 }
 
 export async function signInByEmail(email: string) {
-  const link = await requestEmailLink(email);
-  return sessionCookie(await request(app).get(link));
+  const token = await requestEmailLink(email);
+  return sessionCookie(await confirmEmailLink(token), 204);
 }
 
-export function sessionCookie(response: TestResponse) {
-  expect(response.status, JSON.stringify(response.body)).toBe(303);
-  expect(response.get('Location')).toBe('/');
+export function sessionCookie(response: TestResponse, status = 303) {
+  expect(response.status, JSON.stringify(response.body)).toBe(status);
+  expect(response.get('Location')).toBe(status === 303 ? '/' : undefined);
   const cookie =
     response
       .get('Set-Cookie')
