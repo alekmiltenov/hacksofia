@@ -33,7 +33,7 @@
   padding: 10px 0 var(--space-1);
   font-family: var(--font-display);
   font-stretch: var(--font-display-stretch);
-  font-weight: 900;
+  font-weight: var(--font-display-weight);
   font-size: var(--type-display-m);
   line-height: 1;
   text-transform: uppercase;

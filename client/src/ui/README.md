@@ -1,7 +1,7 @@
 # UI kit (`src/ui`)
 
 The shared components every new screen is built from: sign-in, account, team tools, the admin area. They codify the
-HackSofia look (Archivo 125% / 900 for display, Space Mono labels, Inter body, square corners, 2–3px lines, hard
+HackSofia look (Roboto Flex 151% / 1000 for display, JetBrains Mono labels, Inter body, square corners, 2–3px lines, hard
 offset shadows, halftone dots) and work in every colour theme, on phones, by keyboard and with screen readers.
 
 See them all, in every state, at **`/styleguide`** while `npm run dev` runs (the page isn't in production builds).
@@ -20,7 +20,7 @@ Switch themes there with the COLOUR button.
    can sit in a light area goes in its list in `global.css`.
 4. **Sizes from `src/styles/tokens.css`**: `--type-*`, `--space-*`, `--border-*`, `--shadow-*` (add the colour:
    `box-shadow: var(--shadow-l) var(--accent-2)`), `--radius-*`, `--control-*`, `--z-*`, `--duration-*`, `--ease-*`,
-   `--focus-*`. Display text uses `font-stretch: var(--font-display-stretch)` (global.css, next to the font).
+   `--focus-*`. Display text uses `font-stretch: var(--font-display-stretch)` and `font-weight: var(--font-display-weight)` (global.css, next to the font).
    Phones are `max-width: 640px` (media queries can't use variables). Controls are at least 44px tall on touch
    screens (`@media (pointer: coarse)`), even the `s` sizes.
 5. **Text in props.** Components have English defaults for their few built-in words (`closeLabel`, `dismissLabel`,
