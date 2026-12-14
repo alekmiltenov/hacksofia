@@ -51,7 +51,7 @@ export const getSteps = ({ dates, venue, themeRevealed, signUp, discordUrl }) =>
   { title: 'PITCH', text: `Show it on stage. ${EVENT.prizes} in prizes.`, when: 'LAST DAY' },
 ];
 
-// FAQ on the home page, in this order (two columns on desktop). Answers are plain text.
+// FAQ in the footer, in this order (two columns on desktop). Answers are plain text.
 export const FAQ = [
   { q: 'Who can join?', a: 'Students from grades 8–12 and university students.' },
   { q: 'How much does it cost?', a: `Nothing. ${EVENT.name === 'HACKSOFIA' ? 'HackSofia' : EVENT.name} is free.` },
