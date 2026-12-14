@@ -11,12 +11,15 @@ import BadgePage from './pages/BadgePage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import SignInConfirmPage from './pages/SignInConfirmPage.jsx';
 import AccountPage from './pages/AccountPage.jsx';
+import AdminGuard from './pages/admin/AdminGuard.jsx';
 import { ThemeProvider } from './hooks/useTheme.jsx';
 import { EventContentProvider } from './hooks/useEventContent.jsx';
 import { SessionProvider } from './hooks/useSession.jsx';
 
 // Dev only: the UI kit's style guide (src/ui). Production builds leave it out completely.
 const StyleGuidePage = import.meta.env.DEV ? lazy(() => import('./pages/styleguide/StyleGuidePage.jsx')) : null;
+// The admin area is its own chunk, downloaded only after AdminGuard lets an admin in.
+const AdminArea = lazy(() => import('./pages/admin/AdminArea.jsx'));
 
 // Normal build: real URLs (/teams/rakia). Single-file build: #/teams/rakia (see vite.config.js).
 const Router = __HASH_ROUTER__ ? HashRouter : BrowserRouter;
@@ -36,6 +39,7 @@ createRoot(document.getElementById('root')).render(
                 <Route path="hackers/:personId" element={<BadgePage />} />
                 <Route path="sign-in/confirm" element={<SignInConfirmPage />} />
                 <Route path="account" element={<AccountPage />} />
+                <Route path="admin/*" element={<AdminGuard><AdminArea /></AdminGuard>} />
                 {StyleGuidePage && <Route path="styleguide" element={<Suspense><StyleGuidePage /></Suspense>} />}
                 <Route path="*" element={<NotFoundPage />} />
               </Route>

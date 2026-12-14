@@ -1,0 +1,38 @@
+import { Suspense } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useSession } from '../../hooks/useSession.jsx';
+import Button from '../../ui/Button.jsx';
+import PageHeader from '../../ui/PageHeader.jsx';
+import Spinner from '../../ui/Spinner.jsx';
+
+const ADMIN_ROLES = ['admin', 'master_admin'];
+
+// Shows the admin area (children, lazy-loaded) only to admins. It sits outside the admin chunk, so nobody else downloads it.
+// This only hides the screens: the backend checks every admin request itself.
+export default function AdminGuard({ children }) {
+  const { t } = useTranslation();
+  const { user, isLoading } = useSession();
+
+  if (isLoading) return <section className="container section"><Spinner label={t('admin.checking')} /></section>;
+  if (!user) {
+    return (
+      <section className="container section">
+        <PageHeader eyebrow={t('admin.eyebrow')} title={t('admin.signInTitle')} description={t('admin.signInText')} />
+        <Button to="/#register">{t('admin.signIn')}</Button>
+      </section>
+    );
+  }
+  if (!isAdmin(user)) {
+    return (
+      <section className="container section">
+        <PageHeader eyebrow={t('admin.eyebrow')} title={t('admin.forbiddenTitle')} description={t('admin.forbiddenText')} />
+        <Button to="/" variant="outline">{t('common.backHome')}</Button>
+      </section>
+    );
+  }
+  return <Suspense fallback={<section className="container section"><Spinner label={t('admin.loading')} /></section>}>{children}</Suspense>;
+}
+
+export function isAdmin(user) {
+  return ADMIN_ROLES.includes(user?.role);
+}
