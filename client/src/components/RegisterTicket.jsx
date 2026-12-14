@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { USE_MOCK_DATA } from '../api/client.js';
 import { useEventContent } from '../hooks/useEventContent.jsx';
@@ -9,10 +10,10 @@ const EMPTY = { name: '', email: '', phone: '' };
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
 const PHONE_CHARS_RE = /^[+\d\s().-]+$/;
 const STAGES = [
-  { at: 0, text: '0x1F // HANDSHAKE' },
-  { at: 0.3, text: '0x7A // VERIFYING PAYLOAD' },
-  { at: 0.6, text: '0xC4 // SIGNING KEY' },
-  { at: 0.85, text: '0xFF // ACCESS GRANTED' },
+  { at: 0, key: 'signUp.stageHandshake' },
+  { at: 0.3, key: 'signUp.stageVerify' },
+  { at: 0.6, key: 'signUp.stageSign' },
+  { at: 0.85, key: 'signUp.stageGranted' },
 ];
 
 function isValidPhone(value) {
@@ -22,17 +23,18 @@ function isValidPhone(value) {
   return digits.length >= 7 && digits.length <= 15;
 }
 
-function stageText(progress) {
-  for (let i = STAGES.length - 1; i >= 0; i--) if (progress >= STAGES[i].at) return STAGES[i].text;
-  return STAGES[0].text;
+function stageKey(progress) {
+  for (let i = STAGES.length - 1; i >= 0; i--) if (progress >= STAGES[i].at) return STAGES[i].key;
+  return STAGES[0].key;
 }
 
 // Section 04: Fill-in-the-blank manifesto signup with a hacker-style slide-to-execute rail.
 // Account creation only (Google or passwordless email link); team creation/joining happens after sign-in.
 export default function RegisterTicket() {
+  const { t } = useTranslation();
   const [form, setForm] = useState(EMPTY);
   const [status, setStatus] = useState('idle'); // idle | booting | done
-  const [errorText, setErrorText] = useState('');
+  const [errorKey, setErrorKey] = useState(''); // a key, so the message follows a language switch
   const [result, setResult] = useState(null);
   const bootTimer = useRef(0);
   const { venue } = useEventContent();
@@ -41,7 +43,7 @@ export default function RegisterTicket() {
 
   const update = (field) => (e) => {
     setForm((prev) => ({ ...prev, [field]: e.target.value }));
-    if (errorText) setErrorText('');
+    if (errorKey) setErrorKey('');
   };
 
   const cleanName = form.name.trim();
@@ -53,15 +55,18 @@ export default function RegisterTicket() {
   const missing = [!hasName && 'NAME', !hasEmail && 'EMAIL', !hasPhone && 'PHONE'].filter(Boolean);
   const isBooting = status === 'booting';
   const isArmed = missing.length === 0 && !isBooting;
+  const stepLock = status === 'done' ? 'signUp.stepVerified' : isBooting ? 'signUp.stepRunning' : isArmed ? 'signUp.stepReady' : 'signUp.stepLocked';
+  const namePlaceholder = t('signUp.namePlaceholder');
+  const firstName = result?.name?.split(' ')[0].toUpperCase();
 
   function submit(e, immediate = false) {
     e?.preventDefault();
     if (isBooting) return;
-    if (!hasName) { setErrorText('Name must be 2–60 characters.'); return; }
-    if (!hasEmail) { setErrorText('Enter a valid email address.'); return; }
-    if (!hasPhone) { setErrorText('Enter a valid phone number (e.g. +359 88 123 4567).'); return; }
+    if (!hasName) { setErrorKey('signUp.nameError'); return; }
+    if (!hasEmail) { setErrorKey('signUp.emailError'); return; }
+    if (!hasPhone) { setErrorKey('signUp.phoneError'); return; }
 
-    setErrorText('');
+    setErrorKey('');
     const finish = () => {
       setResult({ kind: 'email', name: cleanName, email: cleanEmail });
       setStatus('done');
@@ -76,7 +81,7 @@ export default function RegisterTicket() {
 
   function handleGoogle() {
     if (isBooting) return;
-    setErrorText('');
+    setErrorKey('');
     setResult({ kind: 'google' });
     setStatus('done');
   }
@@ -85,76 +90,72 @@ export default function RegisterTicket() {
     clearTimeout(bootTimer.current);
     setForm(EMPTY);
     setResult(null);
-    setErrorText('');
+    setErrorKey('');
     setStatus('idle');
   }
 
   return (
-    <section id="register" className="section manifesto dots" aria-label="Sign up for HackSofia">
+    <section id="register" className="section manifesto dots" aria-label={t('signUp.label')}>
       <div className="container">
         <div className="manifesto__head">
-          <h2 className="section-title font-display">SIGN UP</h2>
+          <h2 className="section-title font-display">{t('signUp.title')}</h2>
           <button type="button" className="manifesto__google font-mono" disabled={isBooting} onClick={handleGoogle}>
             <GoogleMark />
-            <span>CONTINUE WITH GOOGLE</span>
+            <span>{t('signUp.google')}</span>
             <span aria-hidden="true">→</span>
           </button>
         </div>
 
         <div className="manifesto__sheet always-dark">
           <div className="manifesto__steps font-mono" aria-hidden="true">
-            <span className={hasName ? 'is-lit' : ''}>01 NAME</span>
-            <span className={hasEmail ? 'is-lit' : ''}>02 EMAIL</span>
-            <span className={hasPhone ? 'is-lit' : ''}>03 PHONE</span>
+            <span className={hasName ? 'is-lit' : ''}>{t('signUp.stepName')}</span>
+            <span className={hasEmail ? 'is-lit' : ''}>{t('signUp.stepEmail')}</span>
+            <span className={hasPhone ? 'is-lit' : ''}>{t('signUp.stepPhone')}</span>
             <span className={isArmed || isBooting || status === 'done' ? 'is-lit' : ''}>
-              {status === 'done' ? '04 VERIFIED' : isBooting ? '04 RUNNING' : isArmed ? '04 READY' : '04 LOCKED'}
+              {t(stepLock)}
             </span>
           </div>
 
           {status === 'done' && result ? (
             <div className="manifesto__done" role="status">
               <div className="manifesto__stamp font-mono">
-                {result.kind === 'google'
-                  ? '● PREVIEW · GOOGLE SIGN-IN'
-                  : (USE_MOCK_DATA ? '● PREVIEW · EMAIL LINK' : '● SIGN-IN LINK SENT')}
+                {t(result.kind === 'google' ? 'signUp.previewGoogle' : USE_MOCK_DATA ? 'signUp.previewEmail' : 'signUp.linkSent')}
               </div>
               <p className="manifesto__done-title font-display">
                 {result.kind === 'google'
-                  ? 'GOOGLE SIGN-IN CONNECTS AT LAUNCH.'
-                  : `SEE YOU ${venue.name ? `AT ${venue.name.toUpperCase()}` : 'THERE'}, ${result.name.split(' ')[0].toUpperCase()}.`}
+                  ? t('signUp.googleTitle')
+                  : venue.name
+                    ? t('signUp.seeYouAt', { venue: venue.name.toUpperCase(), name: firstName })
+                    : t('signUp.seeYou', { name: firstName })}
               </p>
               <p className="manifesto__done-copy">
-                {result.kind === 'google'
-                  ? 'This design preview has no live auth backend yet. Once connected, this signs you in with Google so you can finish your profile and create or join a team.'
-                  : USE_MOCK_DATA
-                    ? `Preview only — no email was sent to ${result.email}. Once the backend is wired, this sends a 15-minute sign-in link; you’ll form or join a team inside your account.`
-                    : `We sent a 15-minute sign-in link to ${result.email}. Open it to finish your profile and create or join a team.`}
+                {t(result.kind === 'google' ? 'signUp.googleCopy' : USE_MOCK_DATA ? 'signUp.previewCopy' : 'signUp.sentCopy', { email: result.email })}
               </p>
               <div className="manifesto__done-actions font-mono">
-                <Link to="/teams" className="button button--accent">EXPLORE TEAMS →</Link>
-                <button type="button" className="button button--outline" onClick={reset}>SIGN UP ANOTHER</button>
+                <Link to="/teams" className="button button--accent">{t('signUp.explore')}</Link>
+                <button type="button" className="button button--outline" onClick={reset}>{t('signUp.another')}</button>
               </div>
             </div>
           ) : (
             <form className="manifesto__form" onSubmit={submit} noValidate>
               <p className="manifesto__sentence font-display">
-                <span>HI, I’M </span>
+                <span>{t('signUp.greeting')} </span>
                 {/* the name and its comma stay together, so a line never starts with "," */}
                 <span className="manifesto__group">
                   <input
                     className="manifesto__blank manifesto__blank--name"
-                    style={{ '--chars': Math.max(11, form.name.length + 2), '--shrink': Math.min(1, 14 / Math.max(14, form.name.length)) }}
+                    style={{ '--chars': Math.max(namePlaceholder.length + 2, form.name.length + 2), '--shrink': Math.min(1, 14 / Math.max(14, form.name.length)) }}
                     value={form.name}
                     onChange={update('name')}
-                    placeholder="YOUR NAME"
-                    aria-label="Your name"
+                    placeholder={namePlaceholder}
+                    aria-label={t('signUp.nameLabel')}
                     autoComplete="name"
                     maxLength={60}
                     required
                   />
                   <span className="manifesto__comma">,</span>
                 </span>{' '}
-                <span className="manifesto__group">REACH ME AT</span>{' '}
+                <span className="manifesto__group">{t('signUp.reachMe')}</span>{' '}
                 {/* email and phone travel as a pair */}
                 <span className="manifesto__group">
                   <input
@@ -164,7 +165,7 @@ export default function RegisterTicket() {
                     value={form.email}
                     onChange={update('email')}
                     placeholder="you@school.bg"
-                    aria-label="Email address"
+                    aria-label={t('signUp.emailLabel')}
                     autoComplete="email"
                     required
                   />
@@ -175,7 +176,7 @@ export default function RegisterTicket() {
                     value={form.phone}
                     onChange={update('phone')}
                     placeholder="+359 88 123 4567"
-                    aria-label="Phone number"
+                    aria-label={t('signUp.phoneLabel')}
                     autoComplete="tel"
                     maxLength={24}
                     required
@@ -183,7 +184,7 @@ export default function RegisterTicket() {
                 </span>
               </p>
 
-              {errorText && <p className="manifesto__error" role="alert">{errorText}</p>}
+              {errorKey && <p className="manifesto__error" role="alert">{t(errorKey)}</p>}
 
               <ExecuteRail
                 armed={isArmed}
@@ -205,6 +206,7 @@ export default function RegisterTicket() {
  * ticks with a tiny vibration every quarter of the way and buzzes when it lands.
  */
 function ExecuteRail({ armed, booting, onSlideComplete }) {
+  const { t } = useTranslation();
   const railRef = useRef(null);
   const knobRef = useRef(null);
   const sim = useRef({ x: 0, v: 0, target: 0, travel: 1, dragging: false, raf: 0, quarter: 0, done: false, pct: 0, visible: false });
@@ -352,11 +354,11 @@ function ExecuteRail({ armed, booting, onSlideComplete }) {
 
   const shown = booting ? 100 : pct;
   const statusLine = booting
-    ? '0xFF // GRANTING ACCESS…'
+    ? t('signUp.granting')
     : shown > 2
-      ? `[${String(shown).padStart(3, '0')}%] ${stageText(shown / 100)}` // percent first, so it shows even when the text gets cut on phones
+      ? `[${String(shown).padStart(3, '0')}%] ${t(stageKey(shown / 100))}` // percent first, so it shows even when the text gets cut on phones
       : armed
-        ? 'SLIDE TO SIGN UP →'
+        ? t('signUp.slide')
         : '';
 
   return (
@@ -379,7 +381,7 @@ function ExecuteRail({ armed, booting, onSlideComplete }) {
         onLostPointerCapture={() => { if (drag.current?.id != null) release(); }}
         onClick={onClick}
       >
-        <span>{booting ? 'RUNNING…' : '$ EXECUTE'}</span>
+        <span>{t(booting ? 'signUp.running' : 'signUp.execute')}</span>
         <span className="rail__grip" aria-hidden="true"><i /><i /><i /></span>
       </button>
     </div>

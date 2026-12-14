@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { EVENT } from '../../config.js';
 import { useEventContent } from '../../hooks/useEventContent.jsx';
+import { formatDate } from '../../i18n/format.js';
 import { prefersReducedMotion } from '../../utils/seeded.js';
 import ScrambleText from '../ScrambleText.jsx';
 import './WhenCalendar.css';
 
-const MONTH_NAMES = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
-const WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+// month 0–11; the 15th is safely inside the month in every time zone
+const monthName = (month) => formatDate(Date.UTC(2000, month, 15), { month: 'long' }).toUpperCase();
+// Monday first: 1 January 2024 was a Monday
+const weekLetters = () => Array.from({ length: 7 }, (_, i) => formatDate(Date.UTC(2024, 0, 1 + i), { weekday: 'narrow' }).toUpperCase());
 const FIRST_FLIP_MS = 380; // wait after scrolling into view
 // Earlier months to flip through (oldest first): fast at the start, slowing down into the event month.
 const FLIPS = [
@@ -45,6 +49,7 @@ const TOTAL_FLIPS = FLIPS.length;
 // WHEN: a tear-off calendar. Six earlier months sit on top and flip away fast at first, then
 // slow down as they land on the event month; the big year above ticks over as December goes.
 export default function WhenCalendar({ play }) {
+  const { t } = useTranslation();
   const [flipped, setFlipped] = useState(0);
   const { calendar } = useEventContent();
 
@@ -69,11 +74,13 @@ export default function WhenCalendar({ play }) {
   const top = sheets[Math.min(flipped, TOTAL_FLIPS)];
   const done = flipped === TOTAL_FLIPS;
 
+  const week = weekLetters();
+
   return (
     <div className={`cal${done ? ' cal--done' : ''}`}>
-      <span className="facts__label font-mono">WHEN</span>
+      <span className="facts__label font-mono">{t('when.label')}</span>
       <ScrambleText key={top.year} as="strong" className="cal__year font-display" text={String(top.year)} play={play} />
-      <div className="cal__pad" aria-label={`${MONTH_NAMES[calendar.month - 1]} ${calendar.year}`}>
+      <div className="cal__pad" aria-label={`${monthName(calendar.month - 1)} ${calendar.year}`}>
         {/* last in the DOM = on top */}
         {[...sheets].reverse().map((sheet) => {
           const gone = sheet.index < flipped;
@@ -87,10 +94,10 @@ export default function WhenCalendar({ play }) {
             >
               <Rings />
               <div className="cal__head font-display">
-                <span>{MONTH_NAMES[sheet.month]}</span>
+                <span>{monthName(sheet.month)}</span>
                 <span className="cal__head-year">{sheet.year}</span>
               </div>
-              <div className="cal__week font-mono" aria-hidden="true">{WEEK.map((d, k) => <span key={k}>{d}</span>)}</div>
+              <div className="cal__week font-mono" aria-hidden="true">{week.map((d, k) => <span key={k}>{d}</span>)}</div>
               <div className="cal__days font-display">
                 {sheet.cells.map((day, k) => (
                   <span key={k} className={day ? (k % 7 > 4 ? 'cal__day cal__day--weekend' : 'cal__day') : 'cal__blank'} style={{ '--i': k }}>
@@ -98,7 +105,7 @@ export default function WhenCalendar({ play }) {
                   </span>
                 ))}
               </div>
-              {isEvent && <div className="cal__foot font-mono">{EVENT.name} · {EVENT.durationHours}H</div>}
+              {isEvent && <div className="cal__foot font-mono">{EVENT.name} · {t('event.hoursShort', { count: EVENT.durationHours })}</div>}
             </div>
           );
         })}
@@ -109,15 +116,16 @@ export default function WhenCalendar({ play }) {
 
 /** Until the dates are set: one blank page. */
 function UndatedCalendar() {
+  const { t } = useTranslation();
   return (
     <div className="cal">
-      <span className="facts__label font-mono">WHEN</span>
-      <strong className="cal__year font-display">TBA</strong>
+      <span className="facts__label font-mono">{t('when.label')}</span>
+      <strong className="cal__year font-display">{t('when.tba')}</strong>
       <div className="cal__pad">
         <div className="cal__sheet cal__sheet--event">
           <Rings />
-          <div className="cal__head font-display">DATE TO BE ANNOUNCED</div>
-          <div className="cal__foot font-mono">{EVENT.name} · {EVENT.durationHours}H</div>
+          <div className="cal__head font-display">{t('when.unset')}</div>
+          <div className="cal__foot font-mono">{EVENT.name} · {t('event.hoursShort', { count: EVENT.durationHours })}</div>
         </div>
       </div>
     </div>

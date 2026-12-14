@@ -4,7 +4,6 @@
 `aria-label`, `alt`, `title`, placeholders and error messages.
 
 The site starts in Bulgarian. The BG / EN switch in the header saves the choice in the browser.
-Some older copy (home sections, `config.js`) is still hard-coded; it moves here in a follow-up.
 
 ## Add a string
 
@@ -48,6 +47,7 @@ Both languages have two forms, `_one` and `_other`. Pass the number as `count`:
 - `formatDate(settings.registrationDeadline)`: Sofia time; pass `Intl.DateTimeFormat` options to change the format.
   Returns `''` for a missing or invalid date, so give the reader a placeholder:
   `formatDate(settings.registrationDeadline) || t('…')`.
+- `formatDateRange(start, end)`: two days of an event, in Sofia time.
 - `formatNumber(1500)`
 - `localized(track, 'name')`: `nameBg` or `nameEn`, falling back to Bulgarian.
 - `personName(person)`: the name, or a placeholder while the profile is empty.
