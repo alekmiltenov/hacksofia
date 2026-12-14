@@ -1,5 +1,24 @@
-.nav { position: sticky; top: 0; z-index: 30; background: var(--black); border-bottom: 1px solid var(--grey-line); }
-.nav__bar { display: flex; align-items: center; gap: 12px 20px; padding-block: 10px; }
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background-color: var(--black);
+  border-bottom: 1px solid var(--grey-line);
+  transition: background-color 0.22s ease, border-bottom-color 0.22s ease;
+}
+/* Frosted glass only once scrolled; backdrop-filter itself is not transitioned to avoid per-frame blur work on phones */
+.nav--scrolled {
+  /* White or black sections pass under the bar: full-strength link text keeps 4.5:1 over either with this tint */
+  --text-2: var(--white);
+  background-color: color-mix(in srgb, var(--black) 60%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--white) 14%, transparent);
+  -webkit-backdrop-filter: blur(10px) saturate(160%);
+  backdrop-filter: blur(10px) saturate(160%);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .nav--scrolled { background-color: var(--black); border-bottom-color: var(--grey-border); }
+}
+.nav__bar { display: flex; align-items: center; gap: 12px 20px; max-width: none; padding-block: 10px; }
 
 .nav__logo { display: flex; align-items: center; padding: 8px 0; color: var(--white); text-decoration: none; }
 .nav__logo-svg { display: block; height: clamp(17px, 1.9vw, 22px); width: auto; }
@@ -56,7 +75,7 @@
 
 .nav__menu-button { display: none; width: 44px; height: 44px; padding: 0; align-items: center; justify-content: center; background: none; border: 1px solid var(--line-2); }
 
-.nav__sheet { display: none; padding: 4px 16px 18px; border-top: 1px solid var(--grey-line); }
+.nav__sheet { display: none; padding: 4px 16px 18px; border-top: 1px solid var(--grey-line); background: var(--black); }
 .nav__sheet-link { display: block; padding: 16px 0; font-size: 28px; text-decoration: none; border-bottom: 1px solid var(--grey-line); }
 .nav__sheet-link.active { color: var(--accent); }
 .nav__sheet-link.active::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 12px; vertical-align: 0.18em; background: var(--accent); }

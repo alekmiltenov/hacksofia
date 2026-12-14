@@ -10,6 +10,7 @@ import TeamPage from './pages/TeamPage.jsx';
 import BadgePage from './pages/BadgePage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import { ThemeProvider } from './hooks/useTheme.jsx';
+import { EventContentProvider } from './hooks/useEventContent.jsx';
 
 // Normal build: real URLs (/teams/rakia). Single-file build: #/teams/rakia (see vite.config.js).
 const Router = __HASH_ROUTER__ ? HashRouter : BrowserRouter;
@@ -18,17 +19,19 @@ const Router = __HASH_ROUTER__ ? HashRouter : BrowserRouter;
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ThemeProvider>
-      <Router>
-        <Routes>
-          <Route element={<Layout />}>
-            <Route index element={<HomePage />} />
-            <Route path="teams" element={<TeamsPage />} />
-            <Route path="teams/:teamId" element={<TeamPage />} />
-            <Route path="hackers/:personId" element={<BadgePage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Route>
-        </Routes>
-      </Router>
+      <EventContentProvider>
+        <Router>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route index element={<HomePage />} />
+              <Route path="teams" element={<TeamsPage />} />
+              <Route path="teams/:teamId" element={<TeamPage />} />
+              <Route path="hackers/:personId" element={<BadgePage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+          </Routes>
+        </Router>
+      </EventContentProvider>
     </ThemeProvider>
   </React.StrictMode>,
 );

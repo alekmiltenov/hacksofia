@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { USE_MOCK_DATA } from '../api/client.js';
-import { EVENT } from '../config.js';
+import { useEventContent } from '../hooks/useEventContent.jsx';
 import { prefersReducedMotion } from '../utils/seeded.js';
 import './RegisterTicket.css';
 
@@ -35,6 +35,7 @@ export default function RegisterTicket() {
   const [errorText, setErrorText] = useState('');
   const [result, setResult] = useState(null);
   const bootTimer = useRef(0);
+  const { venue } = useEventContent();
 
   useEffect(() => () => clearTimeout(bootTimer.current), []);
 
@@ -120,7 +121,7 @@ export default function RegisterTicket() {
               <p className="manifesto__done-title font-display">
                 {result.kind === 'google'
                   ? 'GOOGLE SIGN-IN CONNECTS AT LAUNCH.'
-                  : `SEE YOU AT ${EVENT.venue.name.toUpperCase()}, ${result.name.split(' ')[0].toUpperCase()}.`}
+                  : `SEE YOU ${venue.name ? `AT ${venue.name.toUpperCase()}` : 'THERE'}, ${result.name.split(' ')[0].toUpperCase()}.`}
               </p>
               <p className="manifesto__done-copy">
                 {result.kind === 'google'

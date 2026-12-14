@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
-import { HAS_TRACKS } from '../config.js';
+import { useEventContent } from '../hooks/useEventContent.jsx';
 import { seededRandom } from '../utils/seeded.js';
 import Avatar from './Avatar.jsx';
 import './TeamCard.css';
 
 // Ticket-style card for one team in the grid on the home page.
 export default function TeamCard({ team, number }) {
+  const hasTracks = useEventContent().tracks.length > 0;
   const random = seededRandom(team.id);
   const isFull = team.openRoles.length === 0;
   const coverStyle = {
@@ -21,7 +22,7 @@ export default function TeamCard({ team, number }) {
       </div>
       <div className="team-card__perforation" />
       <div className="team-card__body">
-        {HAS_TRACKS && team.track && <span className="team-card__track font-mono">TRACK · {team.track}</span>}
+        {hasTracks && team.track && <span className="team-card__track font-mono">TRACK · {team.track}</span>}
         <h3 className="team-card__name font-display">{team.name}</h3>
         <p className="team-card__pitch">{team.pitch}</p>
         <div className="team-card__footer">
