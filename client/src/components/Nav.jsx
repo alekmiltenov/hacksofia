@@ -11,6 +11,7 @@ import { useToast } from '../ui/Toast.jsx';
 import { scrollBehavior } from '../utils/seeded.js';
 import LanguageSwitch from './LanguageSwitch.jsx';
 import Logo from './Logo/Logo.jsx';
+import PendingCount from './PendingCount.jsx';
 import './Nav.css';
 
 export default function Nav() {
@@ -86,6 +87,7 @@ export default function Nav() {
         <LanguageSwitch />
         <Button to={account.to} shadow className="nav__register" onClick={sameSpot(account.to)}>
           <span className="nav__register-label">{account.label}</span>
+          {user && <PendingCount tone="light" />}
         </Button>
         {user && <Button variant="ghost" size="s" className="nav__sign-out" onClick={signOutAndClose}>{t('nav.signOut')}</Button>}
         <IconButton
