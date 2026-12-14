@@ -47,6 +47,21 @@ describe('Tabs', () => {
     expect(screen.getByRole('tabpanel', { name: 'Log' })).toHaveTextContent('Admin log');
   });
 
+  it('starts each tab fresh, even when two tabs show the same form', async () => {
+    const user = userEvent.setup();
+    function TeamTabs() {
+      const [tab, setTab] = useState('a');
+      const note = <input aria-label="Note" />;
+      const tabs = [{ id: 'a', label: 'Team A', content: note }, { id: 'b', label: 'Team B', content: note }];
+      return <Tabs label="Teams" tabs={tabs} value={tab} onChange={setTab} />;
+    }
+    render(<TeamTabs />);
+    await user.type(screen.getByRole('textbox', { name: 'Note' }), 'Team A draft');
+    await user.click(screen.getByRole('tab', { name: 'Team B' }));
+    expect(screen.getByRole('textbox', { name: 'Note' })).toHaveValue('');
+    expect(screen.getByRole('tab', { name: 'Team B' })).toHaveAttribute('aria-controls', screen.getByRole('tabpanel').id);
+  });
+
   it('opens a tab on click', async () => {
     render(<AdminTabs />);
     await userEvent.click(screen.getByRole('tab', { name: 'Log' }));

@@ -1,10 +1,8 @@
 import Alert from './Alert.jsx';
 
-// Summary at the top of a form after a failed submit: what went wrong, then each field's problem.
-// errors: [{ message, fieldId? }]. With fieldId (the id given to that Field) the line is a link that focuses it.
-export default function FormError({ title, errors = [] }) {
+export default function FormError({ title, errors = [], ...props }) {
   return (
-    <Alert tone="error" title={title}>
+    <Alert {...props} tone="error" title={title}>
       {errors.length > 0 && (
         <ul>
           {errors.map((error) => (

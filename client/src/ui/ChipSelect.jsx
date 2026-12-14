@@ -1,11 +1,27 @@
+import { useEffect, useRef } from 'react';
 import { useField } from './Field.jsx';
 import './ChipSelect.css';
 
-// Several choices from a fixed list, shown as chips (skills). Each chip is a native checkbox, so a form submits
-// every chosen value under `name`. Put it in <Field group> for the question, hint and error.
-// options: [{ value, label }]. value: array of chosen values. onChange(nextArray).
-export default function ChipSelect({ name, options, value, onChange, disabled = false, ref }) {
+// Each chip is a native checkbox, so a form submits every chosen value under `name`.
+// In a required <Field group>, the form's native validation fails until at least one chip is chosen
+// (requiredMessage is what the browser shows). Forms with noValidate check value.length themselves.
+export default function ChipSelect({
+  name,
+  options,
+  value,
+  onChange,
+  disabled = false,
+  requiredMessage = 'Pick at least one',
+  className = '',
+  ...props
+}) {
   const field = useField();
+  const firstRef = useRef(null);
+  const isMissing = Boolean(field?.required) && value.length === 0;
+
+  useEffect(() => {
+    firstRef.current?.setCustomValidity(isMissing ? requiredMessage : '');
+  }, [isMissing, requiredMessage]);
 
   function toggle(optionValue) {
     const isChosen = value.includes(optionValue);
@@ -13,10 +29,11 @@ export default function ChipSelect({ name, options, value, onChange, disabled = 
   }
 
   return (
-    <div ref={ref} className="ui-chips">
-      {options.map((option) => (
+    <div {...props} className={`ui-chips ${className}`}>
+      {options.map((option, index) => (
         <label key={option.value} className="ui-chip">
           <input
+            ref={index === 0 ? firstRef : undefined}
             type="checkbox"
             className="ui-chip__input"
             name={name}

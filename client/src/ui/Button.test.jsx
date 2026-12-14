@@ -57,11 +57,38 @@ describe('Button', () => {
     expect(screen.getByRole('link', { name: 'Email us' })).toHaveAttribute('href', 'mailto:team@example.com');
   });
 
-  it('renders a disabled link without an href', () => {
-    render(<MemoryRouter><Button to="/teams" disabled>All teams</Button></MemoryRouter>);
+  it.each([
+    ['disabled `to`', { to: '/teams', disabled: true }],
+    ['disabled `href`', { href: '/teams', disabled: true }],
+    ['loading `to`', { to: '/teams', loading: true }],
+    ['loading `href`', { href: '/teams', loading: true }],
+  ])('a %s link can’t be followed, clicked or reached by keyboard', async (_, props) => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(<MemoryRouter><Button onClick={onClick} {...props}>All teams</Button></MemoryRouter>);
     const link = screen.getByRole('link', { name: 'All teams' });
     expect(link).toHaveAttribute('aria-disabled', 'true');
     expect(link).not.toHaveAttribute('href');
+    await user.click(link);
+    await user.tab();
+    expect(link).not.toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('a loading link says it is busy', () => {
+    render(<Button href="/teams" loading>All teams</Button>);
+    expect(screen.getByRole('link', { name: 'All teams' })).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('a loading button ignores Enter too', async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(<Button loading onClick={onClick}>Save</Button>);
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(onClick).not.toHaveBeenCalled();
   });
 });
 

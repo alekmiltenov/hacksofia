@@ -4,18 +4,25 @@ import IconButton from './IconButton.jsx';
 import { CloseIcon } from './icons.jsx';
 import './Dialog.css';
 
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE = 'a[href], button, input:not([type="hidden"]), select, textarea, [tabindex]';
 
-// A modal window over the page. Controlled: show it with open, and close it in onClose (Esc and the × call it).
-// While open: focus moves to the first control inside (not the ×), Tab stays inside, the page doesn't scroll,
-// and on close focus goes back to whatever opened it. Don't use autoFocus inside; the first control gets focus.
-// actions: the buttons along the bottom. size: s | m | l. On phones it's a sheet from the bottom.
 // role="alertdialog" is for questions that need an answer (ConfirmDialog): no ×, and the text is its description.
-export default function Dialog({ open, onClose, title, children, actions, size = 'm', role = 'dialog', closeLabel = 'Close' }) {
+export default function Dialog({
+  open,
+  onClose,
+  title,
+  children,
+  actions,
+  size = 'm',
+  role = 'dialog',
+  closeLabel = 'Close',
+  initialFocusRef,
+}) {
+  const backdropRef = useRef(null);
   const panelRef = useRef(null);
   const titleId = useId();
   const bodyId = useId();
-  useModalFocus(open, panelRef);
+  useModal(open, backdropRef, panelRef, initialFocusRef);
   if (!open) return null;
 
   function onKeyDown(event) {
@@ -29,7 +36,11 @@ export default function Dialog({ open, onClose, title, children, actions, size =
 
   return createPortal(
     // pressing on the backdrop mustn't move focus out of the dialog
-    <div className={`ui-dialog ui-dialog--${size}`} onMouseDown={(e) => e.target === e.currentTarget && e.preventDefault()}>
+    <div
+      ref={backdropRef}
+      className={`ui-dialog ui-dialog--${size}`}
+      onMouseDown={(e) => e.target === e.currentTarget && e.preventDefault()}
+    >
       <div
         ref={panelRef}
         className="ui-dialog__panel"
@@ -54,38 +65,54 @@ export default function Dialog({ open, onClose, title, children, actions, size =
   );
 }
 
-/** Focus in on open, page scroll locked while open, focus back to the opener on close. */
-function useModalFocus(open, panelRef) {
+/**
+ * While open: everything else on the page is inert (no focus, no clicks, hidden from screen readers),
+ * the page doesn't scroll, and focus starts inside. On close all of it is undone and focus goes back to the opener.
+ */
+function useModal(open, backdropRef, panelRef, initialFocusRef) {
   useEffect(() => {
     if (!open) return undefined;
     const opener = document.activeElement;
     const { overflow } = document.body.style;
     document.body.style.overflow = 'hidden';
+    // Only touch what isn't inert yet, so a nested dialog leaves the outer dialog's work alone on close.
+    const madeInert = [...document.body.children].filter((el) => el !== backdropRef.current && !el.hasAttribute('inert'));
+    madeInert.forEach((el) => el.setAttribute('inert', ''));
+
     const panel = panelRef.current;
-    const first = [...panel.querySelectorAll(FOCUSABLE)].find((el) => !el.classList.contains('ui-dialog__close'));
-    (first ?? panel).focus();
+    const first = tabbables(panel).find((el) => !el.classList.contains('ui-dialog__close'));
+    (initialFocusRef?.current ?? first ?? panel).focus();
     return () => {
+      madeInert.forEach((el) => el.removeAttribute('inert'));
       document.body.style.overflow = overflow;
       opener?.focus?.();
     };
-  }, [open, panelRef]);
+  }, [open, backdropRef, panelRef, initialFocusRef]);
 }
 
 /** Tab from the last control goes to the first, Shift+Tab from the first goes to the last. */
 function keepTabInside(event, panel) {
-  const items = [...panel.querySelectorAll(FOCUSABLE)];
-  if (items.length === 0) {
-    event.preventDefault();
-    return;
+  // Read at keypress time: controls can appear, hide or get disabled while the dialog is open.
+  const items = tabbables(panel);
+  const index = items.indexOf(document.activeElement);
+  let next;
+  if (items.length === 0) next = panel;
+  else if (event.shiftKey && index <= 0) next = items.at(-1);
+  else if (!event.shiftKey && (index === -1 || index === items.length - 1)) next = items[0];
+  if (!next) return; // the browser moves between the controls in between
+  event.preventDefault();
+  next.focus();
+}
+
+/** The controls inside the panel that Tab can reach, in page order. */
+function tabbables(panel) {
+  return [...panel.querySelectorAll(FOCUSABLE)].filter((el) => el.tabIndex >= 0 && !el.disabled && isShown(el, panel));
+}
+
+function isShown(el, panel) {
+  if (getComputedStyle(el).visibility === 'hidden') return false;
+  for (let node = el; node !== panel; node = node.parentElement) {
+    if (getComputedStyle(node).display === 'none') return false;
   }
-  const first = items[0];
-  const last = items.at(-1);
-  const active = document.activeElement;
-  if (event.shiftKey && (active === first || active === panel)) {
-    event.preventDefault();
-    last.focus();
-  } else if (!event.shiftKey && active === last) {
-    event.preventDefault();
-    first.focus();
-  }
+  return true;
 }

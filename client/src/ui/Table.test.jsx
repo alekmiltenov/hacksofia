@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -23,6 +24,24 @@ describe('Table', () => {
     expect(screen.getByRole('table', { name: 'Teams' })).toBeInTheDocument();
     expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Name↕', 'Members↕', 'Track']);
     expect(screen.getAllByRole('cell', { name: 'AI' })).toHaveLength(1);
+  });
+
+  it('ties every cell to its column header, sortable or not, for the phone card layout', () => {
+    render(<Table caption="Teams" columns={COLUMNS} rows={TEAMS} />);
+    const headers = screen.getAllByRole('columnheader');
+    const cells = within(screen.getAllByRole('row')[1]).getAllByRole('cell');
+    cells.forEach((cell, i) => {
+      expect(cell).toHaveAttribute('headers', headers[i].id);
+      expect(cell).toHaveAttribute('data-label', COLUMNS[i].label);
+    });
+  });
+
+  it('on phones keeps every header and the visible labels readable by screen readers', () => {
+    const css = readFileSync('src/ui/Table.css', 'utf8'); // jsdom doesn't apply media queries
+    const phone = css.slice(css.indexOf('@media (max-width: 640px)'));
+    expect(phone).toContain('.ui-table th');
+    expect(phone).not.toMatch(/th[^{]*\{[^}]*display:\s*none/); // would drop non-sortable headers
+    expect(phone).not.toMatch(/content:[^;]*\//); // alt text after / would replace the label
   });
 
   it('sorts by a column, ascending then descending, numbers as numbers', async () => {

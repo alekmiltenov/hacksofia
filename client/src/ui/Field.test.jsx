@@ -49,6 +49,24 @@ describe('Field', () => {
     expect(screen.getByLabelText('Email')).toHaveAttribute('id', 'email');
   });
 
+  it('keeps its id, label, hint and error wired when the control gets its own id and description', () => {
+    render(
+      <>
+        <p id="email-help">We never show it publicly</p>
+        <Field label="Email" id="email" hint="From your sign-in" error="Not an email">
+          <TextInput id="other" aria-describedby="email-help" />
+        </Field>
+        <Field label="Grade" error="Choose one"><Select id="other-grade" aria-describedby="email-help" options={SIZES} /></Field>
+        <Field label="Bio" error="Too long"><TextArea aria-describedby="email-help" /></Field>
+      </>,
+    );
+    const input = screen.getByLabelText('Email');
+    expect(input).toHaveAttribute('id', 'email');
+    expect(input).toHaveAccessibleDescription('From your sign-in Not an email We never show it publicly');
+    expect(screen.getByRole('combobox', { name: 'Grade' })).toHaveAccessibleDescription('Choose one We never show it publicly');
+    expect(screen.getByRole('textbox', { name: 'Bio' })).toHaveAccessibleDescription('Too long We never show it publicly');
+  });
+
   it('passes ref and the control’s own props through', async () => {
     const ref = createRef();
     render(<Field label="Name"><TextInput ref={ref} placeholder="Ana" /></Field>);
@@ -61,7 +79,7 @@ describe('Field', () => {
         <RadioGroup name="tshirt" options={SIZES} value="" onChange={() => {}} />
       </Field>,
     );
-    const group = screen.getByRole('group', { name: 'T-shirt' });
+    const group = screen.getByRole('group', { name: 'T-shirt (required)' });
     expect(group).toHaveAccessibleDescription('Pick a size');
     expect(screen.getByRole('radio', { name: 'S' })).toBeRequired();
     expect(screen.getByRole('radio', { name: 'S' })).toHaveAttribute('aria-invalid', 'true');
@@ -79,6 +97,18 @@ describe('RadioGroup', () => {
 });
 
 describe('Checkbox and Switch', () => {
+  it('add their hint to a description they are given', () => {
+    render(
+      <>
+        <p id="rules-note">Updated today</p>
+        <Checkbox label="I accept the rules" hint="Read them first" aria-describedby="rules-note" />
+        <Switch label="Looking for a team" hint="Shown on your badge" aria-describedby="rules-note" />
+      </>,
+    );
+    expect(screen.getByRole('checkbox')).toHaveAccessibleDescription('Read them first Updated today');
+    expect(screen.getByRole('switch')).toHaveAccessibleDescription('Shown on your badge Updated today');
+  });
+
   it('are native checkboxes, the switch with role switch', async () => {
     render(
       <>

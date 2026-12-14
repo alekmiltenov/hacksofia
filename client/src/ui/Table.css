@@ -32,7 +32,8 @@ th[aria-sort] .ui-table__arrow { color: var(--accent); }
   .ui-table, .ui-table thead, .ui-table tbody, .ui-table tr, .ui-table td { display: block; }
   .ui-table thead tr { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); border-bottom: var(--border-2) solid var(--white); }
   .ui-table th { padding: var(--space-2) 0; border: 0; }
-  .ui-table th:not(.ui-table__sortable) { display: none; }
+  /* off screen, not display: none, so screen readers still name each cell's column */
+  .ui-table th:not(.ui-table__sortable) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .ui-table tbody tr { margin-top: var(--space-3); background: var(--surface); border: var(--border-2) solid var(--line-2); }
   .ui-table tbody tr:has(.ui-table__full) { background: none; border: 0; }
   /* the label sits in the left 40%, the value flows in the rest at its natural size */
@@ -40,7 +41,6 @@ th[aria-sort] .ui-table__arrow { color: var(--accent); }
   .ui-table td:last-child { border-bottom: 0; }
   .ui-table td::before {
     content: attr(data-label);
-    content: attr(data-label) / ''; /* the header already names the cell for screen readers */
     position: absolute;
     top: 14px;
     left: 12px;

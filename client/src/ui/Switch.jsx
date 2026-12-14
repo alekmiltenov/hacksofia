@@ -1,8 +1,8 @@
 import { useId } from 'react';
+import { joinIds } from './Field.jsx';
 import './Checkbox.css';
 
-// An on/off setting that applies at once ("Looking for a team", "Theme revealed"). A native checkbox with
-// role="switch", so it still submits with a form. Every other prop (checked, onChange, name, ref, …) goes to it.
+// A native checkbox with role="switch", so it still submits with a form.
 export default function Switch({ label, hint, className = '', ...props }) {
   const hintId = useId();
   return (
@@ -11,9 +11,9 @@ export default function Switch({ label, hint, className = '', ...props }) {
         <input
           type="checkbox"
           role="switch"
-          className="ui-check__input ui-check__input--switch"
-          aria-describedby={hint ? hintId : undefined}
           {...props}
+          className="ui-check__input ui-check__input--switch"
+          aria-describedby={joinIds(hint && hintId, props['aria-describedby'])}
         />
         <span className="ui-switch" aria-hidden="true" />
         <span className="ui-check__label">{label}</span>

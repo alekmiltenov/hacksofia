@@ -5,13 +5,11 @@ import './Toast.css';
 const ToastContext = createContext(null);
 const VISIBLE_MS = 6000;
 
-// Short messages after an action ("Saved", "Request sent"). Wrap the app once in <ToastProvider>, then:
-//   const showToast = useToast();  showToast('Saved', { tone: 'success' });
-// tone: info | success | warning | error (errors stay until dismissed). The list is a polite live region that's
-// always on the page, so screen readers announce each new toast.
+// The list is a polite live region that's always on the page, so screen readers announce each new toast.
 export function ToastProvider({ dismissLabel = 'Dismiss', children }) {
   const [toasts, setToasts] = useState([]);
   const lastId = useRef(0);
+  const isWindowFocused = useWindowFocus();
 
   const dismiss = useCallback((id) => setToasts((list) => list.filter((toast) => toast.id !== id)), []);
   const showToast = useCallback((message, { tone = 'info', title } = {}) => {
@@ -25,7 +23,7 @@ export function ToastProvider({ dismissLabel = 'Dismiss', children }) {
       {children}
       <div className="ui-toasts" aria-live="polite">
         {toasts.map((toast) => (
-          <ToastItem key={toast.id} toast={toast} dismissLabel={dismissLabel} onDismiss={dismiss} />
+          <ToastItem key={toast.id} toast={toast} isWindowFocused={isWindowFocused} dismissLabel={dismissLabel} onDismiss={dismiss} />
         ))}
       </div>
     </ToastContext.Provider>
@@ -39,12 +37,18 @@ export function useToast() {
   return showToast;
 }
 
-function ToastItem({ toast, dismissLabel, onDismiss }) {
+// A timed toast waits while it's hovered or focused, and while the window is in the background, so nobody
+// loses it mid-read or has its Dismiss button vanish under the keyboard. The full time restarts after.
+function ToastItem({ toast, isWindowFocused, dismissLabel, onDismiss }) {
+  const [isHovered, setIsHovered] = useState(false);
+  const [hasFocus, setHasFocus] = useState(false);
+  const isPaused = isHovered || hasFocus || !isWindowFocused;
+
   useEffect(() => {
-    if (toast.tone === 'error') return undefined; // errors wait for the reader
+    if (toast.tone === 'error' || isPaused) return undefined; // errors wait for the reader
     const timer = setTimeout(() => onDismiss(toast.id), VISIBLE_MS);
     return () => clearTimeout(timer);
-  }, [toast, onDismiss]);
+  }, [toast, isPaused, onDismiss]);
 
   return (
     <Alert
@@ -54,8 +58,27 @@ function ToastItem({ toast, dismissLabel, onDismiss }) {
       className="ui-toast"
       dismissLabel={dismissLabel}
       onDismiss={() => onDismiss(toast.id)}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onFocus={() => setHasFocus(true)}
+      onBlur={(e) => setHasFocus(e.currentTarget.contains(e.relatedTarget))}
     >
       {toast.message}
     </Alert>
   );
+}
+
+function useWindowFocus() {
+  const [isFocused, setIsFocused] = useState(true);
+  useEffect(() => {
+    const onFocus = () => setIsFocused(true);
+    const onBlur = () => setIsFocused(false);
+    window.addEventListener('focus', onFocus);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, []);
+  return isFocused;
 }

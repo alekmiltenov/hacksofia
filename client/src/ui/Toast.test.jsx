@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider, useToast } from './Toast.jsx';
@@ -28,6 +28,48 @@ describe('Toast', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderWithToasts();
     await user.click(screen.getByRole('button', { name: 'Save' }));
+    act(() => vi.advanceTimersByTime(6000));
+    expect(screen.queryByText('Profile saved')).not.toBeInTheDocument();
+  });
+
+  it('waits while the mouse is over it, then gets the full time again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderWithToasts();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.hover(screen.getByText('Profile saved'));
+    act(() => vi.advanceTimersByTime(60000));
+    expect(screen.getByText('Profile saved')).toBeInTheDocument();
+    await user.unhover(screen.getByText('Profile saved'));
+    act(() => vi.advanceTimersByTime(5000));
+    expect(screen.getByText('Profile saved')).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(1000));
+    expect(screen.queryByText('Profile saved')).not.toBeInTheDocument();
+  });
+
+  it('never removes the Dismiss button while it has keyboard focus', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderWithToasts();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.tab(); // Save → Dismiss
+    expect(screen.getByRole('button', { name: 'Dismiss' })).toHaveFocus();
+    act(() => vi.advanceTimersByTime(60000));
+    expect(screen.getByRole('button', { name: 'Dismiss' })).toHaveFocus();
+    await user.tab({ shift: true });
+    act(() => vi.advanceTimersByTime(6000));
+    expect(screen.queryByText('Profile saved')).not.toBeInTheDocument();
+  });
+
+  it('waits while the window is in the background', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderWithToasts();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.blur(window);
+    act(() => vi.advanceTimersByTime(60000));
+    expect(screen.getByText('Profile saved')).toBeInTheDocument();
+    fireEvent.focus(window);
     act(() => vi.advanceTimersByTime(6000));
     expect(screen.queryByText('Profile saved')).not.toBeInTheDocument();
   });

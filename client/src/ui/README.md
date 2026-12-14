@@ -22,25 +22,32 @@ Switch themes there with the COLOUR button.
    `loadingLabel`, `retryLabel`, `cancelLabel`); pass translated text when i18n lands.
 6. Import each component from its own file: `import Button from '../ui/Button.jsx'`. There's no index file.
 
-Every component passes other props (`name`, `onClick`, `aria-*`, `ref`, …) to its main element. React 19 passes
-`ref` as a normal prop, so refs reach the native `<input>`, `<button>`, … without `forwardRef`.
+**`className`, `ref` and other props.** Every component except the overlays (`Dialog`, `ConfirmDialog`,
+`ToastProvider`) follows one rule:
+- `className` is added to the **outermost** element, so you can place and size any component in a layout.
+- `ref` and every prop not listed below (`name`, `onClick`, `id`, `aria-*`, `data-*`, …) go to the **main** element:
+  the native control in `TextInput`, `TextArea`, `Select`, `Checkbox` and `Switch` (for the last three that's inside
+  a wrapper); the `<button>`/`<a>` in `Button` and `IconButton`; the outermost element everywhere else.
+- React 19 passes `ref` as a normal prop, so no `forwardRef` is needed.
+- Inside a `Field`, the Field owns the control's `id`: set it on the `Field`. A control's own `aria-describedby` is
+  added to the Field's hint and error, not swapped for them.
 
 ## Components
 
 **Actions**
-- `Button` — `variant` accent | dark | light | outline | ghost | danger, `size` s | m | l, `shadow`, `loading` (stays focusable, ignores clicks, `aria-busy`), `disabled`; `to` renders a router Link, `href` an `<a>`. `dark` is for light areas; `ghost` is the mono "EMAIL US →" link style.
+- `Button` — `variant` accent | dark | light | outline | ghost | danger, `size` s | m | l, `shadow`, `loading` (stays focusable, ignores clicks, `aria-busy`), `disabled`; `to` renders a router Link, `href` an `<a>`. A `disabled` or `loading` link has no href and no click handler, so it can't be followed, clicked or tabbed to. `dark` is for light areas; `ghost` is the mono "EMAIL US →" link style.
 - `IconButton` — square button with only an icon; `label` (required) is its accessible name and tooltip. Takes Button props.
 - `icons.jsx` — `CloseIcon`, `CheckIcon` for IconButtons.
 
 **Forms** (controlled: `value` + `onChange`; native elements, so they submit with a `<form>`)
-- `Field` — `label`, `hint`, `error`, `required`, `id`; wires the control's id, `aria-describedby`, `aria-invalid` and `required`. `group` makes it a fieldset + legend, for RadioGroup, ChipSelect or several checkboxes.
+- `Field` — `label`, `hint`, `error`, `required`, `id`; wires the control's id, `aria-describedby`, `aria-invalid` and `required`. `group` makes it a fieldset + legend, for RadioGroup, ChipSelect or several checkboxes; a required group adds a hidden "(required)" to its legend (`requiredLabel`).
 - `TextInput` — one line (`type` text, email, tel, url, …). Inside a Field.
 - `TextArea` — several lines. Inside a Field.
 - `Select` — native dropdown; `options` [{ value, label }], `placeholder`. Inside a Field.
 - `Checkbox` — one yes/no with its own `label` and `hint`. Inside `<Field group>` when it needs an error.
 - `Switch` — an on/off setting that applies at once; `label`, `hint`; a checkbox with role switch.
 - `RadioGroup` — one of a few: `name`, `options`, `value`, `onChange(value)`, `disabled`. Inside `<Field group>`.
-- `ChipSelect` — several from a fixed list (skills): `name`, `options`, `value` (array), `onChange(array)`, `disabled`. Inside `<Field group>`.
+- `ChipSelect` — several from a fixed list (skills): `name`, `options`, `value` (array), `onChange(array)`, `disabled`. Inside `<Field group>`. In a `required` Field, native form validation fails until one is chosen (`requiredMessage` is the browser's message); forms with `noValidate`, like our profile forms, check `value.length` themselves and show the Field `error`.
 - `FormError` — summary after a failed submit: `title`, `errors` [{ message, fieldId? }]; with `fieldId` (the Field's `id`) each line links to its field.
 
 **Surfaces**
@@ -51,22 +58,23 @@ Every component passes other props (`name`, `onClick`, `aria-*`, `ref`, …) to 
 
 **Feedback**
 - `Alert` — message in the page: `tone` info | success | warning | error, `title`, children, `onDismiss`. Errors and warnings use role alert, the others role status.
-- `ToastProvider` + `useToast` — wrap the app once; `const showToast = useToast(); showToast('Saved', { tone: 'success', title })`. Errors stay until dismissed, the rest leave after 6 s. Announced through a polite live region.
+- `ToastProvider` + `useToast` — wrap the app once; `const showToast = useToast(); showToast('Saved', { tone: 'success', title })`. Errors stay until dismissed, the rest leave after 6 s, counted only while the toast isn't hovered or focused and the window is in front. Announced through a polite live region.
 - `Spinner` — busy indicator; `label` (screen readers; `null` = decoration), `size` s | m | l.
 - `Skeleton` — dotted placeholder while loading; `width`, `height`. Hidden from screen readers.
 - `EmptyState` — dashed "nothing here yet" box: `title`, children, `action`.
 - `ErrorState` — loading failed: `title`, children, `onRetry`, `retryLabel`. Role alert.
 
 **Overlays**
-- `Dialog` — modal: `open`, `onClose`, `title`, children, `actions`, `size` s | m | l. Focuses the first control (not the ×), keeps Tab inside, Esc closes, locks page scroll, gives focus back to the opener, `aria-modal`. A bottom sheet on phones. Don't use `autoFocus` inside.
-- `ConfirmDialog` — "are you sure?" before anything that can't be undone: `open`, `title`, children, `confirmLabel`, `onConfirm`, `onCancel`, `loading`. Focus starts on Cancel.
+- `Dialog` — modal: `open`, `onClose`, `title`, children, `actions`, `size` s | m | l. Focuses the first control (not the ×) or `initialFocusRef`, keeps Tab inside (skipping hidden and disabled controls), makes the rest of the page `inert`, Esc closes, locks page scroll, gives focus back to the opener, `aria-modal`. Dialogs can open from inside dialogs. A bottom sheet on phones. Don't use `autoFocus` inside.
+- `ConfirmDialog` — "are you sure?" before anything that can't be undone: `open`, `title`, children, `confirmLabel`, `onConfirm`, `onCancel`, `loading`. Focus starts on Cancel, even when the text has a link.
 
 **Structure**
 - `PageHeader` — top of a page: `eyebrow` (wrap a part in `<b>` to colour it), `title` (the page's `<h1>`), `description`, `actions`.
 - `Section` — titled part of a page (`<h2>`): `title`, `eyebrow`, `actions`, children.
-- `Tabs` — views that replace each other: `label`, `tabs` [{ id, label, content }], `value`, `onChange(id)`. ← → Home End.
-- `Table` — admin lists: `caption`, `columns` [{ key, label, render?, sortable?, sortValue?, align? }], `rows`, `rowKey`, `loading`, `empty`. Click a sortable head to sort; on phones each row becomes a card. No pagination: the API returns full lists.
+- `Tabs` — views that replace each other: `label`, `tabs` [{ id, label, content }], `value`, `onChange(id)`. ← → Home End. Only the open tab's content is mounted and each tab's panel starts fresh, so keep drafts that must survive a switch in state above the Tabs.
+- `Table` — admin lists: `caption`, `columns` [{ key, label, render?, sortable?, sortValue?, align? }], `rows`, `rowKey`, `loading`, `empty`. Click a sortable head to sort; on phones each row becomes a card, every cell labelled and tied to its column header (`headers`). No pagination: the API returns full lists.
 
 ## Tests
 
-`npm test` in `client/` (Vitest + Testing Library, jsdom). Tests sit next to the components as `*.test.jsx`.
+`npm test` in `client/` (Vitest + Testing Library, jsdom); CI runs it. Tests sit next to the components as `*.test.jsx`;
+`conventions.test.jsx` checks the `className`/`ref` rule above for every component.

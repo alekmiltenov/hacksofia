@@ -1,10 +1,9 @@
 import { useId, useRef } from 'react';
 import './Tabs.css';
 
-// Views of one page that replace each other (admin: Users / Teams / Mentors). Controlled:
-// tabs: [{ id, label, content }], value: the open tab's id, onChange(id). label: what the tabs are, for screen readers.
-// Keyboard: ← → move between tabs (and open them), Home and End jump to the first and last.
-export default function Tabs({ label, tabs, value, onChange }) {
+// Only the open tab's content is mounted, and it's keyed by the tab, so switching tabs starts the new panel
+// fresh: a draft typed in one tab never shows up in another. Keep state above Tabs if it must survive a switch.
+export default function Tabs({ label, tabs, value, onChange, className = '', ...props }) {
   const baseId = useId();
   const tabRefs = useRef({});
   const active = tabs.find((tab) => tab.id === value) ?? tabs[0];
@@ -18,7 +17,7 @@ export default function Tabs({ label, tabs, value, onChange }) {
   }
 
   return (
-    <div className="ui-tabs">
+    <div className={`ui-tabs ${className}`} {...props}>
       <div className="ui-tabs__list" role="tablist" aria-label={label} onKeyDown={onKeyDown}>
         {tabs.map((tab) => {
           const isActive = tab === active;
@@ -31,7 +30,7 @@ export default function Tabs({ label, tabs, value, onChange }) {
               role="tab"
               className="ui-tabs__tab"
               aria-selected={isActive}
-              aria-controls={`${baseId}-panel`}
+              aria-controls={isActive ? `${baseId}-panel-${tab.id}` : undefined}
               tabIndex={isActive ? 0 : -1}
               onClick={() => onChange(tab.id)}
             >
@@ -40,7 +39,14 @@ export default function Tabs({ label, tabs, value, onChange }) {
           );
         })}
       </div>
-      <div id={`${baseId}-panel`} className="ui-tabs__panel" role="tabpanel" aria-labelledby={`${baseId}-${active.id}`} tabIndex={0}>
+      <div
+        key={active.id}
+        id={`${baseId}-panel-${active.id}`}
+        className="ui-tabs__panel"
+        role="tabpanel"
+        aria-labelledby={`${baseId}-${active.id}`}
+        tabIndex={0}
+      >
         {active.content}
       </div>
     </div>

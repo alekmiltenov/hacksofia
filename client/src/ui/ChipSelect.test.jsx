@@ -11,11 +11,11 @@ const SKILLS = [
   { value: 'design', label: 'Design' },
 ];
 
-function SkillsForm({ onSubmit }) {
-  const [skills, setSkills] = useState(['backend']);
+function SkillsForm({ onSubmit, initial = ['backend'], required = false }) {
+  const [skills, setSkills] = useState(initial);
   return (
     <form aria-label="Profile" onSubmit={(e) => { e.preventDefault(); onSubmit(new FormData(e.target).getAll('skills')); }}>
-      <Field label="Skills" group>
+      <Field label="Skills" group required={required}>
         <ChipSelect name="skills" options={SKILLS} value={skills} onChange={setSkills} />
       </Field>
       <button type="submit">Save</button>
@@ -51,5 +51,21 @@ describe('ChipSelect', () => {
     await user.click(screen.getByText('Design'));
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(submitted).toEqual(['backend', 'design']);
+  });
+
+  it('when required, fails native validation until a chip is chosen, and says it is required', async () => {
+    const user = userEvent.setup();
+    let submitted;
+    render(<SkillsForm required initial={[]} onSubmit={(skills) => { submitted = skills; }} />);
+    expect(screen.getByRole('group', { name: 'Skills (required)' })).toBeInTheDocument();
+    const form = screen.getByRole('form', { name: 'Profile' });
+    expect(form.checkValidity()).toBe(false);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(submitted).toBeUndefined();
+
+    await user.click(screen.getByText('Design'));
+    expect(form.checkValidity()).toBe(true);
+    await user.click(screen.getByText('Design'));
+    expect(form.checkValidity()).toBe(false);
   });
 });

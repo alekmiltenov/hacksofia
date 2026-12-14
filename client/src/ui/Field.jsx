@@ -3,25 +3,35 @@ import './Field.css';
 
 const FieldContext = createContext(null);
 
-// Label, hint and error around one form control. The control inside (TextInput, TextArea, Select) picks up its
-// id, aria-describedby, aria-invalid and required from here, so screen readers read all of it with the control.
-// group: for RadioGroup, ChipSelect or several checkboxes; renders a <fieldset> whose <legend> is the label.
-// id: the control's id (a group's is on its fieldset), if you need it, e.g. for a FormError link; otherwise one is made up.
-export default function Field({ label, hint, error, required = false, group = false, id, className = '', children }) {
+// The Field owns its control's id (set `id` on the Field, not on the control), so the label, hint and error
+// can't come apart from it. group renders a <fieldset> whose <legend> is the label, for several controls.
+export default function Field({
+  label,
+  hint,
+  error,
+  required = false,
+  group = false,
+  id,
+  requiredLabel = 'required',
+  className = '',
+  children,
+  ...props
+}) {
   const autoId = useId();
   const controlId = id ?? `${autoId}control`;
   const hintId = hint ? `${controlId}-hint` : undefined;
   const errorId = error ? `${controlId}-error` : undefined;
-  const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
+  const describedBy = joinIds(hintId, errorId);
   const Root = group ? 'fieldset' : 'div';
   const Label = group ? 'legend' : 'label';
 
   return (
-    <Root id={group ? controlId : undefined} className={`ui-field ${className}`} aria-describedby={group ? describedBy : undefined}>
+    <Root {...props} id={group ? controlId : undefined} className={`ui-field ${className}`} aria-describedby={group ? describedBy : undefined}>
       <Label className="ui-field__label" htmlFor={group ? undefined : controlId}>
         {label}
-        {/* the control's own `required` is what screen readers announce */}
         {required && <span className="ui-field__required" aria-hidden="true">*</span>}
+        {/* a single control announces its own `required`; a group has no such attribute, so it says it here */}
+        {required && group && <>{' '}<span className="visually-hidden">({requiredLabel})</span></>}
       </Label>
       {hint && <p id={hintId} className="ui-field__hint">{hint}</p>}
       <FieldContext.Provider value={{ id: group ? undefined : controlId, describedBy, invalid: Boolean(error), required }}>
@@ -42,14 +52,20 @@ export function useField() {
   return useContext(FieldContext);
 }
 
-/** Attributes that wire a single control to its Field. Props given to the control itself win. */
-export function useFieldProps() {
+/** A single control's props with its Field's wiring added: the Field's id wins, descriptions are joined. */
+export function useFieldProps(props) {
   const field = useField();
-  if (!field) return {};
+  if (!field) return props;
   return {
-    id: field.id,
-    'aria-describedby': field.describedBy,
-    'aria-invalid': field.invalid || undefined,
-    required: field.required || undefined,
+    ...props,
+    id: field.id ?? props.id,
+    'aria-describedby': joinIds(field.describedBy, props['aria-describedby']),
+    'aria-invalid': field.invalid || props['aria-invalid'],
+    required: field.required || props.required,
   };
+}
+
+/** Space-separated ids for aria-describedby, skipping empty ones; undefined when there are none. */
+export function joinIds(...ids) {
+  return ids.filter(Boolean).join(' ') || undefined;
 }
