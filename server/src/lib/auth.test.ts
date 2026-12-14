@@ -4,10 +4,11 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { auth, getSession } from './auth.js';
 import { db } from './db.js';
 
-vi.mock('./db.js', async () => {
+vi.mock('./db.js', async (importOriginal) => {
   const { PrismaPg } = await import('@prisma/adapter-pg');
   const { PrismaClient } = await import('../generated/prisma/client.js');
   return {
+    ...(await importOriginal<typeof import('./db.js')>()),
     db: new PrismaClient({
       adapter: new PrismaPg({
         connectionString: process.env.DATABASE_URL,

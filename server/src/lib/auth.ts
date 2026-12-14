@@ -9,13 +9,28 @@ import { magicLink } from 'better-auth/plugins/magic-link';
 import { google, verifyGoogleIdToken } from 'better-auth/social-providers';
 import { z } from 'zod';
 import type { Prisma } from '../generated/prisma/client.js';
-import { authDatabase, lockEmailSignIn } from './auth-database.js';
+import {
+  authDatabase,
+  googleSignInDatabase,
+  lockEmailSignIn,
+} from './auth-database.js';
 import { db } from './db.js';
 import { sendSignInEmail } from './email.js';
 import { logger } from './logger.js';
 
 export const authOrigin = new URL(
-  z.httpUrl().parse(process.env.BETTER_AUTH_URL),
+  z
+    .union([
+      z.httpUrl(),
+      z.url({ protocol: /^http$/, hostname: /^localhost$/ }),
+    ])
+    .refine(
+      (url) =>
+        process.env.NODE_ENV !== 'production' ||
+        new URL(url).protocol === 'https:',
+      'BETTER_AUTH_URL must use HTTPS in production.',
+    )
+    .parse(process.env.BETTER_AUTH_URL),
 ).origin;
 const masterAdminEmail = process.env.MASTER_ADMIN_EMAIL;
 const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
@@ -145,11 +160,12 @@ export async function withSignInTransaction<T>(
   email?: string,
 ) {
   const { adapter, options } = await auth.$context;
+  const signInDatabase = email ? authDatabase : googleSignInDatabase;
   return runWithTransaction(
     {
       ...adapter,
       transaction: (run) =>
-        authDatabase.$transaction(async (tx) => {
+        signInDatabase.$transaction(async (tx) => {
           if (email) await lockEmailSignIn(tx, normalizeEmail(email));
           const transaction = prismaAdapter(tx, { provider: 'postgresql' })(
             options,

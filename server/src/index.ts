@@ -37,16 +37,19 @@ if (process.env.NODE_ENV === 'production') {
   }
 }
 
-const [{ app }, { db }, { createShutdownHandler }] = await Promise.all([
-  import('./app.js'),
-  import('./lib/db.js'),
-  import('./lib/shutdown.js'),
-]);
+const [{ app }, { db, googleSignInDb }, { createShutdownHandler }] =
+  await Promise.all([
+    import('./app.js'),
+    import('./lib/db.js'),
+    import('./lib/shutdown.js'),
+  ]);
 
 const server = app.listen(port);
 const shutdown = createShutdownHandler({
   server,
-  disconnect: () => db.$disconnect(),
+  async disconnect() {
+    await Promise.all([db.$disconnect(), googleSignInDb.$disconnect()]);
+  },
 });
 
 process.on('SIGTERM', shutdown);
