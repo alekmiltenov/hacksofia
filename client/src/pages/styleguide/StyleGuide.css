@@ -1,0 +1,37 @@
+/* Layout of the style guide page only. Nothing here is for real screens: those use src/ui. */
+.sg { padding-block: 26px 120px; }
+.sg-toc { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); margin: calc(-1 * var(--space-4)) 0 var(--space-7); }
+.sg-part + .sg-part { margin-top: var(--space-8); }
+
+.sg-demo { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: var(--space-3) var(--space-5); padding: var(--space-4) 0; border-bottom: var(--border-1) dashed var(--line-1); }
+.sg-demo__label { margin: 0; padding-top: 12px; font-family: var(--font-mono); font-size: var(--type-label-s); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); }
+.sg-demo__items { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+.sg-demo__items--column { flex-direction: column; align-items: stretch; max-width: 640px; }
+.sg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: var(--space-5); padding: var(--space-4) 0; }
+.sg-note { margin: 0; font-size: var(--type-body-s); color: var(--text-3); }
+.sg-form { display: flex; flex-direction: column; gap: var(--space-5); max-width: 640px; }
+.sg-form__actions, .sg-switches { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); }
+.sg-swapped { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-5); border: var(--border-2) dashed var(--line-2); }
+.sg-dark { display: flex; flex-direction: column; gap: var(--space-4); margin-top: var(--space-5); padding: var(--space-5); background: var(--black); }
+.sg-light { display: flex; flex-wrap: wrap; gap: var(--space-4); padding: var(--space-4); background: var(--white); color: var(--black); }
+
+/* A still copy of the focus ring, to show the focus state without a keyboard */
+.sg-focus,
+.sg-focus-inside :is(.ui-chip, .ui-radio):first-child,
+.sg-focus-inside .ui-check__box { outline: var(--focus-width) solid var(--accent-readable); outline-offset: var(--focus-offset); }
+
+/* Tokens */
+.sg-type { display: grid; gap: var(--space-3); padding: var(--space-4) 0; }
+.sg-type__row { display: grid; grid-template-columns: 170px minmax(0, 1fr); align-items: baseline; gap: var(--space-5); }
+.sg-type__display { margin: 0; font-family: var(--font-display); font-stretch: var(--font-display-stretch); font-weight: 900; line-height: var(--leading-display); text-transform: uppercase; overflow-wrap: anywhere; }
+.sg-type__mono { margin: 0; font-family: var(--font-mono); letter-spacing: var(--tracking-label); text-transform: uppercase; }
+.sg-type__body { margin: 0; }
+.sg-swatch { display: flex; flex-direction: column; gap: var(--space-2); width: 120px; font-family: var(--font-mono); font-size: var(--type-label-s); color: var(--text-3); }
+.sg-swatch span { height: 48px; border: var(--border-1) solid var(--line-2); }
+.sg-space { display: block; height: 14px; background: var(--accent); }
+.sg-shadow { display: grid; place-items: center; width: 96px; height: 64px; background: var(--surface); border: var(--border-2) solid var(--white); font-family: var(--font-mono); font-size: var(--type-label-s); }
+
+@media (max-width: 640px) {
+  .sg-demo, .sg-type__row { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  .sg-demo__label { padding-top: 0; }
+}

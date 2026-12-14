@@ -151,9 +151,18 @@ function toCalendarMonth(date) {
 // The location is one line, e.g. "Venue name, street, city": the first part is the venue's name.
 // The coordinates belong to the drawn map, so they come from config.js.
 function toVenue(location) {
-  if (!location) return { name: null, address: '', line: i18n.t('event.venueTba'), coordinates: '' };
+  if (!location) {
+    const unset = i18n.t('event.venueTba');
+    return { name: null, address: '', full: unset, line: unset.toUpperCase(), coordinates: '' };
+  }
   const [name, ...rest] = location.split(',');
-  return { name: name.trim(), address: rest.join(',').trim(), line: location, coordinates: EVENT.venue.coordinates };
+  return {
+    name: name.trim(),
+    address: rest.join(',').trim(),
+    full: location,
+    line: location,
+    coordinates: EVENT.venue.coordinates,
+  };
 }
 
 // No deadline set means sign-ups are open.

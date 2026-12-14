@@ -1,0 +1,23 @@
+/* TextInput, TextArea and Select share this box: page-coloured, square, 2px line, white edge on focus. */
+.ui-input {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 10px 14px;
+  background: var(--black);
+  color: var(--white);
+  border: var(--border-2) solid var(--line-2);
+  border-radius: var(--radius-none);
+  font-family: var(--font-body);
+  font-size: 16px; /* 16px or more keeps iPhones from zooming in on focus */
+  line-height: 1.4;
+  transition: border-color var(--duration-fast);
+}
+.ui-input::placeholder { color: var(--text-4); opacity: 1; }
+.ui-input:hover { border-color: var(--text-4); }
+.ui-input:focus { border-color: var(--white); }
+.ui-input[aria-invalid='true'] { border-color: var(--danger); }
+.ui-input:disabled { background: none; border-style: dashed; border-color: var(--line-2); color: var(--text-4); cursor: not-allowed; }
+
+.ui-input--area { min-height: 120px; resize: vertical; }

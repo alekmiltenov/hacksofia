@@ -1,0 +1,64 @@
+.ui-table-wrap { overflow-x: auto; }
+.ui-table { width: 100%; border-collapse: collapse; font-size: var(--type-body-s); line-height: 1.45; }
+.ui-table th {
+  padding: 10px 12px;
+  border-bottom: var(--border-2) solid var(--white);
+  font-family: var(--font-mono);
+  font-size: var(--type-label-s);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-align: left;
+  text-transform: uppercase;
+  vertical-align: bottom;
+  white-space: nowrap;
+  color: var(--text-3);
+}
+.ui-table td { padding: 12px; border-bottom: var(--border-1) solid var(--line-1); vertical-align: middle; }
+.ui-table tbody tr:hover { background: var(--surface); }
+.ui-table .ui-table__end { text-align: right; }
+.ui-table .ui-table__full { padding: var(--space-4) 0; }
+.ui-table .ui-table__full:empty { padding: 0; }
+.ui-table tbody tr:has(.ui-table__full):hover { background: none; }
+
+/* the padding makes a bigger target; the negative margin keeps sortable heads in line with the others */
+.ui-table__sort { display: inline-flex; align-items: center; gap: 6px; margin: -6px 0; padding: 6px 0; background: none; border: 0; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; }
+.ui-table__sort:hover,
+th[aria-sort] .ui-table__sort { color: var(--white); }
+.ui-table__arrow { color: var(--text-4); }
+th[aria-sort] .ui-table__arrow { color: var(--accent); }
+
+/* Touch screens: sort buttons get the 44px touch height (the header row grows to fit) */
+@media (pointer: coarse) {
+  .ui-table__sort { min-height: var(--control-m); margin: -8px 0; }
+}
+
+/* Phones: the sortable headers become a row of sort buttons, each row a card of "label  value" lines */
+@media (max-width: 640px) {
+  .ui-table, .ui-table thead, .ui-table tbody, .ui-table tr, .ui-table td { display: block; }
+  .ui-table thead tr { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); border-bottom: var(--border-2) solid var(--white); }
+  .ui-table th { padding: var(--space-2) 0; border: 0; }
+  /* off screen, not display: none, so screen readers still name each cell's column */
+  .ui-table th:not(.ui-table__sortable) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .ui-table tbody tr { margin-top: var(--space-3); background: var(--surface); border: var(--border-2) solid var(--line-2); }
+  .ui-table tbody tr:has(.ui-table__full) { background: none; border: 0; }
+  /* the label sits in the left 40%, the value flows in the rest at its natural size */
+  .ui-table td { position: relative; min-height: 42px; padding: 10px 12px 10px calc(40% + 12px); }
+  .ui-table td:last-child { border-bottom: 0; }
+  .ui-table td::before {
+    content: attr(data-label);
+    position: absolute;
+    top: 14px;
+    left: 12px;
+    width: calc(40% - 12px);
+    line-height: 1.2;
+    font-family: var(--font-mono);
+    font-size: var(--type-label-s);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .ui-table .ui-table__end { text-align: left; }
+  .ui-table .ui-table__full { display: block; padding: 0; }
+  .ui-table .ui-table__full::before { content: none; }
+}

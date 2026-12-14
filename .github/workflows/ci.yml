@@ -39,7 +39,11 @@ jobs:
             client/package-lock.json
       - run: npm ci
       - run: npm run check
-      - run: npm ci && npm run build
+      - run: npm ci
+        working-directory: client
+      - run: npm test
+        working-directory: client
+      - run: npm run build
         working-directory: client
         env:
           VITE_API_URL: /api

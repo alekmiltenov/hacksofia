@@ -53,7 +53,7 @@ export const getSteps = ({ dates, venue, themeRevealed, signUp, discordUrl }, t)
     now: true,
     link: discordUrl && { href: discordUrl, label: t('how.discord') },
   },
-  { title: t('how.themeTitle'), text: t('how.themeText'), when: themeRevealed ? t('how.themeRevealed') : t('event.dateTba') },
+  { title: t('how.themeTitle'), text: t('how.themeText'), when: themeRevealed ? t('how.themeRevealed') : t('event.dateTba').toUpperCase() },
   {
     title: t('event.hours', { count: EVENT.durationHours }),
     text: venue.name ? t('how.buildTextAt', { venue: venue.name }) : t('how.buildText'),
@@ -69,7 +69,7 @@ export const getFaq = ({ venue, datesText }, t) => [
   { q: t('faq.soloQuestion'), a: t('faq.soloAnswer') },
   { q: t('faq.sizeQuestion'), a: t('faq.sizeAnswer', EVENT.teamSize) },
   { q: t('faq.themeQuestion'), a: t('faq.themeAnswer') },
-  { q: t('faq.whereQuestion'), a: t('faq.whereAnswer', { venue, dates: datesText }) },
+  { q: t('faq.whereQuestion'), a: t('faq.whereAnswer', { venue: venue.full, dates: datesText }) },
   // Add these once they're decided: what to bring, whether under-18s need a parent's permission.
 ];
 

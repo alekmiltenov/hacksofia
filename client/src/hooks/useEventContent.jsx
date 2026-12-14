@@ -9,19 +9,20 @@ import { formatDate, localized } from '../i18n/format.js';
 // The event facts admins can change. Without a backend it's the example data in config.js;
 // with one it starts as placeholders and fills in from the API, loaded once for the whole site.
 
-function exampleContent() {
+function exampleContent(i18n) {
   const { calendar, venue, tracks } = EVENT;
   const [address, city] = [localized(venue, 'address'), localized(venue, 'city')];
   const month = formatDate(new Date(Date.UTC(calendar.year, calendar.month - 1, 15)), { month: 'long' });
-  const datesText = `${month[0].toUpperCase()}${month.slice(1)} ${calendar.year}`;
+  const monthYear = `${month[0].toUpperCase()}${month.slice(1)} ${calendar.year}`;
   return {
     ...toEventSettings({ themeBg: EVENT.themeBg, themeEn: EVENT.themeEn }),
-    dates: datesText.toUpperCase(),
-    datesText,
+    dates: monthYear.toUpperCase(),
+    datesText: i18n.t('event.daysSoon', { month: monthYear }),
     calendar,
     venue: {
       name: venue.name,
       address: `${address}, ${city}`,
+      full: `${venue.name}, ${address}, ${city}`,
       line: `${venue.name} · ${city}`,
       coordinates: venue.coordinates,
     },
@@ -52,7 +53,7 @@ export function EventContentProvider({ children }) {
   const content = useMemo(
     () =>
       USE_MOCK_DATA
-        ? exampleContent()
+        ? exampleContent(i18n)
         : { ...toEventSettings(loaded.settings), ...toSponsors(loaded.sponsors), ...toTracks(loaded.tracks) },
     [loaded, i18n.language],
   );

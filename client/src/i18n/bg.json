@@ -20,12 +20,13 @@
     "hoursShort": "{{count}} Ч",
     "teamSize": "{{min}}–{{max}} ДУШИ",
     "prizes": "{{amount}}+ €",
-    "dateTba": "ДАТАТА ПРЕДСТОИ",
-    "venueTba": "МЯСТОТО ПРЕДСТОИ",
+    "dateTba": "Датата предстои",
+    "venueTba": "Мястото предстои",
     "themeUnset": "ОЧАКВАЙТЕ",
     "openNow": "ОТВОРЕНО",
     "openUntil": "ОТВОРЕНО ДО {{date}}",
-    "closed": "ЗАТВОРЕНО"
+    "closed": "ЗАТВОРЕНО",
+    "daysSoon": "{{month}}, точните дни предстоят"
   },
   "hero": {
     "label": "{{name}}, {{hours}}-часов хакатон в {{city}}",
@@ -177,7 +178,7 @@
     "themeQuestion": "Каква е темата?",
     "themeAnswer": "Ще я обявим преди събитието — за всички по едно и също време.",
     "whereQuestion": "Къде и кога?",
-    "whereAnswer": "{{venue}}. {{dates}}, точните дни предстоят."
+    "whereAnswer": "{{venue}}. {{dates}}."
   },
   "footer": {
     "contactUnset": "ИМЕЙЛ ЗА КОНТАКТ",

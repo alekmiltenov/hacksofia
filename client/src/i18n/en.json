@@ -20,12 +20,13 @@
     "hoursShort": "{{count}}H",
     "teamSize": "{{min}}–{{max}} PEOPLE",
     "prizes": "€{{amount}}+",
-    "dateTba": "DATE TBA",
-    "venueTba": "VENUE TO BE ANNOUNCED",
+    "dateTba": "Date TBA",
+    "venueTba": "Venue to be announced",
     "themeUnset": "TO BE REVEALED",
     "openNow": "OPEN NOW",
     "openUntil": "OPEN UNTIL {{date}}",
-    "closed": "CLOSED"
+    "closed": "CLOSED",
+    "daysSoon": "{{month}}, exact days coming soon"
   },
   "hero": {
     "label": "{{name}}, {{hours}} hour hackathon in {{city}}",
@@ -177,7 +178,7 @@
     "themeQuestion": "What is the theme?",
     "themeAnswer": "It gets revealed before the event, to everyone at the same time.",
     "whereQuestion": "Where and when?",
-    "whereAnswer": "{{venue}}. {{dates}}, exact days coming soon."
+    "whereAnswer": "{{venue}}. {{dates}}."
   },
   "footer": {
     "contactUnset": "CONTACT EMAIL",

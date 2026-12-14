@@ -1,0 +1,14 @@
+.ui-section + .ui-section { margin-top: var(--space-7); }
+.ui-section__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--space-3) var(--space-5); margin-bottom: var(--space-5); padding-top: var(--space-3); border-top: var(--border-2) solid var(--line-2); }
+.ui-section__eyebrow { margin: 0 0 var(--space-2); font-family: var(--font-mono); font-size: var(--type-label-s); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--text-3); }
+.ui-section__eyebrow b { color: var(--accent); }
+.ui-section__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-stretch: var(--font-display-stretch);
+  font-weight: 900;
+  font-size: var(--type-display-m);
+  line-height: 1;
+  text-transform: uppercase;
+}
+.ui-section__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }

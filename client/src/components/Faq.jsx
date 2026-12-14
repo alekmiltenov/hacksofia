@@ -9,8 +9,7 @@ export default function Faq() {
   const [open, setOpen] = useState(0);
   const baseId = useId();
   const { t } = useTranslation();
-  const { venue, datesText } = useEventContent();
-  const faq = getFaq({ venue: `${venue.name}, ${venue.address}`, datesText }, t);
+  const faq = getFaq(useEventContent(), t);
   if (!faq.length) return null;
   const half = Math.ceil(faq.length / 2);
   return (

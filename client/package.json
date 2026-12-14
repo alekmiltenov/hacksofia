@@ -8,7 +8,8 @@
     "build": "vite build",
     "build:single": "vite build --mode single",
     "build:banners": "vite build --mode banners",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run"
   },
   "dependencies": {
     "d3-geo": "^3.1.2",
@@ -19,8 +20,13 @@
     "react-router-dom": "7.18.7"
   },
   "devDependencies": {
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "@vitejs/plugin-react": "6.3.1",
+    "jsdom": "^31.3.0",
     "vite": "8.4.2",
-    "vite-plugin-singlefile": "^2.3.4"
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
   }
 }

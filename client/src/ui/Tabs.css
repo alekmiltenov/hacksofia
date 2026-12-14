@@ -1,0 +1,24 @@
+/* The open tab is a solid accent block, like the active page in the nav. The row scrolls sideways on phones. */
+/* full width, so too many tabs scroll the row instead of widening a flex parent (a wrapping column grows to its widest item) */
+.ui-tabs { width: 100%; }
+.ui-tabs__list { display: flex; gap: 2px; overflow-x: auto; border-bottom: var(--border-2) solid var(--line-2); scrollbar-width: none; }
+.ui-tabs__tab {
+  flex: none;
+  min-height: var(--control-m);
+  padding: 10px 16px;
+  background: none;
+  border: 0;
+  font-family: var(--font-mono);
+  font-size: var(--type-label);
+  font-weight: 700;
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+  color: var(--text-3);
+  transition: color var(--duration-fast);
+}
+.ui-tabs__tab:hover { color: var(--white); }
+.ui-tabs__tab[aria-selected='true'] { background: var(--accent-fill); background-size: var(--accent-size); animation: var(--accent-anim); color: var(--black); }
+/* the row clips outlines, so the ring sits inside the tab, in the tab's own text colour */
+.ui-tabs__tab:focus-visible { outline: var(--focus-width) solid currentColor; outline-offset: calc(-2 * var(--focus-width)); }
+.ui-tabs__panel { padding-top: var(--space-5); }
+.ui-tabs__panel:focus-visible { outline-offset: var(--space-1); }

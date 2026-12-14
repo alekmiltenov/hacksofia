@@ -1,3 +1,5 @@
+/* the tilt pushes the strip's ends past the screen; clip the sides only, so the tilted corners still show above and below */
+.ticker-clip { overflow-x: clip; }
 .ticker {
   position: relative;
   z-index: 2;
