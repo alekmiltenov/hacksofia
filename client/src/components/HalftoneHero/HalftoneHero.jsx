@@ -40,7 +40,7 @@ export default function HalftoneHero({ onRegisterClick, grid = DOT_GRID }) {
   live.current.flow = isAnimated(theme);
   live.current.titleInk = colours.text;
 
-  useHeroAnimation({ heroRef, canvasRef, fallbackRef, titleRef, titleCanvasRef, taglineRef, tilt, live, grid, visible });
+  useHeroAnimation({ heroRef, canvasRef, fallbackRef, titleRef, titleCanvasRef, taglineRef, tilt, live, grid, visible, colours });
   useFlashCycle({ live, setInverted, setGlitching, enabled: canFlash && visible });
 
   return (
@@ -67,7 +67,7 @@ export default function HalftoneHero({ onRegisterClick, grid = DOT_GRID }) {
       </div>
       <div className="hero__footer">
         <button type="button" className="hero__cta font-display" onClick={onRegisterClick}>REGISTER YOUR TEAM →</button>
-        {tiltPermission.needed && (
+        {tiltPermission.needed && !reduced && (
           <button type="button" className="hero__tilt font-mono" onClick={tiltPermission.request}>↻ TAP TO TILT</button>
         )}
         <span className="hero__location font-mono">
