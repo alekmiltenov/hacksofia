@@ -40,7 +40,7 @@ Switch themes there with the COLOUR button.
 ## Components
 
 **Actions**
-- `Button` — `variant` accent | dark | light | outline | ghost | chip | danger, `size` s | m | l, `shadow`, `loading` (stays focusable, ignores clicks, `aria-busy`), `disabled`; `to` renders a router Link, `href` an `<a>`. A `disabled` or `loading` link has no href and no click handler, so it can't be followed, clicked or tabbed to. `dark` is for light areas; `ghost` is the mono "EMAIL US →" link style (the ink in light areas); `chip` is an on/off filter: give it `aria-pressed` and put the set in a `role="group"` with an `aria-label`.
+- `Button` — `variant` accent | dark | light | outline | ghost | chip | danger, `size` s | m | l, `shadow`, `loading` (stays focusable, ignores clicks, `aria-busy`), `disabled`; `to` renders a router Link, `href` an `<a>`. A `disabled` or `loading` link has no href and no click handler, so it can't be followed, clicked or tabbed to. `dark` is for light areas; `ghost` is the mono "EMAIL US →" link style (the ink in light areas); `chip` is an on/off filter: give it `aria-pressed` and put the set in a `role="group"` with an `aria-label`; on, it fills with the accent (with the ink in light areas).
 - `IconButton` — square button with only an icon; `label` (required) is its accessible name and tooltip. Takes Button props.
 - `icons.jsx` — `CloseIcon`, `CheckIcon` for IconButtons.
 

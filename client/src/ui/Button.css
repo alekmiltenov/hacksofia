@@ -43,7 +43,8 @@
 }
 .ui-button--ghost:hover { text-decoration: underline; text-underline-offset: 5px; }
 
-/* chip: an on/off filter (aria-pressed), mono like ChipSelect's chips; filled with the area's ink when on */
+/* chip: an on/off filter (aria-pressed), mono like ChipSelect's chips. On, it fills with the accent like a chosen
+   chip; in light areas (.ink-block) with the ink instead, where a light accent would vanish. */
 .ui-button--chip {
   border-color: currentColor;
   background: none;
@@ -53,7 +54,8 @@
   font-weight: 700;
   letter-spacing: var(--tracking-mono);
 }
-.ui-button--chip[aria-pressed='true'] { border-color: var(--accent-readable); background: var(--black); color: var(--accent); }
+.ui-button--chip[aria-pressed='true'] { border-color: var(--accent); background-color: var(--accent); color: var(--black); }
+.ink-block .ui-button--chip[aria-pressed='true'] { border-color: var(--black); background-color: var(--black); color: var(--accent); }
 
 .ui-button--shadow { box-shadow: var(--shadow-m) var(--button-shadow); }
 .ui-button:is(.ui-button--accent, .ui-button--dark, .ui-button--light, .ui-button--danger, .ui-button--outline):not(:disabled, [aria-disabled='true']):hover {
