@@ -10,7 +10,23 @@ export const adminExport = Router();
 adminExport.get('/participants.csv', requireNoBody, async (req, res) => {
   exportQuery.parse(req.query);
   const users = await db.user.findMany({
-    include: { team: { select: { name: true } } },
+    select: {
+      name: true,
+      email: true,
+      emailVerified: true,
+      school: true,
+      grade: true,
+      skills: true,
+      github: true,
+      bio: true,
+      tshirtSize: true,
+      allergies: true,
+      phone: true,
+      locale: true,
+      role: true,
+      team: { select: { name: true } },
+      createdAt: true,
+    },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
   });
   const header = [
@@ -53,11 +69,17 @@ adminExport.get('/participants.csv', requireNoBody, async (req, res) => {
 adminExport.get('/teams.csv', requireNoBody, async (req, res) => {
   exportQuery.parse(req.query);
   const teams = await db.team.findMany({
-    include: {
+    select: {
+      name: true,
       leader: { select: { name: true, email: true } },
       members: { select: { name: true }, orderBy: { name: 'asc' } },
       track: { select: { nameBg: true } },
       mentor: { select: { name: true } },
+      projectTitle: true,
+      projectDescription: true,
+      repoUrl: true,
+      websiteUrl: true,
+      createdAt: true,
     },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
   });

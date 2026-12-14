@@ -214,6 +214,48 @@ it('gives the last spot to exactly one of two concurrent invitation accepts', as
   expect(sentEmails()).toHaveLength(1);
 });
 
+it('creates only one pending invitation when two identical invitations race', async () => {
+  const leaderCookie = await login(leaderId);
+  let responses: Promise<request.Response[]> | undefined;
+  try {
+    await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Team" WHERE id = ${teamId} FOR UPDATE`;
+      responses = Promise.all([
+        post(`/api/teams/${teamId}/invitations`, leaderCookie).send({
+          userId: inviteeId,
+        }),
+        post(`/api/teams/${teamId}/invitations`, leaderCookie).send({
+          userId: inviteeId,
+        }),
+      ]);
+      await vi.waitFor(
+        async () => {
+          const [{ waiting }] = await db.$queryRaw<{ waiting: number }[]>`
+            SELECT count(*)::int AS waiting FROM pg_stat_activity
+            WHERE datname = current_database()
+              AND query LIKE '%FROM "Team"%FOR UPDATE%'
+              AND cardinality(pg_blocking_pids(pid)) > 0`;
+          expect(waiting).toBe(2);
+        },
+        { timeout: 3000 },
+      );
+    });
+  } finally {
+    await responses;
+  }
+
+  const results = await responses!;
+  expect(results.map(({ status }) => status).sort()).toEqual([201, 409]);
+  const failed = results.find(({ status }) => status === 409);
+  expect(failed?.body).toMatchObject({ error: 'invitation_already_pending' });
+  expect(
+    await db.invitation.count({
+      where: { teamId, userId: inviteeId, status: 'pending' },
+    }),
+  ).toBe(1);
+  expect(sentEmails()).toHaveLength(1);
+});
+
 async function login(userId: string) {
   const { test } = await testAuth.$context;
   const {
