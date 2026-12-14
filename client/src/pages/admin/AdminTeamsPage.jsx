@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { createTeam, deleteTeam, getIncompleteTeams, listMentors, listTeams, listTracks, listUsers, updateTeam } from '../../api/adminApi.js';
+import { createTeam, deleteTeam, getIncompleteTeams, listTeams, listTracks, listUsers, mentorsApi, updateTeam } from '../../api/adminApi.js';
 import { useApi } from '../../hooks/useApi.js';
 import { errorMessage, localized, personName } from '../../i18n/format.js';
 import Badge from '../../ui/Badge.jsx';
@@ -38,6 +38,7 @@ export default function AdminTeamsPage() {
     deleteTitle: t('admin.teams.deleteTitle'),
     deleteText: (team) => t('admin.teams.deleteText', { name: team.name, count: team.members.length }),
     empty: t('admin.teams.empty'),
+    saveErrors: { mentor_full: t('admin.teams.fix.mentor_full') },
   };
   const columns = [
     { key: 'name', label: t('admin.teams.name'), sortable: true },
@@ -92,7 +93,7 @@ function ProjectBadge({ team }) {
 
 // Everything the forms, the members dialog and the matching view choose from
 async function loadChoices() {
-  const [teams, users, tracks, mentors, incomplete] = await Promise.all([listTeams(), listUsers(), listTracks(), listMentors(), getIncompleteTeams()]);
+  const [teams, users, tracks, mentors, incomplete] = await Promise.all([listTeams(), listUsers(), listTracks(), mentorsApi.list(), getIncompleteTeams()]);
   return { teams, users, tracks, mentors, incomplete };
 }
 

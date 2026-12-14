@@ -6,10 +6,10 @@ import {
   createTeam,
   deleteTeam,
   getIncompleteTeams,
-  listMentors,
   listTeams,
   listTracks,
   listUsers,
+  mentorsApi,
   removeTeamMember,
   updateTeam,
 } from '../../api/adminApi.js';
@@ -21,7 +21,7 @@ vi.mock('../../api/adminApi.js', () => ({
   listTeams: vi.fn(),
   listUsers: vi.fn(),
   listTracks: vi.fn(),
-  listMentors: vi.fn(),
+  mentorsApi: { list: vi.fn() },
   getIncompleteTeams: vi.fn(),
   createTeam: vi.fn(),
   updateTeam: vi.fn(),
@@ -92,7 +92,7 @@ beforeEach(() => {
   vi.mocked(listTeams).mockReset().mockResolvedValue(TEAMS);
   vi.mocked(listUsers).mockReset().mockResolvedValue(USERS);
   vi.mocked(listTracks).mockReset().mockResolvedValue([{ id: 'health', nameBg: 'Здраве', nameEn: 'Health' }]);
-  vi.mocked(listMentors).mockReset().mockResolvedValue(MENTORS);
+  vi.mocked(mentorsApi.list).mockReset().mockResolvedValue(MENTORS);
   vi.mocked(getIncompleteTeams).mockReset().mockResolvedValue(INCOMPLETE);
   for (const call of [createTeam, updateTeam, deleteTeam, addTeamMember, removeTeamMember]) vi.mocked(call).mockReset().mockResolvedValue({});
 });
@@ -158,7 +158,7 @@ it('explains a full mentor and a taken name', async () => {
   const dialog = screen.getByRole('dialog', { name: 'Edit team' });
   await view.selectOptions(within(dialog).getByRole('combobox', { name: 'Mentor' }), 'maria');
   await view.click(within(dialog).getByRole('button', { name: 'SAVE' }));
-  expect(await within(dialog).findByRole('alert')).toHaveTextContent('This mentor has no free spots');
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent('This mentor has no free spots. Pick another one, or raise their limit under Mentors.');
 
   await view.click(within(dialog).getByRole('button', { name: 'SAVE' }));
   expect(await within(dialog).findByText('Another team already uses this name.')).toBeInTheDocument();
