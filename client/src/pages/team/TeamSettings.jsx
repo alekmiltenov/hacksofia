@@ -10,14 +10,18 @@ import Field from '../../ui/Field.jsx';
 import Select from '../../ui/Select.jsx';
 import TextInput from '../../ui/TextInput.jsx';
 import { useToast } from '../../ui/Toast.jsx';
+import { useReloadAfterError } from './useReloadAfterError.js';
 
 // targetSize is 2–5 (server/API.md, PATCH /api/teams/:id)
 const SIZES = ['2', '3', '4', '5'];
+// Errors about what was typed; the rest are shown by reloading the team
+const FORM_ERRORS = ['validation_failed', 'team_name_taken'];
 
 // The leader renames the team and sets its track and target size. Only the changed fields are sent.
 export default function TeamSettings({ team, onSaved }) {
   const { t } = useTranslation();
   const showToast = useToast();
+  const reloadAfterError = useReloadAfterError(onSaved);
   const { data: tracks } = useApi(getTracks, []);
   const [saved, setSaved] = useState(() => toForm(team)); // what the server has
   const [form, setForm] = useState(saved);
@@ -33,8 +37,13 @@ export default function TeamSettings({ team, onSaved }) {
 
   async function save(event) {
     event.preventDefault();
-    setIsSaving(true);
     setError(null);
+    // The button stays enabled without changes, so focus isn't lost after a save
+    if (!hasChanges) {
+      showToast(t('teamTools.settings.unchanged'));
+      return;
+    }
+    setIsSaving(true);
     try {
       const next = toForm(await updateTeam(team.id, toBody(changes)));
       setSaved(next);
@@ -42,7 +51,8 @@ export default function TeamSettings({ team, onSaved }) {
       showToast(t('teamTools.settings.saved'), { tone: 'success' });
       await onSaved();
     } catch (caught) {
-      setError(caught);
+      if (FORM_ERRORS.includes(caught.code)) setError(caught);
+      else await reloadAfterError(caught);
     } finally {
       setIsSaving(false);
     }
@@ -65,8 +75,8 @@ export default function TeamSettings({ team, onSaved }) {
           <Select {...inputProps('targetSize')} options={[{ value: '', label: t('teamTools.settings.noSize') }, ...sizeOptions]} />
         </Field>
       </div>
-      {error && error.code !== 'team_name_taken' && <Alert tone="error">{errorMessage(error.code)}</Alert>}
-      <div><Button type="submit" loading={isSaving} disabled={!hasChanges}>{t('teamTools.settings.save')}</Button></div>
+      {error && <Alert tone="error">{errorMessage(error.code)}</Alert>}
+      <div><Button type="submit" loading={isSaving}>{t('teamTools.settings.save')}</Button></div>
     </form>
   );
 }

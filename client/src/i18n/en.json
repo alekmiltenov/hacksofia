@@ -333,7 +333,8 @@
       "sizeHint": "How many people, you included. Until it’s set, the team stays open up to 5.",
       "noSize": "Not set",
       "save": "SAVE SETTINGS",
-      "saved": "Team settings saved."
+      "saved": "Team settings saved.",
+      "unchanged": "Nothing changed, so there was nothing to save."
     },
     "members": {
       "title": "Members",
@@ -345,7 +346,7 @@
       "handOverTitle": "Make {{name}} the leader?",
       "handOverText": "You stay in the team as a member, and {{name}} gets the leader’s tools. Only the new leader can hand the team back.",
       "removeTitle": "Remove {{name}}?",
-      "removeText": "{{name}} gets an email and becomes teamless. To come back, they’ll need an invitation or your OK.",
+      "removeText": "{{name}} gets an email and becomes teamless. If they saved the invite link, they can join again with it: reset the link to stop that.",
       "handOverDone": "{{name}} is now the leader.",
       "removeDone": "{{name}} was removed from the team."
     },

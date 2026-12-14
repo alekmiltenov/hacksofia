@@ -36,17 +36,20 @@ const TEAM = {
 };
 const signedIn = (userId, team = TEAM) => ({ user: { id: userId, name: 'X' }, team: { ...team, inviteToken: 'tok123' }, joinRequests: [], invitations: [] });
 
+// Returns the page's onChange, which the tools call to load the team again
 function renderTools(me, team = TEAM) {
+  const onChange = vi.fn();
   vi.mocked(getMe).mockResolvedValue(me);
   render(
     <SessionProvider>
       <MemoryRouter>
         <ToastProvider>
-          <TeamTools team={team} onChange={vi.fn()} />
+          <TeamTools team={team} onChange={onChange} />
         </ToastProvider>
       </MemoryRouter>
     </SessionProvider>,
   );
+  return onChange;
 }
 
 const heading = (name) => screen.queryByRole('heading', { name });
@@ -87,6 +90,32 @@ it('sends only the changed settings and shows team_name_taken next to the name',
 
   expect(updateTeam).toHaveBeenCalledWith('t1', { name: 'Boza', trackId: 'ai' });
   expect(await screen.findByLabelText('Team name')).toHaveAccessibleDescription(/Another team already uses this name\./);
+  expect(screen.getByRole('alert')).toHaveTextContent('Another team already uses this name.'); // announced
+});
+
+it('clears the track and the size with null, and saves nothing when nothing changed', async () => {
+  const user = userEvent.setup();
+  vi.mocked(getTracks).mockResolvedValue([{ id: 'ai', nameBg: 'ИИ', nameEn: 'AI' }]);
+  const team = { ...TEAM, track: { id: 'ai', nameBg: 'ИИ', nameEn: 'AI' }, targetSize: 4 };
+  renderTools(signedIn('leader', team), team);
+  await user.selectOptions(await screen.findByLabelText('Track'), '');
+  await user.selectOptions(screen.getByLabelText('Team size you want'), '');
+  await user.click(screen.getByRole('button', { name: 'SAVE SETTINGS' }));
+  expect(updateTeam).toHaveBeenCalledWith('t1', { trackId: null, targetSize: null });
+
+  await user.click(await screen.findByRole('button', { name: 'SAVE SETTINGS' }));
+  expect(await screen.findByText('Nothing changed, so there was nothing to save.')).toBeInTheDocument();
+  expect(updateTeam).toHaveBeenCalledTimes(1);
+});
+
+it('reloads the team when a settings save is forbidden, so the leader tools can go away', async () => {
+  const user = userEvent.setup();
+  vi.mocked(updateTeam).mockRejectedValueOnce(new ApiError(403, 'forbidden', 'no'));
+  const onChange = renderTools(signedIn('leader'));
+  await user.type(await screen.findByLabelText('Team name'), 'X');
+  await user.click(screen.getByRole('button', { name: 'SAVE SETTINGS' }));
+  expect(await screen.findByText('You don’t have permission to do this.')).toBeInTheDocument();
+  expect(onChange).toHaveBeenCalled();
 });
 
 it('asks before removing a member or handing the team over', async () => {
@@ -104,6 +133,16 @@ it('asks before removing a member or handing the team over', async () => {
   expect(await screen.findByText('We couldn’t find what you asked for.')).toBeInTheDocument();
 });
 
+it('keeps the remove dialog open while the request runs', async () => {
+  const user = userEvent.setup();
+  vi.mocked(removeMember).mockReturnValue(new Promise(() => {}));
+  renderTools(signedIn('leader'));
+  await user.click(await screen.findByRole('button', { name: 'Remove Mo from the team' }));
+  await user.click(confirm('REMOVE'));
+  await user.keyboard('{Escape}');
+  expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+});
+
 it('resets the invite link after asking, and loads the new one', async () => {
   const user = userEvent.setup();
   renderTools(signedIn('leader'));
@@ -111,4 +150,22 @@ it('resets the invite link after asking, and loads the new one', async () => {
   await user.click(confirm('RESET'));
   expect(resetInviteLink).toHaveBeenCalledWith('t1');
   await vi.waitFor(() => expect(getMe).toHaveBeenCalledTimes(2));
+});
+
+it('reloads the team when resetting the link is forbidden', async () => {
+  const user = userEvent.setup();
+  vi.mocked(resetInviteLink).mockRejectedValueOnce(new ApiError(403, 'forbidden', 'no'));
+  const onChange = renderTools(signedIn('leader'));
+  await user.click(await screen.findByRole('button', { name: 'RESET LINK' }));
+  await user.click(confirm('RESET'));
+  expect(await screen.findByText('You don’t have permission to do this.')).toBeInTheDocument();
+  expect(onChange).toHaveBeenCalled();
+});
+
+it('copies the invite link', async () => {
+  const user = userEvent.setup();
+  renderTools(signedIn('leader'));
+  await user.click(await screen.findByRole('button', { name: 'COPY LINK' }));
+  expect(await screen.findByText('Link copied.')).toBeInTheDocument();
+  expect(await navigator.clipboard.readText()).toBe(`${window.location.origin}/join/tok123`);
 });

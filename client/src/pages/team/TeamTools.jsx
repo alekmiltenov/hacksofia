@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../../hooks/useSession.jsx';
 import Section from '../../ui/Section.jsx';
@@ -16,17 +17,28 @@ import './TeamTools.css';
 export default function TeamTools({ team, onChange }) {
   const { t } = useTranslation();
   const { user, team: myTeam, refresh } = useSession();
+  const rootRef = useRef(null);
+  const isReloading = useRef(false);
+
+  // A reload can remove the focused control (a removed member's row, the leader tools after a hand-over). Keep focus
+  // in the tools instead of letting it fall to the page's start.
+  useEffect(() => {
+    if (isReloading.current && document.activeElement === document.body) rootRef.current?.focus();
+    isReloading.current = false;
+  }, [team]);
+
   if (!user || myTeam?.id !== team.id) return null;
   const isLeader = team.members.some((member) => member.isLeader && member.id === user.id);
 
   // The page and the session both show the team, so both load it again
   async function reload() {
+    isReloading.current = true;
     onChange();
     await refresh();
   }
 
   return (
-    <div className="team-tools">
+    <div className="team-tools" ref={rootRef} tabIndex={-1}>
       <Section title={t('teamTools.project.title')} eyebrow={t('teamTools.publicEditable')}>
         <ProjectForm team={team} onSaved={reload} />
       </Section>
@@ -39,7 +51,7 @@ export default function TeamTools({ team, onChange }) {
             <Members team={team} onChange={reload} />
           </Section>
           <Section title={t('teamTools.inviteLink.title')} eyebrow={t('teamTools.leaderOnly')}>
-            <InviteLink teamId={team.id} />
+            <InviteLink teamId={team.id} onChange={reload} />
           </Section>
           <Section title={t('teamTools.requests.title')} eyebrow={t('teamTools.leaderOnly')}>
             <JoinRequests teamId={team.id} onAnswered={reload} />
