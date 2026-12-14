@@ -77,11 +77,12 @@ itself; the screens only follow it.
   `fields` for `errorMessage()`. The CSV exports are plain links (`PARTICIPANTS_CSV_URL`, `TEAMS_CSV_URL`).
 - **Dashboard:** `AdminDashboard.jsx`, the counts and the CSV downloads.
 
-### Add a list section (mentors, judges, sponsors, results)
+### Add a list section (results)
 
 `pages/admin/AdminResource.jsx` is the whole list page: search box, sortable `Table` with EDIT and DELETE on each row,
 add/edit in a `Dialog` form that shows the server's field errors, delete after a `ConfirmDialog`, toasts, reload after
-each change. `AdminTracksPage.jsx` is the example to copy:
+each change. `AdminTracksPage.jsx` is the example to copy; mentors, judges and sponsors are built the same way, with the
+shared pieces below.
 
 1. Add the calls to `api/adminApi.js` (`listMentors`, `createMentor`, `updateMentor`, `deleteMentor`).
 2. Create `pages/admin/AdminMentorsPage.jsx` that renders `<AdminResource … />` with:
@@ -92,10 +93,19 @@ each change. `AdminTracksPage.jsx` is the example to copy:
    - `toForm(item)`: the form's values for an item, or the blank form when `item` is `null`;
    - `Fields`: a component `({ values, errors, onChange(field, value) })` with one `Field` per input. `errors` is keyed
      by the API's field names, so name the form values like the API fields;
+   - `dialogSize="l"` for side-by-side fields, and `texts.saveErrors` (`{ code: text }`) where a save error needs more
+     than the shared message (`mentor_full` on the mentors page);
    - `save(values, item)`: turn the values into the request body and create (`item` null) or update;
      `remove(item)`: delete.
 3. Add its `<Route>` in `AdminArea.jsx` and its `to` in `SECTIONS`, with the text under `admin.<section>` in both
    `i18n/*.json`, and a test next to it (`AdminTracksPage.test.jsx` shows how).
+
+Shared by the content pages:
+
+- `contentList(name)` in `api/adminApi.js`: `list`, `save(item, body)` and `remove(item)` for `/admin/<name>`.
+- `AdminFields.jsx`: `TextField` (one line or `multiline`), `BilingualFields` (`<name>Bg` and `<name>En` side by side),
+  `ImageUrlField` (with a preview), `VisibleField`, and `textValues` / `optionalValues` to fill the form and build the body.
+- `NameCell.jsx`: the name column with the picture and the HIDDEN mark; `ImagePreview.jsx` shows the picture.
 
 ## Deploy
 
