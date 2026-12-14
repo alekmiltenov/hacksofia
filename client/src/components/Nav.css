@@ -24,7 +24,7 @@
 .nav__logo-svg { display: block; height: clamp(17px, 1.9vw, 22px); width: auto; }
 
 .nav__links { position: relative; display: flex; gap: 2px; flex: 1; align-self: center; }
-.nav__link { position: relative; z-index: 1; padding: 12px; font-size: 13px; letter-spacing: 0.08em; color: var(--text-2); text-decoration: none; transition: color 0.2s; }
+.nav__link { position: relative; z-index: 1; padding: 12px; font-size: 13px; letter-spacing: 0.08em; white-space: nowrap; flex-shrink: 0; color: var(--text-2); text-decoration: none; transition: color 0.2s; }
 .nav__link:hover, .nav__link:focus-visible { color: var(--white); }
 
 /* The solid block under the page you're on. It's a full-width yellow copy of the labels, clipped down to the
@@ -86,13 +86,27 @@
 .nav__sheet-link.active { color: var(--accent); }
 .nav__sheet-link.active::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 12px; vertical-align: 0.18em; background: var(--accent); }
 
+/* Phones, and wider screens where the links don't fit (useCompactBar in Nav.jsx): the menu button takes their place.
+   The links stay in the layout, invisible, so the script can tell when they fit again. */
+.nav--compact .nav__links { visibility: hidden; }
+.nav--compact .nav__menu-button { display: inline-flex; flex-shrink: 0; }
+.nav--compact.nav--open .nav__sheet { display: block; }
+/* Above the phone width the bar keeps the language switch and SIGN OUT, so the menu doesn't repeat them */
+@media (min-width: 901px) {
+  .nav__sheet .language-switch, .nav__sheet-sign-out { display: none; }
+}
+
 /* The links, the language switch and the register button only fit in one line above this width */
 @media (max-width: 900px) {
   .nav__links { display: none; }
   .nav .nav__menu-button { display: inline-flex; margin-left: auto; }
   .nav__sign-out { display: none; }
-  /* room for REGISTER and about as long a name; the menu button never gets squeezed */
-  .nav__register-label { max-width: 8em; }
+  /* room for REGISTER and about as long a name; a longer one (or any on the narrowest phones) is cut short inside
+     the button, and the menu button never gets squeezed */
+  .nav__bar { column-gap: 12px; }
+  .nav__register-label { flex-shrink: 1; max-width: 8em; }
+  /* the logo gets smaller first, down to about three quarters of its size, before the label is cut */
+  .nav__logo { flex-shrink: 1000; min-width: 128px; }
   .nav__menu-button { flex-shrink: 0; }
   .nav--open .nav__sheet { display: block; }
 }
