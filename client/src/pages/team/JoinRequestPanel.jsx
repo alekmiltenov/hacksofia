@@ -34,9 +34,7 @@ export default function JoinRequestPanel({ join, isFull }) {
       {join.error && (
         <Alert tone="error" className="join-request__error">
           {errorMessage(join.error.code)}
-          {join.error.code === 'profile_incomplete' && (
-            <Button variant="ghost" size="s" to="/account">{t('team.join.completeProfile')}</Button>
-          )}
+          {errorWay(join.error.code, team, t)}
         </Alert>
       )}
     </div>
@@ -56,4 +54,16 @@ function joinAction({ join, isFull, user, hasTeam, t }) {
   if (isFull || hasTeam) return null;
   if (!user) return <Button shadow to="/#register">{t('team.join.signIn')}</Button>;
   return <Button shadow loading={join.busy === 'send'} onClick={join.send}>{t('team.join.request')}</Button>;
+}
+
+/** Where to go after a failed request: the session and the team page were read again, so this follows them. */
+function errorWay(code, team, t) {
+  if (code === 'profile_incomplete') {
+    return <Button variant="ghost" size="s" to="/account">{t('team.join.completeProfile')}</Button>;
+  }
+  if (code === 'already_in_team' && team) {
+    return <Button variant="ghost" size="s" to={`/teams/${team.id}`}>{t('team.join.myTeam')}</Button>;
+  }
+  if (code === 'not_found') return <Button variant="ghost" size="s" to="/teams">{t('team.join.allTeams')}</Button>;
+  return null;
 }

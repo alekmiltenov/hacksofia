@@ -245,11 +245,15 @@
       "pendingText": "The leader hasn’t answered your request yet.",
       "cancel": "CANCEL REQUEST",
       "completeProfile": "COMPLETE YOUR PROFILE →",
-      "pendingAs": "Request pending, {{role}}"
+      "pendingAs": "Request pending, {{role}}",
+      "myTeam": "OPEN MY TEAM →",
+      "allTeams": "ALL TEAMS →"
     },
     "joinAs": "Request to join as {{role}}",
     "spotWanted": "WANTED",
-    "spotSent": "SENT ✓"
+    "spotSent": "SENT ✓",
+    "notFound": "Team not found",
+    "notFoundText": "It may have been deleted. Find another team in the list."
   },
   "badge": {
     "loading": "Loading badge…",
@@ -606,7 +610,8 @@
     "too_long": "Too long.",
     "unknown_field": "This field isn’t accepted.",
     "invalid": "Not a valid value.",
-    "required": "Fill this in."
+    "required": "Fill this in.",
+    "account_changed": "You signed in or out in another tab, so nothing was sent. Check the account and try again."
   },
   "people": {
     "views": "Teams page views",
@@ -655,6 +660,7 @@
     "confirmTitle": "Join this team?",
     "confirmText": "You opened this invite link before signing in. Join the team as {{email}}?",
     "confirm": "JOIN THE TEAM",
-    "sessionFailedTitle": "Couldn’t check your account"
+    "sessionFailedTitle": "Couldn’t check your account",
+    "confirmAs": "Join the team as {{email}}?"
   }
 }

@@ -1,14 +1,17 @@
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { getTeam } from '../api/hackathonApi.js';
 import { useApi } from '../hooks/useApi.js';
 import { useJoinRequest } from '../hooks/useJoinRequest.js';
+import { useSession } from '../hooks/useSession.jsx';
 import { useTiltEffect } from '../hooks/useTiltEffect.js';
 import { errorMessage, localized, personName, skillName } from '../i18n/format.js';
 import { seededRandom } from '../utils/seeded.js';
+import Button from '../ui/Button.jsx';
 import Card from '../ui/Card.jsx';
+import ErrorState from '../ui/ErrorState.jsx';
 import TagList from '../ui/TagList.jsx';
-import NotFoundPage from './NotFoundPage.jsx';
 import PageMessage from './PageMessage.jsx';
 import JoinRequestPanel from './team/JoinRequestPanel.jsx';
 import './TeamPage.css';
@@ -26,12 +29,28 @@ const CHART_MARKS = [190, 180, 170, 160, 150];
 export default function TeamPage() {
   const { t } = useTranslation();
   const { teamId } = useParams();
-  const { data: team, error, loading } = useApi(() => getTeam(teamId), [teamId]);
+  const [loadCount, setLoadCount] = useState(0);
+  const { data: team, error, loading } = useApi(() => getTeam(teamId), [teamId, loadCount]);
   const join = useJoinRequest(teamId);
+  const hasTeam = Boolean(useSession().team);
   const wallRef = useTiltEffect(); // the height chart drifts a little behind the figures
 
+  // A request answered not_found: the team was deleted after this page opened. Load it again to show that.
+  useEffect(() => {
+    if (join.error?.code === 'not_found') setLoadCount((n) => n + 1);
+  }, [join.error]);
+
   if (loading) return <PageMessage>{t('team.loading')}</PageMessage>;
-  if (error?.status === 404) return <NotFoundPage />;
+  if (error?.status === 404) {
+    // Also where a team deleted after this page opened ends up (see above): the way on is another team
+    return (
+      <section className="container section" style={{ minHeight: '50vh' }}>
+        <ErrorState titleAs="h1" title={t('team.notFound')} action={<Button to="/teams">{t('team.join.allTeams')}</Button>}>
+          {t('team.notFoundText')}
+        </ErrorState>
+      </section>
+    );
+  }
   if (error) return <PageMessage title={t('team.loadFailed')}>{errorMessage(error.code)}</PageMessage>;
 
   const openSpots = Math.max(0, team.size - team.members.length);
@@ -58,7 +77,7 @@ export default function TeamPage() {
               <Suspect key={member.id} member={member} number={i + 1} />
             ))}
             {Array.from({ length: openSpots }, (_, i) => (
-              <OpenSpot key={`open-${i}`} role={team.openRoles[i] ?? t('team.anyRole')} number={team.members.length + i + 1} onJoin={join.send} isPending={Boolean(join.pending)} />
+              <OpenSpot key={`open-${i}`} role={team.openRoles[i] ?? t('team.anyRole')} number={team.members.length + i + 1} onJoin={hasTeam ? null : join.send} isPending={Boolean(join.pending)} />
             ))}
           </ol>
         </Card>
@@ -95,26 +114,35 @@ function Suspect({ member, number }) {
   );
 }
 
-/** An open role: dashed outline + "WANTED" placard. Tapping it sends a join request. */
+/** An open role: dashed outline + "WANTED" placard. Tapping it sends a join request; without onJoin it's only shown. */
 function OpenSpot({ role, number, onJoin, isPending }) {
   const { t } = useTranslation();
+  const spot = (
+    <>
+      <span className="lineup__stage">
+        <svg className="lineup__outline" viewBox="0 0 100 160" aria-hidden="true">
+          <path d={FIGURE_PATH} vectorEffect="non-scaling-stroke" />
+          <text x="50" y="47" textAnchor="middle" className="font-display">?</text>
+        </svg>
+      </span>
+      <Placard number={number} title={t(isPending ? 'team.spotSent' : 'team.spotWanted')} subtitle={role} />
+    </>
+  );
   return (
     <li className="lineup__spot lineup__spot--open">
-      <button
-        type="button"
-        className="lineup__link"
-        onClick={onJoin}
-        aria-disabled={isPending || undefined}
-        aria-label={t(isPending ? 'team.join.pendingAs' : 'team.joinAs', { role })}
-      >
-        <span className="lineup__stage">
-          <svg className="lineup__outline" viewBox="0 0 100 160" aria-hidden="true">
-            <path d={FIGURE_PATH} vectorEffect="non-scaling-stroke" />
-            <text x="50" y="47" textAnchor="middle" className="font-display">?</text>
-          </svg>
-        </span>
-        <Placard number={number} title={t(isPending ? 'team.spotSent' : 'team.spotWanted')} subtitle={role} />
-      </button>
+      {onJoin ? (
+        <button
+          type="button"
+          className="lineup__link"
+          onClick={onJoin}
+          aria-disabled={isPending || undefined}
+          aria-label={t(isPending ? 'team.join.pendingAs' : 'team.joinAs', { role })}
+        >
+          {spot}
+        </button>
+      ) : (
+        <div className="lineup__still">{spot}</div>
+      )}
     </li>
   );
 }

@@ -1,7 +1,8 @@
 // Where to go once someone signs in, for a page that needs a signed-in visitor (an invite link, /join/:token).
 // The backend's sign-in always ends on /sign-in/confirm (email) or / (Google), so the page is remembered here.
-// localStorage, because the email link often opens in a new tab. Only for an hour, and forgotten on sign-out. The
-// page it leads back to must still ask before doing anything: whoever signs in next in this browser may be someone else.
+// localStorage, because the email link often opens in a new tab. It's forgotten on sign-out and when read, and
+// ignored when read more than an hour later (an idle browser keeps it until then). The page it leads back to must
+// still ask before doing anything: whoever signs in next in this browser may be someone else.
 
 const STORAGE_KEY = 'hacksofia-after-sign-in';
 const MAX_AGE_MS = 60 * 60 * 1000;

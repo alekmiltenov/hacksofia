@@ -51,7 +51,7 @@ it('creates the team with the trimmed name, refreshes the session and opens the 
 
   expect(createTeam).toHaveBeenCalledWith('Rakia');
   expect(await screen.findByText('landed on /teams/t9')).toBeInTheDocument();
-  expect(getMe).toHaveBeenCalledTimes(2); // the first load, then the refresh after creating
+  expect(getMe).toHaveBeenCalledTimes(3); // the first load, the check before creating, the refresh after
 });
 
 it('checks the name length before sending, counting characters like the backend', async () => {
@@ -81,6 +81,17 @@ it('shows a taken name and the server field errors on the name field', async () 
 
   await submit();
   expect(await screen.findByText(i18n.t('errors.invalid'))).toBeInTheDocument();
+});
+
+it('creates nothing for an account another tab signed in as since the form was shown', async () => {
+  renderPage();
+  await userEvent.type(await nameInput(), 'Rakia');
+  vi.mocked(getMe).mockResolvedValue(signedIn({ ...USER, id: 'u2', email: 'bo@example.com' }));
+
+  await submit();
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.account_changed'));
+  expect(createTeam).not.toHaveBeenCalled();
 });
 
 it('shows other errors above the form', async () => {

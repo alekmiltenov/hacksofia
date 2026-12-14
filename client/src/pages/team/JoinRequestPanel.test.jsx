@@ -19,7 +19,8 @@ vi.mock('../../api/hackathonApi.js', () => ({
 const SIGNED_OUT = { user: null, team: null, joinRequests: [], invitations: [] };
 const USER = { id: 'u1', name: 'Ana', isProfileComplete: true };
 const PENDING = { id: 'jr1', createdAt: '2026-12-14T10:00:00Z', team: { id: 't1', name: 'Rakia' } };
-const signedIn = (joinRequests = []) => ({ ...SIGNED_OUT, user: USER, joinRequests });
+const BO = { id: 'u2', name: 'Bo', isProfileComplete: true };
+const signedIn = (joinRequests = [], user = USER) => ({ ...SIGNED_OUT, user, joinRequests });
 
 // The panel as the team page uses it, for team t1
 function TeamJoin({ isFull = false }) {
@@ -97,6 +98,53 @@ it('links an incomplete profile to the account page', async () => {
 
   expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.profile_incomplete'));
   expect(screen.getByRole('link', { name: 'COMPLETE YOUR PROFILE →' })).toHaveAttribute('href', '/account');
+});
+
+it('links to the person’s own team when they are already in one', async () => {
+  vi.mocked(requestToJoin).mockRejectedValue(new ApiError(409, 'already_in_team', 'in a team'));
+  renderPanel();
+  await screen.findByRole('button', { name: 'REQUEST TO JOIN →' });
+  vi.mocked(getMe).mockResolvedValue({ ...signedIn(), team: { id: 't2', name: 'Mine' } });
+
+  await userEvent.click(screen.getByRole('button', { name: 'REQUEST TO JOIN →' }));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.already_in_team'));
+  expect(screen.getByRole('link', { name: 'OPEN MY TEAM →' })).toHaveAttribute('href', '/teams/t2');
+  expect(screen.queryByRole('button', { name: 'REQUEST TO JOIN →' })).not.toBeInTheDocument();
+});
+
+it('links to all teams when the team is gone', async () => {
+  vi.mocked(requestToJoin).mockRejectedValue(new ApiError(404, 'not_found', 'gone'));
+  renderPanel();
+
+  await userEvent.click(await screen.findByRole('button', { name: 'REQUEST TO JOIN →' }));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.not_found'));
+  expect(screen.getByRole('link', { name: 'ALL TEAMS →' })).toHaveAttribute('href', '/teams');
+});
+
+it('sends nothing for an account another tab signed in as since the page was shown', async () => {
+  renderPanel();
+  await screen.findByRole('button', { name: 'REQUEST TO JOIN →' });
+  vi.mocked(getMe).mockResolvedValue(signedIn([], BO));
+
+  await userEvent.click(screen.getByRole('button', { name: 'REQUEST TO JOIN →' }));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.account_changed'));
+  expect(requestToJoin).not.toHaveBeenCalled();
+});
+
+it('cancels nothing for an account another tab signed in as since the page was shown', async () => {
+  vi.mocked(getMe).mockResolvedValue(signedIn([PENDING]));
+  renderPanel();
+  await screen.findByRole('button', { name: 'CANCEL REQUEST' });
+  vi.mocked(getMe).mockResolvedValue(signedIn([], BO));
+
+  await userEvent.click(screen.getByRole('button', { name: 'CANCEL REQUEST' }));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.account_changed'));
+  expect(cancelJoinRequest).not.toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: 'REQUEST TO JOIN →' })).toBeInTheDocument(); // Bo's own state
 });
 
 it('asks a visitor to sign in', async () => {

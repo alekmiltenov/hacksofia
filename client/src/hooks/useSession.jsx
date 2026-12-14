@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { ApiError } from '../api/client.js';
 import { getMe, signOut as requestSignOut } from '../api/hackathonApi.js';
 import { forgetAfterSignIn } from '../utils/afterSignIn.js';
 
@@ -33,18 +34,30 @@ export function SessionProvider({ children }) {
     await refresh();
   }, [refresh]);
 
+  // Right before a button acts for the person a page shows: another tab may have switched accounts since.
+  // Reads the session again, so the page shows who is signed in now, and throws account_changed for anyone else.
+  const checkSignedInAs = useCallback(async (userId) => {
+    const next = await getMe(); // a failure is thrown, as the action's own request would have failed
+    setMe(next);
+    setError(null);
+    if (next.user?.id !== userId) throw new ApiError(null, 'account_changed', 'Signed in as someone else');
+  }, []);
+
   useEffect(() => {
     refresh();
   }, [refresh]);
 
   const value = useMemo(
-    () => ({ ...(me ?? SIGNED_OUT), isLoading: me === null, error, refresh, signOut }),
-    [me, error, refresh, signOut],
+    () => ({ ...(me ?? SIGNED_OUT), isLoading: me === null, error, refresh, signOut, checkSignedInAs }),
+    [me, error, refresh, signOut, checkSignedInAs],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 
-/** { user, team, joinRequests, invitations, isLoading, error, refresh, signOut }. `user` is null when signed out. */
+/**
+ * { user, team, joinRequests, invitations, isLoading, error, refresh, signOut, checkSignedInAs }.
+ * `user` is null when signed out.
+ */
 export function useSession() {
   return useContext(SessionContext);
 }

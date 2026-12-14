@@ -50,13 +50,15 @@ Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `
 - **Who is signed in:** `useSession()` from `hooks/useSession.jsx`, shared by the whole site:
 
   ```jsx
-  const { user, team, joinRequests, invitations, isLoading, refresh, signOut } = useSession();
+  const { user, team, joinRequests, invitations, isLoading, refresh, signOut, checkSignedInAs } = useSession();
   ```
 
   `user` is `null` when signed out, otherwise the `GET /api/me` user (`name`, `email`, `role`, `isProfileComplete`, …;
   `server/API.md`). `team` is the person's team (a `toTeam` team plus its `inviteToken`) or `null`. Call `refresh()` after
   anything that changes them (saving the profile, joining or leaving a team); it returns the new values. `signOut()`
-  signs out on the server and refreshes. Without a backend nobody is ever signed in.
+  signs out on the server and refreshes. A button that acts for the signed-in person first awaits
+  `checkSignedInAs(user.id)`: another tab may have switched accounts, and then it throws `account_changed` instead.
+  Without a backend nobody is ever signed in.
 - **After sign-in** people with an incomplete profile go to `/account` (`pages/AccountPage.jsx`), which says why: no team
   until the profile is complete. Its parts (`pages/account/`) are tabs on wider screens and stacked on phones: the
   profile form (rules in `profile.js`, matching `server/src/schemas/profile.ts`), a placeholder for the avatar, the inbox
@@ -70,8 +72,9 @@ Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `
 - **Join request:** on the team page, `hooks/useJoinRequest.js` sends the request and cancels it; the pending one comes
   from `joinRequests` in `useSession()`. The panel is `pages/team/JoinRequestPanel.jsx`.
 - **Invite link:** `/join/:token` (`pages/JoinPage.jsx`) joins at once and opens the team page. Signed-out visitors are
-  asked to sign in; `utils/afterSignIn.js` remembers the link for an hour, and the sign-in confirm page and the return
-  from Google go back to it.
+  asked to sign in; `utils/afterSignIn.js` remembers the link, and the sign-in confirm page and the return from Google go
+  back to it. There the page asks "Join the team as {email}?" and joins only on the button: the next person to sign in
+  in that browser may be someone else. Back to an invite page that was already shown also asks instead of joining.
 
 ## Admin area
 

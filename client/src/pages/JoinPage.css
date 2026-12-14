@@ -1,1 +1,2 @@
 .join-page__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.join-page__notice { max-width: 52ch; margin-bottom: var(--space-5); }

@@ -5,6 +5,7 @@ import { joinWithInviteLink } from '../api/hackathonApi.js';
 import { useSession } from '../hooks/useSession.jsx';
 import { errorMessage } from '../i18n/format.js';
 import { rememberAfterSignIn } from '../utils/afterSignIn.js';
+import Alert from '../ui/Alert.jsx';
 import Button from '../ui/Button.jsx';
 import ErrorState from '../ui/ErrorState.jsx';
 import PageHeader from '../ui/PageHeader.jsx';
@@ -17,11 +18,18 @@ const DEAD_LINK_CODES = ['not_found', 'validation_failed'];
 // /join/:token, a team's invite link. A signed-in teamless participant with a complete profile who opens it joins at
 // once and lands on the team page. Signed-out visitors sign in first and are brought back here (utils/afterSignIn.js),
 // and then press Join: whoever signs in next in this browser may not be the person who opened the link.
+// Only the first visit to a history entry joins by itself: Back to it later (after signing in, or from the team) asks.
 export default function JoinPage() {
   const { t } = useTranslation();
   const { token } = useParams();
+  const navigate = useNavigate();
   const { pathname, state } = useLocation();
   const { user, isLoading, error, refresh } = useSession();
+  const [askFirst] = useState(Boolean(state?.askFirst)); // how this entry was when the page opened
+
+  useEffect(() => {
+    if (!state?.askFirst) navigate(pathname, { replace: true, state: { askFirst: true } });
+  }, [state, pathname, navigate]);
 
   if (isLoading) return <PageMessage>{t('join.joining')}</PageMessage>;
   if (!user && error) {
@@ -41,69 +49,80 @@ export default function JoinPage() {
       </section>
     );
   }
-  return <JoinTeam key={token} token={token} needsConfirm={Boolean(state?.afterSignIn)} />;
+  return <JoinTeam key={token} token={token} askFirst={askFirst} />;
 }
 
-function JoinTeam({ token, needsConfirm }) {
+function JoinTeam({ token, askFirst }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { user, team, refresh } = useSession();
+  const { user, team, refresh, checkSignedInAs } = useSession();
+  const [isAsking, setAsking] = useState(askFirst);
+  const [isJoining, setJoining] = useState(!askFirst);
+  const [hasAccountChanged, setAccountChanged] = useState(false);
   const [error, setError] = useState(null);
-  // Each try counts up; 0 waits for the Join button. Effects run twice in development (StrictMode): join once per try.
-  const [attempt, setAttempt] = useState(needsConfirm ? 0 : 1);
-  const startedAttempt = useRef(0);
+  const hasStarted = useRef(false);
 
+  // Opened while signed in: join at once. Effects run twice in development (StrictMode): join once.
   useEffect(() => {
-    if (startedAttempt.current === attempt) return;
-    startedAttempt.current = attempt;
-    joinWithInviteLink(token)
-      .then(async (joined) => {
-        await refresh();
-        navigate(`/teams/${joined.id}`, { replace: true });
-      })
-      .catch(async (caught) => {
+    if (askFirst || hasStarted.current) return;
+    hasStarted.current = true;
+    join();
+  }, []);
+
+  // A button passes the person this screen showed. Another tab may have switched accounts since: then the screen
+  // shows who is signed in now and asks again, instead of joining as someone it didn't name.
+  async function join(shownUserId) {
+    setJoining(true);
+    setError(null);
+    try {
+      if (shownUserId) await checkSignedInAs(shownUserId);
+      const joined = await joinWithInviteLink(token);
+      await refresh();
+      navigate(`/teams/${joined.id}`, { replace: true });
+    } catch (caught) {
+      if (caught.code === 'account_changed') {
+        setAsking(true);
+        setAccountChanged(true);
+      } else {
         await refresh(); // a lapsed session turns this page into "Sign in first"; already_in_team needs the current team
         setError(caught);
-      });
-  }, [token, attempt, refresh, navigate]);
-
-  function join() {
-    setError(null);
-    setAttempt((n) => n + 1);
+      }
+      setJoining(false);
+    }
   }
 
-  if (!error && needsConfirm) {
+  if (error) {
+    const isDeadLink = DEAD_LINK_CODES.includes(error.code);
+    const way = errorWay(error.code, team, t);
+    const canRetry = !isDeadLink && !way;
     return (
       <section className="container section">
-        <PageHeader
-          eyebrow={t('join.eyebrow')}
-          title={t('join.confirmTitle')}
-          description={t('join.confirmText', { email: user.email })}
-        />
-        <div className="join-page__actions">
-          <Button shadow loading={attempt > 0} onClick={join}>{t('join.confirm')}</Button>
-          <Button variant="outline" to="/teams">{t('join.allTeams')}</Button>
-        </div>
+        <ErrorState
+          titleAs="h1"
+          title={t('join.failedTitle')}
+          onRetry={canRetry ? () => join(user.id) : undefined}
+          retryLabel={t('join.retry')}
+          action={way ?? <Button to="/teams">{t('join.allTeams')}</Button>}
+        >
+          {isDeadLink ? t('join.deadLink') : errorMessage(error.code)}
+          {error.code === 'profile_incomplete' && <> {t('join.completeProfileText')}</>}
+        </ErrorState>
       </section>
     );
   }
-  if (!error) return <PageMessage>{t('join.joining')}</PageMessage>;
-
-  const isDeadLink = DEAD_LINK_CODES.includes(error.code);
-  const way = errorWay(error.code, team, t);
-  const canRetry = !isDeadLink && !way;
+  if (!isAsking) return <PageMessage>{t('join.joining')}</PageMessage>;
   return (
     <section className="container section">
-      <ErrorState
-        titleAs="h1"
-        title={t('join.failedTitle')}
-        onRetry={canRetry ? join : undefined}
-        retryLabel={t('join.retry')}
-        action={way ?? <Button to="/teams">{t('join.allTeams')}</Button>}
-      >
-        {isDeadLink ? t('join.deadLink') : errorMessage(error.code)}
-        {error.code === 'profile_incomplete' && <> {t('join.completeProfileText')}</>}
-      </ErrorState>
+      <PageHeader
+        eyebrow={t('join.eyebrow')}
+        title={t('join.confirmTitle')}
+        description={t(askFirst ? 'join.confirmText' : 'join.confirmAs', { email: user.email })}
+      />
+      {hasAccountChanged && <Alert tone="warning" className="join-page__notice">{errorMessage('account_changed')}</Alert>}
+      <div className="join-page__actions">
+        <Button shadow loading={isJoining} onClick={() => join(user.id)}>{t('join.confirm')}</Button>
+        <Button variant="outline" to="/teams">{t('join.allTeams')}</Button>
+      </div>
     </section>
   );
 }

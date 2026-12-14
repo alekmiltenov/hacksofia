@@ -5,7 +5,7 @@ import { useSession } from './useSession.jsx';
 // The signed-in person's join request to one team: send it, see that it's pending (GET /api/me lists it), cancel it.
 // `busy` is 'send' or 'cancel' while a call runs; `error` is the last call's ApiError.
 export function useJoinRequest(teamId) {
-  const { user, joinRequests, isLoading, refresh } = useSession();
+  const { user, joinRequests, isLoading, refresh, checkSignedInAs } = useSession();
   const pending = joinRequests.find((request) => request.team.id === teamId) ?? null;
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
@@ -15,6 +15,7 @@ export function useJoinRequest(teamId) {
     setBusy(action);
     setError(null);
     try {
+      await checkSignedInAs(user.id); // another tab may have switched accounts since this page showed the request
       await call();
     } catch (caught) {
       setError(caught);
