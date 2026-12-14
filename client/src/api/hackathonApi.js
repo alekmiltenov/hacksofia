@@ -133,3 +133,12 @@ export async function listPeopleLookingForTeam() {
   const raw = USE_MOCK_DATA ? [] : (await request(PATHS.peopleLookingForTeam)).people;
   return raw.map(toPerson);
 }
+
+// Mentors and judges for the mentors page. Only called with a backend: the example data has none.
+export async function getMentors() {
+  return (await request('/mentors')).mentors;
+}
+
+export async function getJudges() {
+  return (await request('/judges')).judges;
+}

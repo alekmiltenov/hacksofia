@@ -7,6 +7,7 @@ import Layout from './Layout.jsx';
 import HomePage from './pages/HomePage.jsx';
 import TeamsPage from './pages/TeamsPage.jsx';
 import TeamPage from './pages/TeamPage.jsx';
+import MentorsPage from './pages/MentorsPage.jsx';
 import BadgePage from './pages/BadgePage.jsx';
 import LeaderboardPage from './pages/LeaderboardPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
@@ -37,6 +38,7 @@ createRoot(document.getElementById('root')).render(
                 <Route index element={<HomePage />} />
                 <Route path="teams" element={<TeamsPage />} />
                 <Route path="teams/:teamId" element={<TeamPage />} />
+                <Route path="mentors" element={<MentorsPage />} />
                 <Route path="hackers/:personId" element={<BadgePage />} />
                 <Route path="leaderboard" element={<LeaderboardPage />} />
                 <Route path="sign-in/confirm" element={<SignInConfirmPage />} />

@@ -12,7 +12,8 @@
     "closeMenu": "Close menu",
     "account": "MY ACCOUNT",
     "signOut": "SIGN OUT",
-    "admin": "ADMIN"
+    "admin": "ADMIN",
+    "mentors": "MENTORS"
   },
   "meta": {
     "title": "HackSofia — 48h hackathon",
@@ -1089,5 +1090,26 @@
     "emptyText": "Nobody is looking for a team right now.",
     "noMatchesTitle": "No matches",
     "noMatchesText": "Try another name, school or skill."
+  },
+  "mentors": {
+    "eyebrow": "MENTORS · JUDGES",
+    "title": "Mentors and judges",
+    "description": "Every team picks one mentor. Meet the mentors and the judges.",
+    "loading": "Loading mentors and judges…",
+    "loadFailed": "Couldn’t load the mentors and judges",
+    "retry": "TRY AGAIN",
+    "mentorsTitle": "Mentors",
+    "judgesTitle": "Judges",
+    "noMentors": "No mentors announced yet.",
+    "noJudges": "No judges announced yet.",
+    "selectionOpen": "Mentor selection is open. Your team’s leader picks a mentor on the team page.",
+    "selectionOpens": "Mentor selection opens on {{date}}. Then your team’s leader picks a mentor on the team page.",
+    "selectionUnannounced": "The date mentor selection opens hasn’t been announced yet.",
+    "freeSpots_one": "{{count}} FREE SPOT",
+    "freeSpots_other": "{{count}} FREE SPOTS",
+    "full": "FULL",
+    "expertise": "Expertise",
+    "contact": "Contact",
+    "photo": "Photo of {{name}}"
   }
 }
