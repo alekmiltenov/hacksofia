@@ -25,6 +25,7 @@ export const profile = {
   skills: ['backend'],
   github: null,
   bio: null,
+  avatar: null,
 };
 
 export function setupJoinRequestTests() {

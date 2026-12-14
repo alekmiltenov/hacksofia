@@ -56,7 +56,7 @@ All text fields are trimmed of surrounding whitespace, must be well-formed Unico
 
 ## Public profiles
 
-A public profile contains `id`, `name`, `school`, `grade`, `skills`, `github`, `bio`, and `lookingForTeam`. `school`, `grade`, `github`, and `bio` can be `null`. Profiles are available from signup, and a new account can have an empty `name` and `skills` array. All accounts use the same public fields and membership filter. `lookingForTeam` is `true` when the account belongs to no team. Creating or joining a team requires profile completion.
+A public profile contains `id`, `name`, `school`, `grade`, `skills`, `github`, `bio`, `avatar`, and `lookingForTeam`. `school`, `grade`, `github`, `bio`, and `avatar` (an [avatar doodle](#avatar-doodle)) can be `null`. Profiles are available from signup, and a new account can have an empty `name` and `skills` array. All accounts use the same public fields and membership filter. `lookingForTeam` is `true` when the account belongs to no team. Creating or joining a team requires profile completion.
 
 ### `GET /api/people`
 
@@ -72,7 +72,7 @@ A public profile contains `id`, `name`, `school`, `grade`, `skills`, `github`, `
 
 ## Public teams
 
-A public team contains `id`, `name`, `leaderId`, `members`, `mentor`, `track`, and `project`. `leaderId` identifies one of the members. Each entry in `members` is a public profile with `lookingForTeam: false`. `mentor` contains `id`, `name`, `company`, `expertiseBg`, `expertiseEn`, `contact`, and `photoUrl`, or is `null` when no mentor is selected. Optional mentor fields are `null` when unset. `track` contains `id`, `nameBg`, and `nameEn` (`null` when untranslated), or is `null` when no track is selected. Deleting a track clears the selection. `project` is `{"title":...,"description":...,"repoUrl":...,"websiteUrl":...}`; each value is a string or `null` until a member sets it.
+A public team contains `id`, `name`, `leaderId`, `members`, `mentor`, `track`, `stack`, `openRoles`, `targetSize`, and `project`. `leaderId` identifies one of the members. Each entry in `members` is a public profile with `lookingForTeam: false`. `mentor` contains `id`, `name`, `company`, `expertiseBg`, `expertiseEn`, `contact`, and `photoUrl`, or is `null` when no mentor is selected. Optional mentor fields are `null` when unset. `track` contains `id`, `nameBg`, and `nameEn` (`null` when untranslated), or is `null` when no track is selected. Deleting a track clears the selection. `stack` (technologies the team uses) and `openRoles` (roles the team still needs) are arrays of strings, empty until set. `targetSize` is the total team size the team wants, from 2 to 5, or `null` when unset. `project` is `{"title":...,"description":...,"repoUrl":...,"websiteUrl":...}`; each value is a string or `null` until a member sets it.
 
 ### `GET /api/teams`
 
@@ -103,7 +103,7 @@ For creation, send JSON `{"name":"Team name"}`. The name must contain 3–40 Uni
 
 ### `PATCH /api/teams/:id`
 
-- Any team member can edit the project. Only the team leader can rename the team or change its track. Other users, including admins who are not members, get `403 forbidden`.
+- Any team member can edit the project, `stack` and `openRoles`. Only the team leader can rename the team or change its track or `targetSize`. Other users, including admins who are not members, get `403 forbidden`.
 - Send a JSON object with at least one of the fields below and no others. An omitted field keeps its value, and `null` clears a project field. A request with any rejected field saves nothing.
   - `name`: leader only, same rules as creation.
   - `trackId`: leader only, an existing track ID from `GET /api/tracks` or `null` to clear the selection. An unknown ID returns `400 validation_failed` with `fields: {"trackId":"invalid"}`.
@@ -111,7 +111,11 @@ For creation, send JSON `{"name":"Team name"}`. The name must contain 3–40 Uni
   - `projectDescription`: plain text, 1–2,000 Unicode code points after trimming. Line breaks are kept.
   - `repoUrl`: `https://github.com/<owner>/<repo>` with no trailing slash, extra path, query, or fragment. The owner uses letters, digits, and single hyphens, up to 39 characters. The repo uses letters, digits, `.`, `_`, and `-`, up to 100 characters. The server does not check that the repo exists or is public.
   - `websiteUrl`: any `https://` URL.
-- Project text and website URLs cannot contain NUL characters or unpaired surrogates. `400 validation_failed` lists the rejected fields in `fields`, for example `{"projectTitle":"too_long","repoUrl":"invalid"}`.
+  - `stack`: an array of at most 10 items, each 1–30 Unicode code points after trimming. `[]` clears it.
+  - `openRoles`: an array of at most 5 items, each 1–40 Unicode code points after trimming. `[]` clears it.
+  - `targetSize`: leader only, an integer from 2 to 5, or `null` to clear it.
+- `stack` and `openRoles` items cannot repeat, ignoring case (`fields: {"stack":"invalid"}`). Errors on one item name its index, for example `{"stack.0":"too_long"}`.
+- Project text, `stack` and `openRoles` items, and website URLs cannot contain NUL characters or unpaired surrogates. `400 validation_failed` lists the rejected fields in `fields`, for example `{"projectTitle":"too_long","repoUrl":"invalid"}`.
 - Returns `200 OK` with `{"team":{...}}` in the public team format.
 
 ### `POST /api/teams/:id/leave`
@@ -158,7 +162,7 @@ For creation, send JSON `{"name":"Team name"}`. The name must contain 3–40 Uni
 
 ## Invitations
 
-The four invitation routes require a session and the site origin, and share a limit of 600 requests per minute per IP as resolved by Express. A `429 too_many_requests` response includes `Retry-After` in seconds. IDs use ASCII letters, digits, hyphens, and underscores. Emails are sent in the recipient's saved language after the change commits; a delivery failure is logged and does not change the response.
+All invitation routes require a session. The four POST routes also require the site origin and share a limit of 600 requests per minute per IP as resolved by Express. A `429 too_many_requests` response includes `Retry-After` in seconds. IDs use ASCII letters, digits, hyphens, and underscores. Emails are sent in the recipient's saved language after the change commits; a delivery failure is logged and does not change the response.
 
 ### `POST /api/teams/:id/invitations`
 
@@ -166,6 +170,12 @@ The four invitation routes require a session and the site origin, and share a li
 - Returns `201 Created` with `{"invitation":{"id","teamId","userId","status":"pending","createdAt"}}` and emails the invitee.
 - Returns `404 not_found` for an unknown team or user, `409 already_in_team` if the user has a team, or `409 invitation_already_pending` if this team already has a pending invitation for the user.
 - In addition to the shared IP limit, this route is limited to 20 requests per hour per authenticated user (`429 too_many_requests` with `Retry-After` and `Cache-Control: no-store`).
+
+### `GET /api/teams/:id/invitations`
+
+- Only the team leader can view the team's pending invitations. Send no request body or query parameters.
+- Returns `200 OK` with `{"invitations":[{"id","createdAt","user"}]}`, oldest first, where `user` is the invitee in the public profile format. Accepted, declined and cancelled invitations are not listed. An empty list is `[]`. The response has `Cache-Control: no-store`.
+- Returns `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for anyone but the leader, or `404 not_found` for an unknown team.
 
 ### `POST /api/invitations/:id/accept`
 
@@ -256,14 +266,14 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 ### `GET /api/admin/users`
 
 - Requires a valid database-backed session cookie for a stored admin or the verified master admin email. Send no request body or query parameters.
-- Returns `200 OK` with `{"users":[{"id","name","email","school","grade","skills","github","bio","tshirtSize","allergies","phone","locale","role","teamId","teamName","createdAt","isProfileComplete"}]}` and `Cache-Control: no-store`, ordered by `createdAt`. Private fields are included. Profile fields not yet filled in are `null` (`skills` is `[]`), and `teamId` and `teamName` are `null` for teamless users.
+- Returns `200 OK` with `{"users":[{"id","name","email","school","grade","skills","github","bio","avatar","tshirtSize","allergies","phone","locale","role","teamId","teamName","createdAt","isProfileComplete"}]}` and `Cache-Control: no-store`, ordered by `createdAt`. Private fields are included. Profile fields not yet filled in are `null` (`skills` is `[]`), and `teamId` and `teamName` are `null` for teamless users.
 - `role` is `participant`, `admin`, or `master_admin`. `isProfileComplete` is `true` once all required profile fields are valid. Sessions, accounts and tokens are never returned.
 - Errors include `400 validation_failed` for bodies or query parameters, `401 not_logged_in` for a missing, invalid, expired, or revoked session, `403 forbidden` for participants, `413 payload_too_large`, and `500 internal_error`.
 
 ### `PATCH /api/admin/users/:id` and `DELETE /api/admin/users/:id`
 
 - Require a valid database-backed admin session and the configured site origin in the `Origin` header. Send no query parameters.
-- PATCH takes a nonempty JSON object. It accepts the same profile fields and values as `PATCH /api/me`, plus a valid `email` (up to 254 characters after trimming and lowercasing). Returns `200 OK` with `{"user":{...}}` in the same shape as each entry from `GET /api/admin/users`. An email change keeps the user ID, clears email verification and linked sign-in accounts, and revokes sessions and outstanding sign-in links for both addresses. To sign in again, request a fresh link at the new address. Google can then link using that verified address.
+- PATCH takes a nonempty JSON object. It accepts the same profile fields and values as `PATCH /api/me`, plus a valid `email` (up to 254 characters after trimming and lowercasing). The exception is `avatar`: admins can only send `null`, to remove a drawing, and any other value returns `400 validation_failed`. Returns `200 OK` with `{"user":{...}}` in the same shape as each entry from `GET /api/admin/users`. An email change keeps the user ID, clears email verification and linked sign-in accounts, and revokes sessions and outstanding sign-in links for both addresses. To sign in again, request a fresh link at the new address. Google can then link using that verified address.
 - DELETE takes no request body and returns `204 No Content`. It applies the same account cleanup and leadership rules as `DELETE /api/me`, and requires the master admin when the target has stored role `admin`.
 - When the target has stored role `admin`, including the caller's own account, deleting the account or sending a PATCH that includes `email` requires the master admin. Other admins may still edit profile fields by omitting `email`. A request that violates this rule returns `403 forbidden`.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for insufficient access, a mismatched origin, deletion of the configured master admin, or a change to or from the configured master address, and `404 not_found` for an unknown user. Conflicts are `409 email_taken` if another account uses the address and `409 leader_must_transfer` if the deleted user leads a team with other members. Other errors include `413 payload_too_large` and `500 internal_error`.
@@ -351,7 +361,7 @@ The `__Host-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Same
 
 - Access is public. Send the session cookie to read your own profile. Send no body or an empty JSON object. No query parameters are accepted.
 - Returns `200 OK` with `{"user":null}` when the session is missing, invalid, expired, or revoked.
-- With a valid session, returns `200 OK` with `user`, `team`, `joinRequests`, and `invitations`. `team` contains the public fields for the user's team plus its current `inviteToken`, or `null` when the user has no team. The user fields are `id`, `name`, `email`, `school`, `grade`, `skills`, `github`, `bio`, `tshirtSize`, `allergies`, `phone`, `locale`, `role`, and `isProfileComplete`. The initial name may be empty, nullable profile fields default to `null`, and skills default to `[]`.
+- With a valid session, returns `200 OK` with `user`, `team`, `joinRequests`, and `invitations`. `team` contains the public fields for the user's team plus its current `inviteToken`, or `null` when the user has no team. The user fields are `id`, `name`, `email`, `school`, `grade`, `skills`, `github`, `bio`, `avatar`, `tshirtSize`, `allergies`, `phone`, `locale`, `role`, and `isProfileComplete`. The initial name may be empty, nullable profile fields default to `null`, and skills default to `[]`.
 - `joinRequests` lists the signed-in user's pending requests, oldest first, as `{"id","createdAt","team":{"id","name"}}` entries. An empty list is `[]`.
 - `invitations` lists the signed-in user's pending invitations, oldest first, as `{"id","createdAt","team":{"id","name"}}` entries. An empty list is `[]`.
 - `role` is `participant` or `admin`, or `master_admin` when the user's verified email matches the configured master admin address.
@@ -361,7 +371,7 @@ The `__Host-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Same
 ### `PATCH /api/me`
 
 - Requires a valid session cookie and the configured site origin in the `Origin` header. Send a JSON object with the fields to update. No query parameters are accepted.
-- Omitted fields keep their saved values. `{}` returns the current profile. Use `null` to clear `github`, `bio`, or `allergies`. Unknown fields and changes to identity, role, or team membership return `400 validation_failed`.
+- Omitted fields keep their saved values. `{}` returns the current profile. Use `null` to clear `github`, `bio`, `allergies`, or `avatar`. Unknown fields and changes to identity, role, or team membership return `400 validation_failed`.
 - Returns `200 OK` with the same response shape as authenticated `GET /api/me`, including `user.isProfileComplete` computed from the saved profile.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for a missing or different origin, `413 payload_too_large`, and `500 internal_error`.
 
@@ -376,7 +386,14 @@ The `__Host-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Same
 | `tshirtSize` | `XS`, `S`, `M`, `L`, `XL`, or `XXL`                                                                                                                                            |
 | `allergies`  | 1–200 characters after trimming, or `null`                                                                                                                                     |
 | `phone`      | 7–15 digits after trimming surrounding whitespace. An optional leading `+` must be followed by a nonzero digit. Spaces between digits and dashes are rejected.                 |
+| `avatar`     | An [avatar doodle](#avatar-doodle) string, or `null`                                                                                                                           |
 | `locale`     | `bg` or `en`                                                                                                                                                                   |
+
+### Avatar doodle
+
+A participant's drawing on their team-page silhouette. It is a grid of 40 columns × 64 rows (the 100×160 figure box), stored row by row from the top left. Each cell is 2 bits: `0` no dot, `1` small, `2` medium, `3` large. The 2,560 cells are packed into 640 bytes, most significant bits first, so the first cell is the top two bits of the first byte.
+
+The string is `v1.` followed by the base64url encoding of those 640 bytes without padding, 857 characters in total. The server decodes it. Any other prefix, alphabet or decoded length, and nonzero unused bits in the last character, return `400 validation_failed` with `fields.avatar`. Colours are not stored: the frontend draws the dots in the theme's ink and accent colours.
 
 ### `DELETE /api/me`
 
@@ -565,10 +582,10 @@ Text fields and `photoUrl` cannot contain NUL characters or unpaired surrogates.
 
 ## Admin team management
 
-These endpoints require an admin or master admin session cookie and the configured site origin in the `Origin` header. They accept no query parameters and set `Cache-Control: no-store`. Each successful write commits with a `team.create`, `team.update`, or `team.delete` log entry. The snapshots include the team ID, name, leader ID, member IDs, track ID, mentor ID, and project fields. An absent state is `null`.
+These endpoints require an admin or master admin session cookie and the configured site origin in the `Origin` header. They accept no query parameters and set `Cache-Control: no-store`. Each successful write commits with a `team.create`, `team.update`, or `team.delete` log entry. The snapshots include the team ID, name, leader ID, member IDs, track ID, mentor ID, `stack`, `openRoles`, `targetSize`, and project fields. An absent state is `null`.
 
 - `POST /api/admin/teams` accepts `{ "name", "leaderId" }`. Names are trimmed, 3–40 characters, and unique regardless of case. The teamless user becomes the sole member and leader, even if their profile is incomplete. Their pending join requests and invitations are cancelled. Returns `201 Created` with `{"team":{...}}` in the same shape as `GET /api/teams/:id`. Returns `404 not_found` for an unknown leader and `409 already_in_team` or `409 team_name_taken` for conflicts.
-- `PATCH /api/admin/teams/:id` accepts a nonempty JSON object. The fields `name`, `trackId`, `projectTitle`, `projectDescription`, `repoUrl` and `websiteUrl` use the same validation rules as `PATCH /api/teams/:id`. Set `leaderId` to an existing member. Set `mentorId` to any existing mentor, including hidden mentors, or `null` to clear it. Admins can assign or replace a mentor regardless of the selection opening date. Keeping the current mentor uses no additional spot. Returns `200 OK` with `{"team":{...}}` in the same shape as `GET /api/teams/:id`. Unknown IDs return `404 not_found`, an existing user outside the team returns `400 validation_failed` with `fields.leaderId` set to `invalid`, and conflicts return `409 team_name_taken` or `409 mentor_full`.
+- `PATCH /api/admin/teams/:id` accepts a nonempty JSON object. The fields `name`, `trackId`, `projectTitle`, `projectDescription`, `repoUrl`, `websiteUrl`, `stack`, `openRoles` and `targetSize` use the same validation rules as `PATCH /api/teams/:id`. Set `leaderId` to an existing member. Set `mentorId` to any existing mentor, including hidden mentors, or `null` to clear it. Admins can assign or replace a mentor regardless of the selection opening date. Keeping the current mentor uses no additional spot. Returns `200 OK` with `{"team":{...}}` in the same shape as `GET /api/teams/:id`. Unknown IDs return `404 not_found`, an existing user outside the team returns `400 validation_failed` with `fields.leaderId` set to `invalid`, and conflicts return `409 team_name_taken` or `409 mentor_full`.
 - `DELETE /api/admin/teams/:id` accepts no request body. Returns `204 No Content`, removes the team, project, join requests and invitations, and makes its members teamless. An unknown team returns `404 not_found`.
 
 Common errors include `400 validation_failed` for invalid or unknown input, `401 not_logged_in` for a missing or invalid session, `403 forbidden` for participants or a missing or mismatched origin, `413 payload_too_large`, and `500 internal_error`.

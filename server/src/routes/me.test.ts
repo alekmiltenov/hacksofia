@@ -17,6 +17,7 @@ const profile = {
   skills: ['backend'],
   github: 'participant',
   bio: 'Looking forward to the event.',
+  avatar: null,
   tshirtSize: 'M',
   allergies: 'Nuts',
   phone: '+359888888888',

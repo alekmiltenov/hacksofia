@@ -20,6 +20,7 @@ const profile: Partial<User> = {
   skills: ['backend', 'design'],
   github: 'octocat',
   bio: 'Likes hackathons.',
+  avatar: null,
   tshirtSize: 'M',
   allergies: 'Peanuts',
   phone: '+359888123456',

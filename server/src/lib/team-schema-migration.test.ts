@@ -79,11 +79,19 @@ it('preserves existing participants as teamless when migrating', async () => {
       });
       deploy();
 
+      // Columns added by later migrations do not exist at this point.
       expect(
         await upgradeDb.user.findUniqueOrThrow({
           where: { id: participant.id },
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true,
+            teamId: true,
+          },
         }),
-      ).toMatchObject({ ...participant, role: 'participant', teamId: null });
+      ).toEqual({ ...participant, role: 'participant', teamId: null });
       expect(await upgradeDb.team.count()).toBe(0);
     } finally {
       try {
