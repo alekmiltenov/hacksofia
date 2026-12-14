@@ -53,7 +53,8 @@ The app uses real URLs (`/teams/rakia`), so the server must return `index.html` 
 
 ```
 src/
-  config.js              ← ALL text: dates, venue, prizes, tracks, sponsors, colours, facts, ticker
+  config.js              ← dates, venue, prizes, tracks, sponsors, colours, and what the facts, steps, FAQ and ticker show
+  i18n/                  ← the site's text in Bulgarian and English (see i18n/README.md)
   main.jsx               ← routes
   Layout.jsx             ← banner + nav + footer + colour picker around every page
   api/
@@ -74,8 +75,8 @@ src/
       mapData.js           land, Bulgaria, Sofia, the streets round the venue and the photo dots (generated — don't hand-edit)
     TeamsHall.jsx        ← TEAMS on the home page: one chunky table per team, as long as the team is big;
                            filled seat = confirmed, hollow = open; full team = solid table. Hover a table for the team.
-    HowItWorks.jsx       ← the five steps (text in getSteps in config.js)
-    Faq.jsx              ← the FAQ accordion in the footer (questions in FAQ in config.js)
+    HowItWorks.jsx       ← the five steps (getSteps in config.js, text under `how` in i18n/*.json)
+    Faq.jsx              ← the FAQ accordion in the footer (getFaq in config.js, text under `faq` in i18n/*.json)
     HalftoneHero/        ← the animated dot banner
       HalftoneHero.jsx     the banner markup, visibility and flash cycle
       useHeroAnimation.js  starts/stops the draw loop from React (resizes, visibility, theme)
@@ -101,10 +102,11 @@ public/                  ← static files served as-is: favicon.svg, favicon-32.
 ## Common changes
 
 - **Event facts with a backend:** dates, registration deadline, venue, Discord link, banner, theme, tracks and sponsors come from the admin API (`server/API.md`), loaded once by `src/hooks/useEventContent.jsx`; `config.js` is then only the example data, and anything unset shows a placeholder. The map, the footer and the FAQ still read `config.js`.
-- **Theme and tracks:** `EVENT.theme` (shows as "THEME · TO BE REVEALED" in the facts and the strip) and `EVENT.tracks`
+- **Text:** every word on the site is in `src/i18n/bg.json` and `en.json`. Example data in `config.js` that differs by language has a `Bg` and an `En` field.
+- **Theme and tracks:** `EVENT.themeBg` / `EVENT.themeEn` (empty shows as "THEME · TO BE REVEALED" in the facts and the strip) and `EVENT.tracks`
   (empty = hidden everywhere; fill it to bring back the form field, board column, card line and filters).
-- **Dates, prizes, contact email, venue:** edit `EVENT` in `src/config.js` (the `[CONTACT EMAIL]` placeholder is still to fill in).
-- **Calendar month:** `EVENT.calendar` (year + month 1–12) sets the page the WHEN calendar flips to; the big year above it follows.
+- **Dates, prizes, contact email, venue:** edit `EVENT` in `src/config.js` (`contactEmail` is still empty, so a placeholder shows).
+- **Event month:** `EVENT.calendar` (year + month 1–12) is the date shown on the site and the page the WHEN calendar flips to; the big year above it follows.
 - **Sponsors:** edit `HEADLINE_SPONSOR`, `SPONSORS` and `PARTNERS` in `config.js`. Put logo files in `public/sponsors/`.
 - **Paysafe logo:** `src/assets/sponsors/paysafe.webp` (imported in `config.js`). To swap it, replace that file; `logoFills` says whether it fills the plate or sits on white.
 - **Logo:** the nav uses `lineSmall` (bigger dots, made for ~20 px), the hero title `stack`, the footer `line`; the favicon is the HS `mark`.
@@ -135,6 +137,6 @@ public/                  ← static files served as-is: favicon.svg, favicon-32.
 
 ## Credits
 
-The banner halftone is traced from "National Palace of Culture, Sofia" by Deensel (Wikimedia Commons, CC BY 2.0), so keep this credit. It is set in `PHOTO_CREDIT` in `config.js` and shown in the footer.
+The banner halftone is traced from "National Palace of Culture, Sofia" by Deensel (Wikimedia Commons, CC BY 2.0), so keep this credit. It is `footer.photoCredit` in `i18n/*.json` and shown in the footer.
 
-The WHERE map uses street and building data © OpenStreetMap contributors (ODbL), read from © OpenMapTiles vector tiles served by OpenFreeMap, and country outlines from Natural Earth (public domain). The closing picture of the tower is a dot version of `scripts/capital-fort.jpg`, made by `scripts/fort-photo.py`; if that image needs a credit, add it here. The map credit is in `MAP_CREDIT` in `config.js` and shown in the footer; keep them.
+The WHERE map uses street and building data © OpenStreetMap contributors (ODbL), read from © OpenMapTiles vector tiles served by OpenFreeMap, and country outlines from Natural Earth (public domain). The closing picture of the tower is a dot version of `scripts/capital-fort.jpg`, made by `scripts/fort-photo.py`; if that image needs a credit, add it here. The map credit is `footer.mapCredit` in `i18n/*.json` and shown in the footer; keep them.

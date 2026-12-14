@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { createHeroLoop } from './heroLoop.js';
 
 // Connects the hero's draw loop (heroLoop.js) to React: starts it, tells it about resizes and visibility, stops it.
 export function useHeroAnimation({ heroRef, canvasRef, fallbackRef, titleRef, titleCanvasRef, taglineRef, tilt, live, grid, visible, colours }) {
+  const { i18n } = useTranslation();
   const loopRef = useRef(null);
   const isVisible = useRef(visible);
   isVisible.current = visible;
@@ -28,6 +30,9 @@ export function useHeroAnimation({ heroRef, canvasRef, fallbackRef, titleRef, ti
       loopRef.current = null;
     };
   }, [heroRef, canvasRef, fallbackRef, titleRef, titleCanvasRef, taglineRef, tilt, live, grid]);
+
+  // A new language means new words to keep the dots off, even if the tagline keeps its size.
+  useEffect(() => { loopRef.current?.invalidate(); }, [i18n.language]);
 
   // `colours` too: with reduced motion the loop stops after one frame, so a theme change has to wake it to redraw.
   useEffect(() => { loopRef.current?.setVisible(visible); }, [visible, colours]);

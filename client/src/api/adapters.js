@@ -3,6 +3,8 @@
 // so each field falls back to those. No component reads backend JSON directly.
 
 import { EVENT } from '../config.js';
+import { formatDate, formatDateRange, localized } from '../i18n/format.js';
+import i18n from '../i18n/i18n.js';
 
 const pick = (obj, ...keys) => keys.map((k) => obj?.[k]).find((v) => v !== undefined && v !== null);
 
@@ -93,29 +95,29 @@ function gradeLabel(grade) {
 }
 
 // Event dates are Sofia dates, wherever the visitor is.
-const SOFIA = { timeZone: 'Europe/Sofia' };
-const FULL_DATE = new Intl.DateTimeFormat('en-GB', { ...SOFIA, day: 'numeric', month: 'long', year: 'numeric' });
-const DAY_MONTH = new Intl.DateTimeFormat('en-GB', { ...SOFIA, day: 'numeric', month: 'long' });
-const MONTH_NUMBERS = new Intl.DateTimeFormat('en-GB', { ...SOFIA, month: 'numeric', year: 'numeric' });
+const MONTH_NUMBERS = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Sofia', month: 'numeric', year: 'numeric' });
 
 /**
- * GET /settings → what the site shows about the event. Bulgarian first, English as the fallback.
+ * GET /settings → what the site shows about the event, in the active language.
  * Anything an admin hasn't set becomes a placeholder: never guess an event fact.
  */
 export function toEventSettings(raw) {
   const startsAt = raw.startsAt ? new Date(raw.startsAt) : null;
   const endsAt = raw.endsAt ? new Date(raw.endsAt) : null;
-  let dates = 'DATE TBA';
-  if (startsAt) dates = (endsAt ? FULL_DATE.formatRange(startsAt, endsAt) : FULL_DATE.format(startsAt)).toUpperCase();
+  let datesText = i18n.t('event.dateTba'); // the dates as written in a sentence
+  if (startsAt) datesText = endsAt ? formatDateRange(startsAt, endsAt) : formatDate(startsAt);
+  // localized() falls back to Bulgarian; the last fallback covers text an admin wrote in English only
+  const text = (field) => localized(raw, field) || raw[`${field}En`];
   return {
-    dates,
+    dates: datesText.toUpperCase(),
+    datesText,
     calendar: startsAt && toCalendarMonth(startsAt),
-    venue: toVenue(raw.locationBg || raw.locationEn),
-    theme: (raw.themeBg || raw.themeEn || 'to be revealed').toUpperCase(),
+    venue: toVenue(text('location')),
+    theme: (text('theme') || i18n.t('event.themeUnset')).toUpperCase(),
     themeRevealed: Boolean(raw.themeRevealed),
     signUp: toSignUp(raw.registrationDeadline),
     discordUrl: raw.discordUrl || null,
-    banner: raw.bannerBg || raw.bannerEn || null,
+    banner: text('banner') || null,
     leaderboardPublished: Boolean(raw.leaderboardPublished),
   };
 }
@@ -131,9 +133,12 @@ export function toSponsors(raw) {
   };
 }
 
-/** GET /tracks → track names. */
+/** GET /tracks → track names. `tracks` matches the labels on teams; `trackNames` follows the language. */
 export function toTracks(raw) {
-  return { tracks: raw.map((track) => track.nameBg || track.nameEn) };
+  return {
+    tracks: raw.map((track) => track.nameBg || track.nameEn),
+    trackNames: raw.map((track) => localized(track, 'name') || track.nameEn),
+  };
 }
 
 /** The month the WHEN calendar flips to: { year, month: 1–12 } */
@@ -146,14 +151,15 @@ function toCalendarMonth(date) {
 // The location is one line, e.g. "Venue name, street, city": the first part is the venue's name.
 // The coordinates belong to the drawn map, so they come from config.js.
 function toVenue(location) {
-  if (!location) return { name: null, address: '', line: 'VENUE TO BE ANNOUNCED', coordinates: '' };
+  if (!location) return { name: null, address: '', line: i18n.t('event.venueTba'), coordinates: '' };
   const [name, ...rest] = location.split(',');
   return { name: name.trim(), address: rest.join(',').trim(), line: location, coordinates: EVENT.venue.coordinates };
 }
 
 // No deadline set means sign-ups are open.
 function toSignUp(deadline) {
-  if (!deadline) return { isOpen: true, when: 'OPEN NOW' };
-  if (new Date(deadline) <= new Date()) return { isOpen: false, when: 'CLOSED' };
-  return { isOpen: true, when: `OPEN UNTIL ${DAY_MONTH.format(new Date(deadline)).toUpperCase()}` };
+  if (!deadline) return { isOpen: true, when: i18n.t('event.openNow') };
+  if (new Date(deadline) <= new Date()) return { isOpen: false, when: i18n.t('event.closed') };
+  const date = formatDate(deadline, { day: 'numeric', month: 'long' }).toUpperCase();
+  return { isOpen: true, when: i18n.t('event.openUntil', { date }) };
 }

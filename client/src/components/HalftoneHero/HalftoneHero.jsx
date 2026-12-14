@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { EVENT, HERO } from '../../config.js';
 import { useTheme } from '../../hooks/useTheme.jsx';
 import { useDeviceTilt, useTiltPermission } from '../../hooks/useDeviceTilt.js';
 import { useEventContent } from '../../hooks/useEventContent.jsx';
+import { localized } from '../../i18n/format.js';
 import { prefersReducedMotion } from '../../utils/seeded.js';
 import { heroColours, isAnimated, isMono } from '../../utils/theme.js';
 import Logo from '../Logo/Logo.jsx';
@@ -14,6 +16,7 @@ import './HalftoneHero.css';
 // and every few seconds the hero flashes and swaps ink and paper colours.
 // `grid` is the dot picture (default: dotGrid.js, NDK). Other editions pass their own, e.g. dotGrid.nevsky.js.
 export default function HalftoneHero({ onRegisterClick, grid = DOT_GRID }) {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const { dates, venue } = useEventContent();
   const [inverted, setInverted] = useState(false);
@@ -48,7 +51,7 @@ export default function HalftoneHero({ onRegisterClick, grid = DOT_GRID }) {
       ref={heroRef}
       className={`hero${visible ? '' : ' hero--paused'}${glitching && visible && canFlash ? ' hero--glitch' : ''}`}
       style={{ '--hero-bg': colours.background, '--hero-paper': colours.paper, '--hero-ink': colours.text, '--hero-outline': colours.outline }}
-      aria-label={`${EVENT.name}, ${EVENT.durationHours} hour hackathon in ${EVENT.venue.city}`}
+      aria-label={t('hero.label', { name: EVENT.name, hours: EVENT.durationHours, city: localized(EVENT.venue, 'city') })}
     >
       <canvas ref={canvasRef} className="hero__canvas" aria-hidden="true" />
       <canvas ref={fallbackRef} className="hero__canvas" aria-hidden="true" hidden />
@@ -60,15 +63,15 @@ export default function HalftoneHero({ onRegisterClick, grid = DOT_GRID }) {
         </h1>
         {/* one line on desktop, two real lines on phones (the dot mask follows real line breaks) */}
         <span ref={taglineRef} className="hero__tagline font-mono">
-          <span>{EVENT.durationHours}H HACKATHON</span>
+          <span>{t('hero.tagline', { hours: EVENT.durationHours })}</span>
           <span className="hero__tagline-dot"> · </span>
           <span>{dates}</span>
         </span>
       </div>
       <div className="hero__footer">
-        <button type="button" className="hero__cta font-display" onClick={onRegisterClick}>REGISTER YOUR TEAM →</button>
+        <button type="button" className="hero__cta font-display" onClick={onRegisterClick}>{t('hero.register')}</button>
         {tiltPermission.needed && !reduced && (
-          <button type="button" className="hero__tilt font-mono" onClick={tiltPermission.request}>↻ TAP TO TILT</button>
+          <button type="button" className="hero__tilt font-mono" onClick={tiltPermission.request}>{t('hero.tilt')}</button>
         )}
         <span className="hero__location font-mono">
           {[venue.line.toUpperCase(), venue.coordinates].filter(Boolean).join(' · ')}

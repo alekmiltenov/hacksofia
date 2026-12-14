@@ -4,12 +4,9 @@
 import { request, USE_MOCK_DATA } from './client.js';
 import {
   fromRegistrationResponse,
-  toEventSettings,
   toPerson,
   toRegistrationBody,
-  toSponsors,
   toTeam,
-  toTracks,
 } from './adapters.js';
 import * as mock from './mockApi.js';
 
@@ -51,13 +48,13 @@ export async function requestToJoin(teamId) {
 
 // Event content. Only called with a backend: without one the site shows config.js (see useEventContent).
 export async function getEventSettings() {
-  return toEventSettings((await request(PATHS.settings)).settings);
+  return (await request(PATHS.settings)).settings;
 }
 
 export async function getSponsors() {
-  return toSponsors((await request(PATHS.sponsors)).sponsors);
+  return (await request(PATHS.sponsors)).sponsors;
 }
 
 export async function getTracks() {
-  return toTracks((await request(PATHS.tracks)).tracks);
+  return (await request(PATHS.tracks)).tracks;
 }

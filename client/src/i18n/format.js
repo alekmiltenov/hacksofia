@@ -13,6 +13,11 @@ export function formatDate(value, options = { dateStyle: 'long' }) {
   return new Intl.DateTimeFormat(LOCALES[i18n.language], { timeZone: 'Europe/Sofia', ...options }).format(date);
 }
 
+/** Like formatDate, for two days of an event: "6 – 8 February 2027". */
+export function formatDateRange(from, to, options = { dateStyle: 'long' }) {
+  return new Intl.DateTimeFormat(LOCALES[i18n.language], { timeZone: 'Europe/Sofia', ...options }).formatRange(from, to);
+}
+
 export function formatNumber(value, options) {
   return new Intl.NumberFormat(LOCALES[i18n.language], options).format(value);
 }
