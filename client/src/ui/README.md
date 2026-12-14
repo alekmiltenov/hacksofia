@@ -40,7 +40,7 @@ Switch themes there with the COLOUR button.
 ## Components
 
 **Actions**
-- `Button` — `variant` accent | dark | light | outline | ghost | danger, `size` s | m | l, `shadow`, `loading` (stays focusable, ignores clicks, `aria-busy`), `disabled`; `to` renders a router Link, `href` an `<a>`. A `disabled` or `loading` link has no href and no click handler, so it can't be followed, clicked or tabbed to. `dark` is for light areas; `ghost` is the mono "EMAIL US →" link style (the ink in light areas).
+- `Button` — `variant` accent | dark | light | outline | ghost | chip | danger, `size` s | m | l, `shadow`, `loading` (stays focusable, ignores clicks, `aria-busy`), `disabled`; `to` renders a router Link, `href` an `<a>`. A `disabled` or `loading` link has no href and no click handler, so it can't be followed, clicked or tabbed to. `dark` is for light areas; `ghost` is the mono "EMAIL US →" link style (the ink in light areas); `chip` is an on/off filter: give it `aria-pressed` and put the set in a `role="group"` with an `aria-label`.
 - `IconButton` — square button with only an icon; `label` (required) is its accessible name and tooltip. Takes Button props.
 - `icons.jsx` — `CloseIcon`, `CheckIcon` for IconButtons.
 
@@ -74,7 +74,7 @@ Switch themes there with the COLOUR button.
 - `ConfirmDialog` — "are you sure?" before anything that can't be undone: `open`, `title`, children, `confirmLabel`, `onConfirm`, `onCancel`, `loading`. Focus starts on Cancel, even when the text has a link.
 
 **Structure**
-- `PageHeader` — top of a page: `eyebrow` (wrap a part in `<b>` to colour it), `title` (the page's `<h1>`), `description`, `actions`.
+- `PageHeader` — top of a page: `eyebrow` (wrap a part in `<b>` to colour it; in light areas it sits on an ink chip), `title` (the page's `<h1>`), `description`, `actions`.
 - `Section` — titled part of a page (`<h2>`): `title`, `eyebrow`, `actions`, children.
 - `Tabs` — views that replace each other: `label`, `tabs` [{ id, label, content }], `value`, `onChange(id)`. ← → Home End. Only the open tab's content is mounted and each tab's panel starts fresh, so keep drafts that must survive a switch in state above the Tabs.
 - `Table` — admin lists: `caption`, `columns` [{ key, label, render?, sortable?, sortValue?, align? }], `rows`, `rowKey`, `loading`, `empty`. Click a sortable head to sort; on phones each row becomes a card, every cell labelled and tied to its column header (`headers`). No pagination: the API returns full lists.

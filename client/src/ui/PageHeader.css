@@ -15,3 +15,7 @@
 }
 .ui-page-header__description { max-width: 52ch; margin: var(--space-4) 0 0; font-size: var(--type-body-l); color: var(--text-2); }
 .ui-page-header__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
+/* Light areas: the accent can't be read on them, so the eyebrow's <b> sits on an ink chip */
+.ink-block .ui-page-header__eyebrow { color: var(--text-4); }
+.ink-block .ui-page-header__eyebrow b { padding: 2px 6px; background: var(--black); }

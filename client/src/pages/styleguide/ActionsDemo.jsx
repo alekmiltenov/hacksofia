@@ -18,6 +18,8 @@ export default function ActionsDemo({ number }) {
           <Button variant="dark">dark</Button>
           <Button variant="outline">outline</Button>
           <Button variant="ghost">ghost →</Button>
+          <Button variant="chip" aria-pressed="true">chip on</Button>
+          <Button variant="chip" aria-pressed="false">chip off</Button>
           <Button variant="outline" className="sg-focus">focus</Button>
         </div>
       </Demo>
