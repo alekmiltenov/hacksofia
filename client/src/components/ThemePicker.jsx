@@ -1,0 +1,189 @@
+import { useState } from 'react';
+import { THEMES } from '../config.js';
+import { useTheme } from '../hooks/useTheme.jsx';
+import { gradientCss, isAnimated, themeConfigLine, isLightPage, WHITE, BLACK } from '../utils/theme.js';
+import './ThemePicker.css';
+
+// Floating "COLOUR" button in the corner, for trying out colour themes.
+// To hide it on the live site, remove <ThemePicker /> from Layout.jsx (the first theme in config.js is then used).
+
+const GROUPS = [
+  { title: 'SOLID', themes: THEMES.filter((t) => t.style === 'solid') },
+  { title: 'GRADIENT', themes: THEMES.filter((t) => t.style === 'gradient' && !t.animated) },
+  { title: 'BLACK & WHITE', themes: THEMES.filter((t) => t.style === 'mono') },
+];
+
+const CUSTOM_STYLES = [
+  { label: 'SOLID', style: 'solid', animated: false },
+  { label: 'GRAD', style: 'gradient', animated: false },
+];
+
+/** How a theme looks as a round swatch. */
+function swatchBackground(theme) {
+  const [first, second = first] = theme.colors;
+  if (theme.style === 'duo') return `linear-gradient(135deg, ${first} 50%, ${second} 50%)`;
+  if (theme.style === 'gradient') return gradientCss(theme.colors, '135deg');
+  if (theme.style === 'mono') {
+    const paper = isLightPage(theme) ? WHITE : BLACK;
+    return theme.mix === 'mixed'
+      ? `linear-gradient(135deg, ${paper} 60%, ${first} 60%)` // mostly page, some ink
+      : `radial-gradient(circle, ${first} 0 30%, ${paper} 32%)`; // ink dot on paper
+  }
+  return first;
+}
+
+export default function ThemePicker() {
+  const { theme, setTheme } = useTheme();
+  const [open, setOpen] = useState(false);
+
+  const pickTheme = (next) => setTheme((cur) => (cur.banner ? { ...next, banner: cur.banner } : next));
+  const setBanner = (banner) => setTheme((cur) => {
+    const { banner: _, ...rest } = cur;
+    return banner ? { ...rest, banner } : rest;
+  });
+
+  return (
+    <div className={`theme-picker font-mono${open ? ' theme-picker--open' : ''}`}>
+      {open && (
+        <div className="theme-picker__panel" role="group" aria-label="Colour theme">
+          <div className="theme-picker__now">
+            <span className="theme-picker__label">NOW</span>
+            <b>{theme.name.toUpperCase()}</b>
+          </div>
+
+          {GROUPS.map((group) => (
+            <section key={group.title} className="theme-picker__group">
+              <span className="theme-picker__label">{group.title}</span>
+              <div className="theme-picker__swatches">
+                {group.themes.map((option) => (
+                  <Swatch key={option.name} theme={option} selected={option.name === theme.name} onPick={pickTheme} />
+                ))}
+              </div>
+            </section>
+          ))}
+
+          <BannerPicker banner={theme.banner} onChange={setBanner} />
+          <CustomTheme theme={theme} onChange={pickTheme} />
+          <CopyButton theme={theme} />
+        </div>
+      )}
+      <button type="button" className="theme-picker__toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span
+          className={`theme-picker__dot${isAnimated(theme) ? ' theme-picker__flow' : ''}`}
+          style={{ background: swatchBackground(theme) }}
+          aria-hidden="true"
+        />
+        COLOUR
+      </button>
+    </div>
+  );
+}
+
+function Swatch({ theme, selected, onPick }) {
+  return (
+    <button
+      type="button"
+      className={`theme-picker__swatch${theme.animated ? ' theme-picker__flow' : ''}`}
+      style={{ background: swatchBackground(theme) }}
+      title={theme.name}
+      aria-label={theme.name}
+      aria-pressed={selected}
+      onClick={() => onPick(theme)}
+    />
+  );
+}
+
+/** Separate banner colour override: Auto (follows theme), White, Black, or any custom hex. */
+function BannerPicker({ banner, onChange }) {
+  const current = banner?.toUpperCase();
+  return (
+    <section className="theme-picker__group">
+      <span className="theme-picker__label">BANNER</span>
+      <div className="theme-picker__banner">
+        <button type="button" className="theme-picker__chip" aria-pressed={!banner} onClick={() => onChange(null)}>AUTO</button>
+        <button
+          type="button"
+          className="theme-picker__swatch"
+          style={{ background: WHITE }}
+          title="White banner"
+          aria-label="White banner"
+          aria-pressed={current === WHITE}
+          onClick={() => onChange(WHITE)}
+        />
+        <button
+          type="button"
+          className="theme-picker__swatch"
+          style={{ background: BLACK }}
+          title="Black banner"
+          aria-label="Black banner"
+          aria-pressed={current === BLACK}
+          onClick={() => onChange(BLACK)}
+        />
+        <ColourInput label="Custom banner colour" value={banner ?? BLACK} onChange={onChange} />
+      </div>
+    </section>
+  );
+}
+
+/** Build your own: two colours + how to use them. */
+function CustomTheme({ theme, onChange }) {
+  const [colorA, colorB] = [theme.colors[0], theme.colors[1] ?? theme.colors[0]];
+  const activeStyle = CUSTOM_STYLES.find((s) => s.style === theme.style && s.animated === Boolean(theme.animated)) ?? CUSTOM_STYLES[0];
+
+  const update = ({ a = colorA, b = colorB, style = activeStyle }) =>
+    onChange({
+      name: 'Custom',
+      style: style.style,
+      ...(style.animated && { animated: true }),
+      colors: style.style === 'solid' ? [a] : [a, b],
+    });
+
+  return (
+    <section className="theme-picker__group">
+      <span className="theme-picker__label">MAKE YOUR OWN</span>
+      <div className="theme-picker__custom">
+        <ColourInput label="Colour 1" value={colorA} onChange={(a) => update({ a })} />
+        <ColourInput label="Colour 2" value={colorB} onChange={(b) => update({ b })} />
+        <div className="theme-picker__styles">
+          {CUSTOM_STYLES.map((style) => (
+            <button
+              key={style.label}
+              type="button"
+              aria-pressed={theme.name === 'Custom' && style === activeStyle}
+              onClick={() => update({ style })}
+            >
+              {style.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ColourInput({ label, value, onChange }) {
+  return (
+    <label className="theme-picker__colour" style={{ background: value }} title={label}>
+      <input type="color" value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} />
+    </label>
+  );
+}
+
+/** Copies the config.js line for the current theme, so it can be made the default. */
+function CopyButton({ theme }) {
+  const [status, setStatus] = useState('');
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(themeConfigLine(theme));
+      setStatus('COPIED ✓');
+    } catch {
+      setStatus('COPY BLOCKED');
+    }
+    setTimeout(() => setStatus(''), 1600);
+  };
+  return (
+    <button type="button" className="theme-picker__copy" onClick={copy} title="Paste it first in THEMES (config.js) to make it the default">
+      {status || 'COPY FOR CONFIG'}
+    </button>
+  );
+}

@@ -1,0 +1,45 @@
+.badge-page { --dot-colour: var(--grey-line); }
+.badge-page__inner { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 48px; padding-block: 28px 88px; }
+
+.badge-page__left { flex: 1 1 320px; max-width: 420px; display: flex; flex-direction: column; gap: 22px; }
+.badge-page__back { align-self: flex-start; min-height: 40px; padding: 8px 12px; background: none; border: 1px solid var(--line-2); color: var(--text-2); font-size: 12px; }
+.badge-page__cta { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; }
+
+.badge__strap { width: 14px; height: 70px; margin: 0 auto; background: linear-gradient(90deg, #2A2A2A, #444, #2A2A2A); }
+.badge { overflow: hidden; border-radius: 14px; background: var(--white); color: var(--black); box-shadow: 10px 12px 0 var(--accent-2); rotate: -2deg; }
+.badge__head { position: relative; display: flex; justify-content: space-between; align-items: flex-start; padding: 26px 22px 18px; background: var(--accent); font-size: 12px; font-weight: 700; }
+.badge__head span:first-child { font-size: 16px; }
+.badge__head::before { content: ''; position: absolute; top: 9px; left: 50%; width: 46px; height: 9px; margin-left: -23px; border-radius: 5px; background: var(--black); } /* lanyard slot */
+.badge__body { display: flex; flex-direction: column; gap: 16px; padding: 22px; }
+.badge__identity { display: flex; align-items: center; gap: 16px; }
+.badge__photo {
+  flex: none;
+  width: 104px;
+  height: 104px;
+  display: grid;
+  place-items: center;
+  font-size: 40px;
+  color: var(--white);
+  -webkit-text-stroke: 1.5px var(--black);
+  background: radial-gradient(circle, var(--black) 1.7px, transparent 2.1px) 0 0 / 7px 7px, var(--accent);
+}
+.badge__name { margin: 0 0 6px; font-size: 26px; line-height: 0.98; }
+.badge__role { font-size: 12px; font-weight: 700; }
+.badge__footer { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; padding-top: 14px; border-top: 2px solid var(--black); }
+.badge__facts { margin: 0; display: grid; gap: 4px; font-size: 12px; }
+.badge__facts dt { color: var(--muted-on-white); }
+.badge__facts dd { margin: 0 0 6px; font-weight: 700; }
+.badge__qr { display: grid; grid-template-columns: repeat(11, 6px); gap: 1px; }
+.badge__qr i { width: 6px; height: 6px; }
+
+.badge-page__right { flex: 999 1 460px; display: flex; flex-direction: column; gap: 40px; padding-top: 20px; }
+.badge-page__right .label { display: block; margin-bottom: 16px; }
+.badge-page__status { font-size: 13px; letter-spacing: 0.14em; color: var(--accent); }
+.badge-page__bio { margin: 14px 0 0; font-family: var(--font-display); font-stretch: 112%; font-weight: 800; font-size: clamp(24px, 3vw, 40px); line-height: 1.15; }
+.badge-page__skills { display: flex; flex-wrap: wrap; gap: 12px; }
+.badge-page__skills span { padding: 10px 16px; border: 2px solid var(--white); font-size: 18px; }
+.badge-page__skills span:first-child { background: var(--accent); color: var(--black); border-color: var(--accent); }
+.badge-page__mates { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+.badge-page__mate { display: flex; align-items: center; gap: 12px; padding: 10px; color: var(--white); text-decoration: none; background: var(--surface); border: 2px solid var(--grey-border); }
+.badge-page__mate span { display: flex; flex-direction: column; }
+.badge-page__mate small { font-size: 11px; color: var(--grey-text); }

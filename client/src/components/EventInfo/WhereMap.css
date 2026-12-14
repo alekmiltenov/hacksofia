@@ -1,0 +1,27 @@
+/* WHERE: the Earth → Bulgaria → Sofia → Capital Fort zoom, on its own dark (theme paper) card */
+.where { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin: 0; }
+.where__map {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--black);
+  border: 3px solid var(--black);
+  box-shadow: 8px 8px 0 var(--black);
+}
+.where__map canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.where__caption {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  margin: 0;
+  padding: 7px 10px;
+  max-width: 100%;
+  background: var(--black);
+  color: var(--white);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+.where__text { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.where__text strong { font-size: clamp(26px, 3.4vw, 44px); line-height: 0.95; }
+.where__text span { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; }

@@ -1,0 +1,24 @@
+{
+  "name": "hacksofia-web",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:single": "vite build --mode single",
+    "build:banners": "vite build --mode banners",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "d3-geo": "^3.1.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router-dom": "7.18.7"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "6.3.1",
+    "vite": "8.4.2",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}

@@ -1,0 +1,33 @@
+import './styles/global.css'; // first, so component styles can override it
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter, HashRouter, Route, Routes } from 'react-router-dom';
+import Layout from './Layout.jsx';
+import HomePage from './pages/HomePage.jsx';
+import TeamsPage from './pages/TeamsPage.jsx';
+import TeamPage from './pages/TeamPage.jsx';
+import BadgePage from './pages/BadgePage.jsx';
+import NotFoundPage from './pages/NotFoundPage.jsx';
+import { ThemeProvider } from './hooks/useTheme.jsx';
+
+// Normal build: real URLs (/teams/rakia). Single-file build: #/teams/rakia (see vite.config.js).
+const Router = __HASH_ROUTER__ ? HashRouter : BrowserRouter;
+
+// Routes of the site. Add a page: create it in /pages and add a <Route> here.
+createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <ThemeProvider>
+      <Router>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<HomePage />} />
+            <Route path="teams" element={<TeamsPage />} />
+            <Route path="teams/:teamId" element={<TeamPage />} />
+            <Route path="hackers/:personId" element={<BadgePage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+        </Routes>
+      </Router>
+    </ThemeProvider>
+  </React.StrictMode>,
+);

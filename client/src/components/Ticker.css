@@ -1,0 +1,13 @@
+.ticker {
+  position: relative;
+  z-index: 2;
+  margin-top: -34px;
+  padding: 12px 0;
+  background: var(--white);
+  color: var(--black);
+  border-block: 3px solid var(--black);
+  transform: rotate(-1.6deg);
+}
+/* text and dots are separate pieces with the same side padding, so every gap is equal */
+.ticker__item, .ticker__dot { flex: none; padding: 0 20px; font-size: 24px; white-space: nowrap; }
+.ticker__dot { font-size: 18px; align-self: center; }

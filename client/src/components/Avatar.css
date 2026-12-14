@@ -1,0 +1,13 @@
+.avatar {
+  --dot: #5A5A5A;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--black);
+  background: radial-gradient(circle, var(--dot) 1.1px, transparent 1.4px) 0 0 / 5px 5px, #1A1A1A;
+  color: var(--white);
+  text-shadow: 0 0 3px #000, 0 0 3px #000;
+}
+.avatar--highlight { --dot: var(--accent); }
+.avatar--open { border: 2px dashed var(--accent); background: var(--black); color: var(--accent); font-weight: 700; }

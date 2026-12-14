@@ -1,0 +1,155 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { EVENT } from '../config.js';
+import { useMyRegistration } from '../hooks/useMyRegistration.js';
+import Logo from './Logo/Logo.jsx';
+import './Nav.css';
+
+export default function Nav() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [mine] = useMyRegistration();
+  const close = () => setMenuOpen(false);
+  // MY TEAM / MY BADGE only appear once this browser has signed up; before that REGISTER is the way in
+  const links = [
+    { to: '/', label: 'HOME', end: true },
+    { to: '/teams', label: 'TEAMS' },
+    ...(mine ? [
+      { to: `/teams/${mine.teamId}`, label: 'MY TEAM' },
+      { to: `/hackers/${mine.personId}`, label: 'MY BADGE' },
+    ] : []),
+  ];
+
+  const location = useLocation();
+  const { linksRef, indicator, ghost, onHover, onLeave } = useSlidingIndicator(location.pathname, links.length);
+
+  // Clicking where you already are changes nothing in the URL, so the router does nothing: scroll ourselves.
+  const sameSpot = (to) => (e) => {
+    close();
+    const [path, hash = ''] = to.split('#');
+    if (path !== location.pathname || `#${hash}` !== (location.hash || '#')) return;
+    e.preventDefault();
+    if (hash) document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' });
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  return (
+    <header className={`nav${menuOpen ? ' nav--open' : ''}`}>
+      <div className="nav__bar container">
+        <Link to="/" className="nav__logo" onClick={sameSpot('/')}>
+          <Logo variant="lineSmall" className="nav__logo-svg" label={EVENT.name} />
+        </Link>
+
+        <nav ref={linksRef} className="nav__links font-mono" aria-label="Main" onMouseLeave={onLeave}>
+          {/* a dotted block follows the pointer; the solid block slides (and stretches) to the page you're on */}
+          <span className="nav__ghost" style={ghost} aria-hidden="true" />
+          {/* full-width copies of the labels in solid yellow, clipped to the active link: text stays readable mid-slide */}
+          <span className="nav__indicator nav__indicator--shadow" style={indicator} aria-hidden="true" />
+          <span className="nav__indicator" style={indicator} aria-hidden="true">
+            {links.map((link) => <span key={link.label} className="nav__link nav__link--copy">{link.label}</span>)}
+          </span>
+          {links.map((link) => (
+            <NavLink
+              key={link.label}
+              to={link.to}
+              end={link.end}
+              onMouseEnter={onHover}
+              onFocus={onHover}
+              onClick={sameSpot(link.to)}
+              className={({ isActive }) => `nav__link${isActive ? ' active' : ''}`}
+            >
+              {link.label}
+            </NavLink>
+          ))}
+        </nav>
+
+        <Link to="/#register" className="nav__register button button--accent" onClick={sameSpot('/#register')}>REGISTER</Link>
+        <button
+          type="button"
+          className="nav__menu-button"
+          aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen(!menuOpen)}
+        >
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <path d={menuOpen ? 'M4 4L16 16M16 4L4 16' : 'M2 5H18M2 10H18M2 15H18'} />
+          </svg>
+        </button>
+      </div>
+
+      {menuOpen && (
+        <nav className="nav__sheet font-display" aria-label="Mobile">
+          {links.map((link) => (
+            <NavLink
+              key={link.label}
+              to={link.to}
+              end={link.end}
+              className={({ isActive }) => `nav__sheet-link${isActive ? ' active' : ''}`}
+              onClick={sameSpot(link.to)}
+            >
+              {link.label}
+            </NavLink>
+          ))}
+        </nav>
+      )}
+    </header>
+  );
+}
+
+/**
+ * Positions for the nav's two blocks: the solid one under the active link and the dotted one under the hovered link.
+ * The solid block moves its leading edge first and its trailing edge a beat later, so it stretches as it travels.
+ */
+function useSlidingIndicator(pathname, count) {
+  const linksRef = useRef(null);
+  const last = useRef(null); // { left, right } of the active block
+  const [indicator, setIndicator] = useState({ opacity: 0 });
+  const [ghost, setGhost] = useState({ opacity: 0 });
+
+  const edges = (el) => {
+    const box = linksRef.current;
+    return { left: el.offsetLeft, right: box.clientWidth - el.offsetLeft - el.offsetWidth };
+  };
+
+  useLayoutEffect(() => {
+    const box = linksRef.current;
+    if (!box) return undefined;
+    const place = (animate) => {
+      // the most specific match wins (on your own team page both TEAMS and MY TEAM match)
+      const matches = [...box.querySelectorAll(':scope > a.nav__link.active')];
+      const active = matches.sort((a, b) => b.getAttribute('href').length - a.getAttribute('href').length)[0];
+      if (!active) {
+        setIndicator((s) => ({ ...s, opacity: 0 }));
+        last.current = null;
+        return;
+      }
+      const next = edges(active);
+      const prev = last.current;
+      const goingRight = prev && next.left > prev.left;
+      const fast = '0.26s';
+      const slow = '0.46s';
+      setIndicator({
+        '--l': `${next.left}px`,
+        '--r': `${next.right}px`,
+        opacity: 1,
+        '--t-left': !animate || !prev ? '0s' : goingRight ? slow : fast,
+        '--t-right': !animate || !prev ? '0s' : goingRight ? fast : slow,
+      });
+      last.current = next;
+    };
+    place(true);
+    // keep it lined up when the layout changes (fonts arriving, window resizing)
+    const ro = new ResizeObserver(() => place(false));
+    ro.observe(box);
+    document.fonts?.ready.then(() => place(false));
+    return () => ro.disconnect();
+  }, [pathname, count]);
+
+  const onHover = (e) => {
+    if (!linksRef.current) return;
+    const { left, right } = edges(e.currentTarget);
+    setGhost({ left: `${left}px`, right: `${right}px`, opacity: 0.5 }); // soft, so the label stays readable over it
+  };
+  const onLeave = () => setGhost((s) => ({ ...s, opacity: 0 }));
+
+  return { linksRef, indicator, ghost, onHover, onLeave };
+}
