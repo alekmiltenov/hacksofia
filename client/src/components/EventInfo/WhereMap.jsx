@@ -10,7 +10,7 @@ import './WhereMap.css';
 function readColours(el) {
   const css = getComputedStyle(el);
   const v = (name, fallback) => css.getPropertyValue(name).trim() || fallback;
-  return { paper: v('--black', '#0B0B0B'), ink: v('--white', '#F2F2F2'), accent: v('--accent', '#F5C518') };
+  return { paper: v('--black', '#0B0B0B'), ink: v('--white', '#F2F2F2'), accent: v('--accent', '#F5C518'), labelFont: v('--font-mono', 'monospace') };
 }
 
 export default function WhereMap({ play }) {

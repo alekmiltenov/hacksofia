@@ -3,10 +3,7 @@ import { LOGOS } from '../Logo/logoData.js';
 // The result says, for every pixel of the hero, how much the dots should shrink there,
 // so the halftone leaves a clean letter-shaped gap around the title instead of a box.
 
-const TITLE_FONT = { family: 'Archivo', weight: '900', stretch: 'expanded', letterSpacingEm: 0.01, lineHeight: 0.92 };
-const TAGLINE_FONT = { family: '"Space Mono"', weight: '700', stretch: 'normal', letterSpacingEm: 0.12 };
 const BLUR_PX = 3;
-
 
 /** Returns the mask pixels in RGBA order. */
 export function buildTitleMask(heroEl, titleEl, taglineEl, width, height) {
@@ -23,22 +20,20 @@ export function buildTitleMask(heroEl, titleEl, taglineEl, width, height) {
   const titleSize = parseFloat(getComputedStyle(titleEl).fontSize);
   const logo = titleEl?.querySelector('svg[data-logo]');
   if (logo) drawLogo(g, heroRect, logo, Math.max(12, titleSize * 0.15));
-  else drawText(g, heroRect, titleEl, TITLE_FONT, Math.max(12, titleSize * 0.15));
-  drawText(g, heroRect, taglineEl, TAGLINE_FONT, 12);
+  drawText(g, heroRect, taglineEl, 12);
 
   return g.getImageData(0, 0, width, height).data;
 }
 
-function drawText(g, heroRect, el, font, outlinePx) {
+function drawText(g, heroRect, el, outlinePx) {
   if (!el) return;
   const rect = el.getBoundingClientRect();
-  const size = parseFloat(getComputedStyle(el).fontSize);
-  g.font = `${font.weight} ${size}px ${font.family}`;
-  if ('fontStretch' in g) g.fontStretch = font.stretch;
-  if ('letterSpacing' in g) g.letterSpacing = `${size * font.letterSpacingEm}px`;
+  const style = getComputedStyle(el);
+  g.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  if ('letterSpacing' in g) g.letterSpacing = style.letterSpacing;
 
   const lines = el.innerText.split('\n').filter((line) => line.trim());
-  const lineHeight = font.lineHeight ? size * font.lineHeight : rect.height / lines.length;
+  const lineHeight = rect.height / lines.length;
   lines.forEach((line, i) => {
     const m = g.measureText(line);
     const ascent = m.fontBoundingBoxAscent ?? m.actualBoundingBoxAscent;

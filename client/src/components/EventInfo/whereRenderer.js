@@ -161,7 +161,7 @@ function drawPin(ctx, x, y, drop, colours, label, opacity = 1) {
   ctx.fill();
   if (label && drop > 0.75) {
     ctx.globalAlpha = clamp((drop - 0.75) / 0.25);
-    ctx.font = '700 12px "Space Mono", monospace';
+    ctx.font = `700 12px ${colours.labelFont}`;
     const w = ctx.measureText(label).width + 14;
     ctx.fillStyle = colours.paper;
     ctx.fillRect(x + 16, py - 34, w, 22);
