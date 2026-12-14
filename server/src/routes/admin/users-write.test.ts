@@ -207,7 +207,7 @@ it('requires a leader to transfer or be alone, then deletes the account, team an
           action: 'user.delete',
           targetType: 'user',
           targetId: user.id,
-          before: { id: user.id, name: user.name, email },
+          before: { id: user.id },
           after: null,
         }),
       ]),

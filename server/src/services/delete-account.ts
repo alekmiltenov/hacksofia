@@ -9,7 +9,7 @@ import {
   serializePublicTeam,
   teamSnapshot,
 } from '../lib/public-team.js';
-import { writeAdminLog } from './admin-log.js';
+import { scrubAdminLog, writeAdminLog } from './admin-log.js';
 import { deleteLoneLeaderTeam, lockTeam, lockUser } from './team-membership.js';
 
 type Target =
@@ -31,7 +31,7 @@ async function deleteAccountInTransaction(
 ) {
   const isAdmin = 'adminId' in target;
   const where = { id: target.userId };
-  const select = { name: true, email: true, role: true, teamId: true } as const;
+  const select = { email: true, role: true, teamId: true } as const;
   const email = isAdmin
     ? (await tx.user.findUnique({ where, select: { email: true } }))?.email
     : target.email;
@@ -95,6 +95,7 @@ async function deleteAccountInTransaction(
   await deleteMagicLinks(tx, [normalizeEmail(email)]);
   // Foreign keys cascade to all provider accounts and sessions.
   await tx.user.delete({ where });
+  await scrubAdminLog(tx, where.id);
   if (isAdmin) {
     if (deletedTeam) {
       await writeAdminLog(tx, {
@@ -111,7 +112,7 @@ async function deleteAccountInTransaction(
       action: 'user.delete',
       targetType: 'user',
       targetId: where.id,
-      before: { id: where.id, name: current.name, email },
+      before: { id: where.id },
       after: null,
     });
   }
