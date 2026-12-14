@@ -11,7 +11,8 @@
     "closeMenu": "Close menu",
     "account": "MY ACCOUNT",
     "signOut": "SIGN OUT",
-    "admin": "ADMIN"
+    "admin": "ADMIN",
+    "mentors": "MENTORS"
   },
   "meta": {
     "title": "HackSofia — 48h hackathon",
@@ -699,6 +700,61 @@
       "participantsCsv": "PARTICIPANTS · CSV",
       "teamsCsv": "TEAMS · CSV"
     },
+    "settings": {
+      "title": "Settings",
+      "description": "Dates, place, theme, banner and leaderboard. All dates and times are Sofia time.",
+      "loadFailed": "We couldn’t load the settings",
+      "dates": "Dates",
+      "place": "Place and links",
+      "theme": "Theme",
+      "banner": "Banner",
+      "leaderboard": "Leaderboard",
+      "fields": {
+        "registrationDeadline": "Registration deadline",
+        "startsAt": "Start",
+        "endsAt": "End",
+        "mentorSelectionOpensAt": "Mentor selection opens",
+        "submissionDeadline": "Submission deadline",
+        "locationBg": "Location in Bulgarian",
+        "locationEn": "Location in English",
+        "discordUrl": "Discord link",
+        "themeBg": "Theme in Bulgarian",
+        "themeEn": "Theme in English",
+        "themeRevealed": "Theme revealed",
+        "bannerBg": "Banner in Bulgarian",
+        "bannerEn": "Banner in English",
+        "leaderboardPublished": "Leaderboard published"
+      },
+      "hints": {
+        "registrationDeadline": "Without a date, sign-ups stay open.",
+        "startsAt": "Without a date, the site says it’s still to be announced.",
+        "endsAt": "The last day of the event.",
+        "mentorSelectionOpensAt": "Without a date, teams can’t pick a mentor.",
+        "submissionDeadline": "When projects are due.",
+        "location": "One line: building, street, city.",
+        "discordUrl": "Must start with https://",
+        "themeRevealed": "Everyone sees the theme once you save.",
+        "banner": "Shown at the top of every page. With no text in either language there is no banner.",
+        "leaderboardPublished": "Everyone sees the results once you save."
+      },
+      "clear": "CLEAR",
+      "clearField": "CLEAR: {{field}}",
+      "preview": "Preview",
+      "previewLanguage": { "bg": "Bulgarian site", "en": "English site" },
+      "previewHidden": "The theme isn’t revealed yet: the site doesn’t show it until you tick “Theme revealed” and save.",
+      "noBanner": "No banner",
+      "save": "SAVE CHANGES",
+      "saved": "Settings saved.",
+      "errorLine": "{{field}}: {{message}}",
+      "invalidTime": "This isn’t a valid time in Sofia. One hour is skipped when the clocks go forward in spring.",
+      "incompleteDate": "Fill in the whole date and time, or erase all of it.",
+      "confirmTitle": "Make it public?",
+      "confirm": "PUBLISH",
+      "confirmText": {
+        "themeRevealed": "The theme becomes visible to everyone.",
+        "leaderboardPublished": "The leaderboard results become visible to everyone."
+      }
+    },
     "resource": {
       "search": "Search",
       "actions": "Actions",
@@ -710,6 +766,69 @@
       "loadFailed": "We couldn't load the list",
       "saved": "Saved.",
       "deleted": "Deleted."
+    },
+    "participants": {
+      "title": "Participants",
+      "description": "Everyone with an account, private details included. Keep what you see here among the organizers.",
+      "caption": "Participants",
+      "editTitle": "Edit participant",
+      "deleteTitle": "Delete this account?",
+      "deleteText": {
+        "participant": "{{name}} ({{email}}) loses the account and every personal detail in it. If they are alone in a team, the team goes too. This can’t be undone.",
+        "admin": "{{name}} ({{email}}) is an admin. Only the master admin can delete an admin’s account. Deleting it removes every personal detail and can’t be undone.",
+        "master_admin": "{{name}} ({{email}}) is the master admin. That account is protected and can’t be deleted."
+      },
+      "empty": "No accounts yet",
+      "noMatches": "Nobody matches the search and filters",
+      "noTeam": "No team",
+      "allergiesLine": "Allergies: {{allergies}}",
+      "complete": "COMPLETE",
+      "incomplete": "INCOMPLETE",
+      "roles": {
+        "participant": "Participant",
+        "admin": "Admin",
+        "master_admin": "Master admin"
+      },
+      "columns": {
+        "name": "Name",
+        "contact": "Email · phone",
+        "school": "School",
+        "skills": "Skills",
+        "tshirtSize": "T-shirt",
+        "team": "Team",
+        "role": "Role · profile"
+      },
+      "filters": {
+        "label": "Quick filters",
+        "teamless": "NO TEAM",
+        "incomplete": "INCOMPLETE PROFILE",
+        "clear": "CLEAR FILTERS",
+        "all": "All",
+        "role": "Role",
+        "grade": "Grade",
+        "skill": "Skill",
+        "tshirtSize": "T-shirt size"
+      },
+      "publicTitle": "Public: on their badge",
+      "privateTitle": "Only for the organizers",
+      "bio": "About them",
+      "drawing": "Drawing",
+      "drawingHint": "Remove a drawing that breaks the rules. Only the person can draw a new one.",
+      "noDrawing": "No drawing.",
+      "hasDrawing": "Has a drawing.",
+      "drawingRemoved": "The drawing will be removed when you save.",
+      "removeDrawing": "REMOVE DRAWING",
+      "keepDrawing": "KEEP IT",
+      "emailHint": "They sign in with it.",
+      "emailMasterHint": "The master admin’s address is set on the server, so it can’t be changed here.",
+      "emailAdminHint": "Only the master admin can change an admin’s email.",
+      "emailChangeTitle": "Saving a new email signs them out",
+      "emailChangeText": "The new address counts as unverified, Google sign-in is unlinked, and every session and sign-in link of both addresses stops working. They keep their profile and team, and sign in again with a link sent to the new address.",
+      "locale": "Language for emails",
+      "localeHint": "The language of the emails we send them.",
+      "forbidden": "Not allowed. Only the master admin can delete an admin or change an admin’s email, and the master admin’s address can’t be given to another account.",
+      "forbiddenMaster": "The master admin’s account is protected: it can’t be deleted and its email can’t be changed.",
+      "leaderMustTransfer": "{{name}} leads “{{team}}”, which has other members. Make another member the leader first, then delete the account."
     },
     "teams": {
       "title": "Teams",
@@ -923,5 +1042,26 @@
     "emptyText": "Nobody is looking for a team right now.",
     "noMatchesTitle": "No matches",
     "noMatchesText": "Try another name, school or skill."
+  },
+  "mentors": {
+    "eyebrow": "MENTORS · JUDGES",
+    "title": "Mentors and judges",
+    "description": "Every team picks one mentor. Meet the mentors and the judges.",
+    "loading": "Loading mentors and judges…",
+    "loadFailed": "Couldn’t load the mentors and judges",
+    "retry": "TRY AGAIN",
+    "mentorsTitle": "Mentors",
+    "judgesTitle": "Judges",
+    "noMentors": "No mentors announced yet.",
+    "noJudges": "No judges announced yet.",
+    "selectionOpen": "Mentor selection is open. Your team’s leader picks a mentor on the team page.",
+    "selectionOpens": "Mentor selection opens on {{date}}. Then your team’s leader picks a mentor on the team page.",
+    "selectionUnannounced": "The date mentor selection opens hasn’t been announced yet.",
+    "freeSpots_one": "{{count}} FREE SPOT",
+    "freeSpots_other": "{{count}} FREE SPOTS",
+    "full": "FULL",
+    "expertise": "Expertise",
+    "contact": "Contact",
+    "photo": "Photo of {{name}}"
   }
 }

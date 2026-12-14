@@ -17,16 +17,34 @@ import { useToast } from '../../ui/Toast.jsx';
  * One admin list page: search + sortable Table, add/edit in a Dialog form, delete after a ConfirmDialog.
  * How a section uses it: client/README.md, "Admin area". AdminTracksPage.jsx is the example.
  *
- * texts    { title, description, caption, add, addTitle, editTitle, deleteTitle, deleteText(item), empty,
- *            saveErrors? { code: text } where a save error needs more than the shared message }
+ * texts    { title, description, caption, add, addTitle, editTitle, deleteTitle, deleteText(item), empty, noMatches? }
+ *          leave out `add` when items can't be created here
  * load()   → the items; columns are Table columns (Edit and Delete are added)
  * searchText(item) → the text the search box matches
+ * filter(item), filters: optional extra filters; `filters` are their controls, shown under the search
+ * errorText(error, item) optional: the message for a failed save or delete, where errorMessage(error.code) says too
+ *          little; item is null for a new one
  * toForm(item)     → the form's values; item is null for a new one
  * Fields   component ({ values, errors, onChange(field, value) }) with the form's Fields
  * save(values, item) creates (item null) or updates; remove(item) deletes
  * dialogSize: the form Dialog's size, 'l' for side by side fields
+ * noValidate: skip the browser's own checks (required, min) when save() and the server check every value
  */
-export default function AdminResource({ texts, load, columns, searchText, toForm, Fields, dialogSize, save, remove }) {
+export default function AdminResource({
+  texts,
+  load,
+  columns,
+  searchText,
+  filter = () => true,
+  filters = null,
+  toForm,
+  Fields,
+  dialogSize,
+  noValidate = false,
+  save,
+  remove,
+  errorText = (error) => errorMessage(error.code),
+}) {
   const { t } = useTranslation();
   const showToast = useToast();
   const [items, setItems] = useState(null); // null while loading
@@ -57,7 +75,7 @@ export default function AdminResource({ texts, load, columns, searchText, toForm
       setDeleting(null);
       reload();
     } catch (caught) {
-      showToast(errorMessage(caught.code), { tone: 'error' });
+      showToast(errorText(caught, deleting), { tone: 'error' });
     } finally {
       setIsDeleteBusy(false);
     }
@@ -70,7 +88,7 @@ export default function AdminResource({ texts, load, columns, searchText, toForm
   }
 
   const needle = query.trim().toLocaleLowerCase();
-  const shownItems = (items ?? []).filter((item) => searchText(item).toLocaleLowerCase().includes(needle));
+  const shownItems = (items ?? []).filter((item) => filter(item) && searchText(item).toLocaleLowerCase().includes(needle));
   const actionsColumn = {
     key: 'actions',
     label: t('admin.resource.actions'),
@@ -89,7 +107,7 @@ export default function AdminResource({ texts, load, columns, searchText, toForm
         eyebrow={t('admin.eyebrow')}
         title={texts.title}
         description={texts.description}
-        actions={<Button onClick={() => setEditing({ item: null })}>{texts.add}</Button>}
+        actions={texts.add && <Button onClick={() => setEditing({ item: null })}>{texts.add}</Button>}
       />
       {loadError ? (
         <ErrorState title={t('admin.resource.loadFailed')} retryLabel={t('admin.retry')} onRetry={reload}>
@@ -100,13 +118,14 @@ export default function AdminResource({ texts, load, columns, searchText, toForm
           <Field label={t('admin.resource.search')} className="admin__search">
             <TextInput type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
           </Field>
+          {filters}
           <Table
             caption={texts.caption}
             columns={[...columns, actionsColumn]}
             rows={shownItems}
             loading={items === null}
             loadingLabel={t('admin.loading')}
-            empty={<EmptyState title={items?.length ? t('admin.resource.noMatches') : texts.empty} />}
+            empty={<EmptyState title={items?.length ? (texts.noMatches ?? t('admin.resource.noMatches')) : texts.empty} />}
           />
         </>
       )}
@@ -114,10 +133,11 @@ export default function AdminResource({ texts, load, columns, searchText, toForm
         <FormDialog
           title={editing.item ? texts.editTitle : texts.addTitle}
           size={dialogSize}
-          saveErrors={texts.saveErrors}
+          noValidate={noValidate}
           initialValues={toForm(editing.item)}
           Fields={Fields}
           submit={(values) => save(values, editing.item)}
+          errorText={(error) => errorText(error, editing.item)}
           onSaved={saved}
           onClose={() => setEditing(null)}
         />
@@ -138,7 +158,7 @@ export default function AdminResource({ texts, load, columns, searchText, toForm
 }
 
 // Mounted fresh for every add or edit, so it starts from that item's values.
-function FormDialog({ title, size, saveErrors, initialValues, Fields, submit, onSaved, onClose }) {
+function FormDialog({ title, size, noValidate, initialValues, Fields, submit, errorText, onSaved, onClose }) {
   const { t } = useTranslation();
   const formId = useId();
   const formRef = useRef(null);
@@ -177,8 +197,8 @@ function FormDialog({ title, size, saveErrors, initialValues, Fields, submit, on
   );
   return (
     <Dialog open title={title} size={size} onClose={close} actions={actions} closeLabel={t('common.dismiss')}>
-      <form ref={formRef} id={formId} className="admin__form" onSubmit={onSubmit}>
-        {error && <FormError title={saveErrors?.[error.code] ?? errorMessage(error.code)} />}
+      <form ref={formRef} id={formId} className="admin__form" noValidate={noValidate} onSubmit={onSubmit}>
+        {error && <FormError title={errorText(error)} />}
         <Fields values={values} errors={fieldErrors} onChange={(field, value) => setValues((old) => ({ ...old, [field]: value }))} />
       </form>
     </Dialog>

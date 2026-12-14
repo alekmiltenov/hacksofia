@@ -81,6 +81,14 @@ itself; the screens only follow it.
 - **Calls:** `api/adminApi.js`, through the same `request` as the public calls, so errors are `ApiError`s with `code` and
   `fields` for `errorMessage()`. The CSV exports are plain links (`PARTICIPANTS_CSV_URL`, `TEAMS_CSV_URL`).
 - **Dashboard:** `AdminDashboard.jsx`, the counts and the CSV downloads.
+- **Settings:** `AdminSettingsPage.jsx` loads them; `SettingsForm.jsx` saves only what changed (`settingsForm.js`) and asks
+  before revealing the theme or publishing the leaderboard. Dates are typed in Sofia time and sent with its offset
+  (`sofiaTime.js`).
+- **Participants:** `AdminParticipantsPage.jsx`, every account with its private details, on `AdminResource` with extra
+  filters (`ParticipantFilters.jsx`) and no "new" button (accounts come from signing in). The edit form
+  (`ParticipantFields.jsx`, `participant.js`) uses the account page's profile rules and words (`pages/account/profile.js`),
+  sends only the changed fields, warns before an email change, and lets admins remove a drawing. The list stays in the
+  page's state: private details are never written to `localStorage` or anywhere else in the browser.
 - **Teams:** `AdminTeamsPage.jsx`, an `AdminResource` (form rules in `teamForm.js`, fields in `TeamFields.jsx`) plus the
   members dialog (`TeamMembersDialog.jsx`) and the matching view (`TeamMatching.jsx`). Member changes happen outside
   AdminResource's dialogs, so the page passes it a new `load` after each one to reload the table.
@@ -104,10 +112,14 @@ shared pieces below.
    - `toForm(item)`: the form's values for an item, or the blank form when `item` is `null`;
    - `Fields`: a component `({ values, errors, onChange(field, value) })` with one `Field` per input. `errors` is keyed
      by the API's field names, so name the form values like the API fields;
-   - `dialogSize="l"` for side-by-side fields, and `texts.saveErrors` (`{ code: text }`) where a save error needs more
-     than the shared message (`mentor_full` on the mentors page);
+   - `dialogSize="l"` for side-by-side fields;
    - `save(values, item)`: turn the values into the request body and create (`item` null) or update;
      `remove(item)`: delete.
+   - optional: `errorText(error, item)` where a failed save or delete needs more than `errorMessage(error.code)`
+     (`mentor_full` on the mentors page); leave `texts.add` out when items can't be created here; `filter(item)` and
+     `filters` (the controls that set it, shown under the search) for more than the search box, with
+     `texts.noMatches`; `noValidate` when `save` and the server check every value and the browser's own `required`
+     check would get in the way. `AdminParticipantsPage.jsx` uses all of these.
 3. Add its `<Route>` in `AdminArea.jsx` and its `to` in `SECTIONS`, with the text under `admin.<section>` in both
    `i18n/*.json`, and a test next to it (`AdminTracksPage.test.jsx` shows how).
 
