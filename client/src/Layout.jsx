@@ -4,6 +4,7 @@ import Banner from './components/Banner.jsx';
 import Nav from './components/Nav.jsx';
 import Footer from './components/Footer.jsx';
 import ThemePicker from './components/ThemePicker.jsx';
+import { scrollBehavior } from './utils/seeded.js';
 
 // Frame around every page: navigation, page content, footer, colour picker.
 export default function Layout() {
@@ -34,7 +35,7 @@ function useScrollOnNavigate() {
 
     // Content above the section (banner, lazy map, team tables) changes height while the page loads, so aim again on
     // each change. The observer also fires once right away: that is the first scroll.
-    const observer = new ResizeObserver(() => target.scrollIntoView({ behavior: 'smooth' }));
+    const observer = new ResizeObserver(() => target.scrollIntoView({ behavior: scrollBehavior() }));
     observer.observe(document.body);
 
     // Never fight the visitor: stop at their first input, or once the page has had time to settle.
