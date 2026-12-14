@@ -22,6 +22,8 @@
   -webkit-text-stroke: 1.5px var(--black);
   background: radial-gradient(circle, var(--black) 1.7px, transparent 2.1px) 0 0 / 7px 7px, var(--accent);
 }
+.badge__photo--doodle { position: relative; background: var(--accent); } /* their doodle replaces the halftone */
+.badge__doodle { position: absolute; inset: 0; background: var(--black); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 .badge__name { margin: 0 0 6px; font-size: 26px; line-height: 0.98; }
 .badge__role { font-size: 12px; font-weight: 700; }
 .badge__footer { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; padding-top: 14px; border-top: 2px solid var(--black); }

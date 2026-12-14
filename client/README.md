@@ -66,7 +66,10 @@ Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `
   "Avatar doodle"). `utils/doodle.js` encodes and decodes it with the server's exact rules, `utils/figure.js` has the
   figure's outline and its plain dotted look, and `<Doodle cells={…} head? />` (`components/Doodle.jsx`) draws it as SVG
   dots in the text colour, so it follows the theme. The editor (`pages/account/AvatarEditor.jsx`) keeps unsaved work
-  in `localStorage` until it's saved and asks before the page is left (`LeaveGuard.jsx`).
+  in `localStorage` until it's saved and asks before the page is left (`LeaveGuard.jsx`). Everywhere else a person
+  appears (the team page lineup, the badge, the round `<Avatar avatar={…} />`), `doodleMask(avatar, viewBox?)` turns
+  the saved string into a CSS `mask-image`, built once per person and crop; the element's background colours the dots.
+  Without a valid doodle they keep the plain figure and initials.
 
 ## Admin area
 
