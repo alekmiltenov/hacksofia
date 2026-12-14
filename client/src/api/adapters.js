@@ -105,10 +105,11 @@ const MONTH_NUMBERS = new Intl.DateTimeFormat('en-GB', { ...SOFIA, month: 'numer
 export function toEventSettings(raw) {
   const startsAt = raw.startsAt ? new Date(raw.startsAt) : null;
   const endsAt = raw.endsAt ? new Date(raw.endsAt) : null;
-  let dates = 'DATE TBA';
-  if (startsAt) dates = (endsAt ? FULL_DATE.formatRange(startsAt, endsAt) : FULL_DATE.format(startsAt)).toUpperCase();
+  let datesText = null; // the dates as written in a sentence
+  if (startsAt) datesText = endsAt ? FULL_DATE.formatRange(startsAt, endsAt) : FULL_DATE.format(startsAt);
   return {
-    dates,
+    dates: datesText?.toUpperCase() ?? 'DATE TBA',
+    datesText: datesText ?? 'Date TBA',
     calendar: startsAt && toCalendarMonth(startsAt),
     venue: toVenue(raw.locationBg || raw.locationEn),
     theme: (raw.themeBg || raw.themeEn || 'to be revealed').toUpperCase(),
@@ -146,9 +147,17 @@ function toCalendarMonth(date) {
 // The location is one line, e.g. "Venue name, street, city": the first part is the venue's name.
 // The coordinates belong to the drawn map, so they come from config.js.
 function toVenue(location) {
-  if (!location) return { name: null, address: '', line: 'VENUE TO BE ANNOUNCED', coordinates: '' };
+  if (!location) {
+    return { name: null, address: '', full: 'Venue to be announced', line: 'VENUE TO BE ANNOUNCED', coordinates: '' };
+  }
   const [name, ...rest] = location.split(',');
-  return { name: name.trim(), address: rest.join(',').trim(), line: location, coordinates: EVENT.venue.coordinates };
+  return {
+    name: name.trim(),
+    address: rest.join(',').trim(),
+    full: location,
+    line: location,
+    coordinates: EVENT.venue.coordinates,
+  };
 }
 
 // No deadline set means sign-ups are open.

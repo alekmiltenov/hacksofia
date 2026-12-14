@@ -75,7 +75,7 @@ src/
     TeamsHall.jsx        ← TEAMS on the home page: one chunky table per team, as long as the team is big;
                            filled seat = confirmed, hollow = open; full team = solid table. Hover a table for the team.
     HowItWorks.jsx       ← the five steps (text in getSteps in config.js)
-    Faq.jsx              ← the FAQ accordion in the footer (questions in FAQ in config.js)
+    Faq.jsx              ← the FAQ accordion in the footer (questions in getFaq in config.js)
     HalftoneHero/        ← the animated dot banner
       HalftoneHero.jsx     animation loop, flash cycle, tilt/pointer steering
       halftoneRenderer.js  draws dots (WebGL; falls back to Canvas2D, lighter on weak phones)
@@ -93,7 +93,7 @@ public/                  ← static files served as-is: favicon.svg, favicon-32.
 
 ## Common changes
 
-- **Event facts with a backend:** dates, registration deadline, venue, Discord link, banner, theme, tracks and sponsors come from the admin API (`server/API.md`), loaded once by `src/hooks/useEventContent.jsx`; `config.js` is then only the example data, and anything unset shows a placeholder. The map, the footer and the FAQ still read `config.js`.
+- **Event facts with a backend:** dates, registration deadline, venue, Discord link, banner, theme, tracks and sponsors come from the admin API (`server/API.md`), loaded once by `src/hooks/useEventContent.jsx`; `config.js` is then only the example data, and anything unset shows a placeholder. The drawn map still reads `config.js`.
 - **Theme and tracks:** `EVENT.theme` (shows as "THEME · TO BE REVEALED" in the facts and the strip) and `EVENT.tracks`
   (empty = hidden everywhere; fill it to bring back the form field, board column, card line and filters).
 - **Dates, prizes, contact email, venue:** edit `EVENT` in `src/config.js` (the `[CONTACT EMAIL]` placeholder is still to fill in).
