@@ -1,0 +1,54 @@
+/* Admin area layout. Controls come from src/ui; this only places them. */
+.admin { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--space-7); align-items: start; }
+.admin__page { min-width: 0; }
+
+/* Section menu: a sticky sidebar on desktop */
+.admin__menu { position: sticky; top: calc(var(--control-l) + var(--space-6)); }
+.admin__menu-toggle { display: none; }
+.admin__sections { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; border-left: var(--border-2) solid var(--line-2); }
+.admin__section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--control-s);
+  padding: var(--space-2) var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--type-label);
+  font-weight: 700;
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--text-2);
+}
+a.admin__section:hover { color: var(--white); }
+.admin__section.active { background: var(--accent-fill); background-size: var(--accent-size); animation: var(--accent-anim); color: var(--black); }
+.admin__section--soon { color: var(--text-4); }
+
+/* Dashboard */
+.admin__stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-4); margin: 0 0 var(--space-7); }
+.admin__stat { display: grid; align-content: start; gap: var(--space-3); }
+.admin__stat-label { font-family: var(--font-mono); font-size: var(--type-label-s); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--text-3); }
+.admin__stat-value {
+  margin: 0;
+  font-family: var(--font-display);
+  font-stretch: var(--font-display-stretch);
+  font-weight: var(--font-display-weight);
+  font-size: var(--type-display-l);
+  line-height: var(--leading-display);
+}
+.admin__note { max-width: 60ch; margin: 0 0 var(--space-4); color: var(--text-2); }
+.admin__buttons { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
+/* Resource lists */
+.admin__search { max-width: 360px; margin-bottom: var(--space-4); }
+.admin__row-actions { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+.admin__form { display: grid; gap: var(--space-4); }
+
+@media (max-width: 640px) {
+  .admin { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+  .admin__menu { position: static; }
+  .admin__menu-toggle { display: inline-flex; width: 100%; justify-content: space-between; }
+  .admin__sections { display: none; margin-top: var(--space-2); }
+  .admin__menu--open .admin__sections { display: grid; }
+}

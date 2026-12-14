@@ -1,7 +1,7 @@
 // Tiny fetch wrapper. Every backend call goes through `request`.
 // The backend address comes from VITE_API_URL (see .env.example).
 
-const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+export const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
 // No backend configured → the app runs on the example data in mockApi.js.
 export const USE_MOCK_DATA = API_URL === '';
