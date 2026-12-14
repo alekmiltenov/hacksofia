@@ -59,9 +59,14 @@ Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `
   signs out on the server and refreshes. Without a backend nobody is ever signed in.
 - **After sign-in** people with an incomplete profile go to `/account` (`pages/AccountPage.jsx`), which says why: no team
   until the profile is complete. Its parts (`pages/account/`) are tabs on wider screens and stacked on phones: the
-  profile form (rules in `profile.js`, matching `server/src/schemas/profile.ts`), a placeholder for the avatar, the inbox
-  (pending invitations and join requests, counted on its tab and the nav's account link), the language (saved as
-  `locale` for emails, and switches the site) and deleting the account.
+  profile form (rules in `profile.js`, matching `server/src/schemas/profile.ts`), the avatar editor, the inbox (pending
+  invitations and join requests, counted on its tab and the nav's account link), the language (saved as `locale` for
+  emails, and switches the site) and deleting the account.
+- **Avatar doodles:** a person's `avatar` is a 40 × 64 grid of dots on the team page's figure (`server/API.md`,
+  "Avatar doodle"). `utils/doodle.js` encodes and decodes it with the server's exact rules, `utils/figure.js` has the
+  figure's outline and its plain dotted look, and `<Doodle cells={…} head? />` (`components/Doodle.jsx`) draws it as SVG
+  dots in the text colour, so it follows the theme. The editor (`pages/account/AvatarEditor.jsx`) keeps unsaved work
+  in `localStorage` until it's saved and asks before the page is left (`LeaveGuard.jsx`).
 
 ## Admin area
 
@@ -79,6 +84,9 @@ itself; the screens only follow it.
 - **Teams:** `AdminTeamsPage.jsx`, an `AdminResource` (form rules in `teamForm.js`, fields in `TeamFields.jsx`) plus the
   members dialog (`TeamMembersDialog.jsx`) and the matching view (`TeamMatching.jsx`). Member changes happen outside
   AdminResource's dialogs, so the page passes it a new `load` after each one to reload the table.
+- **Log:** `AdminLogPage.jsx`, every admin change with its before/after (`logEntries.js` reads the entries). It can hold
+  private data, so it is never stored in the browser.
+- **Admins:** `AdminAdminsPage.jsx`, for the master admin only (`isMasterOnly` in `SECTIONS` hides it from others).
 
 ### Add a list section (results)
 
