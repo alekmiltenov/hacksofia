@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { HAS_TRACKS } from '../config.js';
 import { Link, useParams } from 'react-router-dom';
 import { getTeam, requestToJoin } from '../api/hackathonApi.js';
 import { useApi } from '../hooks/useApi.js';
+import { useEventContent } from '../hooks/useEventContent.jsx';
 import { useTiltEffect } from '../hooks/useTiltEffect.js';
 import { seededRandom } from '../utils/seeded.js';
 import PageMessage from './PageMessage.jsx';
@@ -22,6 +22,7 @@ export default function TeamPage() {
   const { teamId } = useParams();
   const { data: team, error, loading } = useApi(() => getTeam(teamId), [teamId]);
   const [joinState, setJoinState] = useState('idle'); // idle | sending | sent | error
+  const hasTracks = useEventContent().tracks.length > 0;
   const wallRef = useTiltEffect(); // the height chart drifts a little behind the figures
 
   if (loading) return <PageMessage>Loading team…</PageMessage>;
@@ -47,7 +48,7 @@ export default function TeamPage() {
       <div className="container">
         <div className="team-page__top font-mono">
           <Link to="/teams" className="team-page__back">← ALL TEAMS</Link>
-          {HAS_TRACKS && team.track && <span>TRACK · {team.track.toUpperCase()}</span>}
+          {hasTracks && team.track && <span>TRACK · {team.track.toUpperCase()}</span>}
           <span>{team.members.length}/{spots} {isFull ? '· FULL' : `· ${team.openRoles.length} OPEN`}</span>
         </div>
         <h1 className="team-page__name font-display">{team.name}</h1>

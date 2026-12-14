@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { EVENT } from '../../config.js';
+import { useEventContent } from '../../hooks/useEventContent.jsx';
 import { prefersReducedMotion } from '../../utils/seeded.js';
 import ScrambleText from '../ScrambleText.jsx';
 import './WhenCalendar.css';
@@ -24,25 +25,28 @@ function monthCells(year, month) {
   return [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
 }
 
-// Precompute static sheets and cells once (last in DOM = on top).
-const SHEETS = [...FLIPS, { offset: 0, flipMs: 0, nextMs: 0 }].map((step, index) => {
-  const d = new Date(EVENT.calendar.year, EVENT.calendar.month - 1 + step.offset, 1);
-  return {
-    key: step.offset,
-    index,
-    year: d.getFullYear(),
-    month: d.getMonth(),
-    flipMs: step.flipMs,
-    cells: monthCells(d.getFullYear(), d.getMonth()),
-  };
-});
-const DOM_SHEETS = [...SHEETS].reverse();
+/** The sheets that lead up to the event month, oldest first (month 1–12). */
+function buildSheets({ year, month }) {
+  return [...FLIPS, { offset: 0, flipMs: 0, nextMs: 0 }].map((step, index) => {
+    const d = new Date(year, month - 1 + step.offset, 1);
+    return {
+      key: step.offset,
+      index,
+      year: d.getFullYear(),
+      month: d.getMonth(),
+      flipMs: step.flipMs,
+      cells: monthCells(d.getFullYear(), d.getMonth()),
+    };
+  });
+}
+
 const TOTAL_FLIPS = FLIPS.length;
 
 // WHEN: a tear-off calendar. Six earlier months sit on top and flip away fast at first, then
 // slow down as they land on the event month; the big year above ticks over as December goes.
 export default function WhenCalendar({ play }) {
   const [flipped, setFlipped] = useState(0);
+  const { calendar } = useEventContent();
 
   useEffect(() => {
     if (!play) return undefined;
@@ -59,25 +63,29 @@ export default function WhenCalendar({ play }) {
     return () => timers.forEach(clearTimeout);
   }, [play]);
 
-  const top = SHEETS[Math.min(flipped, TOTAL_FLIPS)];
+  if (!calendar) return <UndatedCalendar />;
+
+  const sheets = buildSheets(calendar);
+  const top = sheets[Math.min(flipped, TOTAL_FLIPS)];
   const done = flipped === TOTAL_FLIPS;
 
   return (
     <div className={`cal${done ? ' cal--done' : ''}`}>
       <span className="facts__label font-mono">WHEN</span>
       <ScrambleText key={top.year} as="strong" className="cal__year font-display" text={String(top.year)} play={play} />
-      <div className="cal__pad" aria-label={`${MONTH_NAMES[EVENT.calendar.month - 1]} ${EVENT.calendar.year}`}>
-        {DOM_SHEETS.map((sheet) => {
+      <div className="cal__pad" aria-label={`${MONTH_NAMES[calendar.month - 1]} ${calendar.year}`}>
+        {/* last in the DOM = on top */}
+        {[...sheets].reverse().map((sheet) => {
           const gone = sheet.index < flipped;
           const isEvent = sheet.index === TOTAL_FLIPS;
           return (
             <div
               key={sheet.key}
               className={`cal__sheet${gone ? ' cal__sheet--gone' : ''}${isEvent ? ' cal__sheet--event' : ''}`}
-              style={{ zIndex: SHEETS.length - sheet.index, '--flip-ms': `${sheet.flipMs}ms` }}
+              style={{ zIndex: sheets.length - sheet.index, '--flip-ms': `${sheet.flipMs}ms` }}
               aria-hidden={!isEvent}
             >
-              <div className="cal__rings" aria-hidden="true">{Array.from({ length: 7 }, (_, k) => <i key={k} />)}</div>
+              <Rings />
               <div className="cal__head font-display">
                 <span>{MONTH_NAMES[sheet.month]}</span>
                 <span className="cal__head-year">{sheet.year}</span>
@@ -97,4 +105,25 @@ export default function WhenCalendar({ play }) {
       </div>
     </div>
   );
+}
+
+/** Until the dates are set: one blank page. */
+function UndatedCalendar() {
+  return (
+    <div className="cal">
+      <span className="facts__label font-mono">WHEN</span>
+      <strong className="cal__year font-display">TBA</strong>
+      <div className="cal__pad">
+        <div className="cal__sheet cal__sheet--event">
+          <Rings />
+          <div className="cal__head font-display">DATE TO BE ANNOUNCED</div>
+          <div className="cal__foot font-mono">{EVENT.name} · {EVENT.durationHours}H</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Rings() {
+  return <div className="cal__rings" aria-hidden="true">{Array.from({ length: 7 }, (_, k) => <i key={k} />)}</div>;
 }
