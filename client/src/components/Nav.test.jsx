@@ -68,4 +68,34 @@ describe('Nav', () => {
     resizeLinks(600, 560);
     expect(header).not.toHaveClass('nav--compact');
   });
+
+  it('closes the menu when the links take its place, so it does not reopen when the bar is compact again', () => {
+    renderNav();
+    const header = screen.getByRole('banner');
+    resizeLinks(601, 600);
+    fireEvent.click(menuButton());
+    screen.getByRole('button', { name: i18n.t('nav.closeMenu') }).focus();
+
+    resizeLinks(600, 600);
+    expect(screen.queryByRole('navigation', { name: i18n.t('nav.mobile') })).not.toBeInTheDocument();
+    // The menu button is hidden now, so focus moves to the first link
+    expect(within(mainNav()).getAllByRole('link')[0]).toHaveFocus();
+
+    resizeLinks(601, 600);
+    expect(header).toHaveClass('nav--compact');
+    expect(screen.queryByRole('navigation', { name: i18n.t('nav.mobile') })).not.toBeInTheDocument();
+    expect(menuButton()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('ignores the fonts arriving after the nav is gone', async () => {
+    let fontsLoaded;
+    const ready = new Promise((resolve) => { fontsLoaded = resolve; });
+    Object.defineProperty(document, 'fonts', { value: { ready }, configurable: true });
+    const { unmount } = renderNav();
+    unmount();
+    fontsLoaded();
+    // a callback that still measured would throw here, on the removed menu button and links
+    await expect(ready.then(() => undefined)).resolves.toBeUndefined();
+    delete document.fonts;
+  });
 });

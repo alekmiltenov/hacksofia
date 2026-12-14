@@ -42,6 +42,16 @@ export default function Nav() {
   const { headerRef, scrolledRef } = useScrolledHeader();
   const { linksRef, indicator, ghost, onHover, onLeave } = useSlidingIndicator(location.pathname, links.length);
   const { menuButtonRef, isCompact } = useCompactBar(linksRef, links.length);
+  const sheetRef = useRef(null);
+
+  // When the links take the menu's place, close it so it doesn't reopen by itself the next time the bar is compact,
+  // and keep focus in the bar if it was on the menu button or in the menu
+  useLayoutEffect(() => {
+    if (isCompact) return;
+    const focused = document.activeElement;
+    if (focused === menuButtonRef.current || sheetRef.current?.contains(focused)) linksRef.current.querySelector('a').focus();
+    setMenuOpen(false);
+  }, [isCompact, menuButtonRef, linksRef]);
 
   // Clicking where you already are changes nothing in the URL, so the router does nothing: scroll ourselves.
   const sameSpot = (to) => (e) => {
@@ -107,7 +117,7 @@ export default function Nav() {
       </div>
 
       {menuOpen && (
-        <nav className="nav__sheet font-display" aria-label={t('nav.mobile')}>
+        <nav ref={sheetRef} className="nav__sheet font-display" aria-label={t('nav.mobile')}>
           {links.map((link) => (
             <NavLink
               key={link.to}
@@ -173,8 +183,12 @@ function useSlidingIndicator(pathname, count) {
     // keep it lined up when the layout changes (fonts arriving, window resizing)
     const ro = new ResizeObserver(() => place(false));
     ro.observe(box);
-    document.fonts?.ready.then(() => place(false));
-    return () => ro.disconnect();
+    let isDisposed = false; // the fonts can arrive after the nav is gone
+    document.fonts?.ready.then(() => !isDisposed && place(false));
+    return () => {
+      isDisposed = true;
+      ro.disconnect();
+    };
   }, [pathname, count, i18n.language]);
 
   const onHover = (e) => {
@@ -188,8 +202,8 @@ function useSlidingIndicator(pathname, count) {
 }
 
 /**
- * Whether the links don't fit next to the logo and the account controls, so the bar shows the menu button instead
- * (#226). Phones always do (Nav.css); this covers wider screens with many or long links.
+ * Whether the bar shows the menu button instead of the links: always on phones, where Nav.css hides the links, and
+ * on wider screens when the links don't fit next to the logo and the account controls (#226).
  */
 function useCompactBar(linksRef, count) {
   const { i18n } = useTranslation(); // the labels change width with the language
@@ -204,13 +218,19 @@ function useCompactBar(linksRef, count) {
       const menuButton = menuButtonRef.current;
       const gap = parseFloat(getComputedStyle(box.parentElement).columnGap) || 0;
       const menuRoom = menuButton.offsetWidth ? menuButton.offsetWidth + gap : 0;
-      setIsCompact(box.scrollWidth > box.clientWidth + menuRoom);
+      setIsCompact(getComputedStyle(box).display === 'none' || box.scrollWidth > box.clientWidth + menuRoom);
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(box);
-    document.fonts?.ready.then(measure);
-    return () => ro.disconnect();
+    // the links themselves too: their text can grow while the bar keeps its width
+    box.querySelectorAll(':scope > a').forEach((link) => ro.observe(link));
+    let isDisposed = false; // the fonts can arrive after the nav is gone
+    document.fonts?.ready.then(() => !isDisposed && measure());
+    return () => {
+      isDisposed = true;
+      ro.disconnect();
+    };
   }, [linksRef, count, i18n.language]);
 
   return { menuButtonRef, isCompact };
