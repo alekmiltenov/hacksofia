@@ -96,4 +96,3 @@
 .team-page__bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; margin-top: 34px; }
 .team-page__stack { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; letter-spacing: 0.08em; }
 .team-page__stack b { color: var(--accent); }
-.team-page__error { flex-basis: 100%; }

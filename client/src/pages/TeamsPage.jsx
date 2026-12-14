@@ -5,6 +5,7 @@ import { USE_MOCK_DATA } from '../api/client.js';
 import TeamCard from '../components/TeamCard.jsx';
 import { useApi } from '../hooks/useApi.js';
 import { useEventContent } from '../hooks/useEventContent.jsx';
+import { useSession } from '../hooks/useSession.jsx';
 import { errorMessage, formatNumber, localized } from '../i18n/format.js';
 import Button from '../ui/Button.jsx';
 import EmptyState from '../ui/EmptyState.jsx';
@@ -20,6 +21,7 @@ export default function TeamsPage() {
   const { data: teams, error, loading } = useApi(listTeams, []);
   const [filter, setFilter] = useState('ALL');
   const { trackNames } = useEventContent();
+  const { user, team } = useSession();
   const filters = [
     { value: 'ALL', label: t('teams.all') },
     ...trackNames.map((track) => ({ value: track.nameBg, label: localized(track, 'name').toUpperCase() })),
@@ -39,11 +41,14 @@ export default function TeamsPage() {
           eyebrow={<><b>{teams ? formatNumber(teams.length) : error ? '–' : '…'}</b> {t('teams.registered', { count: teams?.length ?? 0 })}</>}
           title={t('teams.title')}
           actions={(
-            <div className="teams__filters" role="group" aria-label={t('teams.filter')}>
-              {filters.map(({ value, label }) => (
-                <Button key={value} variant="chip" size="s" aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</Button>
-              ))}
-            </div>
+            <>
+              {user && !team && <Button variant="dark" size="s" to="/teams/new">{t('teams.create')}</Button>}
+              <div className="teams__filters" role="group" aria-label={t('teams.filter')}>
+                {filters.map(({ value, label }) => (
+                  <Button key={value} variant="chip" size="s" aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</Button>
+                ))}
+              </div>
+            </>
           )}
         />
 

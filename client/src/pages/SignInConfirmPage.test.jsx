@@ -5,6 +5,7 @@ import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { confirmSignInLink, getMe, getSignInLinkEmail } from '../api/hackathonApi.js';
 import { SessionProvider } from '../hooks/useSession.jsx';
 import i18n from '../i18n/i18n.js';
+import { rememberAfterSignIn } from '../utils/afterSignIn.js';
 import SignInConfirmPage from './SignInConfirmPage.jsx';
 
 vi.mock('../api/hackathonApi.js', () => ({
@@ -64,6 +65,19 @@ it('confirms on click and sends an incomplete profile to the profile step', asyn
 
   expect(confirmSignInLink).toHaveBeenCalledWith('abc');
   expect(await screen.findByText('landed on /account')).toBeInTheDocument();
+});
+
+it('goes back to an invite link opened before signing in, once', async () => {
+  rememberAfterSignIn('/join/tok-1');
+  vi.mocked(getMe)
+    .mockResolvedValueOnce(SIGNED_OUT)
+    .mockResolvedValueOnce(signedIn({ email: 'ana@example.com', isProfileComplete: false }));
+  renderPage();
+
+  await userEvent.click(await confirmButton());
+
+  expect(await screen.findByText('landed on /join/tok-1')).toBeInTheDocument();
+  expect(localStorage.getItem('hacksofia-after-sign-in')).toBeNull();
 });
 
 it('sends a complete profile to their team', async () => {

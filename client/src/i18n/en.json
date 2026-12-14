@@ -215,7 +215,8 @@
     "loadFailed": "Couldn’t load teams.",
     "empty": "No teams yet.",
     "noOpenSeats": "No team has open seats right now.",
-    "noneOnTrack": "No teams on this track yet."
+    "noneOnTrack": "No teams on this track yet.",
+    "create": "CREATE A TEAM +"
   },
   "teamCard": {
     "full": "FULL",
@@ -238,10 +239,12 @@
     "anyRole": "ANY ROLE",
     "stack": "STACK",
     "join": {
-      "idle": "REQUEST TO JOIN →",
-      "sending": "SENDING…",
-      "sent": "REQUEST SENT ✓",
-      "error": "TRY AGAIN"
+      "request": "REQUEST TO JOIN →",
+      "signIn": "SIGN IN TO JOIN →",
+      "pending": "REQUEST PENDING",
+      "pendingText": "The leader hasn’t answered your request yet.",
+      "cancel": "CANCEL REQUEST",
+      "completeProfile": "COMPLETE YOUR PROFILE →"
     },
     "joinAs": "Request to join as {{role}}",
     "spotWanted": "WANTED",
@@ -420,7 +423,9 @@
       "handOverTitle": "Hand over your team first",
       "handOverText": "You lead a team with other members. Make another member the leader on your team’s page, then delete your account.",
       "openTeam": "OPEN MY TEAM"
-    }
+    },
+    "createTeam": "CREATE A TEAM",
+    "findTeam": "FIND A TEAM"
   },
   "admin": {
     "eyebrow": "ADMIN",
@@ -523,5 +528,32 @@
     "unknown_field": "This field isn’t accepted.",
     "invalid": "Not a valid value.",
     "required": "Fill this in."
+  },
+  "createTeam": {
+    "loading": "Loading…",
+    "eyebrow": "NEW TEAM",
+    "title": "CREATE A TEAM",
+    "description": "You become the team’s leader. Then invite people, or they find you on its page.",
+    "signIn": "SIGN IN TO CREATE A TEAM",
+    "incompleteTitle": "Your profile isn’t complete",
+    "completeProfile": "COMPLETE YOUR PROFILE →",
+    "openTeam": "OPEN {{name}} →",
+    "name": "Team name",
+    "nameHint": "{{min}} to {{max}} characters. It must differ from every other team’s name, ignoring capital letters.",
+    "submit": "CREATE THE TEAM"
+  },
+  "join": {
+    "eyebrow": "TEAM INVITATION",
+    "joining": "Adding you to the team…",
+    "signInTitle": "Sign in first",
+    "signInText": "You opened a team invite link. Sign in or sign up and we’ll bring you back here to join.",
+    "signIn": "SIGN IN",
+    "failedTitle": "Couldn’t join the team",
+    "deadLink": "This invite link doesn’t work. The leader may have made a new one: ask the team for the current link.",
+    "completeProfileText": "Then open the invite link again.",
+    "completeProfile": "COMPLETE YOUR PROFILE",
+    "myTeam": "OPEN MY TEAM",
+    "allTeams": "ALL TEAMS",
+    "retry": "TRY AGAIN"
   }
 }

@@ -6,6 +6,7 @@ import { getGoogleSignInUrl, requestSignInLink } from '../api/hackathonApi.js';
 import { useSession } from '../hooks/useSession.jsx';
 import { useTurnstile } from '../hooks/useTurnstile.js';
 import { errorMessage } from '../i18n/format.js';
+import { takeAfterSignIn } from '../utils/afterSignIn.js';
 import Button from '../ui/Button.jsx';
 import { useToast } from '../ui/Toast.jsx';
 import './RegisterTicket.css';
@@ -215,13 +216,16 @@ function signInErrorText(error, t) {
   return errorMessage(error.code);
 }
 
-// Google sends people back to the home page. A brand-new account goes on to the profile step from there.
+// Google sends people back to the home page. From there they go back to an invite link they opened before signing
+// in, or a brand-new account goes on to the profile step.
 function useProfileStepAfterGoogle({ user, isLoading }) {
   const navigate = useNavigate();
   useEffect(() => {
     if (isLoading || !isGooglePending()) return;
     setGooglePending(false);
-    if (user && !user.isProfileComplete) navigate('/account');
+    if (!user) return;
+    const next = takeAfterSignIn() ?? (user.isProfileComplete ? null : '/account');
+    if (next) navigate(next);
   }, [isLoading, user, navigate]);
 }
 

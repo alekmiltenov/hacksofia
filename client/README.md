@@ -62,6 +62,16 @@ Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `
   profile form (rules in `profile.js`, matching `server/src/schemas/profile.ts`), placeholders for the avatar and the
   inbox, the language (saved as `locale` for emails, and switches the site) and deleting the account.
 
+## Creating and joining a team
+
+- **Create:** `/teams/new` (`pages/CreateTeamPage.jsx`), linked from the teams list and the account page for people
+  without a team. It checks the name like the backend (3–40 characters), then refreshes the session and opens the team.
+- **Join request:** on the team page, `hooks/useJoinRequest.js` sends the request and cancels it; the pending one comes
+  from `joinRequests` in `useSession()`. The panel is `pages/team/JoinRequestPanel.jsx`.
+- **Invite link:** `/join/:token` (`pages/JoinPage.jsx`) joins at once and opens the team page. Signed-out visitors are
+  asked to sign in; `utils/afterSignIn.js` remembers the link for an hour, and the sign-in confirm page and the return
+  from Google go back to it.
+
 ## Admin area
 
 `/admin`, for organizers (`role` `admin` or `master_admin` from `GET /api/me`). The backend checks every admin request
@@ -120,7 +130,7 @@ src/
     adminApi.js          ← the admin area's calls
     adapters.js          ← backend JSON ⇄ UI shapes
     mockApi.js           ← example data used when VITE_API_URL is empty
-  pages/                 ← HomePage, TeamPage, BadgePage, SignInConfirmPage, AccountPage, NotFoundPage
+  pages/                 ← HomePage, TeamsPage, TeamPage, CreateTeamPage, JoinPage, BadgePage, SignInConfirmPage, AccountPage, NotFoundPage
     admin/               ← the admin area (see "Admin area" above)
   components/            ← one component per file, CSS next to it
     Logo/                ← the Dissolve logo as inline SVG (takes the text colour)

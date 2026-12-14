@@ -1,17 +1,16 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
-import { getTeam, requestToJoin } from '../api/hackathonApi.js';
+import { getTeam } from '../api/hackathonApi.js';
 import { useApi } from '../hooks/useApi.js';
+import { useJoinRequest } from '../hooks/useJoinRequest.js';
 import { useTiltEffect } from '../hooks/useTiltEffect.js';
 import { errorMessage, localized, personName, skillName } from '../i18n/format.js';
 import { seededRandom } from '../utils/seeded.js';
-import Alert from '../ui/Alert.jsx';
-import Button from '../ui/Button.jsx';
 import Card from '../ui/Card.jsx';
 import TagList from '../ui/TagList.jsx';
 import NotFoundPage from './NotFoundPage.jsx';
 import PageMessage from './PageMessage.jsx';
+import JoinRequestPanel from './team/JoinRequestPanel.jsx';
 import './TeamPage.css';
 
 // Team page as a "lineup": members stand against a height-chart wall as halftone silhouettes holding
@@ -28,8 +27,7 @@ export default function TeamPage() {
   const { t } = useTranslation();
   const { teamId } = useParams();
   const { data: team, error, loading } = useApi(() => getTeam(teamId), [teamId]);
-  const [joinState, setJoinState] = useState('idle'); // idle | sending | sent | error
-  const [joinError, setJoinError] = useState(null); // the error code, while joinState is 'error'
+  const join = useJoinRequest(teamId);
   const wallRef = useTiltEffect(); // the height chart drifts a little behind the figures
 
   if (loading) return <PageMessage>{t('team.loading')}</PageMessage>;
@@ -39,18 +37,6 @@ export default function TeamPage() {
   const openSpots = Math.max(0, team.size - team.members.length);
   const spots = team.members.length + openSpots;
   const isFull = openSpots === 0;
-
-  async function join() {
-    if (joinState === 'sending' || joinState === 'sent') return;
-    setJoinState('sending');
-    try {
-      await requestToJoin(team.id);
-      setJoinState('sent');
-    } catch (caught) {
-      setJoinError(caught.code);
-      setJoinState('error');
-    }
-  }
 
   return (
     <section className="team-page">
@@ -72,7 +58,7 @@ export default function TeamPage() {
               <Suspect key={member.id} member={member} number={i + 1} />
             ))}
             {Array.from({ length: openSpots }, (_, i) => (
-              <OpenSpot key={`open-${i}`} role={team.openRoles[i] ?? t('team.anyRole')} number={team.members.length + i + 1} onJoin={join} joinState={joinState} />
+              <OpenSpot key={`open-${i}`} role={team.openRoles[i] ?? t('team.anyRole')} number={team.members.length + i + 1} onJoin={join.send} isPending={Boolean(join.pending)} />
             ))}
           </ol>
         </Card>
@@ -84,12 +70,7 @@ export default function TeamPage() {
               <TagList items={team.stack} label={t('team.stack')} />
             </div>
           )}
-          {!isFull && (
-            <Button shadow onClick={join} loading={joinState === 'sending'} disabled={joinState === 'sent'}>
-              {t(`team.join.${joinState}`)}
-            </Button>
-          )}
-          {joinState === 'error' && <Alert tone="error" className="team-page__error">{errorMessage(joinError)}</Alert>}
+          <JoinRequestPanel join={join} isFull={isFull} />
         </div>
       </div>
     </section>
@@ -115,7 +96,7 @@ function Suspect({ member, number }) {
 }
 
 /** An open role: dashed outline + "WANTED" placard. Tapping it sends a join request. */
-function OpenSpot({ role, number, onJoin, joinState }) {
+function OpenSpot({ role, number, onJoin, isPending }) {
   const { t } = useTranslation();
   return (
     <li className="lineup__spot lineup__spot--open">
@@ -126,7 +107,7 @@ function OpenSpot({ role, number, onJoin, joinState }) {
             <text x="50" y="47" textAnchor="middle" className="font-display">?</text>
           </svg>
         </span>
-        <Placard number={number} title={t(joinState === 'sent' ? 'team.spotSent' : 'team.spotWanted')} subtitle={role} />
+        <Placard number={number} title={t(isPending ? 'team.spotSent' : 'team.spotWanted')} subtitle={role} />
       </button>
     </li>
   );

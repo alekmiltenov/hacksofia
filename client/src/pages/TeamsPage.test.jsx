@@ -5,11 +5,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { toTeam } from '../api/adapters.js';
 import { ApiError } from '../api/client.js';
 import { listTeams } from '../api/hackathonApi.js';
+import { useSession } from '../hooks/useSession.jsx';
 import i18n from '../i18n/i18n.js';
 import TeamsPage from './TeamsPage.jsx';
 
 vi.mock('../api/hackathonApi.js', () => ({ listTeams: vi.fn() }));
 vi.mock('../hooks/useEventContent.jsx', () => ({ useEventContent: () => ({ trackNames: [] }) }));
+vi.mock('../hooks/useSession.jsx', () => ({ useSession: vi.fn() }));
 
 const member = (id) => ({ id, name: `Person ${id}` });
 const full = toTeam({ id: 'full', name: 'Full Table', targetSize: 2, members: [member('a'), member('b')] });
@@ -21,6 +23,20 @@ const viewLink = (name) => screen.queryByRole('link', { name: i18n.t('teamCard.v
 describe('TeamsPage', () => {
   beforeEach(() => {
     listTeams.mockReset();
+    useSession.mockReset().mockReturnValue({ user: null, team: null });
+  });
+
+  it('offers creating a team only to a signed-in participant without one', async () => {
+    listTeams.mockResolvedValue([open]);
+    useSession.mockReturnValue({ user: { id: 'u1' }, team: null });
+    const { unmount } = renderPage();
+    expect(await screen.findByRole('link', { name: i18n.t('teams.create') })).toHaveAttribute('href', '/teams/new');
+    unmount();
+
+    useSession.mockReturnValue({ user: { id: 'u1' }, team: open });
+    renderPage();
+    await screen.findByRole('link', { name: i18n.t('teamCard.viewTeam', { name: 'Open Table' }) });
+    expect(screen.queryByRole('link', { name: i18n.t('teams.create') })).not.toBeInTheDocument();
   });
 
   it('links each card to its team and filters by the pressed chip, by keyboard too', async () => {
