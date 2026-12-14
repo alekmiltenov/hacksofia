@@ -1,6 +1,9 @@
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
-import { app } from './app.js';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { app, createApp } from './app.js';
 
 describe('API middleware', () => {
   it('returns a JSON 404 for an unknown API route', async () => {
@@ -71,5 +74,94 @@ describe('API middleware', () => {
     const response = await request(app).get('/api/health');
 
     expect(response.get('X-Content-Type-Options')).toBe('nosniff');
+  });
+});
+
+describe('built frontend', () => {
+  let dist: string;
+  let site: ReturnType<typeof createApp>;
+
+  beforeAll(async () => {
+    dist = await mkdtemp(join(tmpdir(), 'hacksofia-client-'));
+    await mkdir(join(dist, 'assets'));
+    await writeFile(join(dist, 'index.html'), '<!doctype html>the app');
+    await writeFile(join(dist, 'assets', 'index-abc123.js'), 'export {};');
+    await writeFile(join(dist, 'favicon.svg'), '<svg></svg>');
+    site = createApp(dist);
+  });
+
+  afterAll(async () => {
+    await rm(dist, { recursive: true });
+  });
+
+  it('serves hashed assets with a long cache lifetime', async () => {
+    const response = await request(site)
+      .get('/assets/index-abc123.js')
+      .expect(200);
+
+    expect(response.text).toBe('export {};');
+    expect(response.get('Cache-Control')).toBe(
+      'public, max-age=31536000, immutable',
+    );
+  });
+
+  it('serves other files without the long cache lifetime', async () => {
+    const response = await request(site).get('/favicon.svg').expect(200);
+
+    expect(response.get('Cache-Control')).toBe('public, max-age=0');
+  });
+
+  it.each(['/', '/index.html', '/teams/abc'])(
+    'serves an uncached index.html for %s',
+    async (path) => {
+      const response = await request(site)
+        .get(path)
+        .set('Accept', 'text/html')
+        .expect(200);
+
+      expect(response.text).toBe('<!doctype html>the app');
+      expect(response.get('Cache-Control')).toBe('no-cache');
+    },
+  );
+
+  it.each([
+    ['get', '/assets/missing.js', '*/*'],
+    ['get', '/teams/abc', 'application/json'],
+    ['post', '/teams/abc', 'text/html'],
+  ] as const)(
+    'does not answer %s %s (Accept: %s) with index.html',
+    async (method, path, accept) => {
+      const response = await request(site)
+        [method](path)
+        .set('Accept', accept)
+        .expect(404);
+
+      expect(response.text).not.toContain('the app');
+    },
+  );
+
+  it('keeps the JSON 404 for unknown API routes', async () => {
+    const response = await request(site)
+      .get('/api/unknown')
+      .set('Accept', 'text/html')
+      .expect(404);
+
+    expect(response.body).toMatchObject({ error: 'not_found' });
+  });
+
+  it('allows only Google Fonts beyond its own origin', async () => {
+    const response = await request(site).get('/').expect(200);
+    const policy = response.get('Content-Security-Policy');
+
+    expect(policy).toContain("style-src 'self' https://fonts.googleapis.com;");
+    expect(policy).toContain("font-src 'self' https://fonts.gstatic.com");
+    expect(policy).toContain("script-src 'self';");
+  });
+
+  it('starts without a built frontend and serves only the API', async () => {
+    const apiOnly = createApp(join(dist, 'missing'));
+
+    await request(apiOnly).get('/api/health').expect(200);
+    await request(apiOnly).get('/').set('Accept', 'text/html').expect(404);
   });
 });

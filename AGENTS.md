@@ -4,16 +4,14 @@ You are working on the website of HackSofia, a student hackathon in Sofia. This 
 
 ---
 
-## 0. Current scope: backend only
+## 0. Current scope: backend and frontend
 
-**Right now we build only the backend** (`server/`): the API, database, auth, emails and admin logic.
+The backend (`server/`) and the frontend (`client/`) are both tracked and in scope. Frontend work goes through issues like the backend (section 14).
 
-The frontend (`client/`) exists as a React prototype and **will be stitched to the backend later**. Until then:
-
-- Don't change anything in `client/` unless an issue explicitly says so.
-- Design the API so the frontend can plug in without backend changes: JSON over `/api`, cookie sessions, stable error codes (section 9).
-- Keep `server/API.md` up to date with every endpoint: method, path, who can call it, request body, response and error codes. This file is what the frontend will be built against.
-- Prove everything with tests (Vitest + Supertest), not with a UI.
+- Change `client/` only for what the issue asks. Read `client/README.md` first.
+- The frontend talks to the backend as JSON over `/api`, with cookie sessions and stable error codes (section 9).
+- Keep `server/API.md` up to date with every endpoint: method, path, who can call it, request body, response and error codes. This file is what the frontend is built against.
+- Prove backend behaviour with tests (Vitest + Supertest), not with a UI.
 
 ---
 
@@ -49,7 +47,7 @@ The frontend (`client/`) exists as a React prototype and **will be stitched to t
 | Local database | Postgres in Docker (`docker compose up db`) |
 | Hosting | Render (Frankfurt): one service, managed Postgres with daily backups |
 | Edge | Cloudflare: DNS, HTTPS, DDoS protection, rate limits, Turnstile bot check |
-| Frontend (later) | React + Vite, TypeScript, react-i18next; served by Express from the same domain |
+| Frontend | React + Vite, TypeScript, react-i18next; served by Express from the same domain |
 
 500 users at once is small: one instance is enough. Don't add caching layers, queues or microservices.
 
@@ -82,7 +80,7 @@ Short, but clear to someone who has never seen the file.
 | Functions | camelCase, verb first | `getTeam`, `createTeam`, `sendEmail` | `teamHandler`, `doStuff`, `processData` |
 | Types | PascalCase, no prefix | `Team`, `JoinRequest` | `ITeam`, `TeamType` |
 | Constants | UPPER_SNAKE for real constants | `MAX_TEAM_SIZE` | `API_RESPONSE_DATA` |
-| React components (later) | PascalCase | `TeamCard` | `TeamCardComponent` |
+| React components | PascalCase | `TeamCard` | `TeamCardComponent` |
 
 - Abbreviations only when universal: `id`, `url`, `db`, `req`, `res`, `env`.
 - One name per concept everywhere. A team is always `team`; its head is always the **leader** (never captain, owner or admin); a member is always `member`.
@@ -92,7 +90,7 @@ Short, but clear to someone who has never seen the file.
 
 ```
 hacksofia/
-  client/                 React prototype (don't touch for now)
+  client/                 React frontend (Vite)
   server/
     src/
       index.ts            starts the server
@@ -380,7 +378,7 @@ The master admin's role comes from `MASTER_ADMIN_EMAIL` at login, not from the d
 
 ## 13. Hosting and domain
 
-- One Render web service (Frankfurt) runs Express. Now it serves `/api`; later it also serves the built React app from the same domain (no CORS needed).
+- One Render web service (Frankfurt) runs Express. It serves `/api` and the built React app from the same domain (no CORS needed).
 - Render managed Postgres, not publicly reachable.
 - Domain: added to Cloudflare (nameservers at the registrar point to Cloudflare), custom domain added in Render, DNS record proxied (orange cloud), SSL mode Full (strict). SPF, DKIM and DMARC records for the email provider.
 - Merging to `main` deploys to **staging** automatically. **Production** is deployed by hand once staging looks right.
