@@ -1,5 +1,6 @@
-.team-card { display: flex; flex-direction: column; background: var(--black); color: var(--white); box-shadow: 8px 8px 0 var(--accent-2); transition: transform 0.25s; }
-.team-card--full { box-shadow: 8px 8px 0 var(--text-3); }
+/* A solid ink ticket, not the kit's panel grey and border, which would soften it on the light teams area */
+.team-card { display: flex; flex-direction: column; padding: 0; background: var(--black); border: 0; box-shadow: var(--shadow-l) var(--accent-2); transition: transform var(--duration-base); }
+.team-card--full { box-shadow: var(--shadow-l) var(--text-3); }
 .team-card:hover { transform: translateY(-6px) rotate(-0.6deg); }
 
 .team-card__cover {
@@ -10,10 +11,9 @@
 }
 .team-card__cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(var(--fade-angle), var(--black) 20%, transparent 85%); }
 .team-card__number { position: absolute; z-index: 1; left: 18px; top: 10px; font-size: 88px; line-height: 1; color: transparent; -webkit-text-stroke: 1.5px var(--white); }
-.team-card__stamp { position: absolute; z-index: 1; right: 14px; bottom: 14px; padding: 5px 8px; background: var(--accent-fill); color: var(--black); font-size: 11px; font-weight: 700; letter-spacing: 0.1em; transform: rotate(-4deg); }
-.team-card--full .team-card__stamp { background: var(--white); }
+.team-card__stamp { position: absolute; z-index: 1; right: 14px; bottom: 14px; }
 
-.team-card__perforation { margin: 0 14px; border-top: 2px dashed var(--line-2); }
+.team-card__perforation { margin: 0 14px; }
 
 .team-card__body { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 20px 20px 22px; }
 .team-card__track { font-size: 11px; letter-spacing: 0.14em; color: var(--accent); }
@@ -22,4 +22,3 @@
 .team-card__footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .team-card__avatars { display: flex; }
 .team-card__avatars > * { margin-right: -9px; }
-.team-card__view { display: inline-flex; align-items: center; font-size: 12px; font-weight: 700; text-decoration: none; }

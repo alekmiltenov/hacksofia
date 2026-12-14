@@ -13,7 +13,7 @@
   white-space: nowrap;
   color: var(--black);
 }
-.ui-badge--accent { background: var(--accent-fill); background-size: var(--accent-size); animation: var(--accent-anim); }
+.ui-badge--accent { background: var(--accent-fill) border-box; background-size: var(--accent-size); animation: var(--accent-anim); }
 .ui-badge--light { background: var(--white); }
 .ui-badge--outline { border-color: currentColor; color: inherit; }
 .ui-badge--success { background: var(--success); }

@@ -6,6 +6,11 @@ import TeamCard from '../components/TeamCard.jsx';
 import { useApi } from '../hooks/useApi.js';
 import { useEventContent } from '../hooks/useEventContent.jsx';
 import { errorMessage, formatNumber, localized } from '../i18n/format.js';
+import Button from '../ui/Button.jsx';
+import EmptyState from '../ui/EmptyState.jsx';
+import ErrorState from '../ui/ErrorState.jsx';
+import PageHeader from '../ui/PageHeader.jsx';
+import Spinner from '../ui/Spinner.jsx';
 import './TeamsPage.css';
 
 // All teams as cards, with filters (by track once there are tracks; until then ALL / WANTED). (The home page shows a short departure-board version.)
@@ -30,22 +35,22 @@ export default function TeamsPage() {
   return (
     <section className="section teams ink-block" aria-label={t('teams.label')}>
       <div className="container">
-        <div className="section-head">
-          <div>
-            <div className="eyebrow teams__eyebrow"><b>{teams ? formatNumber(teams.length) : error ? '–' : '…'}</b>{t('teams.registered', { count: teams?.length ?? 0 })}</div>
-            <h1 className="section-title font-display">{t('teams.title')}</h1>
-          </div>
-          <div className="teams__filters font-mono" role="group" aria-label={t('teams.filter')}>
-            {filters.map(({ value, label }) => (
-              <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>
-            ))}
-          </div>
-        </div>
+        <PageHeader
+          eyebrow={<><b>{teams ? formatNumber(teams.length) : error ? '–' : '…'}</b> {t('teams.registered', { count: teams?.length ?? 0 })}</>}
+          title={t('teams.title')}
+          actions={(
+            <div className="teams__filters" role="group" aria-label={t('teams.filter')}>
+              {filters.map(({ value, label }) => (
+                <Button key={value} variant="chip" size="s" aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</Button>
+              ))}
+            </div>
+          )}
+        />
 
         {USE_MOCK_DATA && <p className="teams__status font-mono">{t('teams.exampleData')}</p>}
-        {loading && <p className="teams__status font-mono">{t('teams.loading')}</p>}
-        {error && <p className="teams__status font-mono" role="alert">{t('teams.loadFailed')} {errorMessage(error.code)}</p>}
-        {!loading && !error && visible.length === 0 && <p className="teams__status font-mono">{t(emptyMessageKey(teams.length, filter))}</p>}
+        {loading && <p className="teams__status font-mono"><Spinner label={null} size="s" /> {t('teams.loading')}</p>}
+        {error && <ErrorState title={t('teams.loadFailed')}>{errorMessage(error.code)}</ErrorState>}
+        {!loading && !error && visible.length === 0 && <EmptyState title={t(emptyMessageKey(teams.length, filter))} />}
 
         <div className="teams__grid">
           {visible.map((team) => (

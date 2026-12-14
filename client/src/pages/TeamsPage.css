@@ -1,10 +1,6 @@
 .teams { background: var(--white); color: var(--black); }
-.teams__eyebrow { color: var(--text-4); }
-.teams__eyebrow b { padding: 2px 6px; background: var(--black); }
 
-.teams__filters { display: flex; flex-wrap: wrap; gap: 8px; }
-.teams__filters button { min-height: 40px; padding: 8px 14px; border: 2px solid var(--black); background: none; color: var(--black); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; }
-.teams__filters button[aria-pressed='true'] { background: var(--black); color: var(--accent); }
+.teams__filters { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
 .teams__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 22px; }
 .teams__status { margin: 0 0 18px; font-size: 13px; color: var(--text-4); }
