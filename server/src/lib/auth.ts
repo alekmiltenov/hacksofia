@@ -115,16 +115,15 @@ export const auth = betterAuth({
     magicLink({
       expiresIn: 15 * 60,
       storeToken: 'hashed',
-      async sendMagicLink({ email, url }) {
-        const link = new URL(url);
-        link.searchParams.delete('callbackURL');
+      async sendMagicLink({ email, token }) {
+        const link = getSignInConfirmUrl(token);
         // Release the database lock before contacting the email provider.
         await queueAfterTransactionHook(async () => {
           const user = await db.user.findUnique({
             where: { email },
             select: { locale: true },
           });
-          await sendSignInEmail(email, link.href, user?.locale);
+          await sendSignInEmail(email, link, user?.locale);
         });
       },
     }),
@@ -191,6 +190,13 @@ export async function withSignInTransaction<T>(
     },
     signIn,
   );
+}
+
+// Mail scanners open links, so emails point to a page where the person confirms sign-in.
+export function getSignInConfirmUrl(token: string) {
+  const url = new URL('/sign-in/confirm', authOrigin);
+  url.searchParams.set('token', token);
+  return url.href;
 }
 
 export async function getSession(cookie?: string) {

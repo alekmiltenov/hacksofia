@@ -4,6 +4,7 @@ import { adminId, write } from '../../../test/admin-users.js';
 import {
   claims,
   completeGoogle,
+  confirmEmailLink,
   email,
   expectUser,
   masterEmail,
@@ -71,8 +72,8 @@ it('revokes old credentials and joins fresh email and Google sign-ins to the sam
   const oldCookie = sessionCookie(await completeGoogle());
   const user = await db.user.findUniqueOrThrow({ where: { email } });
   const newEmail = `${subject}-new@gmail.com`;
-  const oldLink = await requestEmailLink(email);
-  const destinationLink = await requestEmailLink(newEmail);
+  const oldToken = await requestEmailLink(email);
+  const destinationToken = await requestEmailLink(newEmail);
   await write('patch', user.id)
     .send({ email: ` ${newEmail.toUpperCase()} ` })
     .expect(200);
@@ -85,9 +86,8 @@ it('revokes old credentials and joins fresh email and Google sign-ins to the sam
     .get('/api/me')
     .set('Cookie', oldCookie)
     .expect(200, { user: null });
-  for (const link of [oldLink, destinationLink])
-    await request(app)
-      .get(link)
+  for (const token of [oldToken, destinationToken])
+    await confirmEmailLink(token)
       .expect(400)
       .expect(({ body }) =>
         expect(body).toMatchObject({ error: 'invalid_sign_in_link' }),

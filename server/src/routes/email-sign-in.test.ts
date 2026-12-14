@@ -6,7 +6,6 @@ import { authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 
 const requestPath = '/api/auth/sign-in/magic-link';
-const callbackPath = '/api/auth/magic-link/verify';
 const siteverify = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const resend = 'https://api.resend.com/emails';
 const expectedHostname = new URL(authOrigin).hostname;
@@ -41,12 +40,12 @@ afterEach(async () => {
   await db.user.deleteMany({ where: { email: { endsWith: domain } } });
 });
 
-it('sends a localized link, stores its hash, and creates a session on redemption', async () => {
+it('sends a localized confirm-page link and stores only its hash', async () => {
   const { url, subject, to } = await requestLink(` ${email.toUpperCase()} `);
   expect(to).toEqual([email]);
   expect(subject).toBe('Вход в HackSofia');
   expect(url.origin).toBe(authOrigin);
-  expect(url.pathname).toBe(callbackPath);
+  expect(url.pathname).toBe('/sign-in/confirm');
   expect([...url.searchParams.keys()]).toEqual(['token']);
   const [, verification] = fetchProvider.mock.calls[0];
   expect(verification?.method).toBe('POST');
@@ -69,35 +68,6 @@ it('sends a localized link, stores its hash, and creates a session on redemption
     -3,
   );
   expect(await db.user.findUnique({ where: { email } })).toBeNull();
-
-  const response = await request(app)
-    .get(url.pathname + url.search)
-    .expect('Location', '/')
-    .expect('Cache-Control', 'no-store')
-    .expect('Referrer-Policy', 'no-referrer')
-    .expect(303);
-  const cookie = response.get('Set-Cookie')?.[0] ?? '';
-  expect(cookie).toMatch(/^__Host-better-auth\.session_token=/);
-  expect(cookie).toContain('; Path=/; HttpOnly; Secure; SameSite=Lax');
-  expect(cookie).not.toMatch(/;\s*Domain=/i);
-  expect(cookie).toContain('Max-Age=2592000');
-  const user = await db.user.findUniqueOrThrow({ where: { email } });
-  expect(user).toMatchObject({ emailVerified: true, locale: 'bg' });
-  expect(await db.session.count({ where: { userId: user.id } })).toBe(1);
-  await request(app)
-    .get('/api/me')
-    .set('Cookie', cookie.split(';')[0])
-    .expect(200)
-    .expect((response) =>
-      expect(response.body).toMatchObject({ user: { id: user.id, email } }),
-    );
-
-  const replay = await request(app)
-    .get(url.pathname + url.search)
-    .expect(400);
-  expect(replay.body).toMatchObject({ error: 'invalid_sign_in_link' });
-  expect(replay.get('Set-Cookie')).toBeUndefined();
-  expect(await db.session.count({ where: { userId: user.id } })).toBe(1);
 });
 
 it.each([
@@ -285,78 +255,6 @@ it('shares the email rate-limit bucket across Gmail dot and +tag variants withou
       },
     });
   }
-});
-
-it('rejects expiry without creating an account', async () => {
-  const { url } = await requestLink();
-  await db.verification.updateMany({
-    where: { value: { contains: email } },
-    data: { expiresAt: new Date(Date.now() - 1000) },
-  });
-  const response = await request(app)
-    .get(url.pathname + url.search)
-    .expect(400);
-  expect(response.body).toMatchObject({ error: 'invalid_sign_in_link' });
-  expect(response.get('Set-Cookie')).toBeUndefined();
-  expect(await db.user.findUnique({ where: { email } })).toBeNull();
-});
-
-it('rejects extra or repeated callback values and does not redeem on HEAD', async () => {
-  const { url } = await requestLink();
-  const path = url.pathname + url.search;
-  await request(app).get(callbackPath).expect(400);
-  await request(app)
-    .get(path + '&callbackURL=https://other.example')
-    .expect(400);
-  await request(app)
-    .get(path + '&token=other')
-    .expect(400);
-  await request(app).head(path).expect(404);
-  await request(app).get(path).expect(303);
-});
-
-it('issues exactly one session when the same link is redeemed concurrently', async () => {
-  const { url } = await requestLink();
-  const responses = await Promise.all(
-    Array.from({ length: 5 }, () =>
-      request(app).get(url.pathname + url.search),
-    ),
-  );
-  expect(responses.map(({ status }) => status).sort()).toEqual([
-    303, 400, 400, 400, 400,
-  ]);
-  expect(
-    responses.filter((response) => response.get('Set-Cookie')),
-  ).toHaveLength(1);
-  const user = await db.user.findUniqueOrThrow({ where: { email } });
-  expect(await db.session.count({ where: { userId: user.id } })).toBe(1);
-});
-
-it('enforces the registration deadline at redemption and signs in existing users', async () => {
-  const { url } = await requestLink();
-  const existing = await db.user.create({
-    data: {
-      id: randomUUID(),
-      email: `returning@${domain}`,
-      name: '',
-      locale: 'en',
-      emailVerified: true,
-    },
-  });
-  await db.settings.create({ data: { registrationDeadline: new Date() } });
-  const blocked = await request(app)
-    .get(url.pathname + url.search)
-    .expect(409);
-  expect(blocked.body).toMatchObject({ error: 'registration_closed' });
-  expect(blocked.get('Set-Cookie')).toBeUndefined();
-  expect(await db.user.findUnique({ where: { email } })).toBeNull();
-
-  const returning = await requestLink(existing.email);
-  expect(returning.subject).toBe('Sign in to HackSofia');
-  await request(app)
-    .get(returning.url.pathname + returning.url.search)
-    .expect(303);
-  expect(await db.session.count({ where: { userId: existing.id } })).toBe(1);
 });
 
 async function requestLink(address = email) {

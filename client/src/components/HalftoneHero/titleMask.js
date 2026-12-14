@@ -8,12 +8,13 @@ const TAGLINE_FONT = { family: '"Space Mono"', weight: '700', stretch: 'normal',
 const BLUR_PX = 3;
 
 
-/** Returns a Uint8Array (width*height) of alpha values 0..255. */
+/** Returns the mask pixels in RGBA order. */
 export function buildTitleMask(heroEl, titleEl, taglineEl, width, height) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const g = canvas.getContext('2d', { willReadFrequently: true });
+  if (!g || typeof Path2D !== 'function') return null;
   g.fillStyle = g.strokeStyle = '#000';
   g.lineJoin = 'round';
   g.filter = `blur(${BLUR_PX}px)`;
@@ -25,10 +26,7 @@ export function buildTitleMask(heroEl, titleEl, taglineEl, width, height) {
   else drawText(g, heroRect, titleEl, TITLE_FONT, Math.max(12, titleSize * 0.15));
   drawText(g, heroRect, taglineEl, TAGLINE_FONT, 12);
 
-  const rgba = g.getImageData(0, 0, width, height).data;
-  const alpha = new Uint8Array(width * height);
-  for (let i = 0; i < alpha.length; i++) alpha[i] = rgba[i * 4 + 3];
-  return alpha;
+  return g.getImageData(0, 0, width, height).data;
 }
 
 function drawText(g, heroRect, el, font, outlinePx) {

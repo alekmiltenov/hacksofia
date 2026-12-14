@@ -189,7 +189,11 @@
 
 /* once filled in, the knob nudges right now and then: "pull me" */
 @keyframes rail-nudge { 0%, 82%, 100% { translate: 0 0; } 88% { translate: 14px 0; } 94% { translate: 0 0; } }
-.rail--armed:not(.rail--booting) .rail__knob:not(:active) { animation: rail-nudge 3.2s ease-in-out 1s infinite; }
+.rail--armed:not(.rail--booting) .rail__knob:not(:active) {
+  animation: rail-nudge 3.2s ease-in-out 1s infinite;
+  animation-play-state: var(--rail-play-state, running);
+}
+.rail[data-paused] { --rail-play-state: paused; }
 
 @media (prefers-reduced-motion: reduce) {
   .rail--armed:not(.rail--booting) .rail__knob { animation: none; }

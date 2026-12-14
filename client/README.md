@@ -77,8 +77,15 @@ src/
     HowItWorks.jsx       ← the five steps (text in getSteps in config.js)
     Faq.jsx              ← the FAQ accordion in the footer (questions in getFaq in config.js)
     HalftoneHero/        ← the animated dot banner
-      HalftoneHero.jsx     animation loop, flash cycle, tilt/pointer steering
-      halftoneRenderer.js  draws dots (WebGL; falls back to Canvas2D, lighter on weak phones)
+      HalftoneHero.jsx     the banner markup, visibility and flash cycle
+      useHeroAnimation.js  starts/stops the draw loop from React (resizes, visibility, theme)
+      heroLoop.js          the draw loop: runs only on screen, ~30 fps on phones
+      heroCanvas.js        picks WebGL or Canvas2D, sizes the canvases
+      heroQuality.js       adaptive quality: steps down fast, back up slowly (wait doubles each time)
+      heroPointer.js       mouse/finger/tilt steering of the swollen spot
+      halftoneGrid.js      dot positions, cover layout, title gap; describes the frame both renderers draw
+      webglRenderer.js     draws dots with WebGL (shaders in halftoneShaders.js)
+      canvasRenderer.js    Canvas2D fallback, lighter on weak phones
       titleMask.js         keeps dots off the title (follows the logo outline)
       titleDots.js         the title's own dots: sway, breathe, and grow back to solid near the cursor/finger/tilt
                            (drawn over the static SVG; with reduced motion the SVG just stays still)
