@@ -2,6 +2,7 @@ import request from 'supertest';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
   completeGoogle,
+  confirmEmailLink,
   email,
   expectUser,
   masterEmail,
@@ -57,10 +58,10 @@ it('deletes only the signed-in account and rejects old credentials after signup'
   const otherCookie = await signInByEmail(email);
   const user = await db.user.findUniqueOrThrow({ where: { email } });
   await db.user.update({ where: { id: user.id }, data: { school: 'School' } });
-  const oldLink = await requestEmailLink(email);
+  const oldToken = await requestEmailLink(email);
   const otherEmail = `${subject}-other@gmail.com`;
   const unrelatedCookie = await signInByEmail(otherEmail);
-  const unrelatedLink = await requestEmailLink(otherEmail);
+  const unrelatedToken = await requestEmailLink(otherEmail);
   const records = [
     ['magic-link:substring', { type: 'magic-link', email: `other-${email}` }],
     ['magic-link:malformed', email],
@@ -102,7 +103,7 @@ it('deletes only the signed-in account and rejects old credentials after signup'
     await db.verification.count({ where: { id: { in: unrelatedIds } } }),
   ).toBe(unrelatedIds.length);
   await expectUser(unrelatedCookie, { email: otherEmail });
-  await request(app).get(unrelatedLink).expect(303);
+  await confirmEmailLink(unrelatedToken).expect(204);
   await request(app)
     .get('/api/me')
     .set('Cookie', cookie)
@@ -110,12 +111,11 @@ it('deletes only the signed-in account and rejects old credentials after signup'
   await deleteMe(otherCookie).expect(401).expect(notLoggedIn);
 
   await db.settings.create({ data: { registrationDeadline: new Date() } });
-  const closedLink = await requestEmailLink(email);
-  await request(app).get(closedLink).expect(409);
+  const closedToken = await requestEmailLink(email);
+  await confirmEmailLink(closedToken).expect(409);
   await db.settings.delete({ where: { id: 1 } });
-  for (const link of [oldLink, closedLink]) {
-    await request(app)
-      .get(link)
+  for (const token of [oldToken, closedToken]) {
+    await confirmEmailLink(token)
       .expect(400)
       .expect(({ body, headers }) => {
         expect(body).toMatchObject({ error: 'invalid_sign_in_link' });
@@ -126,14 +126,14 @@ it('deletes only the signed-in account and rejects old credentials after signup'
   const freshUser = await db.user.findUniqueOrThrow({ where: { email } });
   expect(freshUser.id).not.toBe(user.id);
   await expectUser(freshCookie, { school: null });
-  await request(app).get(oldLink).expect(400);
+  await confirmEmailLink(oldToken).expect(400);
   await deleteMe(cookie).expect(401).expect(notLoggedIn);
 });
 
 it('rolls back team and link cleanup if PostgreSQL rejects the user deletion', async () => {
   const cookie = sessionCookie(await completeGoogle());
   const user = await db.user.findUniqueOrThrow({ where: { email } });
-  const link = await requestEmailLink(email);
+  const token = await requestEmailLink(email);
   const team = await db.$transaction(async (tx) => {
     const team = await tx.team.create({
       data: {
@@ -165,7 +165,7 @@ it('rolls back team and link cleanup if PostgreSQL rejects the user deletion', a
     });
     expect(await db.account.count({ where: { userId: user.id } })).toBe(1);
     expect(await db.session.count({ where: { userId: user.id } })).toBe(1);
-    await request(app).get(link).expect(303);
+    await confirmEmailLink(token).expect(204);
   } finally {
     await db.$executeRaw`DROP FUNCTION reject_test_account_deletion() CASCADE`;
     await db.team.deleteMany({ where: { id: team.id } });
@@ -174,7 +174,7 @@ it('rolls back team and link cleanup if PostgreSQL rejects the user deletion', a
 
 it('deletion invalidates a session issued by an already-redeeming link', async () => {
   const cookie = await signInByEmail(email);
-  const link = await requestEmailLink(email);
+  const token = await requestEmailLink(email);
   const { internalAdapter } = await auth.$context;
   const findUser = internalAdapter.findUserByEmail.bind(internalAdapter);
   const consumed = Promise.withResolvers<void>();
@@ -186,9 +186,7 @@ it('deletion invalidates a session issued by an already-redeeming link', async (
       await resume.promise;
       return findUser(...args);
     });
-  const redemption = request(app)
-    .get(link)
-    .then((response) => response);
+  const redemption = confirmEmailLink(token).then((response) => response);
   let deletion;
   try {
     await Promise.race([
@@ -210,7 +208,7 @@ it('deletion invalidates a session issued by an already-redeeming link', async (
     await Promise.allSettled([redemption, deletion]);
     pausedLookup.mockRestore();
   }
-  const newCookie = sessionCookie(await redemption);
+  const newCookie = sessionCookie(await redemption, 204);
   await deletion;
   await deleteMe(newCookie).expect(401).expect(notLoggedIn);
   expect(await db.user.findUnique({ where: { email } })).toBeNull();
