@@ -1,0 +1,100 @@
+.team-page { padding-block: 26px 72px; }
+.team-page .container { container-type: inline-size; } /* lets the team name size itself to the page */
+
+.team-page__top { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 12px; letter-spacing: 0.12em; color: var(--grey-text); }
+.team-page__back { color: var(--white); text-decoration: none; }
+.team-page__back:hover { color: var(--accent); }
+/* sized so a long word (≈7.5em in this font) still fits on one line */
+.team-page__name { margin: 18px 0 0; font-size: min(120px, 12.5cqi); line-height: 0.88; text-transform: uppercase; overflow-wrap: break-word; }
+.team-page__pitch { max-width: 52ch; margin: 14px 0 0; color: var(--text-2); font-size: 17px; }
+
+/* ---- the lineup wall */
+.lineup {
+  position: relative;
+  margin-top: 30px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.09), transparent 60%), var(--surface);
+  border: 2px solid var(--white);
+  box-shadow: 10px 10px 0 var(--accent-2);
+}
+/* height chart: lines + numbers, drifting slightly with tilt for depth */
+.lineup__chart {
+  position: absolute;
+  font-size: 10px;
+  inset: 22px 0 auto;
+  height: 62%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-left: 10px;
+  font-size: 10px;
+  color: #6A6A6A;
+  background: repeating-linear-gradient(to bottom, var(--line-1) 0 1px, transparent 1px 25%);
+  transform: translate(calc(var(--lean-x, 0) * 8px), calc(var(--lean-y, 0) * 4px));
+  transition: transform 0.2s ease-out;
+}
+.lineup__chart span { transform: translateY(-50%); }
+
+.lineup__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--spots), minmax(0, 160px)); /* everyone always fits on one row */
+  justify-content: center;
+  gap: clamp(5px, 2vw, 24px);
+  margin: 0;
+  padding: 34px clamp(8px, 4vw, 48px) 24px clamp(28px, 5vw, 56px);
+  list-style: none;
+}
+.lineup__spot { container-type: inline-size; } /* placard text sizes to its column */
+.lineup__link { display: flex; flex-direction: column; align-items: center; width: 100%; padding: 0; color: inherit; background: none; border: 0; text-decoration: none; cursor: pointer; }
+
+/* figures stand on the floor of a fixed-ratio stage; their size varies per person */
+.lineup__stage { display: flex; align-items: flex-end; justify-content: center; width: 100%; aspect-ratio: 100 / 165; }
+.lineup__figure {
+  --dot: color-mix(in srgb, var(--white) 92%, var(--black));
+  display: block;
+  aspect-ratio: 100 / 160;
+  background:
+    linear-gradient(to bottom, transparent 35%, rgba(18, 18, 18, 0.7)),
+    radial-gradient(circle, var(--dot) 40%, transparent 45%) 0 0 / 7px 7px;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  transition: transform 0.25s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.lineup__spot--captain .lineup__figure { --dot: var(--accent); }
+.lineup__outline { width: 92%; overflow: visible; }
+.lineup__outline path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 5; }
+.lineup__outline text { fill: var(--accent); font-size: 30px; }
+
+/* placard held in front of the figure */
+.lineup__placard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  max-width: 150px;
+  margin-top: -14px;
+  padding: 6px 4px 7px;
+  background: var(--white);
+  color: var(--black);
+  text-align: center;
+  transform: rotate(-1.5deg);
+  transition: transform 0.25s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.lineup__spot:nth-child(even) .lineup__placard { transform: rotate(1.5deg); }
+.lineup__placard small { font-size: min(10px, 13cqi); letter-spacing: 0.1em; }
+.lineup__placard b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: min(16px, 14cqi); text-transform: uppercase; }
+.lineup__placard > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: min(10px, 13cqi); letter-spacing: 0.06em; text-transform: uppercase; }
+.lineup__spot--captain .lineup__placard { background: var(--accent-fill); background-size: var(--accent-size); animation: var(--accent-anim); }
+.lineup__spot--open .lineup__placard { background: var(--black); color: var(--accent); outline: 2px dashed var(--accent); outline-offset: -2px; }
+
+.lineup__link:hover .lineup__figure,
+.lineup__link:focus-visible .lineup__figure { transform: translateY(-6px); }
+.lineup__link:hover .lineup__placard,
+.lineup__link:focus-visible .lineup__placard { transform: translateY(-3px) rotate(0deg); }
+
+/* ---- stack + join */
+.team-page__bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; margin-top: 34px; }
+.team-page__stack { margin: 0; font-size: 13px; letter-spacing: 0.08em; color: var(--text-2); }
+.team-page__stack b { margin-right: 10px; color: var(--accent); }

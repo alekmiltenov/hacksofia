@@ -1,0 +1,68 @@
+.nav { position: sticky; top: 0; z-index: 30; background: var(--black); border-bottom: 1px solid var(--grey-line); }
+.nav__bar { display: flex; align-items: center; gap: 12px 20px; padding-block: 10px; }
+
+.nav__logo { display: flex; align-items: center; padding: 8px 0; color: var(--white); text-decoration: none; }
+.nav__logo-svg { display: block; height: clamp(17px, 1.9vw, 22px); width: auto; }
+
+.nav__links { position: relative; display: flex; gap: 2px; flex: 1; align-self: center; }
+.nav__link { position: relative; z-index: 1; padding: 12px; font-size: 13px; letter-spacing: 0.08em; color: var(--text-2); text-decoration: none; transition: color 0.2s; }
+.nav__link:hover, .nav__link:focus-visible { color: var(--white); }
+
+/* The solid block under the page you're on. It's a full-width yellow copy of the labels, clipped down to the
+   active link; the two clip edges move at different speeds, so it stretches as it slides. */
+@property --l { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --r { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.nav__indicator {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  gap: 2px;
+  color: var(--black);
+  font-weight: 700;
+  background: var(--accent-fill);
+  background-size: var(--accent-size);
+  animation: var(--accent-anim);
+  clip-path: inset(4px var(--r) 4px var(--l));
+  transition:
+    --l var(--t-left, 0s) cubic-bezier(0.65, 0, 0.2, 1.2),
+    --r var(--t-right, 0s) cubic-bezier(0.65, 0, 0.2, 1.2),
+    opacity 0.2s;
+  pointer-events: none;
+}
+.nav__indicator--shadow {
+  z-index: 0;
+  background: var(--white);
+  animation: none;
+  clip-path: inset(7px calc(var(--r) - 3px) 1px calc(var(--l) + 3px));
+}
+.nav__link--copy { color: inherit; }
+/* The dotted block that follows the pointer, a preview of where the solid one will go */
+.nav__ghost {
+  position: absolute;
+  inset-block: 4px;
+  background-image: radial-gradient(var(--accent) 1.1px, transparent 1.5px);
+  background-size: 5px 5px;
+  opacity: 0;
+  transition: left 0.22s cubic-bezier(0.3, 0, 0.2, 1), right 0.22s cubic-bezier(0.3, 0, 0.2, 1), opacity 0.18s;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav__indicator, .nav__ghost { transition: opacity 0.2s; }
+}
+
+.nav__register { display: inline-flex; align-items: center; font-size: 13px; text-decoration: none; box-shadow: 4px 4px 0 var(--white); }
+
+.nav__menu-button { display: none; width: 44px; height: 44px; padding: 0; align-items: center; justify-content: center; background: none; border: 1px solid var(--line-2); }
+
+.nav__sheet { display: none; padding: 4px 16px 18px; border-top: 1px solid var(--grey-line); }
+.nav__sheet-link { display: block; padding: 16px 0; font-size: 28px; text-decoration: none; border-bottom: 1px solid var(--grey-line); }
+.nav__sheet-link.active { color: var(--accent); }
+.nav__sheet-link.active::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 12px; vertical-align: 0.18em; background: var(--accent); }
+
+@media (max-width: 760px) {
+  .nav__links { display: none; }
+  .nav__menu-button { display: flex; margin-left: auto; }
+  .nav--open .nav__sheet { display: block; }
+}

@@ -1,0 +1,232 @@
+.manifesto { background-color: var(--black); }
+
+.manifesto__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.manifesto__google {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 10px 18px;
+  background: var(--white);
+  color: var(--black);
+  border: 2px solid var(--white);
+  box-shadow: 5px 5px 0 var(--accent-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  transition: transform 0.14s, background 0.14s, border-color 0.14s;
+}
+.manifesto__google:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  transform: translate(-2px, -2px);
+}
+
+.manifesto__sheet {
+  background: color-mix(in srgb, var(--white) 2%, var(--black)); /* #0F0F0F in the dark themes */
+  border: 2px solid var(--white);
+  box-shadow: 10px 10px 0 var(--accent-2);
+}
+
+.manifesto__steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-bottom: 2px solid color-mix(in srgb, var(--white) 11%, var(--black));
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--text-4);
+}
+.manifesto__steps span {
+  padding: 11px 16px;
+  border-right: 1px solid color-mix(in srgb, var(--white) 11%, var(--black));
+  transition: background 0.18s, color 0.18s;
+}
+.manifesto__steps span:last-child { border-right: 0; }
+.manifesto__steps span.is-lit { background: var(--accent); color: var(--black); }
+
+.manifesto__form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: clamp(24px, 4vw, 44px);
+}
+
+/* Giant fill-in-the-blank editorial sentence */
+.manifesto__sentence {
+  margin: 0;
+  font-size: clamp(24px, 3.6vw, 46px);
+  line-height: 1.38;
+  letter-spacing: -0.01em;
+  color: var(--white);
+}
+
+.manifesto__blank {
+  display: inline-block;
+  width: min(100%, calc(var(--chars, 12) * 1ch));
+  padding: 0 6px 2px;
+  margin: 0 2px;
+  background: transparent;
+  border: 0;
+  border-bottom: 3px solid var(--accent);
+  border-radius: 0;
+  color: var(--accent);
+  font: inherit;
+  text-transform: uppercase;
+  vertical-align: baseline;
+  transition: background 0.15s;
+}
+.manifesto__blank--mono {
+  font-family: var(--font-mono);
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+.manifesto__group { white-space: nowrap; }
+.manifesto__group .manifesto__blank--mono + .manifesto__blank--mono { margin-left: 18px; }
+.manifesto__blank::placeholder { color: color-mix(in srgb, var(--white) 24%, transparent); }
+.manifesto__blank:focus { outline: none; background: color-mix(in srgb, var(--white) 6%, transparent); }
+
+.manifesto__error { margin: 0; color: #FF5A5F; font: 600 14px var(--font-body); }
+
+/* Terminal slide-to-execute rail */
+.rail {
+  --p: 0;
+  --x: 0px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 62px;
+  padding: 5px;
+  background:
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--white) 4%, transparent) 0 1px, transparent 1px 16px),
+    color-mix(in srgb, var(--white) 3%, var(--black));
+  border: 2px solid color-mix(in srgb, var(--white) 17%, var(--black));
+  overflow: hidden;
+  user-select: none;
+  touch-action: pan-y;
+  transition: border-color 0.2s;
+}
+.rail--armed,
+.rail--booting { border-color: var(--accent); }
+
+.rail__fill {
+  /* the trail behind the knob: brand dots, sparse far back and dense right behind it */
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--x) + 40px);
+  background: radial-gradient(circle, var(--accent) 1.5px, transparent 1.9px) 0 0 / 8px 8px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 85%);
+  mask-image: linear-gradient(90deg, transparent, #000 85%);
+  opacity: calc(0.25 + var(--p) * 0.6);
+  pointer-events: none;
+}
+.rail--booting .rail__fill { width: 100%; opacity: 0.85; transition: width 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+.rail__label {
+  /* lives in the space right of the knob and moves with it; once the knob is home it sits in the trail instead */
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: calc(5px + var(--x) + var(--knob, 152px) + 16px);
+  right: 12px;
+  display: block;
+  line-height: 48px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--text-4);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: clamp(0, (0.92 - var(--p)) * 6, 1);
+  pointer-events: none;
+}
+.rail--booting .rail__label { left: 12px; right: calc(var(--knob, 152px) + 24px); opacity: 1; }
+.rail--armed .rail__label,
+.rail--booting .rail__label { color: var(--accent); }
+
+.rail__knob {
+  --lean: 0deg;
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  min-width: 152px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 14px 0 18px;
+  border: 0;
+  background: color-mix(in srgb, var(--white) 14%, var(--black));
+  color: var(--text-3);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  transform: translateX(var(--x)) skewX(var(--lean));
+  transform-origin: 50% 100%;
+  touch-action: none;
+  transition: background 0.18s, color 0.18s, box-shadow 0.18s;
+}
+.rail--armed .rail__knob,
+.rail--booting .rail__knob { background: var(--accent); color: var(--black); cursor: grab; box-shadow: 4px 0 0 rgba(0, 0, 0, 0.35); }
+.rail--armed .rail__knob:active { cursor: grabbing; box-shadow: 8px 0 0 rgba(0, 0, 0, 0.35); }
+
+/* grip ridges on the knob, like a real slider */
+.rail__grip { display: flex; gap: 3px; height: 22px; }
+.rail__grip i { width: 2px; height: 100%; background: currentColor; opacity: 0.45; }
+
+/* once filled in, the knob nudges right now and then: "pull me" */
+@keyframes rail-nudge { 0%, 82%, 100% { translate: 0 0; } 88% { translate: 14px 0; } 94% { translate: 0 0; } }
+.rail--armed:not(.rail--booting) .rail__knob:not(:active) { animation: rail-nudge 3.2s ease-in-out 1s infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rail--armed:not(.rail--booting) .rail__knob { animation: none; }
+}
+
+/* Confirmed state */
+.manifesto__done {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: clamp(28px, 4vw, 48px);
+}
+.manifesto__stamp {
+  align-self: flex-start;
+  padding: 6px 12px;
+  background: var(--accent);
+  color: var(--black);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+.manifesto__done-title { margin: 0; font-size: clamp(30px, 4.4vw, 56px); line-height: 0.95; color: var(--white); }
+.manifesto__done-copy { margin: 0; max-width: 56ch; color: var(--text-2); font-size: 16px; line-height: 1.55; }
+.manifesto__done-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.manifesto__done-actions .button { display: inline-flex; align-items: center; text-decoration: none; font-family: var(--font-mono); font-size: 12px; }
+
+@media (max-width: 640px) {
+  .manifesto__steps { grid-template-columns: repeat(2, 1fr); }
+  .manifesto__steps span { padding: 9px 8px; font-size: 10px; text-align: center; border-bottom: 1px solid color-mix(in srgb, var(--white) 11%, var(--black)); }
+  .manifesto__steps span:nth-child(2n) { border-right: 0; }
+  .manifesto__steps span:nth-child(n + 3) { border-bottom: 0; }
+  .manifesto__blank,
+  .manifesto__blank--mono { width: 100%; margin: 4px 0 8px; }
+  .manifesto__group { white-space: normal; }
+  .manifesto__group .manifesto__blank--mono + .manifesto__blank--mono { margin-left: 0; }
+  .manifesto__comma { display: none; } /* the name gets its own line here */
+  .manifesto__blank--name { font-size: calc(1em * var(--shrink, 1)); } /* long names shrink to fit the line */
+  .rail__label { font-size: 10px; letter-spacing: 0.06em; }
+  .rail__knob { min-width: 0; padding: 0 10px 0 12px; font-size: 11px; gap: 8px; }
+}

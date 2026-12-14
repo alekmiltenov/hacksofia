@@ -1,0 +1,37 @@
+import { lazy, Suspense } from 'react';
+import { FACTS } from '../config.js';
+import { useInView } from '../hooks/useInView.js';
+import WhenCalendar from './EventInfo/WhenCalendar.jsx';
+import ScrambleText from './ScrambleText.jsx';
+import './FactsBand.css';
+
+// The map and its data (~100 KB) load on their own, after the page is up.
+const WhereMap = lazy(() => import('./EventInfo/WhereMap.jsx'));
+
+// Accent-coloured band: the WHEN calendar and WHERE map on top, the short facts in a row underneath.
+// Everything starts when scrolled into view.
+export default function FactsBand() {
+  const [ref, inView] = useInView({ threshold: 0.3 });
+  const [factsRef, factsInView] = useInView({ threshold: 0.3 });
+
+  return (
+    <section className="facts ink-block" aria-label="Event info">
+      <div className="container">
+        <div ref={ref} className={`facts__hero${inView ? ' facts__hero--visible' : ''}`}>
+          <WhenCalendar play={inView} />
+          <Suspense fallback={<div className="where"><span className="facts__label font-mono">WHERE</span><div className="where__map" /></div>}>
+            <WhereMap play={inView} />
+          </Suspense>
+        </div>
+        <div ref={factsRef} className={`facts__grid${factsInView ? ' facts__grid--visible' : ''}`}>
+          {FACTS.map((fact, i) => (
+            <div key={fact.label} className="facts__item" style={{ transitionDelay: `${i * 110}ms` }}>
+              <span className="facts__label font-mono">{fact.label}</span>
+              <ScrambleText as="strong" className="facts__value font-display" text={fact.value} play={factsInView} delayMs={200 + i * 110} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,47 @@
+/* WHEN: big year + a tear-off calendar pad. Paper = var(--white), ink = var(--black), so it follows every theme. */
+.cal { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.cal__year { font-size: clamp(64px, 9.5vw, 132px); line-height: 0.86; letter-spacing: -0.01em; }
+
+.cal__pad { display: grid; margin-top: 8px; perspective: 1400px; }
+.cal__sheet {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  padding: 0 0 14px;
+  background: var(--white);
+  color: var(--black);
+  border: 3px solid var(--black);
+  box-shadow: 8px 8px 0 var(--black);
+  transform-origin: 50% 0;
+  transition:
+    transform var(--flip-ms, 520ms) cubic-bezier(0.55, 0.05, 0.75, 0.25),
+    opacity calc(var(--flip-ms, 520ms) * 0.4) calc(var(--flip-ms, 520ms) * 0.6);
+  backface-visibility: hidden;
+}
+/* the pages under the top one peek out a little, like a real pad */
+.cal__sheet:not(.cal__sheet--gone):not(:last-child) { box-shadow: none; }
+.cal__sheet--gone { transform: rotateX(102deg) translateY(-6px); opacity: 0; pointer-events: none; }
+
+.cal__rings { position: absolute; top: -9px; left: 8%; right: 8%; display: flex; justify-content: space-between; }
+.cal__rings i { width: 7px; height: 18px; border-radius: 4px; background: var(--black); box-shadow: 0 0 0 2px var(--white); }
+
+.cal__head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 16px 14px 10px; background: var(--black); color: var(--white); font-size: clamp(18px, 2.1vw, 28px); line-height: 1; }
+.cal__head-year { font-size: 0.6em; opacity: 0.7; }
+
+.cal__week, .cal__days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 0 10px; text-align: center; }
+.cal__week { padding-block: 10px 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; opacity: 0.6; }
+.cal__days { grid-auto-rows: clamp(30px, 3.4vw, 44px); align-items: center; font-size: clamp(14px, 1.6vw, 22px); }
+.cal__day--weekend { opacity: 0.5; }
+.cal__foot { margin-top: auto; padding: 10px 14px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; opacity: 0.6; }
+
+/* February's days drop in once the other pages are gone */
+.cal--done .cal__sheet--event .cal__day { animation: cal-day 0.36s cubic-bezier(0.2, 0.8, 0.3, 1.2) both; animation-delay: calc(var(--i) * 20ms + 220ms); }
+@keyframes cal-day {
+  from { opacity: 0; transform: translateY(8px) scale(0.6); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cal__sheet { transition: none; }
+  .cal--done .cal__sheet--event .cal__day { animation: none; }
+}
