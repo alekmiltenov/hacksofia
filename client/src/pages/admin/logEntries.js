@@ -1,0 +1,76 @@
+// What the log page reads out of the entries of GET /api/admin/log (server/API.md).
+
+import { formatDate } from '../../i18n/format.js';
+import i18n from '../../i18n/i18n.js';
+
+const API_DATE = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/;
+// What the server puts in place of every value it erases when an account is deleted
+const DELETED = '[deleted]';
+
+/** The before and after snapshots side by side. Nested objects (a team's project) become "project.title". */
+export function diffFields(before, after) {
+  const from = flatten(before);
+  const to = flatten(after);
+  const fields = [...new Set([...Object.keys(from), ...Object.keys(to)])].sort();
+  return fields.map((field) => ({
+    field,
+    before: from[field],
+    after: to[field],
+    // A missing field and a null one are both "not set"
+    isChanged: JSON.stringify(from[field] ?? null) !== JSON.stringify(to[field] ?? null),
+  }));
+}
+
+/** An erased value reads the same before and after, so whether it changed can't be told. */
+export function hasErasedValues(rows) {
+  return rows.some((row) => row.before === DELETED || row.after === DELETED);
+}
+
+/** id → name: the accounts and teams that exist now, then what snapshots call everything else. */
+export function namesById(entries, users) {
+  const names = new Map();
+  for (const user of users) {
+    // Unfinished profiles too (name null): an account that isn't in the map is a deleted one
+    names.set(user.id, user.name);
+    if (user.teamId) names.set(user.teamId, user.teamName);
+  }
+  // Entries are newest first, so the first name found is the latest one
+  for (const { targetId, before, after } of entries) {
+    const name = nameIn(after) ?? nameIn(before);
+    if (name && !names.has(targetId)) names.set(targetId, name);
+  }
+  return names;
+}
+
+export function targetLabel({ targetType, targetId }, names) {
+  const type = i18n.t(`admin.log.targets.${targetType}`, targetType);
+  // There is only one row of settings, so it needs no name
+  if (targetType === 'settings') return type;
+  const isGone = targetType === 'user' && !names.has(targetId);
+  const name = isGone ? i18n.t('admin.log.deletedAccount', { id: targetId }) : (names.get(targetId) ?? targetId);
+  return `${type} · ${name}`;
+}
+
+/** A snapshot's value as text: ids by name where we know it, dates in Sofia time. */
+export function formatValue(value, names) {
+  if (value === undefined || value === null) return '—';
+  if (value === DELETED) return i18n.t('admin.log.erased');
+  if (Array.isArray(value)) return value.length ? value.map((item) => formatValue(item, names)).join(', ') : '[]';
+  if (value === '') return '""';
+  if (API_DATE.test(value)) return formatDate(value, { dateStyle: 'medium', timeStyle: 'short' });
+  return names.get(value) ?? String(value);
+}
+
+function flatten(snapshot, prefix = '') {
+  const fields = Object.entries(snapshot ?? {}).map(([key, value]) =>
+    value !== null && typeof value === 'object' && !Array.isArray(value)
+      ? flatten(value, `${prefix}${key}.`)
+      : { [prefix + key]: value },
+  );
+  return Object.assign({}, ...fields);
+}
+
+function nameIn(snapshot) {
+  const name = snapshot?.name ?? snapshot?.nameBg ?? snapshot?.awardBg;
+  return name === DELETED ? undefined : name;
+}
