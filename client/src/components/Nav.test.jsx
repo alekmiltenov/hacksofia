@@ -1,5 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSession } from '../hooks/useSession.jsx';
@@ -44,12 +43,11 @@ describe('Nav', () => {
     vi.restoreAllMocks();
   });
 
-  it('links to the mentors page in the bar and in the menu', async () => {
-    const user = userEvent.setup();
+  it('links to the mentors page in the bar and in the menu', () => {
     renderNav();
     expect(within(mainNav()).getByRole('link', { name: i18n.t('nav.mentors') })).toHaveAttribute('href', '/mentors');
 
-    await user.click(menuButton());
+    fireEvent.click(menuButton());
     const menu = screen.getByRole('navigation', { name: i18n.t('nav.mobile') });
     expect(within(menu).getByRole('link', { name: i18n.t('nav.mentors') })).toHaveAttribute('href', '/mentors');
   });
