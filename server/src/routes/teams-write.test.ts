@@ -123,6 +123,8 @@ it('creates and renames a team at the Unicode length limits with a public respon
       description: null,
       repoUrl: null,
       websiteUrl: null,
+      snapshotSha: null,
+      snapshotAt: null,
     },
   };
   expect(created.body).toEqual({ team });

@@ -108,6 +108,8 @@ it('deletes the previous team and cleans up its pending items when moving a solo
             description: null,
             repoUrl: null,
             websiteUrl: null,
+            snapshotSha: null,
+            snapshotAt: null,
           },
         },
         after: null,

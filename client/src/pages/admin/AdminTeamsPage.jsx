@@ -5,11 +5,9 @@ import { useApi } from '../../hooks/useApi.js';
 import { errorMessage, localized, personName } from '../../i18n/format.js';
 import Badge from '../../ui/Badge.jsx';
 import Button from '../../ui/Button.jsx';
-import ErrorState from '../../ui/ErrorState.jsx';
-import Spinner from '../../ui/Spinner.jsx';
 import AdminResource from './AdminResource.jsx';
 import { memberCount } from './memberChange.js';
-import TeamFields, { TeamChoices } from './TeamFields.jsx';
+import TeamFields, { ChoicesPending, TeamChoices } from './TeamFields.jsx';
 import TeamMatching from './TeamMatching.jsx';
 import TeamMembersDialog from './TeamMembersDialog.jsx';
 import { filledProjectCount, toTeamForm, toTeamPatch } from './teamForm.js';
@@ -20,9 +18,13 @@ export default function AdminTeamsPage() {
   const { t } = useTranslation();
   // Bumped after every member change, which happens outside AdminResource's own dialogs: everything reloads.
   const [version, setVersion] = useState(0);
-  const { data: choices, error: choicesError } = useApi(loadChoices, [version]);
-  const [managingId, setManagingId] = useState(null);
-  const managing = choices?.teams.find((team) => team.id === managingId);
+  const { data: choices, error, loading: isLoading } = useApi(loadChoices, [version]);
+  // useApi drops the error as soon as a retry starts; it's kept until the retry ends, and TRY AGAIN with it
+  const [choicesError, setChoicesError] = useState(null);
+  if (!isLoading && error !== choicesError) setChoicesError(error);
+  // The team whose members dialog is open. A failed reload empties the lists, and the dialog stays open to say so.
+  const [managed, setManaged] = useState(null);
+  const managing = choices ? choices.teams.find((team) => team.id === managed?.id) : managed;
   const reloadAll = () => setVersion((old) => old + 1);
   // AdminResource reloads its list whenever `load` changes
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -55,7 +57,7 @@ export default function AdminTeamsPage() {
       render: (team) => (
         <span className="admin__row-actions admin__row-actions--start">
           {memberCount(team)}
-          <Button size="s" variant="outline" onClick={() => setManagingId(team.id)}>{t('admin.teams.manage')}</Button>
+          <Button size="s" variant="outline" onClick={() => setManaged(team)}>{t('admin.teams.manage')}</Button>
         </span>
       ),
     },
@@ -65,7 +67,7 @@ export default function AdminTeamsPage() {
   ];
 
   return (
-    <TeamChoices.Provider value={{ choices, error: choicesError, retry: reloadAll }}>
+    <TeamChoices.Provider value={{ choices, error: choicesError, isLoading, retry: reloadAll }}>
       <AdminResource
         texts={texts}
         load={loadTeams}
@@ -77,14 +79,16 @@ export default function AdminTeamsPage() {
         remove={(team) => deleteTeam(team.id).then(reloadAll, reloadIfNotFound)}
         errorText={(error) => (error.code === 'mentor_full' ? t('admin.teams.fix.mentor_full') : errorMessage(error.code))}
       />
-      {choicesError && (
-        <ErrorState title={t('admin.teams.choicesFailed')} retryLabel={t('admin.retry')} onRetry={reloadAll}>
-          {errorMessage(choicesError.code)}
-        </ErrorState>
+      {!choices && <ChoicesPending />}
+      {choices && (
+        <TeamMatching
+          incomplete={choices.incomplete}
+          teams={choices.teams}
+          onManage={(id) => setManaged(choices.teams.find((team) => team.id === id))}
+          onChanged={reloadAll}
+        />
       )}
-      {!choices && !choicesError && <Spinner label={t('admin.loading')} />}
-      {choices && <TeamMatching incomplete={choices.incomplete} teams={choices.teams} onManage={setManagingId} onChanged={reloadAll} />}
-      {managing && <TeamMembersDialog team={managing} users={choices.users} onChanged={reloadAll} onClose={() => setManagingId(null)} />}
+      {managing && <TeamMembersDialog team={managing} onChanged={reloadAll} onClose={() => setManaged(null)} />}
     </TeamChoices.Provider>
   );
 }

@@ -73,6 +73,11 @@ model Team {
   stack              String[]      @default([])
   openRoles          String[]      @default([])
   targetSize         Int?
+  snapshotSha        String?
+  // The repoUrl the snapshot was taken from; a later repo change hides it.
+  snapshotRepoUrl    String?
+  // When the snapshot was recorded, not when the commit was made.
+  snapshotAt         DateTime?
   createdAt          DateTime      @default(now())
   leader             User          @relation("TeamLeader", fields: [leaderId, id], references: [id, teamId], onDelete: NoAction, onUpdate: NoAction)
   members            User[]        @relation("TeamMembers")
@@ -208,6 +213,14 @@ model AdminLog {
 
   // Account deletion scrubs every entry about the user and their solo team.
   @@index([targetType, targetId])
+}
+
+// One row per submission deadline the automatic snapshot has claimed, so it
+// runs once per deadline, also across restarts.
+model SnapshotRun {
+  deadline   DateTime  @id
+  claimedAt  DateTime
+  finishedAt DateTime?
 }
 
 model Track {
