@@ -23,11 +23,12 @@ const EXAMPLE = {
   banner: null,
   leaderboardPublished: false,
   tracks: EVENT.tracks,
+  trackNames: EVENT.tracks.map((name) => ({ nameBg: name })),
   headlineSponsor: HEADLINE_SPONSOR,
   sponsors: SHOW_SPONSOR_STRIPS ? SPONSORS : [],
   partners: SHOW_SPONSOR_STRIPS ? PARTNERS : [],
 };
-const UNSET = { ...toEventSettings({}), tracks: [], headlineSponsor: null, sponsors: [], partners: [] };
+const UNSET = { ...toEventSettings({}), tracks: [], trackNames: [], headlineSponsor: null, sponsors: [], partners: [] };
 
 const EventContext = createContext(EXAMPLE);
 

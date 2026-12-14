@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { getTeam, requestToJoin } from '../api/hackathonApi.js';
 import { useApi } from '../hooks/useApi.js';
 import { useTiltEffect } from '../hooks/useTiltEffect.js';
+import { errorMessage, localized, personName, skillName } from '../i18n/format.js';
 import { seededRandom } from '../utils/seeded.js';
 import NotFoundPage from './NotFoundPage.jsx';
 import PageMessage from './PageMessage.jsx';
@@ -19,14 +21,16 @@ const FIGURE_MASK = `url("data:image/svg+xml,${encodeURIComponent(
 const CHART_MARKS = [190, 180, 170, 160, 150];
 
 export default function TeamPage() {
+  const { t } = useTranslation();
   const { teamId } = useParams();
   const { data: team, error, loading } = useApi(() => getTeam(teamId), [teamId]);
   const [joinState, setJoinState] = useState('idle'); // idle | sending | sent | error
+  const [joinError, setJoinError] = useState(null); // the error code, while joinState is 'error'
   const wallRef = useTiltEffect(); // the height chart drifts a little behind the figures
 
-  if (loading) return <PageMessage>Loading team…</PageMessage>;
+  if (loading) return <PageMessage>{t('team.loading')}</PageMessage>;
   if (error?.status === 404) return <NotFoundPage />;
-  if (error) return <PageMessage title="Couldn’t load the team">Something went wrong. Please try again in a moment.</PageMessage>;
+  if (error) return <PageMessage title={t('team.loadFailed')}>{errorMessage(error.code)}</PageMessage>;
 
   const openSpots = Math.max(0, team.size - team.members.length);
   const spots = team.members.length + openSpots;
@@ -38,19 +42,19 @@ export default function TeamPage() {
     try {
       await requestToJoin(team.id);
       setJoinState('sent');
-    } catch {
+    } catch (caught) {
+      setJoinError(caught.code);
       setJoinState('error');
     }
   }
-  const joinLabel = { idle: 'REQUEST TO JOIN →', sending: 'SENDING…', sent: 'REQUEST SENT ✓', error: 'TRY AGAIN' }[joinState];
 
   return (
     <section className="team-page">
       <div className="container">
         <div className="team-page__top font-mono">
-          <Link to="/teams" className="team-page__back">← ALL TEAMS</Link>
-          {team.track && <span>TRACK · {team.track}</span>}
-          <span>{team.members.length}/{spots} {isFull ? '· FULL' : `· ${openSpots} OPEN`}</span>
+          <Link to="/teams" className="team-page__back">{t('team.allTeams')}</Link>
+          {team.track && <span>{t('common.track', { name: localized(team.track, 'name').toUpperCase() })}</span>}
+          <span>{team.members.length}/{spots} · {isFull ? t('team.full') : t('team.open', { count: openSpots })}</span>
         </div>
         <h1 className="team-page__name font-display">{team.name}</h1>
         {team.pitch && <p className="team-page__pitch">{team.pitch}</p>}
@@ -64,20 +68,21 @@ export default function TeamPage() {
               <Suspect key={member.id} member={member} number={i + 1} />
             ))}
             {Array.from({ length: openSpots }, (_, i) => (
-              <OpenSpot key={`open-${i}`} role={team.openRoles[i] ?? 'ANY ROLE'} number={team.members.length + i + 1} onJoin={join} joinState={joinState} />
+              <OpenSpot key={`open-${i}`} role={team.openRoles[i] ?? t('team.anyRole')} number={team.members.length + i + 1} onJoin={join} joinState={joinState} />
             ))}
           </ol>
         </div>
 
         <div className="team-page__bottom">
           {team.stack.length > 0 && (
-            <p className="team-page__stack font-mono"><b>STACK</b> {team.stack.join(' / ').toUpperCase()}</p>
+            <p className="team-page__stack font-mono"><b>{t('team.stack')}</b> {team.stack.join(' / ').toUpperCase()}</p>
           )}
           {!isFull && (
             <button type="button" className="button button--accent button--shadow" onClick={join} disabled={joinState === 'sending' || joinState === 'sent'}>
-              {joinLabel}
+              {t(`team.join.${joinState}`)}
             </button>
           )}
+          {joinState === 'error' && <p className="team-page__error font-mono" role="alert">{errorMessage(joinError)}</p>}
         </div>
       </div>
     </section>
@@ -86,14 +91,17 @@ export default function TeamPage() {
 
 /** A member: dotted silhouette (height varies per person) + placard. Links to their badge. */
 function Suspect({ member, number }) {
+  const { t } = useTranslation();
   const height = 80 + seededRandom(member.id)() * 20; // figure size, % of the tallest
+  const name = personName(member);
+  const role = skillName(member.role);
   return (
     <li className={`lineup__spot${member.isLeader ? ' lineup__spot--leader' : ''}`}>
-      <Link to={`/hackers/${member.id}`} className="lineup__link" aria-label={`${member.name}, ${member.role}`}>
+      <Link to={`/hackers/${member.id}`} className="lineup__link" aria-label={`${name}, ${role}`}>
         <span className="lineup__stage">
           <span className="lineup__figure" style={{ width: `${height}%`, WebkitMaskImage: FIGURE_MASK, maskImage: FIGURE_MASK }} />
         </span>
-        <Placard number={number} title={member.name.split(' ')[0]} subtitle={member.isLeader ? 'LEADER' : member.role} />
+        <Placard number={number} title={name.split(' ')[0]} subtitle={member.isLeader ? t('team.leader') : role} />
       </Link>
     </li>
   );
@@ -101,16 +109,17 @@ function Suspect({ member, number }) {
 
 /** An open role: dashed outline + "WANTED" placard. Tapping it sends a join request. */
 function OpenSpot({ role, number, onJoin, joinState }) {
+  const { t } = useTranslation();
   return (
     <li className="lineup__spot lineup__spot--open">
-      <button type="button" className="lineup__link" onClick={onJoin} aria-label={`Request to join as ${role}`}>
+      <button type="button" className="lineup__link" onClick={onJoin} aria-label={t('team.joinAs', { role })}>
         <span className="lineup__stage">
           <svg className="lineup__outline" viewBox="0 0 100 160" aria-hidden="true">
             <path d={FIGURE_PATH} vectorEffect="non-scaling-stroke" />
             <text x="50" y="47" textAnchor="middle" className="font-display">?</text>
           </svg>
         </span>
-        <Placard number={number} title={joinState === 'sent' ? 'SENT ✓' : 'WANTED'} subtitle={role} />
+        <Placard number={number} title={t(joinState === 'sent' ? 'team.spotSent' : 'team.spotWanted')} subtitle={role} />
       </button>
     </li>
   );
