@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { updateMe } from '../../api/hackathonApi.js';
 import { useSession } from '../../hooks/useSession.jsx';
@@ -24,6 +24,7 @@ export default function ProfileForm({ user, form, onChange }) {
   const { t } = useTranslation();
   const { refresh } = useSession();
   const showToast = useToast();
+  const formRef = useRef(null);
   const [errors, setErrors] = useState({}); // { field: code }
   const [saveError, setSaveError] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -36,6 +37,14 @@ export default function ProfileForm({ user, form, onChange }) {
     fieldId: field in form ? fieldId(field) : undefined,
     message: t('account.profile.errorLine', { field: field in form ? label(field) : field, message: errorMessage(code) }),
   }));
+
+  // Save sits far below the summary, so bring what went wrong into view and move focus there
+  useEffect(() => {
+    if (Object.keys(errors).length === 0 && !saveError) return;
+    const problem = formRef.current.querySelector('[aria-invalid="true"]') ?? formRef.current.firstElementChild;
+    problem.scrollIntoView?.({ block: 'center' }); // jsdom has no scrolling
+    problem.focus({ preventScroll: true });
+  }, [errors, saveError]);
 
   async function save(event) {
     event.preventDefault();
@@ -58,9 +67,9 @@ export default function ProfileForm({ user, form, onChange }) {
   }
 
   return (
-    <form className="account-profile" noValidate onSubmit={save} aria-label={t('account.profile.label')}>
-      {errorList.length > 0 && <FormError title={t('account.profile.fixFields', { count: errorList.length })} errors={errorList} />}
-      {saveError && errorList.length === 0 && <Alert tone="error">{errorMessage(saveError.code)}</Alert>}
+    <form ref={formRef} className="account-profile" noValidate onSubmit={save} aria-label={t('account.profile.label')}>
+      {errorList.length > 0 && <FormError tabIndex={-1} title={t('account.profile.fixFields', { count: errorList.length })} errors={errorList} />}
+      {saveError && errorList.length === 0 && <Alert tone="error" tabIndex={-1}>{errorMessage(saveError.code)}</Alert>}
 
       <div className="account-profile__group">
         <h3 className="account-profile__title">{t('account.profile.publicTitle')}</h3>
