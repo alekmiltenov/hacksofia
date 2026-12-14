@@ -33,13 +33,17 @@ function load({ mentors = [mentor, fullMentor], judges = [judge], opensAt = null
   getEventSettings.mockResolvedValue({ mentorSelectionOpensAt: opensAt });
 }
 
+const DAY = 24 * 60 * 60 * 1000;
 const cardOf = (name) => screen.getByRole('heading', { name }).closest('article');
 
 describe('MentorsPage', () => {
   beforeEach(() => {
     vi.resetAllMocks();
   });
-  afterEach(() => act(() => i18n.changeLanguage('bg')));
+  afterEach(() => {
+    vi.useRealTimers();
+    return act(() => i18n.changeLanguage('bg'));
+  });
 
   it('lists the mentors with their details and free spots, then the judges', async () => {
     load();
@@ -102,6 +106,22 @@ describe('MentorsPage', () => {
     load({ opensAt: '2020-01-01T00:00:00.000Z' });
     render(<MentorsPage />);
     expect(await screen.findByText(i18n.t('mentors.selectionOpen'))).toBeInTheDocument();
+  });
+
+  it('switches to the open message when the opening time passes while the page is open', async () => {
+    // A cutoff past the browser's timer limit, so the page has to wait in more than one step
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    vi.setSystemTime(new Date('2027-01-01T00:00:00.000Z'));
+    load({ opensAt: '2027-02-01T00:00:00.000Z' });
+    render(<MentorsPage />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    const date = formatDate('2027-02-01T00:00:00.000Z', { dateStyle: 'long', timeStyle: 'short' });
+    expect(screen.getByText(i18n.t('mentors.selectionOpens', { date }))).toBeInTheDocument();
+
+    await act(() => vi.advanceTimersByTimeAsync(25 * DAY));
+    expect(screen.queryByText(i18n.t('mentors.selectionOpen'))).not.toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(6 * DAY));
+    expect(screen.getByText(i18n.t('mentors.selectionOpen'))).toBeInTheDocument();
   });
 
   it('shows the loading line, then empty states for no mentors and no judges', async () => {
