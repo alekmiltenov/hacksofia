@@ -449,9 +449,9 @@
       "restored": {
         "title": "We kept your unsaved drawing",
         "text": "It isn’t saved yet. Save it, or go back to your saved avatar.",
-        "discard": "DISCARD THE DRAFT",
         "dismiss": "Hide this message"
-      }
+      },
+      "discard": "DISCARD CHANGES"
     },
     "inbox": {
       "invitations": "Invitations",
