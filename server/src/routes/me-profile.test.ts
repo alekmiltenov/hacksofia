@@ -44,6 +44,7 @@ describe('PATCH /api/me', () => {
         ...fields,
         github: null,
         bio: null,
+        avatar: null,
         allergies: null,
         locale: 'bg',
         role: 'participant',
@@ -97,12 +98,14 @@ describe('PATCH /api/me', () => {
     const cleared = await patch({
       github: null,
       bio: null,
+      avatar: null,
       locale: 'en',
     }).expect(200);
     expect(cleared.body).toMatchObject({
       user: {
         github: null,
         bio: null,
+        avatar: null,
         allergies: fields.allergies,
         locale: 'en',
         isProfileComplete: true,

@@ -56,7 +56,7 @@ All text fields are trimmed of surrounding whitespace, must be well-formed Unico
 
 ## Public profiles
 
-A public profile contains `id`, `name`, `school`, `grade`, `skills`, `github`, `bio`, and `lookingForTeam`. `school`, `grade`, `github`, and `bio` can be `null`. Profiles are available from signup, and a new account can have an empty `name` and `skills` array. All accounts use the same public fields and membership filter. `lookingForTeam` is `true` when the account belongs to no team. Creating or joining a team requires profile completion.
+A public profile contains `id`, `name`, `school`, `grade`, `skills`, `github`, `bio`, `avatar`, and `lookingForTeam`. `school`, `grade`, `github`, `bio`, and `avatar` (an [avatar doodle](#avatar-doodle)) can be `null`. Profiles are available from signup, and a new account can have an empty `name` and `skills` array. All accounts use the same public fields and membership filter. `lookingForTeam` is `true` when the account belongs to no team. Creating or joining a team requires profile completion.
 
 ### `GET /api/people`
 
@@ -255,14 +255,14 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 ### `GET /api/admin/users`
 
 - Requires a valid database-backed session cookie for a stored admin or the verified master admin email. Send no request body or query parameters.
-- Returns `200 OK` with `{"users":[{"id","name","email","school","grade","skills","github","bio","tshirtSize","allergies","phone","locale","role","teamId","teamName","createdAt","isProfileComplete"}]}` and `Cache-Control: no-store`, ordered by `createdAt`. Private fields are included. Profile fields not yet filled in are `null` (`skills` is `[]`), and `teamId` and `teamName` are `null` for teamless users.
+- Returns `200 OK` with `{"users":[{"id","name","email","school","grade","skills","github","bio","avatar","tshirtSize","allergies","phone","locale","role","teamId","teamName","createdAt","isProfileComplete"}]}` and `Cache-Control: no-store`, ordered by `createdAt`. Private fields are included. Profile fields not yet filled in are `null` (`skills` is `[]`), and `teamId` and `teamName` are `null` for teamless users.
 - `role` is `participant`, `admin`, or `master_admin`. `isProfileComplete` is `true` once all required profile fields are valid. Sessions, accounts and tokens are never returned.
 - Errors include `400 validation_failed` for bodies or query parameters, `401 not_logged_in` for a missing, invalid, expired, or revoked session, `403 forbidden` for participants, `413 payload_too_large`, and `500 internal_error`.
 
 ### `PATCH /api/admin/users/:id` and `DELETE /api/admin/users/:id`
 
 - Require a valid database-backed admin session and the configured site origin in the `Origin` header. Send no query parameters.
-- PATCH takes a nonempty JSON object. It accepts the same profile fields and values as `PATCH /api/me`, plus a valid `email` (up to 254 characters after trimming and lowercasing). Returns `200 OK` with `{"user":{...}}` in the same shape as each entry from `GET /api/admin/users`. An email change keeps the user ID, clears email verification and linked sign-in accounts, and revokes sessions and outstanding sign-in links for both addresses. To sign in again, request a fresh link at the new address. Google can then link using that verified address.
+- PATCH takes a nonempty JSON object. It accepts the same profile fields and values as `PATCH /api/me`, plus a valid `email` (up to 254 characters after trimming and lowercasing). The exception is `avatar`: admins can only send `null`, to remove a drawing, and any other value returns `400 validation_failed`. Returns `200 OK` with `{"user":{...}}` in the same shape as each entry from `GET /api/admin/users`. An email change keeps the user ID, clears email verification and linked sign-in accounts, and revokes sessions and outstanding sign-in links for both addresses. To sign in again, request a fresh link at the new address. Google can then link using that verified address.
 - DELETE takes no request body and returns `204 No Content`. It applies the same account cleanup and leadership rules as `DELETE /api/me`, and requires the master admin when the target has stored role `admin`.
 - When the target has stored role `admin`, including the caller's own account, deleting the account or sending a PATCH that includes `email` requires the master admin. Other admins may still edit profile fields by omitting `email`. A request that violates this rule returns `403 forbidden`.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for insufficient access, a mismatched origin, deletion of the configured master admin, or a change to or from the configured master address, and `404 not_found` for an unknown user. Conflicts are `409 email_taken` if another account uses the address and `409 leader_must_transfer` if the deleted user leads a team with other members. Other errors include `413 payload_too_large` and `500 internal_error`.
@@ -350,7 +350,7 @@ The `__Host-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Same
 
 - Access is public. Send the session cookie to read your own profile. Send no body or an empty JSON object. No query parameters are accepted.
 - Returns `200 OK` with `{"user":null}` when the session is missing, invalid, expired, or revoked.
-- With a valid session, returns `200 OK` with `user`, `team`, `joinRequests`, and `invitations`. `team` contains the public fields for the user's team plus its current `inviteToken`, or `null` when the user has no team. The user fields are `id`, `name`, `email`, `school`, `grade`, `skills`, `github`, `bio`, `tshirtSize`, `allergies`, `phone`, `locale`, `role`, and `isProfileComplete`. The initial name may be empty, nullable profile fields default to `null`, and skills default to `[]`.
+- With a valid session, returns `200 OK` with `user`, `team`, `joinRequests`, and `invitations`. `team` contains the public fields for the user's team plus its current `inviteToken`, or `null` when the user has no team. The user fields are `id`, `name`, `email`, `school`, `grade`, `skills`, `github`, `bio`, `avatar`, `tshirtSize`, `allergies`, `phone`, `locale`, `role`, and `isProfileComplete`. The initial name may be empty, nullable profile fields default to `null`, and skills default to `[]`.
 - `joinRequests` lists the signed-in user's pending requests, oldest first, as `{"id","createdAt","team":{"id","name"}}` entries. An empty list is `[]`.
 - `invitations` lists the signed-in user's pending invitations, oldest first, as `{"id","createdAt","team":{"id","name"}}` entries. An empty list is `[]`.
 - `role` is `participant` or `admin`, or `master_admin` when the user's verified email matches the configured master admin address.
@@ -360,7 +360,7 @@ The `__Host-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Same
 ### `PATCH /api/me`
 
 - Requires a valid session cookie and the configured site origin in the `Origin` header. Send a JSON object with the fields to update. No query parameters are accepted.
-- Omitted fields keep their saved values. `{}` returns the current profile. Use `null` to clear `github`, `bio`, or `allergies`. Unknown fields and changes to identity, role, or team membership return `400 validation_failed`.
+- Omitted fields keep their saved values. `{}` returns the current profile. Use `null` to clear `github`, `bio`, `allergies`, or `avatar`. Unknown fields and changes to identity, role, or team membership return `400 validation_failed`.
 - Returns `200 OK` with the same response shape as authenticated `GET /api/me`, including `user.isProfileComplete` computed from the saved profile.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for a missing or different origin, `413 payload_too_large`, and `500 internal_error`.
 
@@ -375,7 +375,14 @@ The `__Host-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `Same
 | `tshirtSize` | `XS`, `S`, `M`, `L`, `XL`, or `XXL`                                                                                                                                            |
 | `allergies`  | 1–200 characters after trimming, or `null`                                                                                                                                     |
 | `phone`      | 7–15 digits after trimming surrounding whitespace. An optional leading `+` must be followed by a nonzero digit. Spaces between digits and dashes are rejected.                 |
+| `avatar`     | An [avatar doodle](#avatar-doodle) string, or `null`                                                                                                                           |
 | `locale`     | `bg` or `en`                                                                                                                                                                   |
+
+### Avatar doodle
+
+A participant's drawing on their team-page silhouette. It is a grid of 40 columns × 64 rows (the 100×160 figure box), stored row by row from the top left. Each cell is 2 bits: `0` no dot, `1` small, `2` medium, `3` large. The 2,560 cells are packed into 640 bytes, most significant bits first, so the first cell is the top two bits of the first byte.
+
+The string is `v1.` followed by the base64url encoding of those 640 bytes without padding, 857 characters in total. The server decodes it. Any other prefix, alphabet or decoded length, and nonzero unused bits in the last character, return `400 validation_failed` with `fields.avatar`. Colours are not stored: the frontend draws the dots in the theme's ink and accent colours.
 
 ### `DELETE /api/me`
 

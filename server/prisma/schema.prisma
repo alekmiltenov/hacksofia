@@ -41,6 +41,7 @@ model User {
   skills        String[]      @default([])
   github        String?
   bio           String?
+  avatar        String?
   tshirtSize    String?
   allergies     String?
   phone         String?

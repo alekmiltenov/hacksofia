@@ -104,7 +104,14 @@ it('creates and renames a team at the Unicode length limits with a public respon
     name,
     leaderId: id,
     members: [
-      { ...profile, id, github: null, bio: null, lookingForTeam: false },
+      {
+        ...profile,
+        id,
+        github: null,
+        bio: null,
+        avatar: null,
+        lookingForTeam: false,
+      },
     ],
     mentor: null,
     track: null,
