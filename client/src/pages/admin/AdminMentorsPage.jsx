@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { mentorsApi } from '../../api/adminApi.js';
-import { localized } from '../../i18n/format.js';
+import { errorMessage, localized } from '../../i18n/format.js';
 import { BilingualFields, ImageUrlField, TextField, VisibleField, optionalValues, textValues } from './AdminFields.jsx';
 import AdminResource from './AdminResource.jsx';
 import NameCell from './NameCell.jsx';
@@ -19,7 +19,6 @@ export default function AdminMentorsPage() {
     deleteTitle: t('admin.mentors.deleteTitle'),
     deleteText: (mentor) => t('admin.mentors.deleteText', { name: mentor.name, count: mentor.teamCount }),
     empty: t('admin.mentors.empty'),
-    saveErrors: { mentor_full: t('admin.mentors.tooFewSpots') },
   };
   const columns = [
     {
@@ -48,6 +47,7 @@ export default function AdminMentorsPage() {
       dialogSize="l"
       save={saveMentor}
       remove={mentorsApi.remove}
+      errorText={(error) => (error.code === 'mentor_full' ? t('admin.mentors.tooFewSpots') : errorMessage(error.code))}
     />
   );
 }

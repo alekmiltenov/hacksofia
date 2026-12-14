@@ -29,7 +29,7 @@ export function toPerson(raw) {
 }
 
 /**
- * UI shape: { id, name, track, pitch, stack[], members[] (each with isLeader, leader first), openRoles[], size }
+ * UI shape: { id, name, track, pitch, project, stack[], members[] (each with isLeader, leader first), openRoles[], size }
  * size = how many people the team wants in total (its seats): targetSize if the team set one, else the event's
  * maximum, so a team stays open until it's full. Never below its member count.
  */
@@ -46,6 +46,8 @@ export function toTeam(raw) {
     // { nameBg, nameEn } or null. The example data has it as plain text.
     track: typeof raw.track === 'string' ? { nameBg: raw.track } : raw.track ?? null,
     pitch: raw.project?.title ?? raw.pitch ?? '',
+    // { title, description, repoUrl, websiteUrl }, each a string or null, for the team tools. The example data has none.
+    project: raw.project ?? null,
     stack: raw.stack ?? [],
     members,
     openRoles,

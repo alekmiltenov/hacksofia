@@ -54,11 +54,30 @@ a.admin__section:not(.active):hover { color: var(--white); }
 /* a long address wraps instead of squeezing the other columns */
 .admin__link { display: inline-block; max-width: 32ch; color: inherit; overflow-wrap: anywhere; }
 
+/* Teams: members, matching */
+.admin__row-actions--start { align-items: center; justify-content: flex-start; }
+.admin__members { display: grid; gap: var(--space-2); margin: 0 0 var(--space-5); padding: 0; list-style: none; }
+.admin__member { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding-bottom: var(--space-2); border-bottom: var(--border-1) solid var(--line-1); }
+.admin__add-member { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); margin-top: var(--space-3); }
+.admin__add-field { flex: 1 1 220px; }
+.admin__matching { margin-top: var(--space-7); }
+.admin__matching-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); align-items: start; }
+.admin__subtitle { margin: 0 0 var(--space-3); font-family: var(--font-mono); font-size: var(--type-label); letter-spacing: var(--tracking-mono); text-transform: uppercase; color: var(--text-2); }
+.admin__cards { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.admin__card { display: grid; gap: var(--space-2); }
+.admin__card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.admin__card-title { margin: 0; font-size: var(--type-body-l); overflow-wrap: anywhere; }
+.admin__card-text { margin: 0; color: var(--text-2); overflow-wrap: anywhere; }
+.admin__reasons { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; }
+/* Admins: the grant search under the list */
+.admin__grant { margin-top: var(--space-7); }
+
 @media (max-width: 640px) {
   .admin { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
   .admin__menu { position: static; }
   .admin__menu-toggle { display: inline-flex; width: 100%; justify-content: space-between; }
   .admin__sections { display: none; margin-top: var(--space-2); }
   .admin__menu--open .admin__sections { display: grid; }
+  .admin__matching-columns { grid-template-columns: minmax(0, 1fr); }
   .admin__bilingual { grid-template-columns: minmax(0, 1fr); }
 }
