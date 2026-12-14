@@ -158,7 +158,7 @@ For creation, send JSON `{"name":"Team name"}`. The name must contain 3–40 Uni
 
 ## Invitations
 
-The four invitation routes require a session and the site origin, and share a limit of 600 requests per minute per IP as resolved by Express. A `429 too_many_requests` response includes `Retry-After` in seconds. IDs use ASCII letters, digits, hyphens, and underscores. Emails are sent in the recipient's saved language after the change commits; a delivery failure is logged and does not change the response.
+All invitation routes require a session. The four POST routes also require the site origin and share a limit of 600 requests per minute per IP as resolved by Express. A `429 too_many_requests` response includes `Retry-After` in seconds. IDs use ASCII letters, digits, hyphens, and underscores. Emails are sent in the recipient's saved language after the change commits; a delivery failure is logged and does not change the response.
 
 ### `POST /api/teams/:id/invitations`
 
@@ -166,6 +166,12 @@ The four invitation routes require a session and the site origin, and share a li
 - Returns `201 Created` with `{"invitation":{"id","teamId","userId","status":"pending","createdAt"}}` and emails the invitee.
 - Returns `404 not_found` for an unknown team or user, `409 already_in_team` if the user has a team, or `409 invitation_already_pending` if this team already has a pending invitation for the user.
 - In addition to the shared IP limit, this route is limited to 20 requests per hour per authenticated user (`429 too_many_requests` with `Retry-After` and `Cache-Control: no-store`).
+
+### `GET /api/teams/:id/invitations`
+
+- Only the team leader can view the team's pending invitations. Send no request body or query parameters.
+- Returns `200 OK` with `{"invitations":[{"id","createdAt","user"}]}`, oldest first, where `user` is the invitee in the public profile format. Accepted, declined and cancelled invitations are not listed. An empty list is `[]`. The response has `Cache-Control: no-store`.
+- Returns `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for anyone but the leader, or `404 not_found` for an unknown team.
 
 ### `POST /api/invitations/:id/accept`
 
