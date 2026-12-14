@@ -7,7 +7,7 @@ import { FIGURE_PATH } from '../../utils/figure.js';
 // the CSS keeps the page from scrolling under a finger). Each stroke sets the cells it crosses to `value`
 // (0 erases) within `brush` cells of the line, and reaches `onDraw` once, when it ends, as one undo step.
 export default function DrawingBoard({ cells, value, brush, onDraw, ...props }) {
-  const strokeRef = useRef(null); // { cells, last } while a stroke is drawn; pointer events can outpace renders
+  const strokeRef = useRef(null); // { pointerId, cells, last } while a stroke is drawn; pointer events can outpace renders
   const [stroke, setStroke] = useState(null); // a copy of strokeRef's cells, to show them
 
   function cellAt(event) {
@@ -32,28 +32,31 @@ export default function DrawingBoard({ cells, value, brush, onDraw, ...props }) 
     setStroke(current.cells.slice());
   }
 
+  // One pointer draws at a time: a second finger (or a resting thumb) is ignored until the stroke ends
   function start(event) {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || strokeRef.current) return;
     event.preventDefault();
     event.currentTarget.focus({ preventScroll: true }); // so the keyboard shortcuts work right after drawing
     event.currentTarget.setPointerCapture?.(event.pointerId);
-    strokeRef.current = { cells: cells.slice(), last: null };
+    strokeRef.current = { pointerId: event.pointerId, cells: cells.slice(), last: null };
     drawTo(event);
   }
 
   function move(event) {
-    if (strokeRef.current) drawTo(event);
+    if (strokeRef.current?.pointerId === event.pointerId) drawTo(event);
   }
 
-  function end() {
-    if (!strokeRef.current) return;
-    onDraw(strokeRef.current.cells);
+  function end(event) {
+    if (strokeRef.current?.pointerId !== event.pointerId) return;
+    const drawn = strokeRef.current.cells;
     strokeRef.current = null;
     setStroke(null);
+    // A tap that changed nothing isn't a change (it would mark the plain figure as unsaved)
+    if (drawn.some((cell, i) => cell !== cells[i])) onDraw(drawn);
   }
 
   return (
-    <div {...props} className="drawing-board" onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
+    <div {...props} className="drawing-board" onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}>
       <svg className="drawing-board__outline" viewBox="0 0 100 160" aria-hidden="true" focusable="false">
         <path d={FIGURE_PATH} vectorEffect="non-scaling-stroke" />
       </svg>

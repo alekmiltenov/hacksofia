@@ -1,15 +1,17 @@
 import { useState, useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import PendingCount from '../components/PendingCount.jsx';
 import { useSession } from '../hooks/useSession.jsx';
 import Alert from '../ui/Alert.jsx';
 import Button from '../ui/Button.jsx';
-import EmptyState from '../ui/EmptyState.jsx';
 import PageHeader from '../ui/PageHeader.jsx';
 import Section from '../ui/Section.jsx';
 import Spinner from '../ui/Spinner.jsx';
 import Tabs from '../ui/Tabs.jsx';
 import AvatarEditor from './account/AvatarEditor.jsx';
 import DeleteAccount from './account/DeleteAccount.jsx';
+import Inbox from './account/Inbox.jsx';
 import LanguageSettings from './account/LanguageSettings.jsx';
 import LeaveGuard from './account/LeaveGuard.jsx';
 import ProfileForm from './account/ProfileForm.jsx';
@@ -44,6 +46,11 @@ function Account({ user }) {
   const [tab, setTab] = useState('profile');
   const [form, setForm] = useState(() => toForm(user)); // above the tabs, so a draft survives switching
   const avatarDraft = useAvatarDraft(user); // the same, with its undo history
+  // The profile's first field takes the focus, which also scrolls to it on phones
+  function showProfile() {
+    flushSync(() => setTab('profile')); // on wider screens the field only exists once its tab is open
+    document.getElementById('account-name')?.focus();
+  }
   const parts = [
     { id: 'profile', label: t('account.tabs.profile'), content: <ProfileForm user={user} form={form} onChange={setForm} /> },
     {
@@ -53,8 +60,9 @@ function Account({ user }) {
     },
     {
       id: 'inbox',
-      label: t('account.tabs.inbox'),
-      content: <EmptyState title={t('account.inbox.title')}>{t('account.inbox.text')}</EmptyState>,
+      // the open tab is filled with the accent, so the badge is only filled while the tab is closed
+      label: <>{t('account.tabs.inbox')} <PendingCount tone={!isPhone && tab === 'inbox' ? 'outline' : 'accent'} /></>,
+      content: <Inbox onShowProfile={showProfile} />,
     },
     { id: 'language', label: t('account.tabs.language'), content: <LanguageSettings user={user} /> },
     { id: 'danger', label: t('account.tabs.danger'), content: <DeleteAccount /> },
