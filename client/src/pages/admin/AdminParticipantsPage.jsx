@@ -3,8 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { deleteUser, listUsers, updateUser } from '../../api/adminApi.js';
 import { errorMessage, personName, skillName } from '../../i18n/format.js';
 import Badge from '../../ui/Badge.jsx';
-import { toFieldErrors, TSHIRT_SIZES } from '../account/profile.js';
-import { gradeOptions } from '../account/ProfileForm.jsx';
+import { gradeOptions, toFieldErrors, TSHIRT_SIZES } from '../account/profile.js';
 import AdminResource from './AdminResource.jsx';
 import { toChanges, toParticipantForm, validateChanges } from './participant.js';
 import ParticipantFields from './ParticipantFields.jsx';
@@ -40,6 +39,9 @@ export default function AdminParticipantsPage() {
       filters={<ParticipantFilters filters={filters} onChange={setFilters} />}
       toForm={toParticipantForm}
       Fields={ParticipantFields}
+      // save() runs the profile checks; the browser's own required check would block saving any change to
+      // someone whose profile still has empty required fields
+      noValidate
       save={saveParticipant}
       remove={(user) => deleteUser(user.id)}
       errorText={(error, user) => explainError(t, error, user)}

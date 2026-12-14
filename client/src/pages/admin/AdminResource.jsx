@@ -28,6 +28,7 @@ import { useToast } from '../../ui/Toast.jsx';
  * Fields   component ({ values, errors, onChange(field, value) }) with the form's Fields
  * save(values, item) creates (item null) or updates; remove(item) deletes
  * dialogSize: the form Dialog's size, 'l' for side by side fields
+ * noValidate: skip the browser's own checks (required, min) when save() and the server check every value
  */
 export default function AdminResource({
   texts,
@@ -39,6 +40,7 @@ export default function AdminResource({
   toForm,
   Fields,
   dialogSize,
+  noValidate = false,
   save,
   remove,
   errorText = (error) => errorMessage(error.code),
@@ -131,6 +133,7 @@ export default function AdminResource({
         <FormDialog
           title={editing.item ? texts.editTitle : texts.addTitle}
           size={dialogSize}
+          noValidate={noValidate}
           initialValues={toForm(editing.item)}
           Fields={Fields}
           submit={(values) => save(values, editing.item)}
@@ -155,7 +158,7 @@ export default function AdminResource({
 }
 
 // Mounted fresh for every add or edit, so it starts from that item's values.
-function FormDialog({ title, size, initialValues, Fields, submit, errorText, onSaved, onClose }) {
+function FormDialog({ title, size, noValidate, initialValues, Fields, submit, errorText, onSaved, onClose }) {
   const { t } = useTranslation();
   const formId = useId();
   const formRef = useRef(null);
@@ -194,9 +197,7 @@ function FormDialog({ title, size, initialValues, Fields, submit, errorText, onS
   );
   return (
     <Dialog open title={title} size={size} onClose={close} actions={actions} closeLabel={t('common.dismiss')}>
-      {/* The page's save() and the server check the values and their errors show at the fields; the browser's own
-          required check would block saving a change to someone whose profile still has empty required fields */}
-      <form ref={formRef} id={formId} className="admin__form" noValidate onSubmit={onSubmit}>
+      <form ref={formRef} id={formId} className="admin__form" noValidate={noValidate} onSubmit={onSubmit}>
         {error && <FormError title={errorText(error)} />}
         <Fields values={values} errors={fieldErrors} onChange={(field, value) => setValues((old) => ({ ...old, [field]: value }))} />
       </form>

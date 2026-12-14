@@ -85,8 +85,8 @@ itself; the screens only follow it.
 ### Add a list section (results)
 
 `pages/admin/AdminResource.jsx` is the whole list page: search box, sortable `Table` with EDIT and DELETE on each row,
-add/edit in a `Dialog` form that shows the server's field errors (it has `noValidate`: `save` and the server check the
-values, not the browser), delete after a `ConfirmDialog`, toasts, reload after each change. `AdminTracksPage.jsx` is the example to copy; mentors, judges and sponsors are built the same way, with the
+add/edit in a `Dialog` form that shows the server's field errors, delete after a `ConfirmDialog`, toasts, reload after
+each change. `AdminTracksPage.jsx` is the example to copy; mentors, judges and sponsors are built the same way, with the
 shared pieces below.
 
 1. Add the calls to `api/adminApi.js` (`listMentors`, `createMentor`, `updateMentor`, `deleteMentor`).
@@ -104,7 +104,8 @@ shared pieces below.
    - optional: `errorText(error, item)` where a failed save or delete needs more than `errorMessage(error.code)`
      (`mentor_full` on the mentors page); leave `texts.add` out when items can't be created here; `filter(item)` and
      `filters` (the controls that set it, shown under the search) for more than the search box, with
-     `texts.noMatches`. `AdminParticipantsPage.jsx` uses all of these but the first.
+     `texts.noMatches`; `noValidate` when `save` and the server check every value and the browser's own `required`
+     check would get in the way. `AdminParticipantsPage.jsx` uses all of these but the first.
 3. Add its `<Route>` in `AdminArea.jsx` and its `to` in `SECTIONS`, with the text under `admin.<section>` in both
    `i18n/*.json`, and a test next to it (`AdminTracksPage.test.jsx` shows how).
 

@@ -10,8 +10,7 @@ import RadioGroup from '../../ui/RadioGroup.jsx';
 import Select from '../../ui/Select.jsx';
 import TextArea from '../../ui/TextArea.jsx';
 import TextInput from '../../ui/TextInput.jsx';
-import { countCharacters, LIMITS, SKILLS, TSHIRT_SIZES } from '../account/profile.js';
-import { gradeOptions } from '../account/ProfileForm.jsx';
+import { countCharacters, gradeOptions, LIMITS, SKILLS, TSHIRT_SIZES } from '../account/profile.js';
 import { isEmailChanged } from './participant.js';
 
 // Each language is named in itself, like on the account page

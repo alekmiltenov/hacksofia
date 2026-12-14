@@ -3,10 +3,9 @@ import { skillName } from '../../i18n/format.js';
 import Button from '../../ui/Button.jsx';
 import Field from '../../ui/Field.jsx';
 import Select from '../../ui/Select.jsx';
-import { SKILLS, TSHIRT_SIZES } from '../account/profile.js';
-import { gradeOptions } from '../account/ProfileForm.jsx';
+import { gradeOptions, SKILLS, TSHIRT_SIZES } from '../account/profile.js';
 
-export const ROLES = ['participant', 'admin', 'master_admin'];
+const ROLES = ['participant', 'admin', 'master_admin'];
 export const NO_FILTERS = { isTeamless: false, isIncomplete: false, role: '', grade: '', skill: '', tshirtSize: '' };
 
 /** Whether a GET /admin/users user passes the filters. An empty choice lets everyone through. */
