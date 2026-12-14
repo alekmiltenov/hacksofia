@@ -1,7 +1,9 @@
+import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getPerson, listTeams } from '../api/hackathonApi.js';
 import { EVENT } from '../config.js';
 import { useApi } from '../hooks/useApi.js';
+import { errorMessage, personName, skillName } from '../i18n/format.js';
 import { hashString, initials, seededRandom } from '../utils/seeded.js';
 import Avatar from '../components/Avatar.jsx';
 import NotFoundPage from './NotFoundPage.jsx';
@@ -10,6 +12,7 @@ import './BadgePage.css';
 
 // A hacker's profile, styled as a lanyard event badge.
 export default function BadgePage() {
+  const { t } = useTranslation();
   const { personId } = useParams();
   const navigate = useNavigate();
   const { data, error, loading } = useApi(async () => {
@@ -19,11 +22,14 @@ export default function BadgePage() {
     return { person, team };
   }, [personId]);
 
-  if (loading) return <PageMessage>Loading badge…</PageMessage>;
+  if (loading) return <PageMessage>{t('badge.loading')}</PageMessage>;
   if (error?.status === 404) return <NotFoundPage />;
-  if (error) return <PageMessage title="Couldn’t load the badge">Something went wrong. Please try again in a moment.</PageMessage>;
+  if (error) return <PageMessage title={t('badge.loadFailed')}>{errorMessage(error.code)}</PageMessage>;
 
   const { person, team } = data;
+  const name = personName(person);
+  // '8'–'12' are school grades, 'uni1'–'uni6' university years (AGENTS.md §6)
+  const grade = person.grade.startsWith('uni') ? t('badge.universityYear', { year: person.grade.slice(3) }) : person.grade;
   const teammates = team ? team.members.filter((m) => m.id !== person.id) : [];
   const badgeNumber = String((hashString(person.id) % 900) + 100).padStart(4, '0');
   const skillRandom = seededRandom(`${person.id}-skills`);
@@ -32,27 +38,27 @@ export default function BadgePage() {
     <section className="badge-page dots">
       <div className="container badge-page__inner">
         <div className="badge-page__left">
-          <button type="button" className="badge-page__back font-mono" onClick={() => navigate(-1)}>← BACK</button>
+          <button type="button" className="badge-page__back font-mono" onClick={() => navigate(-1)}>{t('badge.back')}</button>
           <div>
             <div className="badge__strap" aria-hidden="true" />
             <article className="badge">
               <header className="badge__head">
                 <span className="font-display">{EVENT.name}</span>
-                <span className="font-mono">HACKER #{badgeNumber}</span>
+                <span className="font-mono">{t('badge.number', { number: badgeNumber })}</span>
               </header>
               <div className="badge__body">
                 <div className="badge__identity">
-                  <span className="badge__photo font-display">{initials(person.name)}</span>
+                  <span className="badge__photo font-display">{initials(name)}</span>
                   <div>
-                    <h1 className="badge__name font-display">{person.name}</h1>
-                    {person.role && <span className="badge__role font-mono">{person.role.toUpperCase()}</span>}
+                    <h1 className="badge__name font-display">{name}</h1>
+                    {person.role && <span className="badge__role font-mono">{skillName(person.role).toUpperCase()}</span>}
                   </div>
                 </div>
                 <div className="badge__footer">
                   <dl className="badge__facts font-mono">
-                    <dt>TEAM</dt><dd>{team ? team.name.toUpperCase() : 'NO TEAM YET'}</dd>
-                    {person.school && <><dt>SCHOOL</dt><dd>{person.school.toUpperCase()}</dd></>}
-                    {person.grade && <><dt>GRADE</dt><dd>{person.grade.toUpperCase()}</dd></>}
+                    <dt>{t('badge.team')}</dt><dd>{team ? team.name.toUpperCase() : t('badge.noTeam')}</dd>
+                    {person.school && <><dt>{t('badge.school')}</dt><dd>{person.school.toUpperCase()}</dd></>}
+                    {grade && <><dt>{t('badge.grade')}</dt><dd>{grade.toUpperCase()}</dd></>}
                     {person.handle && <><dt>GITHUB</dt><dd>@{person.handle}</dd></>}
                   </dl>
                   <QrPattern seed={person.id} />
@@ -61,31 +67,31 @@ export default function BadgePage() {
             </article>
           </div>
           {team
-            ? <Link to={`/teams/${team.id}`} className="button button--accent button--shadow badge-page__cta">SEE {team.name.toUpperCase()} →</Link>
-            : <Link to="/teams" className="button button--accent button--shadow badge-page__cta">FIND A TEAM →</Link>}
+            ? <Link to={`/teams/${team.id}`} className="button button--accent button--shadow badge-page__cta">{t('badge.seeTeam', { name: team.name.toUpperCase() })}</Link>
+            : <Link to="/teams" className="button button--accent button--shadow badge-page__cta">{t('badge.findTeam')}</Link>}
         </div>
 
         <div className="badge-page__right">
           <div>
-            <span className="badge-page__status font-mono">{team ? `IN TEAM · ${team.name.toUpperCase()}` : 'LOOKING FOR A TEAM'}</span>
+            <span className="badge-page__status font-mono">{team ? t('badge.inTeam', { name: team.name.toUpperCase() }) : t('badge.lookingForTeam')}</span>
             {person.bio && <p className="badge-page__bio">{person.bio}</p>}
           </div>
           {person.skills.length > 0 && (
             <div>
-              <span className="label">SKILLS</span>
+              <span className="label">{t('badge.skills')}</span>
               <div className="badge-page__skills font-display">
-                {person.skills.map((skill) => <span key={skill} style={{ rotate: `${((skillRandom() - 0.5) * 4).toFixed(1)}deg` }}>{skill.toUpperCase()}</span>)}
+                {person.skills.map((skill) => <span key={skill} style={{ rotate: `${((skillRandom() - 0.5) * 4).toFixed(1)}deg` }}>{skillName(skill).toUpperCase()}</span>)}
               </div>
             </div>
           )}
           {teammates.length > 0 && (
             <div>
-              <span className="label">TEAMMATES</span>
+              <span className="label">{t('badge.teammates')}</span>
               <div className="badge-page__mates">
                 {teammates.map((mate) => (
                   <Link key={mate.id} to={`/hackers/${mate.id}`} className="badge-page__mate">
-                    <Avatar name={mate.name} size={48} highlight />
-                    <span><b>{mate.name}</b><small className="font-mono">{mate.role}</small></span>
+                    <Avatar name={personName(mate)} size={48} highlight />
+                    <span><b>{personName(mate)}</b><small className="font-mono">{skillName(mate.role)}</small></span>
                   </Link>
                 ))}
               </div>
