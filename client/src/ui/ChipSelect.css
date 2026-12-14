@@ -25,8 +25,13 @@
 .ui-chip:hover { border-color: var(--text-4); color: var(--white); }
 .ui-chip:has(:checked) { background: var(--accent); border-color: var(--accent); color: var(--black); }
 .ui-chip:has(:checked) .ui-chip__mark::before { content: '✓'; }
-.ui-chip:has(:focus-visible) { outline: var(--focus-width) solid var(--accent); outline-offset: var(--focus-offset); }
+.ui-chip:has(:focus-visible) { outline: var(--focus-width) solid var(--accent-readable); outline-offset: var(--focus-offset); }
 .ui-chip:has([aria-invalid='true']:not(:checked)) { border-color: var(--danger); }
 .ui-chip:has(:disabled) { border-style: dashed; color: var(--text-4); cursor: not-allowed; }
 .ui-chip:has(:disabled:checked) { background: none; border-color: var(--line-2); }
 .ui-chip__input:disabled { cursor: not-allowed; }
+
+/* Touch screens: 44px chips, the touch minimum */
+@media (pointer: coarse) {
+  .ui-chip { min-height: var(--control-m); }
+}

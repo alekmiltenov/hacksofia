@@ -4,7 +4,8 @@ import './ChipSelect.css';
 
 // Each chip is a native checkbox, so a form submits every chosen value under `name`.
 // In a required <Field group>, the form's native validation fails until at least one chip is chosen
-// (requiredMessage is what the browser shows). Forms with noValidate check value.length themselves.
+// (requiredMessage is what the browser shows) and its legend says "(required)" to screen readers.
+// Forms with noValidate check value.length themselves.
 export default function ChipSelect({
   name,
   options,
@@ -18,6 +19,13 @@ export default function ChipSelect({
   const field = useField();
   const firstRef = useRef(null);
   const isMissing = Boolean(field?.required) && value.length === 0;
+  const setNeedsRequiredText = field?.setNeedsRequiredText;
+
+  useEffect(() => {
+    if (!setNeedsRequiredText) return undefined;
+    setNeedsRequiredText(true);
+    return () => setNeedsRequiredText(false);
+  }, [setNeedsRequiredText]);
 
   useEffect(() => {
     firstRef.current?.setCustomValidity(isMissing ? requiredMessage : '');

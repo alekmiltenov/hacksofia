@@ -15,9 +15,14 @@ Switch themes there with the COLOUR button.
 3. **Colours only from theme variables**: `--black`, `--white` (they swap on light pages and in the black & white
    themes), the greys mixed from them (`--surface`, `--line-1`, `--line-2`, `--text-2` … `--text-4`), `--accent*`
    (see `utils/theme.js`) and the status colours `--info`, `--success`, `--warning`, `--danger`. Never a hex value.
+   For thin accent marks (focus rings, accent text and lines) use `--accent-readable`: the accent on dark areas,
+   the area's ink inside light ones (`.ink-block`), where a light accent can't be seen. A new dark surface that
+   can sit in a light area goes in its list in `global.css`.
 4. **Sizes from `src/styles/tokens.css`**: `--type-*`, `--space-*`, `--border-*`, `--shadow-*` (add the colour:
    `box-shadow: var(--shadow-l) var(--accent-2)`), `--radius-*`, `--control-*`, `--z-*`, `--duration-*`, `--ease-*`,
-   `--focus-*`. Phones are `max-width: 640px` (media queries can't use variables).
+   `--focus-*`. Display text uses `font-stretch: var(--font-display-stretch)` (global.css, next to the font).
+   Phones are `max-width: 640px` (media queries can't use variables). Controls are at least 44px tall on touch
+   screens (`@media (pointer: coarse)`), even the `s` sizes.
 5. **Text in props.** Components have English defaults for their few built-in words (`closeLabel`, `dismissLabel`,
    `loadingLabel`, `retryLabel`, `cancelLabel`); pass translated text when i18n lands.
 6. Import each component from its own file: `import Button from '../ui/Button.jsx'`. There's no index file.
@@ -35,12 +40,12 @@ Switch themes there with the COLOUR button.
 ## Components
 
 **Actions**
-- `Button` — `variant` accent | dark | light | outline | ghost | danger, `size` s | m | l, `shadow`, `loading` (stays focusable, ignores clicks, `aria-busy`), `disabled`; `to` renders a router Link, `href` an `<a>`. A `disabled` or `loading` link has no href and no click handler, so it can't be followed, clicked or tabbed to. `dark` is for light areas; `ghost` is the mono "EMAIL US →" link style.
+- `Button` — `variant` accent | dark | light | outline | ghost | danger, `size` s | m | l, `shadow`, `loading` (stays focusable, ignores clicks, `aria-busy`), `disabled`; `to` renders a router Link, `href` an `<a>`. A `disabled` or `loading` link has no href and no click handler, so it can't be followed, clicked or tabbed to. `dark` is for light areas; `ghost` is the mono "EMAIL US →" link style (the ink in light areas).
 - `IconButton` — square button with only an icon; `label` (required) is its accessible name and tooltip. Takes Button props.
 - `icons.jsx` — `CloseIcon`, `CheckIcon` for IconButtons.
 
 **Forms** (controlled: `value` + `onChange`; native elements, so they submit with a `<form>`)
-- `Field` — `label`, `hint`, `error`, `required`, `id`; wires the control's id, `aria-describedby`, `aria-invalid` and `required`. `group` makes it a fieldset + legend, for RadioGroup, ChipSelect or several checkboxes; a required group adds a hidden "(required)" to its legend (`requiredLabel`).
+- `Field` — `label`, `hint`, `error`, `required`, `id`; wires the control's id, `aria-describedby`, `aria-invalid` and `required`. `group` makes it a fieldset + legend, for RadioGroup, ChipSelect or several checkboxes. A required ChipSelect group adds a hidden "(required)" to its legend (`requiredLabel`); radios announce `required` themselves.
 - `TextInput` — one line (`type` text, email, tel, url, …). Inside a Field.
 - `TextArea` — several lines. Inside a Field.
 - `Select` — native dropdown; `options` [{ value, label }], `placeholder`. Inside a Field.

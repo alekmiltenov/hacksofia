@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Alert from './Alert.jsx';
 import './Toast.css';
 
@@ -6,6 +7,7 @@ const ToastContext = createContext(null);
 const VISIBLE_MS = 6000;
 
 // The list is a polite live region that's always on the page, so screen readers announce each new toast.
+// It sits directly in <body>, outside the app, so an open Dialog (which makes the app inert) leaves it working.
 export function ToastProvider({ dismissLabel = 'Dismiss', children }) {
   const [toasts, setToasts] = useState([]);
   const lastId = useRef(0);
@@ -21,11 +23,14 @@ export function ToastProvider({ dismissLabel = 'Dismiss', children }) {
   return (
     <ToastContext.Provider value={showToast}>
       {children}
-      <div className="ui-toasts" aria-live="polite">
-        {toasts.map((toast) => (
-          <ToastItem key={toast.id} toast={toast} isWindowFocused={isWindowFocused} dismissLabel={dismissLabel} onDismiss={dismiss} />
-        ))}
-      </div>
+      {createPortal(
+        <div className="ui-toasts" aria-live="polite">
+          {toasts.map((toast) => (
+            <ToastItem key={toast.id} toast={toast} isWindowFocused={isWindowFocused} dismissLabel={dismissLabel} onDismiss={dismiss} />
+          ))}
+        </div>,
+        document.body,
+      )}
     </ToastContext.Provider>
   );
 }

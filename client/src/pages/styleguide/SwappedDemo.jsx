@@ -9,8 +9,9 @@ import Section from '../../ui/Section.jsx';
 import TextInput from '../../ui/TextInput.jsx';
 import { SKILLS } from './ChoicesDemo.jsx';
 
-// In the mixed black & white themes, .mix-alt sections swap page and ink (see global.css). The kit only uses
-// theme variables, so it follows the swap. In the other themes this area looks like the rest of the page.
+// In the mixed black & white themes, .mix-alt sections swap page and ink; in the pure ones, .always-dark parts
+// follow the page (see global.css). The kit only uses theme variables, so it follows the swap. In the other themes
+// both areas look like the rest of the page.
 export default function SwappedDemo({ number }) {
   const [skills, setSkills] = useState(['backend']);
   return (
@@ -38,6 +39,18 @@ export default function SwappedDemo({ number }) {
         <Card shadow>
           <p className="sg-note">A Card brings its own surface, so it reads the same here.</p>
         </Card>
+      </div>
+      <div className="always-dark sg-dark">
+        <p className="sg-note">
+          An <code>.always-dark</code> part, like the manifesto sheet: dark in every theme, and the page colour in “Pure
+          black” and “Pure white”.
+        </p>
+        <div className="sg-demo__items">
+          <Button>Accent</Button>
+          <Button variant="ghost">Ghost →</Button>
+          <Badge tone="success">Accepted</Badge>
+        </div>
+        <Alert tone="error" title="Couldn’t save">Check your connection and try again.</Alert>
       </div>
     </Section>
   );

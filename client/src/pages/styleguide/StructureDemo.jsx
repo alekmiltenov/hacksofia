@@ -66,6 +66,8 @@ function AdminTabs() {
   const tabs = [
     { id: 'people', label: 'People', content: table },
     { id: 'teams', label: 'Teams', content: <p className="sg-note">Teams would be listed here.</p> },
+    { id: 'mentors', label: 'Mentors', content: <p className="sg-note">Mentors and their free spots.</p> },
+    { id: 'results', label: 'Results', content: <p className="sg-note">Awards for the leaderboard.</p> },
     { id: 'log', label: 'Admin log', content: <p className="sg-note">Every admin change, newest first.</p> },
   ];
 

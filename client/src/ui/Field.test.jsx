@@ -79,7 +79,8 @@ describe('Field', () => {
         <RadioGroup name="tshirt" options={SIZES} value="" onChange={() => {}} />
       </Field>,
     );
-    const group = screen.getByRole('group', { name: 'T-shirt (required)' });
+    // the radios say "required" themselves, so the legend doesn't repeat it
+    const group = screen.getByRole('group', { name: 'T-shirt' });
     expect(group).toHaveAccessibleDescription('Pick a size');
     expect(screen.getByRole('radio', { name: 'S' })).toBeRequired();
     expect(screen.getByRole('radio', { name: 'S' })).toHaveAttribute('aria-invalid', 'true');

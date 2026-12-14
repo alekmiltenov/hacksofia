@@ -1,4 +1,4 @@
-import { createContext, useContext, useId } from 'react';
+import { createContext, useContext, useId, useState } from 'react';
 import './Field.css';
 
 const FieldContext = createContext(null);
@@ -18,6 +18,7 @@ export default function Field({
   ...props
 }) {
   const autoId = useId();
+  const [needsRequiredText, setNeedsRequiredText] = useState(false);
   const controlId = id ?? `${autoId}control`;
   const hintId = hint ? `${controlId}-hint` : undefined;
   const errorId = error ? `${controlId}-error` : undefined;
@@ -30,11 +31,14 @@ export default function Field({
       <Label className="ui-field__label" htmlFor={group ? undefined : controlId}>
         {label}
         {required && <span className="ui-field__required" aria-hidden="true">*</span>}
-        {/* a single control announces its own `required`; a group has no such attribute, so it says it here */}
-        {required && group && <>{' '}<span className="visually-hidden">({requiredLabel})</span></>}
+        {/* Native controls, radios included, announce their own `required`. A checkbox group can't (one checked
+            box is enough), so ChipSelect asks for the word here instead. */}
+        {required && needsRequiredText && <>{' '}<span className="visually-hidden">({requiredLabel})</span></>}
       </Label>
       {hint && <p id={hintId} className="ui-field__hint">{hint}</p>}
-      <FieldContext.Provider value={{ id: group ? undefined : controlId, describedBy, invalid: Boolean(error), required }}>
+      <FieldContext.Provider
+        value={{ id: group ? undefined : controlId, describedBy, invalid: Boolean(error), required, setNeedsRequiredText }}
+      >
         {children}
       </FieldContext.Provider>
       {error && (
@@ -47,7 +51,7 @@ export default function Field({
   );
 }
 
-/** The surrounding Field's state ({ id, describedBy, invalid, required }), or null outside a Field. */
+/** The surrounding Field's state ({ id, describedBy, invalid, required, setNeedsRequiredText }), or null outside a Field. */
 export function useField() {
   return useContext(FieldContext);
 }

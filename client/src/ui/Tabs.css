@@ -1,4 +1,6 @@
 /* The open tab is a solid accent block, like the active page in the nav. The row scrolls sideways on phones. */
+/* full width, so too many tabs scroll the row instead of widening a flex parent (a wrapping column grows to its widest item) */
+.ui-tabs { width: 100%; }
 .ui-tabs__list { display: flex; gap: 2px; overflow-x: auto; border-bottom: var(--border-2) solid var(--line-2); scrollbar-width: none; }
 .ui-tabs__tab {
   flex: none;

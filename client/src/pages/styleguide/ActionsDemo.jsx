@@ -13,9 +13,12 @@ export default function ActionsDemo({ number }) {
         {VARIANTS.map((variant) => <Button key={variant} variant={variant}>{variant}</Button>)}
       </Demo>
       <Demo label="On a light area">
-        <div className="sg-light">
+        {/* .ink-block marks a light area, like the teams page: focus rings and ghost turn to its ink */}
+        <div className="sg-light ink-block">
           <Button variant="dark">dark</Button>
           <Button variant="outline">outline</Button>
+          <Button variant="ghost">ghost →</Button>
+          <Button variant="outline" className="sg-focus">focus</Button>
         </div>
       </Demo>
       <Demo label="Sizes">

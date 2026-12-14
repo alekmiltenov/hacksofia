@@ -11,7 +11,7 @@
   border: var(--border-2) solid transparent;
   border-radius: var(--radius-none);
   font-family: var(--font-display);
-  font-stretch: 125%;
+  font-stretch: var(--font-display-stretch);
   font-weight: 900;
   font-size: 14px;
   line-height: 1.1;
@@ -30,11 +30,11 @@
 .ui-button--light { --button-shadow: var(--accent-2); background: var(--white); color: var(--black); }
 .ui-button--danger { background: var(--danger); color: var(--black); }
 .ui-button--outline { --button-shadow: currentColor; background: none; border-color: currentColor; color: inherit; }
-/* ghost: the mono "EMAIL US →" link style used for section calls to action */
+/* ghost: the mono "EMAIL US →" link style used for section calls to action. The ink in light areas (global.css). */
 .ui-button--ghost {
   padding-inline: var(--space-2);
   background: none;
-  color: var(--accent);
+  color: var(--accent-readable);
   font-family: var(--font-mono);
   font-stretch: normal;
   font-weight: 700;
@@ -68,3 +68,9 @@
 .ui-button--icon.ui-button--s { width: var(--control-s); }
 .ui-button--icon.ui-button--l { width: var(--control-l); }
 .ui-button--icon.ui-button--ghost:hover { background: var(--line-1); text-decoration: none; }
+
+/* Touch screens: small buttons grow to the 44px touch minimum; mouse users keep the compact size */
+@media (pointer: coarse) {
+  .ui-button--s { min-height: var(--control-m); }
+  .ui-button--icon.ui-button--s { width: var(--control-m); }
+}

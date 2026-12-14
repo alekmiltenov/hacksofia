@@ -3,7 +3,8 @@
    colours here are the status colours, because no theme defines those. */
 
 :root {
-  /* Type. Families are in global.css: Archivo (display, 125% wide, 900), Space Mono (labels), Inter (body). */
+  /* Type. Families are in global.css: Archivo (display, --font-display-stretch wide, 900), Space Mono (labels),
+     Inter (body). */
   --type-display-xl: clamp(40px, 6vw, 84px); /* page titles */
   --type-display-l: clamp(30px, 4.4vw, 56px);
   --type-display-m: clamp(22px, 2.4vw, 30px); /* section, card and dialog titles */
@@ -68,7 +69,7 @@
   --ease-out: cubic-bezier(0.3, 0, 0.2, 1);
   --ease-pop: cubic-bezier(0.2, 1.4, 0.4, 1); /* overshoots a little, like the cards and tables */
 
-  /* Focus ring: drawn in var(--accent), like the global :focus-visible rule */
+  /* Focus ring: drawn in var(--accent-readable) (global.css), which stays visible in light areas too */
   --focus-width: 3px;
   --focus-offset: 2px;
 

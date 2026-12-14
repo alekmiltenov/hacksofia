@@ -20,7 +20,7 @@
 .ui-radio:hover { border-color: var(--text-4); }
 .ui-radio:has(:checked) { border-color: var(--accent); }
 .ui-radio:has(:checked) .ui-radio__dot { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 4px, transparent 4.5px); }
-.ui-radio:has(:focus-visible) { outline: var(--focus-width) solid var(--accent); outline-offset: var(--focus-offset); }
+.ui-radio:has(:focus-visible) { outline: var(--focus-width) solid var(--accent-readable); outline-offset: var(--focus-offset); }
 .ui-radio:has([aria-invalid='true']:not(:checked)) { border-color: var(--danger); }
 .ui-radio:has(:disabled) { border-style: dashed; border-color: var(--line-2); color: var(--text-4); cursor: not-allowed; }
 .ui-radio__input:disabled { cursor: not-allowed; }

@@ -5,7 +5,7 @@
 .ui-section__title {
   margin: 0;
   font-family: var(--font-display);
-  font-stretch: 125%;
+  font-stretch: var(--font-display-stretch);
   font-weight: 900;
   font-size: var(--type-display-m);
   line-height: 1;

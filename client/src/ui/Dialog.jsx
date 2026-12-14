@@ -76,7 +76,10 @@ function useModal(open, backdropRef, panelRef, initialFocusRef) {
     const { overflow } = document.body.style;
     document.body.style.overflow = 'hidden';
     // Only touch what isn't inert yet, so a nested dialog leaves the outer dialog's work alone on close.
-    const madeInert = [...document.body.children].filter((el) => el !== backdropRef.current && !el.hasAttribute('inert'));
+    // Toasts stay live: they must still be announced and dismissible while a dialog is open.
+    const madeInert = [...document.body.children].filter(
+      (el) => el !== backdropRef.current && !el.hasAttribute('inert') && !el.classList.contains('ui-toasts'),
+    );
     madeInert.forEach((el) => el.setAttribute('inert', ''));
 
     const panel = panelRef.current;

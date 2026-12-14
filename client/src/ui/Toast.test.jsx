@@ -1,11 +1,21 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import Dialog from './Dialog.jsx';
 import { ToastProvider, useToast } from './Toast.jsx';
 
 function SaveButton({ tone = 'success' }) {
   const showToast = useToast();
   return <button type="button" onClick={() => showToast('Profile saved', { tone })}>Save</button>;
+}
+
+function DialogThatSaves() {
+  const showToast = useToast();
+  return (
+    <Dialog open onClose={() => {}} title="Rename team">
+      <button type="button" onClick={() => showToast('Name taken', { tone: 'error' })}>Save</button>
+    </Dialog>
+  );
 }
 
 function renderWithToasts(tone) {
@@ -83,6 +93,17 @@ describe('Toast', () => {
     expect(screen.getByText('Profile saved')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(screen.queryByText('Profile saved')).not.toBeInTheDocument();
+  });
+
+  it('stays announced and dismissible while a dialog makes the page inert', async () => {
+    const { container } = render(<ToastProvider><DialogThatSaves /></ToastProvider>);
+    expect(container).toHaveAttribute('inert');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const region = document.querySelector('[aria-live="polite"]');
+    expect(region).toHaveTextContent('Name taken');
+    expect(region.closest('[inert]')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(region).toBeEmptyDOMElement();
   });
 
   it('explains the mistake when used outside a provider', () => {
