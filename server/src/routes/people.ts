@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { getRole } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import {
@@ -7,17 +8,31 @@ import {
 } from '../lib/public-profile.js';
 import { requireNoBody } from '../lib/require-no-body.js';
 import { peopleQuery, personParams, personQuery } from '../schemas/people.js';
+import { isProfileComplete } from '../schemas/profile.js';
 
 export const people = Router();
 
 people.get('/', requireNoBody, async (req, res) => {
   const { lookingForTeam } = peopleQuery.parse(req.query);
   const users = await db.user.findMany({
-    where: lookingForTeam === 'true' ? { teamId: null } : {},
-    select: publicProfileSelect,
+    where: lookingForTeam ? { teamId: null } : {},
+    // The private fields only decide who can join; the serializer drops them.
+    select: {
+      ...publicProfileSelect,
+      email: true,
+      emailVerified: true,
+      role: true,
+      tshirtSize: true,
+      phone: true,
+    },
     orderBy: { id: 'asc' },
   });
-  return res.json({ people: users.map(serializePublicProfile) });
+  const listed = lookingForTeam
+    ? users.filter(
+        (user) => getRole(user) === 'participant' && isProfileComplete(user),
+      )
+    : users;
+  return res.json({ people: listed.map(serializePublicProfile) });
 });
 
 people.get('/:id', requireNoBody, async (req, res) => {

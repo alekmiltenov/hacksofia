@@ -14,6 +14,7 @@ import ErrorState from '../ui/ErrorState.jsx';
 import TagList from '../ui/TagList.jsx';
 import PageMessage from './PageMessage.jsx';
 import JoinRequestPanel from './team/JoinRequestPanel.jsx';
+import TeamTools from './team/TeamTools.jsx';
 import './TeamPage.css';
 
 // Team page as a "lineup": members stand against a height-chart wall as halftone silhouettes holding
@@ -29,18 +30,19 @@ const CHART_MARKS = [190, 180, 170, 160, 150];
 export default function TeamPage() {
   const { t } = useTranslation();
   const { teamId } = useParams();
-  const [loadCount, setLoadCount] = useState(0);
-  const { data: team, error, loading } = useApi(() => getTeam(teamId), [teamId, loadCount]);
+  const [version, setVersion] = useState(0); // bumped to load the team again
+  const { data: team, error, loading } = useApi(() => getTeam(teamId), [teamId, version]);
   const join = useJoinRequest(teamId);
   const hasTeam = Boolean(useSession().team);
   const wallRef = useTiltEffect(); // the height chart drifts a little behind the figures
 
   // A request answered not_found: the team was deleted after this page opened. Load it again to show that.
   useEffect(() => {
-    if (join.error?.code === 'not_found') setLoadCount((n) => n + 1);
+    if (join.error?.code === 'not_found') setVersion((v) => v + 1);
   }, [join.error]);
 
-  if (loading) return <PageMessage>{t('team.loading')}</PageMessage>;
+  // Reloading the same team keeps it on screen, so the tools don't lose their place
+  if (loading && team?.id !== teamId) return <PageMessage>{t('team.loading')}</PageMessage>;
   if (error?.status === 404) {
     // Also where a team deleted after this page opened ends up (see above): the way on is another team
     return (
@@ -91,6 +93,8 @@ export default function TeamPage() {
           )}
           <JoinRequestPanel join={join} isFull={isFull} />
         </div>
+
+        <TeamTools team={team} onChange={() => setVersion((v) => v + 1)} />
       </div>
     </section>
   );
