@@ -61,7 +61,7 @@ export default function AdminTeamsPage() {
   ];
 
   return (
-    <TeamChoices.Provider value={choices ?? { users: [], tracks: [], mentors: [] }}>
+    <TeamChoices.Provider value={{ choices, error: choicesError, retry: reloadAll }}>
       <AdminResource
         texts={texts}
         load={loadTeams}

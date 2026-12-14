@@ -1,8 +1,10 @@
 import { createContext, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
-import { localized, personName } from '../../i18n/format.js';
+import { errorMessage, localized, personName } from '../../i18n/format.js';
+import ErrorState from '../../ui/ErrorState.jsx';
 import Field from '../../ui/Field.jsx';
 import Select from '../../ui/Select.jsx';
+import Spinner from '../../ui/Spinner.jsx';
 import TextArea from '../../ui/TextArea.jsx';
 import TextInput from '../../ui/TextInput.jsx';
 import { TARGET_SIZES } from './teamForm.js';
@@ -12,8 +14,8 @@ const MAX_NAME_LENGTH = 40;
 const MAX_TITLE_LENGTH = 80;
 const MAX_DESCRIPTION_LENGTH = 2000;
 
-/** The choices the forms offer: { users, tracks, mentors } from AdminTeamsPage. */
-export const TeamChoices = createContext({ users: [], tracks: [], mentors: [] });
+/** What the forms choose from: { choices: { users, tracks, mentors } or null until loaded, error, retry() }, from AdminTeamsPage. */
+export const TeamChoices = createContext({ choices: null, error: null, retry: () => {} });
 
 // AdminResource's Fields: a new team (name + leader) or an existing one (everything else too).
 export default function TeamFields({ values, errors, onChange }) {
@@ -31,8 +33,9 @@ export default function TeamFields({ values, errors, onChange }) {
 
 function NewLeader({ values, errors, text }) {
   const { t } = useTranslation();
-  const { users } = useContext(TeamChoices);
-  const options = users.filter((user) => !user.teamId).map((user) => ({ value: user.id, label: `${personName(user)} · ${user.email}` }));
+  const { choices } = useContext(TeamChoices);
+  if (!choices) return <ChoicesPending />;
+  const options = choices.users.filter((user) => !user.teamId).map((user) => ({ value: user.id, label: `${personName(user)} · ${user.email}` }));
   return (
     <Field label={t('admin.teams.leader')} hint={t('admin.teams.newLeaderHint')} required error={errors.leaderId}>
       <Select options={options} placeholder={t('admin.teams.choosePerson')} value={values.leaderId} onChange={text('leaderId')} />
@@ -42,30 +45,22 @@ function NewLeader({ values, errors, text }) {
 
 function TeamDetails({ values, errors, text }) {
   const { t } = useTranslation();
-  const { tracks, mentors } = useContext(TeamChoices);
   const leaders = values.team.members.map((member) => ({ value: member.id, label: personName(member) }));
-  const trackOptions = [{ value: '', label: t('admin.teams.noTrack') }, ...tracks.map((track) => ({ value: track.id, label: localized(track, 'name') }))];
-  const mentorOptions = [{ value: '', label: t('admin.teams.noMentor') }, ...mentors.map((mentor) => ({ value: mentor.id, label: mentorLabel(t, mentor) }))];
   const sizeOptions = [{ value: '', label: t('admin.teams.noTargetSize') }, ...TARGET_SIZES.map((size) => ({ value: size, label: size }))];
   return (
     <>
       <Field label={t('admin.teams.leader')} hint={t('admin.teams.leaderHint')} error={errors.leaderId}>
         <Select options={leaders} value={values.leaderId} onChange={text('leaderId')} />
       </Field>
-      <Field label={t('admin.teams.track')} error={errors.trackId}>
-        <Select options={trackOptions} value={values.trackId} onChange={text('trackId')} />
-      </Field>
-      <Field label={t('admin.teams.mentor')} hint={t('admin.teams.mentorHint')} error={errors.mentorId}>
-        <Select options={mentorOptions} value={values.mentorId} onChange={text('mentorId')} />
-      </Field>
+      <TrackAndMentor values={values} errors={errors} text={text} />
       <Field label={t('admin.teams.targetSize')} error={errors.targetSize}>
         <Select options={sizeOptions} value={values.targetSize} onChange={text('targetSize')} />
       </Field>
       <Field label={t('admin.teams.stack')} hint={t('admin.teams.listHint')} error={listError(errors, 'stack')}>
-        <TextInput value={values.stack} onChange={text('stack')} />
+        <TextArea value={values.stack} rows={3} onChange={text('stack')} />
       </Field>
       <Field label={t('admin.teams.openRoles')} hint={t('admin.teams.listHint')} error={listError(errors, 'openRoles')}>
-        <TextInput value={values.openRoles} onChange={text('openRoles')} />
+        <TextArea value={values.openRoles} rows={3} onChange={text('openRoles')} />
       </Field>
       <Field label={t('admin.teams.projectTitle')} error={errors.projectTitle}>
         <TextInput value={values.projectTitle} maxLength={MAX_TITLE_LENGTH} onChange={text('projectTitle')} />
@@ -80,6 +75,37 @@ function TeamDetails({ values, errors, text }) {
         <TextInput type="url" value={values.websiteUrl} onChange={text('websiteUrl')} />
       </Field>
     </>
+  );
+}
+
+// Without the lists the selects would say "No track" and "No mentor" for a team that has both, so they wait for them.
+// Unshown fields keep the team's values, and a save sends only what changed.
+function TrackAndMentor({ values, errors, text }) {
+  const { t } = useTranslation();
+  const { choices } = useContext(TeamChoices);
+  if (!choices) return <ChoicesPending />;
+  const trackOptions = [{ value: '', label: t('admin.teams.noTrack') }, ...choices.tracks.map((track) => ({ value: track.id, label: localized(track, 'name') }))];
+  const mentorOptions = [{ value: '', label: t('admin.teams.noMentor') }, ...choices.mentors.map((mentor) => ({ value: mentor.id, label: mentorLabel(t, mentor) }))];
+  return (
+    <>
+      <Field label={t('admin.teams.track')} error={errors.trackId}>
+        <Select options={trackOptions} value={values.trackId} onChange={text('trackId')} />
+      </Field>
+      <Field label={t('admin.teams.mentor')} hint={t('admin.teams.mentorHint')} error={errors.mentorId}>
+        <Select options={mentorOptions} value={values.mentorId} onChange={text('mentorId')} />
+      </Field>
+    </>
+  );
+}
+
+function ChoicesPending() {
+  const { t } = useTranslation();
+  const { error, retry } = useContext(TeamChoices);
+  if (!error) return <Spinner label={t('admin.loading')} />;
+  return (
+    <ErrorState title={t('admin.teams.choicesFailed')} retryLabel={t('admin.retry')} onRetry={retry}>
+      {errorMessage(error.code)}
+    </ErrorState>
   );
 }
 

@@ -491,7 +491,7 @@
     },
     "teams": {
       "title": "Teams",
-      "description": "Every team, its members, mentor and project. Below: the teams that still need people, next to the people without a team.",
+      "description": "Every team, its members, mentor and project. Below: teams with one member or a missing project, next to the people without a team.",
       "caption": "Teams",
       "new": "NEW TEAM",
       "addTitle": "New team",
@@ -521,7 +521,7 @@
       "targetSize": "Target team size",
       "stack": "Stack",
       "openRoles": "Open roles",
-      "listHint": "Separate them with commas.",
+      "listHint": "One per line.",
       "projectTitle": "Project title",
       "projectDescription": "Project description",
       "repoUrl": "GitHub repo",
@@ -538,6 +538,8 @@
       "add": "ADD",
       "noTeam": "no team",
       "moveDeletesTeam": "{{name}} is the only member of “{{team}}”, so moving them deletes that team and its project.",
+      "moveTitle": "Move them and delete “{{team}}”?",
+      "move": "MOVE",
       "added": "{{name}} is now in “{{team}}”.",
       "removed": "{{name}} is no longer in “{{team}}”.",
       "fix": {
@@ -553,8 +555,8 @@
       },
       "matching": "Matching",
       "matchingText": "Teams with one member or a missing project, next to everyone without a team. Pick a team for a person and press ADD.",
-      "incompleteTeams": "Incomplete teams · {{count}}",
-      "noIncompleteTeams": "Every team is complete",
+      "incompleteTeams": "Teams with gaps · {{count}}",
+      "noIncompleteTeams": "No team has gaps",
       "teamless": "Without a team · {{count}}",
       "noTeamless": "Everyone is in a team",
       "reasons": {

@@ -91,7 +91,8 @@ function TeamlessPerson({ person, teams, onChanged }) {
       {person.skills.length > 0 && <TagList items={person.skills.map(skillName)} label={t('admin.teams.skills')} />}
       <div className="admin__add-member">
         <Field className="admin__add-field" label={t('admin.teams.moveInto')}>
-          <Select options={options} placeholder={t('admin.teams.chooseTeam')} value={teamId} onChange={(event) => setTeamId(event.target.value)} />
+          {/* A chosen team that has filled up since is no longer an option, so the choice starts over */}
+          <Select options={options} placeholder={t('admin.teams.chooseTeam')} value={team ? teamId : ''} onChange={(event) => setTeamId(event.target.value)} />
         </Field>
         <Button onClick={add} disabled={!team} loading={isBusy}>{t('admin.teams.add')}</Button>
       </div>

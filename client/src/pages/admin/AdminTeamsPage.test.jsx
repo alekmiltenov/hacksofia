@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import {
@@ -59,6 +59,7 @@ const TEAMS = [
   },
   { id: 'solo', name: 'Solo', leaderId: 'sam', members: [member('sam', 'Sam')], track: null, mentor: null, stack: [], openRoles: [], targetSize: null, project },
 ];
+const withoutBoris = { ...TEAMS[0], members: [TEAMS[0].members[0]] };
 const user = (id, name, teamId = null, teamName = null) => ({ id, name, email: `${id}@example.test`, teamId, teamName });
 const USERS = [
   user('ana', 'Ana', 'rakia', 'Rakia'),
@@ -130,10 +131,33 @@ it('edits a team, sending only what changed, with hidden mentors on offer', asyn
   await view.selectOptions(mentor, 'hidden');
   await view.selectOptions(within(dialog).getByRole('combobox', { name: 'Leader' }), 'boris');
   await view.selectOptions(within(dialog).getByRole('combobox', { name: 'Target team size' }), '4');
-  await view.type(within(dialog).getByRole('textbox', { name: 'Open roles' }), 'Designer, Backend');
+  await view.type(within(dialog).getByRole('textbox', { name: 'Open roles' }), 'Designer{Enter}Backend, APIs');
   await view.click(within(dialog).getByRole('button', { name: 'SAVE' }));
 
-  expect(updateTeam).toHaveBeenCalledWith('rakia', { leaderId: 'boris', mentorId: 'hidden', targetSize: 4, openRoles: ['Designer', 'Backend'] });
+  expect(updateTeam).toHaveBeenCalledWith('rakia', { leaderId: 'boris', mentorId: 'hidden', targetSize: 4, openRoles: ['Designer', 'Backend, APIs'] });
+});
+
+it('waits for the track and mentor lists instead of saying the team has none, and saves without clearing them', async () => {
+  vi.mocked(listUsers).mockRejectedValue(conflict('unknown_error'));
+  const view = userEvent.setup();
+  render(<ToastProvider><AdminTeamsPage /></ToastProvider>);
+  await screen.findByRole('cell', { name: 'Rakia' });
+  await screen.findByText('We couldn’t load the people, tracks and mentors');
+
+  await view.click(within(rowOf('Rakia')).getByRole('button', { name: 'EDIT' }));
+  const dialog = screen.getByRole('dialog', { name: 'Edit team' });
+  expect(within(dialog).queryByRole('combobox', { name: 'Mentor' })).not.toBeInTheDocument();
+  expect(within(dialog).queryByRole('combobox', { name: 'Track' })).not.toBeInTheDocument();
+  await view.type(within(dialog).getByRole('textbox', { name: /Name/ }), ' 2');
+  await view.click(within(dialog).getByRole('button', { name: 'SAVE' }));
+  expect(updateTeam).toHaveBeenCalledWith('rakia', { name: 'Rakia 2' });
+
+  await view.click(within(rowOf('Rakia')).getByRole('button', { name: 'EDIT' }));
+  const again = screen.getByRole('dialog', { name: 'Edit team' });
+  vi.mocked(listUsers).mockReturnValue(new Promise(() => {})); // the retry is still loading
+  await view.click(within(again).getByRole('button', { name: 'TRY AGAIN' }));
+  expect(within(again).getByRole('status')).toHaveTextContent('Loading…');
+  expect(within(again).queryByRole('combobox', { name: 'Mentor' })).not.toBeInTheDocument();
 });
 
 it('shows the server’s field errors next to their inputs, a list item’s on its list', async () => {
@@ -142,7 +166,7 @@ it('shows the server’s field errors next to their inputs, a list item’s on i
 
   await view.click(within(rowOf('Rakia')).getByRole('button', { name: 'EDIT' }));
   const dialog = screen.getByRole('dialog', { name: 'Edit team' });
-  await view.type(within(dialog).getByRole('textbox', { name: 'Stack' }), ', Svelte');
+  await view.type(within(dialog).getByRole('textbox', { name: 'Stack' }), '{Enter}Svelte');
   await view.click(within(dialog).getByRole('button', { name: 'SAVE' }));
 
   expect(await within(dialog).findByRole('alert')).toHaveTextContent('Some of the details are not valid');
@@ -175,14 +199,21 @@ it('deletes a team after confirming', async () => {
   expect(deleteTeam).toHaveBeenCalledWith('solo');
 });
 
-it('moves someone into a team, warning when that deletes their solo team', async () => {
+it('moves someone into a team, asking first when that deletes their solo team', async () => {
   const view = await renderPage();
 
   await view.click(within(rowOf('Rakia')).getByRole('button', { name: 'MEMBERS' }));
   const dialog = screen.getByRole('dialog', { name: 'Members of Rakia' });
   await view.selectOptions(within(dialog).getByRole('combobox', { name: /Add a person/ }), 'sam');
-  expect(within(dialog).getByText(/Sam is the only member of “Solo”, so moving them deletes that team/)).toBeInTheDocument();
   await view.click(within(dialog).getByRole('button', { name: 'ADD' }));
+  const confirm = screen.getByRole('alertdialog', { name: 'Move them and delete “Solo”?' });
+  expect(confirm).toHaveTextContent('Sam is the only member of “Solo”, so moving them deletes that team and its project.');
+  expect(addTeamMember).not.toHaveBeenCalled();
+
+  await view.click(within(confirm).getByRole('button', { name: 'CANCEL' }));
+  expect(addTeamMember).not.toHaveBeenCalled();
+  await view.click(within(dialog).getByRole('button', { name: 'ADD' }));
+  await view.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'MOVE' }));
 
   expect(addTeamMember).toHaveBeenCalledWith('rakia', 'sam');
   expect(await screen.findByText('Sam is now in “Rakia”.')).toBeInTheDocument();
@@ -215,15 +246,21 @@ it('removes a member after confirming, and explains why the leader can’t be re
   const [leaderRow, boris] = within(dialog).getAllByRole('listitem');
   expect(leaderRow).toHaveTextContent('Ana LEADER');
 
+  vi.mocked(listTeams).mockResolvedValue([withoutBoris, TEAMS[1], TEAMS[2]]);
   await view.click(within(boris).getByRole('button', { name: 'REMOVE' }));
   await view.click(within(screen.getByRole('alertdialog', { name: 'Remove this member?' })).getByRole('button', { name: 'REMOVE' }));
   expect(removeTeamMember).toHaveBeenCalledWith('rakia', 'boris');
   expect(await screen.findByText('Boris is no longer in “Rakia”.')).toBeInTheDocument();
+  // The reload drops Boris's row with the button that had focus: focus stays in the dialog, so Esc still works
+  await waitFor(() => expect(within(dialog).getByRole('combobox', { name: /Add a person/ })).toHaveFocus());
 
   await view.click(within(leaderRow).getByRole('button', { name: 'REMOVE' }));
   await view.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'REMOVE' }));
   expect(await screen.findByText(/To remove the leader, edit the team and make another member its leader first/)).toBeInTheDocument();
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+
+  await view.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 
 it('matches a teamless person to a team with free spots', async () => {
@@ -242,4 +279,26 @@ it('matches a teamless person to a team with free spots', async () => {
   await view.click(within(tina).getByRole('button', { name: 'ADD' }));
   expect(addTeamMember).toHaveBeenCalledWith('solo', 'tina');
   expect(await screen.findByText('Tina is now in “Solo”.')).toBeInTheDocument();
+});
+
+it('starts a person’s choice over when the chosen team fills up meanwhile', async () => {
+  const view = await renderPage();
+  const tina = within(screen.getByRole('region', { name: 'Matching' })).getByRole('heading', { name: 'Tina' }).closest('li');
+  await view.selectOptions(within(tina).getByRole('combobox', { name: 'Put in a team' }), 'solo');
+
+  // Someone else fills Solo; any member change reloads the page's lists
+  const fullSolo = { ...TEAMS[2], members: ['sam', 'x1', 'x2', 'x3', 'x4'].map((id) => member(id, id.toUpperCase())) };
+  vi.mocked(listTeams).mockResolvedValue([withoutBoris, TEAMS[1], fullSolo]);
+  await view.click(within(rowOf('Rakia')).getByRole('button', { name: 'MEMBERS' }));
+  const dialog = screen.getByRole('dialog', { name: 'Members of Rakia' });
+  await view.click(within(within(dialog).getAllByRole('listitem')[1]).getByRole('button', { name: 'REMOVE' }));
+  await view.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'REMOVE' }));
+  await waitFor(() => expect(within(dialog).getByText('1/5 members.', { exact: false })).toBeInTheDocument());
+  await view.keyboard('{Escape}');
+
+  const select = within(tina).getByRole('combobox', { name: 'Put in a team' });
+  expect(select).toHaveValue('');
+  expect(within(tina).getByRole('button', { name: 'ADD' })).toBeDisabled();
+  await view.selectOptions(select, 'rakia');
+  expect(within(tina).getByRole('button', { name: 'ADD' })).toBeEnabled();
 });

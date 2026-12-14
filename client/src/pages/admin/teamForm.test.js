@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { filledProjectCount, splitList, toTeamForm, toTeamPatch } from './teamForm.js';
+import { filledProjectCount, splitLines, toTeamForm, toTeamPatch } from './teamForm.js';
 
 const TEAM = {
   id: 'team1',
@@ -15,7 +15,7 @@ const TEAM = {
 };
 
 it('sends nothing when nothing changed, even if a list was retyped', () => {
-  expect(toTeamPatch({ ...toTeamForm(TEAM), stack: 'React ,Node,' })).toEqual({});
+  expect(toTeamPatch({ ...toTeamForm(TEAM), stack: ' React\nNode\n\n' })).toEqual({});
 });
 
 it('sends only the changed fields, as the API wants them', () => {
@@ -26,7 +26,7 @@ it('sends only the changed fields, as the API wants them', () => {
     trackId: '',
     mentorId: 'm1',
     targetSize: '5',
-    openRoles: 'Designer, , Backend',
+    openRoles: 'Designer\n \nBackend, APIs',
     projectTitle: '',
     websiteUrl: 'https://rakia.example',
   };
@@ -36,7 +36,7 @@ it('sends only the changed fields, as the API wants them', () => {
     trackId: null,
     mentorId: 'm1',
     targetSize: 5,
-    openRoles: ['Designer', 'Backend'],
+    openRoles: ['Designer', 'Backend, APIs'],
     projectTitle: null,
     websiteUrl: 'https://rakia.example',
   });
@@ -46,7 +46,7 @@ it('clears the target size and the stack', () => {
   expect(toTeamPatch({ ...toTeamForm(TEAM), targetSize: '', stack: '' })).toEqual({ targetSize: null, stack: [] });
 });
 
-it('splits a comma list and counts the filled project fields', () => {
-  expect(splitList(' a, b ,,c ')).toEqual(['a', 'b', 'c']);
+it('splits a list by lines, keeping commas inside an item, and counts the filled project fields', () => {
+  expect(splitLines(' a\n b, c \n\nd ')).toEqual(['a', 'b, c', 'd']);
   expect(filledProjectCount(TEAM)).toBe(2);
 });

@@ -1,8 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addTeamMember, removeTeamMember } from '../../api/adminApi.js';
 import { personName } from '../../i18n/format.js';
-import Alert from '../../ui/Alert.jsx';
 import Badge from '../../ui/Badge.jsx';
 import Button from '../../ui/Button.jsx';
 import ConfirmDialog from '../../ui/ConfirmDialog.jsx';
@@ -19,10 +18,22 @@ export default function TeamMembersDialog({ team, users, onChanged, onClose }) {
   const showToast = useToast();
   const [chosenId, setChosenId] = useState('');
   const [removing, setRemoving] = useState(null);
+  const [isConfirmingMove, setIsConfirmingMove] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
+  const selectRef = useRef(null);
+  const hasChanged = useRef(false);
   const chosen = users.find((user) => user.id === chosenId);
+  const isMoveDeletingTeam = Boolean(chosen) && isSoloInTeam(chosen, users);
   const others = users.filter((user) => user.teamId !== team.id).sort((a, b) => (a.teamId ? 1 : 0) - (b.teamId ? 1 : 0)); // teamless first
   const options = others.map((user) => ({ value: user.id, label: userLabel(t, user) }));
+
+  // After a change the pressed button is gone (REMOVE) or disabled (ADD) once the team reloads, which would drop focus
+  // out of the dialog, and Esc with it. The person select stays, so focus goes there.
+  useEffect(() => {
+    if (!hasChanged.current) return;
+    hasChanged.current = false;
+    selectRef.current.focus();
+  }, [team]);
 
   async function change(action, run, successText) {
     setIsBusy(true);
@@ -30,12 +41,14 @@ export default function TeamMembersDialog({ team, users, onChanged, onClose }) {
       await run();
       showToast(successText, { tone: 'success' });
       setChosenId('');
+      hasChanged.current = true;
       onChanged();
     } catch (caught) {
       showMemberError(showToast, caught, action);
     } finally {
       setIsBusy(false);
       setRemoving(null); // the toast says how it went
+      setIsConfirmingMove(false);
     }
   }
 
@@ -60,13 +73,23 @@ export default function TeamMembersDialog({ team, users, onChanged, onClose }) {
       </ul>
       <div className="admin__add-member">
         <Field className="admin__add-field" label={t('admin.teams.addPerson')} hint={t('admin.teams.addPersonHint')}>
-          <Select options={options} placeholder={t('admin.teams.choosePerson')} value={chosenId} onChange={(event) => setChosenId(event.target.value)} />
+          <Select ref={selectRef} options={options} placeholder={t('admin.teams.choosePerson')} value={chosenId} onChange={(event) => setChosenId(event.target.value)} />
         </Field>
-        <Button onClick={add} disabled={!chosen} loading={isBusy && !removing}>{t('admin.teams.add')}</Button>
+        <Button onClick={isMoveDeletingTeam ? () => setIsConfirmingMove(true) : add} disabled={!chosen} loading={isBusy && !removing}>
+          {t('admin.teams.add')}
+        </Button>
       </div>
-      {chosen && isSoloInTeam(chosen, users) && (
-        <Alert tone="warning">{t('admin.teams.moveDeletesTeam', { name: personName(chosen), team: chosen.teamName })}</Alert>
-      )}
+      <ConfirmDialog
+        open={isConfirmingMove}
+        title={t('admin.teams.moveTitle', { team: chosen?.teamName })}
+        confirmLabel={t('admin.teams.move')}
+        cancelLabel={t('admin.resource.cancel')}
+        loading={isBusy}
+        onConfirm={add}
+        onCancel={() => !isBusy && setIsConfirmingMove(false)}
+      >
+        <p>{isMoveDeletingTeam && t('admin.teams.moveDeletesTeam', { name: personName(chosen), team: chosen.teamName })}</p>
+      </ConfirmDialog>
       <ConfirmDialog
         open={removing !== null}
         title={t('admin.teams.removeTitle')}
