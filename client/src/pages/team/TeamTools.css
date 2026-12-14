@@ -1,0 +1,17 @@
+.team-tools { margin-top: var(--space-section); max-width: 880px; }
+.team-tools__form,
+.team-tools__stack { display: flex; flex-direction: column; gap: var(--space-5); }
+.team-tools__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--space-5); }
+.team-tools__text { margin: 0; color: var(--text-2); }
+
+/* the invite picker: the select grows, the button sits on its line */
+.team-tools__inline { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }
+.team-tools__inline .ui-field { flex: 1 1 260px; }
+
+.team-tools__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-top: var(--border-1) solid var(--line-1); }
+.team-tools__person { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-3); border-bottom: var(--border-1) solid var(--line-1); }
+.team-tools__who { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.team-tools__who a { color: var(--white); font-weight: 600; }
+.team-tools__who a:hover { color: var(--accent-readable); }
+.team-tools__who small { color: var(--text-3); font-size: var(--type-body-s); }
+.team-tools__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }

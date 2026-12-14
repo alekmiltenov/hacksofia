@@ -1,0 +1,78 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { cancelInvitation, invite, listInvitations, listTeamlessPeople } from '../../api/teamApi.js';
+import { useApi } from '../../hooks/useApi.js';
+import { errorMessage, personName } from '../../i18n/format.js';
+import Alert from '../../ui/Alert.jsx';
+import Button from '../../ui/Button.jsx';
+import ErrorState from '../../ui/ErrorState.jsx';
+import Field from '../../ui/Field.jsx';
+import Select from '../../ui/Select.jsx';
+import Spinner from '../../ui/Spinner.jsx';
+import PersonLine from './PersonLine.jsx';
+
+// The leader invites people without a team and sees or cancels the invitations still pending.
+// memberCount reloads the people list when someone joins or leaves.
+export default function Invitations({ teamId, memberCount }) {
+  const { t } = useTranslation();
+  const [version, setVersion] = useState(0); // bumped to load both lists again
+  const { data, error } = useApi(
+    async () => {
+      const [invitations, people] = await Promise.all([listInvitations(teamId), listTeamlessPeople()]);
+      return { invitations, people };
+    },
+    [teamId, memberCount, version],
+  );
+  const [userId, setUserId] = useState('');
+  const [busyId, setBusyId] = useState(null); // the invitee being invited, or the invitation being cancelled
+  const [actionError, setActionError] = useState(null);
+
+  async function run(id, action) {
+    setBusyId(id);
+    setActionError(null);
+    try {
+      await action();
+    } catch (caught) {
+      setActionError(caught);
+    } finally {
+      setBusyId(null);
+      setVersion((v) => v + 1);
+    }
+  }
+
+  function sendInvitation(event) {
+    event.preventDefault();
+    run(userId, async () => {
+      await invite(teamId, userId);
+      setUserId('');
+    });
+  }
+
+  if (error) return <ErrorState title={t('teamTools.loadFailed')} onRetry={() => setVersion((v) => v + 1)} retryLabel={t('teamTools.retry')}>{errorMessage(error.code)}</ErrorState>;
+  if (!data) return <Spinner label={t('teamTools.loading')} />;
+  const invitedIds = new Set(data.invitations.map((item) => item.user.id));
+  const options = data.people.filter((person) => !invitedIds.has(person.id)).map((person) => ({ value: person.id, label: personName(person) }));
+
+  return (
+    <div className="team-tools__stack">
+      {actionError && <Alert tone="error">{errorMessage(actionError.code)}</Alert>}
+      <form className="team-tools__inline" onSubmit={sendInvitation}>
+        <Field id="team-invitee" label={t('teamTools.invitations.who')} hint={options.length === 0 ? t('teamTools.invitations.nobody') : undefined}>
+          <Select options={options} placeholder={t('teamTools.invitations.pick')} value={userId} onChange={(event) => setUserId(event.target.value)} />
+        </Field>
+        <Button type="submit" disabled={!userId} loading={busyId === userId && userId !== ''}>{t('teamTools.invitations.invite')}</Button>
+      </form>
+      {data.invitations.length > 0 && (
+        <ul className="team-tools__list" aria-label={t('teamTools.invitations.pending')}>
+          {data.invitations.map((item) => (
+            <PersonLine key={item.id} person={item.user}>
+              <Button size="s" variant="outline" loading={busyId === item.id} onClick={() => run(item.id, () => cancelInvitation(item.id))}>
+                {t('teamTools.invitations.cancel')}
+              </Button>
+            </PersonLine>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,63 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
+import { leaveTeam } from '../../api/teamApi.js';
+import { useSession } from '../../hooks/useSession.jsx';
+import { errorMessage } from '../../i18n/format.js';
+import Alert from '../../ui/Alert.jsx';
+import Button from '../../ui/Button.jsx';
+import ConfirmDialog from '../../ui/ConfirmDialog.jsx';
+import { useToast } from '../../ui/Toast.jsx';
+
+// Any member can leave. A leader alone deletes the team by leaving; with others they must hand over first.
+export default function LeaveTeam({ teamId, isLeader, isAlone }) {
+  const { t } = useTranslation();
+  const { refresh } = useSession();
+  const navigate = useNavigate();
+  const showToast = useToast();
+  const [isOpen, setIsOpen] = useState(false);
+  const [isLeaving, setIsLeaving] = useState(false);
+  const [error, setError] = useState(null);
+  const deletesTeam = isLeader && isAlone;
+
+  async function leave() {
+    setIsLeaving(true);
+    try {
+      await leaveTeam(teamId);
+    } catch (caught) {
+      setError(caught);
+      setIsLeaving(false);
+      setIsOpen(false);
+      return;
+    }
+    showToast(t(deletesTeam ? 'teamTools.leave.deleted' : 'teamTools.leave.done'), { tone: 'success' });
+    navigate('/teams');
+    await refresh();
+  }
+
+  const mustHandOver = error?.code === 'leader_must_transfer';
+  return (
+    <div className="team-tools__stack">
+      <p className="team-tools__text">{t(deletesTeam ? 'teamTools.leave.aloneText' : 'teamTools.leave.text')}</p>
+      {error && (
+        <Alert tone="error" title={mustHandOver ? t('teamTools.leave.handOverTitle') : undefined}>
+          <p>{mustHandOver ? t('teamTools.leave.handOverText') : errorMessage(error.code)}</p>
+        </Alert>
+      )}
+      <div>
+        <Button variant="danger" onClick={() => { setError(null); setIsOpen(true); }}>{t('teamTools.leave.button')}</Button>
+      </div>
+      <ConfirmDialog
+        open={isOpen}
+        title={t('teamTools.leave.confirmTitle')}
+        confirmLabel={t('teamTools.leave.confirm')}
+        cancelLabel={t('teamTools.cancel')}
+        onConfirm={leave}
+        onCancel={() => setIsOpen(false)}
+        loading={isLeaving}
+      >
+        <p>{t(deletesTeam ? 'teamTools.leave.aloneText' : 'teamTools.leave.confirmText')}</p>
+      </ConfirmDialog>
+    </div>
+  );
+}

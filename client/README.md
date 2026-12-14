@@ -118,10 +118,12 @@ src/
     client.js            ← fetch wrapper (base URL, JSON, errors)
     hackathonApi.js      ← the backend calls + their paths
     adminApi.js          ← the admin area's calls
+    teamApi.js           ← the team tools' calls (project, leave, join requests, invitations)
     adapters.js          ← backend JSON ⇄ UI shapes
     mockApi.js           ← example data used when VITE_API_URL is empty
   pages/                 ← HomePage, TeamPage, BadgePage, SignInConfirmPage, AccountPage, NotFoundPage
     admin/               ← the admin area (see "Admin area" above)
+    team/                ← the team tools under a team page, for its members (TeamTools.jsx shows them by role)
   components/            ← one component per file, CSS next to it
     Logo/                ← the Dissolve logo as inline SVG (takes the text colour)
       Logo.jsx             <Logo variant="line" | "lineSmall" | "stack" | "mark" />
