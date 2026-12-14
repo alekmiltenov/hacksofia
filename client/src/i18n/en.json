@@ -265,6 +265,66 @@
     "skills": "SKILLS",
     "teammates": "TEAMMATES"
   },
+  "teamTools": {
+    "membersOnly": "ONLY YOUR TEAM SEES THIS",
+    "leaderOnly": "ONLY THE LEADER SEES THIS",
+    "publicEditable": "PUBLIC · ANY MEMBER CAN EDIT",
+    "cancel": "CANCEL",
+    "loading": "Loading…",
+    "loadFailed": "Couldn’t load this list",
+    "retry": "TRY AGAIN",
+    "project": {
+      "title": "Project",
+      "save": "SAVE PROJECT",
+      "saved": "Project saved.",
+      "unchanged": "Nothing changed, so there was nothing to save.",
+      "fields": {
+        "projectTitle": "Project title",
+        "projectDescription": "Description",
+        "repoUrl": "GitHub repo",
+        "websiteUrl": "Website",
+        "stack": "Stack",
+        "openRoles": "Open roles"
+      },
+      "hints": {
+        "projectTitle": "Up to {{max}} characters.",
+        "projectDescription": "Plain text, up to {{max}} characters.",
+        "repoUrl": "https://github.com/owner/repo",
+        "websiteUrl": "A link that starts with https://",
+        "stack": "Separate with commas, up to {{max}}, each up to 30 characters. For example: React, Python",
+        "openRoles": "Roles you still need, separated with commas, up to {{max}}, each up to 40 characters."
+      }
+    },
+    "leave": {
+      "title": "Leave the team",
+      "text": "You become teamless and can join another team.",
+      "aloneText": "You are the only member, so leaving deletes the team and its project.",
+      "button": "LEAVE TEAM",
+      "confirmTitle": "Leave the team?",
+      "confirmText": "To come back, you’ll need an invitation or the leader’s OK.",
+      "confirm": "LEAVE",
+      "done": "You left the team.",
+      "deleted": "You left, and the team was deleted.",
+      "handOverTitle": "Hand over the team first",
+      "handOverText": "You lead a team with other members. Make one of them the leader, then you can leave.",
+      "ifLastText": "If everyone else has left by the time you confirm, leaving deletes the team and its project."
+    },
+    "requests": {
+      "title": "Join requests",
+      "empty": "No pending requests.",
+      "accept": "ACCEPT",
+      "decline": "DECLINE"
+    },
+    "invitations": {
+      "title": "Invite people",
+      "who": "Participant without a team",
+      "pick": "Choose a person",
+      "nobody": "Everyone without a team is already invited, or there’s nobody without a team.",
+      "invite": "INVITE",
+      "pending": "Pending invitations",
+      "cancel": "CANCEL INVITATION"
+    }
+  },
   "themePicker": {
     "toggle": "COLOUR",
     "label": "Colour theme",
@@ -398,8 +458,61 @@
       "saved": "Profile saved."
     },
     "avatar": {
-      "title": "Your avatar is coming",
-      "text": "Soon you’ll draw your own dot doodle here, shown on your team’s page."
+      "intro": "Draw your own figure in dots. It replaces the plain figure on your team’s page, so everyone gets their own look.",
+      "board_one": "Your avatar drawing: a grid of 40 × 64 dots over a head-and-shoulders figure, {{count}} dot drawn.",
+      "board_other": "Your avatar drawing: a grid of 40 × 64 dots over a head-and-shoulders figure, {{count}} dots drawn.",
+      "hint": "Draw with a mouse, pen or finger. Shortcuts: Ctrl+Z undo, Ctrl+Y redo, Ctrl+S save.",
+      "tool": {
+        "label": "Tool",
+        "draw": "Draw",
+        "erase": "Erase"
+      },
+      "dotSize": {
+        "label": "Dot size",
+        "1": "Small",
+        "2": "Medium",
+        "3": "Large"
+      },
+      "brush": {
+        "label": "Brush",
+        "1": "1 dot",
+        "2": "3 dots wide",
+        "3": "5 dots wide"
+      },
+      "editLabel": "Edit the drawing",
+      "undo": "UNDO",
+      "redo": "REDO",
+      "clear": "CLEAR",
+      "silhouette": "START FROM MY SILHOUETTE",
+      "preview": {
+        "title": "Preview",
+        "member": "Team page",
+        "leader": "As leader",
+        "round": "Small avatar"
+      },
+      "status": {
+        "saving": "Saving…",
+        "unsaved": "Unsaved changes. A draft is kept in this browser until you save.",
+        "saved": "Saved. Your team’s page shows this drawing.",
+        "none": "No avatar yet. Your team’s page shows the plain figure."
+      },
+      "save": "SAVE AVATAR",
+      "saved": "Avatar saved.",
+      "remove": "REMOVE AVATAR",
+      "removed": "Avatar removed.",
+      "removeConfirm": {
+        "title": "Remove your avatar?",
+        "text": "Your team’s page goes back to the plain figure. You can draw a new one any time.",
+        "confirm": "REMOVE",
+        "cancel": "CANCEL"
+      },
+      "fieldError": "Drawing: {{message}}",
+      "restored": {
+        "title": "We kept your unsaved drawing",
+        "text": "It isn’t saved yet. Save it, or go back to your saved avatar.",
+        "dismiss": "Hide this message"
+      },
+      "discard": "DISCARD CHANGES"
     },
     "inbox": {
       "invitations": "Invitations",
@@ -436,6 +549,12 @@
       "handOverTitle": "Hand over your team first",
       "handOverText": "You lead a team with other members. Make another member the leader on your team’s page, then delete your account.",
       "openTeam": "OPEN MY TEAM"
+    },
+    "leave": {
+      "title": "Leave without saving?",
+      "confirm": "LEAVE",
+      "cancel": "STAY",
+      "avatar": "Your avatar has unsaved changes. The draft stays in this browser, but nobody sees it until you save it."
     }
   },
   "leaderboard": {
@@ -511,6 +630,109 @@
       "unpublishText": "Visitors will no longer see the results. The entries are kept.",
       "unpublishDone": "Leaderboard hidden."
     },
+    "log": {
+      "title": "Log",
+      "description": "Every change made by organizers, newest first. Times are Sofia time.",
+      "loadFailed": "We couldn’t load the log",
+      "empty": "Nothing has been changed yet",
+      "noMatches": "No entries match the filters",
+      "count_one": "{{count}} entry",
+      "count_other": "{{count}} entries",
+      "filters": {
+        "action": "Action",
+        "target": "Target",
+        "admin": "Admin"
+      },
+      "all": "All",
+      "allOfType": "{{type}} (all)",
+      "by": "by {{name}}",
+      "deletedAccount": "deleted account ({{id}})",
+      "erased": "erased with the account",
+      "erasedNote": "Some values were erased when an account was deleted, so what changed in them can’t be shown.",
+      "show": "SHOW CHANGES",
+      "hide": "HIDE CHANGES",
+      "field": "Field",
+      "before": "Before",
+      "after": "After",
+      "changed": "CHANGED",
+      "noChanges": "No fields were changed.",
+      "targets": {
+        "judge": "Judge",
+        "mentor": "Mentor",
+        "result": "Result",
+        "settings": "Settings",
+        "sponsor": "Sponsor",
+        "team": "Team",
+        "track": "Track",
+        "user": "Account"
+      },
+      "actions": {
+        "admin": {
+          "grant": "Admin granted",
+          "revoke": "Admin revoked"
+        },
+        "judge": {
+          "create": "Judge added",
+          "update": "Judge edited",
+          "delete": "Judge deleted"
+        },
+        "mentor": {
+          "create": "Mentor added",
+          "update": "Mentor edited",
+          "delete": "Mentor deleted"
+        },
+        "result": {
+          "create": "Result added",
+          "update": "Result edited",
+          "delete": "Result deleted"
+        },
+        "settings": {
+          "update": "Settings changed"
+        },
+        "sponsor": {
+          "create": "Sponsor added",
+          "update": "Sponsor edited",
+          "delete": "Sponsor deleted"
+        },
+        "team": {
+          "create": "Team created",
+          "update": "Team edited",
+          "delete": "Team deleted",
+          "member_add": "Member added",
+          "member_remove": "Member removed"
+        },
+        "track": {
+          "create": "Track added",
+          "update": "Track edited",
+          "delete": "Track deleted"
+        },
+        "user": {
+          "update": "Account edited",
+          "delete": "Account deleted"
+        }
+      }
+    },
+    "admins": {
+      "title": "Admins",
+      "description": "Admins can see and change everything in this area, private details included. Only you, the master admin, decide who they are.",
+      "caption": "Admins",
+      "loadFailed": "We couldn’t load the admins",
+      "name": "Name",
+      "email": "Email",
+      "access": "Access",
+      "master": "MASTER · PROTECTED",
+      "revoke": "REVOKE",
+      "revokeTitle": "Revoke admin access?",
+      "revokeText": "{{name}} goes back to being a participant and loses access to the admin area.",
+      "revoked": "{{name}} is no longer an admin.",
+      "grantTitle": "Grant admin",
+      "search": "Find a person",
+      "searchHint": "Type part of a name or email.",
+      "searchCaption": "People found",
+      "noMatches": "Nobody matches the search",
+      "grant": "MAKE ADMIN",
+      "granted": "{{name}} is now an admin."
+    },
     "dashboard": {
       "title": "Dashboard",
       "description": "How registration is going, at a glance.",
@@ -525,6 +747,61 @@
       "participantsCsv": "PARTICIPANTS · CSV",
       "teamsCsv": "TEAMS · CSV"
     },
+    "settings": {
+      "title": "Settings",
+      "description": "Dates, place, theme, banner and leaderboard. All dates and times are Sofia time.",
+      "loadFailed": "We couldn’t load the settings",
+      "dates": "Dates",
+      "place": "Place and links",
+      "theme": "Theme",
+      "banner": "Banner",
+      "leaderboard": "Leaderboard",
+      "fields": {
+        "registrationDeadline": "Registration deadline",
+        "startsAt": "Start",
+        "endsAt": "End",
+        "mentorSelectionOpensAt": "Mentor selection opens",
+        "submissionDeadline": "Submission deadline",
+        "locationBg": "Location in Bulgarian",
+        "locationEn": "Location in English",
+        "discordUrl": "Discord link",
+        "themeBg": "Theme in Bulgarian",
+        "themeEn": "Theme in English",
+        "themeRevealed": "Theme revealed",
+        "bannerBg": "Banner in Bulgarian",
+        "bannerEn": "Banner in English",
+        "leaderboardPublished": "Leaderboard published"
+      },
+      "hints": {
+        "registrationDeadline": "Without a date, sign-ups stay open.",
+        "startsAt": "Without a date, the site says it’s still to be announced.",
+        "endsAt": "The last day of the event.",
+        "mentorSelectionOpensAt": "Without a date, teams can’t pick a mentor.",
+        "submissionDeadline": "When projects are due.",
+        "location": "One line: building, street, city.",
+        "discordUrl": "Must start with https://",
+        "themeRevealed": "Everyone sees the theme once you save.",
+        "banner": "Shown at the top of every page. With no text in either language there is no banner.",
+        "leaderboardPublished": "Everyone sees the results once you save."
+      },
+      "clear": "CLEAR",
+      "clearField": "CLEAR: {{field}}",
+      "preview": "Preview",
+      "previewLanguage": { "bg": "Bulgarian site", "en": "English site" },
+      "previewHidden": "The theme isn’t revealed yet: the site doesn’t show it until you tick “Theme revealed” and save.",
+      "noBanner": "No banner",
+      "save": "SAVE CHANGES",
+      "saved": "Settings saved.",
+      "errorLine": "{{field}}: {{message}}",
+      "invalidTime": "This isn’t a valid time in Sofia. One hour is skipped when the clocks go forward in spring.",
+      "incompleteDate": "Fill in the whole date and time, or erase all of it.",
+      "confirmTitle": "Make it public?",
+      "confirm": "PUBLISH",
+      "confirmText": {
+        "themeRevealed": "The theme becomes visible to everyone.",
+        "leaderboardPublished": "The leaderboard results become visible to everyone."
+      }
+    },
     "resource": {
       "search": "Search",
       "actions": "Actions",
@@ -536,6 +813,151 @@
       "loadFailed": "We couldn't load the list",
       "saved": "Saved.",
       "deleted": "Deleted."
+    },
+    "participants": {
+      "title": "Participants",
+      "description": "Everyone with an account, private details included. Keep what you see here among the organizers.",
+      "caption": "Participants",
+      "editTitle": "Edit participant",
+      "deleteTitle": "Delete this account?",
+      "deleteText": {
+        "participant": "{{name}} ({{email}}) loses the account and every personal detail in it. If they are alone in a team, the team goes too. This can’t be undone.",
+        "admin": "{{name}} ({{email}}) is an admin. Only the master admin can delete an admin’s account. Deleting it removes every personal detail and can’t be undone.",
+        "master_admin": "{{name}} ({{email}}) is the master admin. That account is protected and can’t be deleted."
+      },
+      "empty": "No accounts yet",
+      "noMatches": "Nobody matches the search and filters",
+      "noTeam": "No team",
+      "allergiesLine": "Allergies: {{allergies}}",
+      "complete": "COMPLETE",
+      "incomplete": "INCOMPLETE",
+      "roles": {
+        "participant": "Participant",
+        "admin": "Admin",
+        "master_admin": "Master admin"
+      },
+      "columns": {
+        "name": "Name",
+        "contact": "Email · phone",
+        "school": "School",
+        "skills": "Skills",
+        "tshirtSize": "T-shirt",
+        "team": "Team",
+        "role": "Role · profile"
+      },
+      "filters": {
+        "label": "Quick filters",
+        "teamless": "NO TEAM",
+        "incomplete": "INCOMPLETE PROFILE",
+        "clear": "CLEAR FILTERS",
+        "all": "All",
+        "role": "Role",
+        "grade": "Grade",
+        "skill": "Skill",
+        "tshirtSize": "T-shirt size"
+      },
+      "publicTitle": "Public: on their badge",
+      "privateTitle": "Only for the organizers",
+      "bio": "About them",
+      "drawing": "Drawing",
+      "drawingHint": "Remove a drawing that breaks the rules. Only the person can draw a new one.",
+      "noDrawing": "No drawing.",
+      "hasDrawing": "Has a drawing.",
+      "drawingRemoved": "The drawing will be removed when you save.",
+      "removeDrawing": "REMOVE DRAWING",
+      "keepDrawing": "KEEP IT",
+      "emailHint": "They sign in with it.",
+      "emailMasterHint": "The master admin’s address is set on the server, so it can’t be changed here.",
+      "emailAdminHint": "Only the master admin can change an admin’s email.",
+      "emailChangeTitle": "Saving a new email signs them out",
+      "emailChangeText": "The new address counts as unverified, Google sign-in is unlinked, and every session and sign-in link of both addresses stops working. They keep their profile and team, and sign in again with a link sent to the new address.",
+      "locale": "Language for emails",
+      "localeHint": "The language of the emails we send them.",
+      "forbidden": "Not allowed. Only the master admin can delete an admin or change an admin’s email, and the master admin’s address can’t be given to another account.",
+      "forbiddenMaster": "The master admin’s account is protected: it can’t be deleted and its email can’t be changed.",
+      "leaderMustTransfer": "{{name}} leads “{{team}}”, which has other members. Make another member the leader first, then delete the account."
+    },
+    "teams": {
+      "title": "Teams",
+      "description": "Every team, its members, mentor and project. Below: teams with one member or a missing project, next to the people without a team.",
+      "caption": "Teams",
+      "new": "NEW TEAM",
+      "addTitle": "New team",
+      "editTitle": "Edit team",
+      "deleteTitle": "Delete this team?",
+      "deleteText_one": "“{{name}}” and its project are deleted. Its {{count}} member stays, without a team.",
+      "deleteText_other": "“{{name}}” and its project are deleted. Its {{count}} members stay, without a team.",
+      "empty": "No teams yet",
+      "name": "Name",
+      "leader": "Leader",
+      "members": "Members",
+      "manage": "MEMBERS",
+      "track": "Track",
+      "mentor": "Mentor",
+      "project": "Project",
+      "projectFilled": "{{filled}}/{{total}} filled",
+      "choicesFailed": "We couldn’t load the people, tracks and mentors",
+      "newLeaderHint": "Someone without a team. They become its first member.",
+      "choosePerson": "Choose a person",
+      "leaderHint": "One of the members.",
+      "noTrack": "No track",
+      "noMentor": "No mentor",
+      "noTargetSize": "Not set",
+      "mentorHint": "Hidden mentors too, each with its teams and its limit.",
+      "mentorTeams": "{{used}}/{{max}} teams",
+      "hidden": "hidden",
+      "targetSize": "Target team size",
+      "stack": "Stack",
+      "openRoles": "Open roles",
+      "listHint": "One per line.",
+      "projectTitle": "Project title",
+      "projectDescription": "Project description",
+      "repoUrl": "GitHub repo",
+      "repoUrlHint": "https://github.com/owner/repo",
+      "websiteUrl": "Website",
+      "membersTitle": "Members of {{name}}",
+      "membersCount": "{{members}} members.",
+      "leaderBadge": "LEADER",
+      "remove": "REMOVE",
+      "removeTitle": "Remove this member?",
+      "removeText": "{{name}} leaves “{{team}}” and gets an email saying so.",
+      "addPerson": "Add a person",
+      "addPersonHint": "Someone in another team is moved out of it.",
+      "add": "ADD",
+      "noTeam": "no team",
+      "moveDeletesTeam": "{{name}} is the only member of “{{team}}”, so moving them deletes that team and its project.",
+      "moveTitle": "Move them and delete “{{team}}”?",
+      "move": "MOVE",
+      "added": "{{name}} is now in “{{team}}”.",
+      "removed": "{{name}} is no longer in “{{team}}”.",
+      "fix": {
+        "move": {
+          "leader_must_transfer": "This person leads a team with other members. Edit that team and make someone else its leader, then move them.",
+          "already_in_team": "This person is already in this team."
+        },
+        "remove": {
+          "leader_must_transfer": "To remove the leader, edit the team and make another member its leader first. A team’s only member can’t be removed: delete the team instead."
+        },
+        "team_full": "A team has at most 5 members. Remove someone first, or pick another team.",
+        "mentor_full": "This mentor has no free spots. Pick another one, or raise their limit under Mentors."
+      },
+      "matching": "Matching",
+      "matchingText": "Teams with one member or a missing project, next to everyone without a team. Pick a team for a person and press ADD.",
+      "incompleteTeams": "Teams with gaps · {{count}}",
+      "noIncompleteTeams": "No team has gaps",
+      "teamless": "Without a team · {{count}}",
+      "noTeamless": "Everyone is in a team",
+      "reasons": {
+        "one_member": "ONE MEMBER",
+        "missing_project_title": "NO PROJECT TITLE",
+        "missing_project_description": "NO DESCRIPTION",
+        "missing_repo_url": "NO REPO"
+      },
+      "skills": "Skills",
+      "moveInto": "Put in a team",
+      "chooseTeam": "Choose a team",
+      "schoolGrade": "Grade {{grade}}",
+      "universityYear": "University, year {{year}}"
     },
     "tracks": {
       "title": "Tracks",

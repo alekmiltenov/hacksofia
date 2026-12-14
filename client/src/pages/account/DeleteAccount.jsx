@@ -8,11 +8,12 @@ import Alert from '../../ui/Alert.jsx';
 import Button from '../../ui/Button.jsx';
 import ConfirmDialog from '../../ui/ConfirmDialog.jsx';
 import { useToast } from '../../ui/Toast.jsx';
+import { removeAvatarDraft } from './useAvatarDraft.js';
 
 // The danger zone: DELETE /api/me, after a confirm step.
 export default function DeleteAccount() {
   const { t } = useTranslation();
-  const { team, refresh, signOut } = useSession();
+  const { user, team, refresh, signOut } = useSession();
   const navigate = useNavigate();
   const showToast = useToast();
   const [isOpen, setIsOpen] = useState(false);
@@ -29,6 +30,7 @@ export default function DeleteAccount() {
       setIsOpen(false);
       return;
     }
+    removeAvatarDraft(user.id);
     navigate('/');
     showToast(t('account.delete.done'), { tone: 'success' });
     // The server already ended the session; if signing out fails, reading it again still shows nobody

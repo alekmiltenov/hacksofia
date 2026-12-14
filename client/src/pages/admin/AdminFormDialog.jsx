@@ -6,7 +6,7 @@ import Dialog from '../../ui/Dialog.jsx';
 import FormError from '../../ui/FormError.jsx';
 
 // Mounted fresh for every add or edit, so it starts from that item's values.
-export default function AdminFormDialog({ title, size, saveErrors, initialValues, Fields, submit, onSaved, onClose }) {
+export default function AdminFormDialog({ title, size, noValidate, initialValues, Fields, submit, errorText, onSaved, onClose }) {
   const { t } = useTranslation();
   const formId = useId();
   const formRef = useRef(null);
@@ -45,8 +45,8 @@ export default function AdminFormDialog({ title, size, saveErrors, initialValues
   );
   return (
     <Dialog open title={title} size={size} onClose={close} actions={actions} closeLabel={t('common.dismiss')}>
-      <form ref={formRef} id={formId} className="admin__form" onSubmit={onSubmit}>
-        {error && <FormError title={saveErrors?.[error.code] ?? errorMessage(error.code)} />}
+      <form ref={formRef} id={formId} className="admin__form" noValidate={noValidate} onSubmit={onSubmit}>
+        {error && <FormError title={errorText(error)} />}
         <Fields values={values} errors={fieldErrors} onChange={(field, value) => setValues((old) => ({ ...old, [field]: value }))} />
       </form>
     </Dialog>
