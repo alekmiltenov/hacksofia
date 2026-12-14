@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { EVENT } from '../../config.js';
 import { useEventContent } from '../../hooks/useEventContent.jsx';
 import { useTheme } from '../../hooks/useTheme.jsx';
+import { localized } from '../../i18n/format.js';
 import { prefersReducedMotion } from '../../utils/seeded.js';
 import { buildPhotoCache } from './fortPhoto.js';
 import { CAPTIONS, LOOP_END, STILL_TIME, captionAt, dotPattern, drawFrame, photoHoldEnd } from './whereRenderer.js';
@@ -14,12 +16,21 @@ function readColours(el) {
 }
 
 export default function WhereMap({ play }) {
+  const { t, i18n } = useTranslation();
   const { theme } = useTheme();
   const { venue } = useEventContent();
   const wrapRef = useRef(null);
   const canvasRef = useRef(null);
-  const state = useRef({ time: 0, running: false, raf: 0, start: 0, timer: 0, w: 0, h: 0, dpr: 1, caption: CAPTIONS[0].text });
-  const [caption, setCaption] = useState(CAPTIONS[0].text);
+  const state = useRef({ time: 0, running: false, raf: 0, start: 0, timer: 0, w: 0, h: 0, dpr: 1, caption: CAPTIONS[0].key });
+  const [caption, setCaption] = useState(CAPTIONS[0].key);
+  const labels = {
+    earth: t('where.earth'),
+    bulgaria: t('where.bulgaria'),
+    sofia: t('where.sofia'),
+    venue: EVENT.venue.name.toUpperCase(),
+    address: localized(EVENT.venue, 'address').toUpperCase(),
+  };
+  state.current.labels = labels; // the draw loop reads the pin labels from here
 
   const syncMetrics = useCallback(() => {
     const canvas = canvasRef.current;
@@ -78,7 +89,7 @@ export default function WhereMap({ play }) {
     if (prefersReducedMotion()) {
       s.time = STILL_TIME;
       render(STILL_TIME);
-      setCaption(EVENT.venue.address.toUpperCase());
+      setCaption('address');
       return;
     }
     s.running = true;
@@ -87,8 +98,8 @@ export default function WhereMap({ play }) {
       if (!s.running || !s.inView || document.hidden) return;
       s.time = Math.max(0, (now - s.start) / 1000) % LOOP_END;
       render(s.time);
-      const text = captionAt(s.time);
-      if (text !== s.caption) { s.caption = text; setCaption(text); }
+      const key = captionAt(s.time);
+      if (key !== s.caption) { s.caption = key; setCaption(key); }
       const holdEnd = photoHoldEnd(s.time);
       if (holdEnd) s.timer = setTimeout(() => { s.raf = requestAnimationFrame(frame); }, (holdEnd - s.time) * 1000);
       else s.raf = requestAnimationFrame(frame);
@@ -147,17 +158,17 @@ export default function WhereMap({ play }) {
   useEffect(() => {
     const s = state.current;
     if (s.inView && !document.hidden && syncMetrics()) render(s.time);
-  }, [theme, render, syncMetrics]);
+  }, [theme, i18n.language, render, syncMetrics]);
 
   return (
     <figure className="where">
-      <span className="facts__label font-mono">WHERE</span>
+      <span className="facts__label font-mono">{t('where.label')}</span>
       <div ref={wrapRef} className="where__map">
         <canvas ref={canvasRef} aria-hidden="true" />
-        <p className="where__caption font-mono" aria-live="off">{caption}</p>
+        <p className="where__caption font-mono" aria-live="off">{labels[caption]}</p>
       </div>
       <figcaption className="where__text">
-        <strong className="font-display">{(venue.name ?? 'Venue to be announced').toUpperCase()}</strong>
+        <strong className="font-display">{(venue.name ?? t('event.venueTba')).toUpperCase()}</strong>
         <span className="font-mono">{[venue.address, venue.coordinates].filter(Boolean).join(' · ')}</span>
       </figcaption>
     </figure>

@@ -29,20 +29,30 @@ function drawText(g, heroRect, el, outlinePx) {
   if (!el) return;
   const rect = el.getBoundingClientRect();
   const style = getComputedStyle(el);
+  const size = parseFloat(style.fontSize);
   g.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
   if ('letterSpacing' in g) g.letterSpacing = style.letterSpacing;
 
   const lines = el.innerText.split('\n').filter((line) => line.trim());
+  if (!lines.length) return;
   const lineHeight = rect.height / lines.length;
+  // Canvas text can measure a little differently from the page: stretch each line to the width on screen
+  const stretch = rect.width / Math.max(...lines.map((line) => g.measureText(line).width));
+  const x = rect.left - heroRect.left;
   lines.forEach((line, i) => {
     const m = g.measureText(line);
     const ascent = m.fontBoundingBoxAscent ?? m.actualBoundingBoxAscent;
     const descent = m.fontBoundingBoxDescent ?? m.actualBoundingBoxDescent;
     const baseline = rect.top - heroRect.top + i * lineHeight + (lineHeight - ascent - descent) / 2 + ascent;
-    const x = rect.left - heroRect.left;
+    g.save();
+    g.translate(x, baseline);
+    g.scale(stretch, 1);
     g.lineWidth = outlinePx;
-    g.strokeText(line, x, baseline);
-    g.fillText(line, x, baseline);
+    g.strokeText(line, 0, 0);
+    g.fillText(line, 0, 0);
+    // no dots in the spaces either: around the tagline's "·" they read as punctuation
+    g.fillRect(0, -size, g.measureText(line).width, size * 1.25);
+    g.restore();
   });
 }
 

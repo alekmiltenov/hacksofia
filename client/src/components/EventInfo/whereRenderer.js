@@ -1,7 +1,6 @@
 // Canvas renderer & timeline for the WHERE zoom animation (Earth → Bulgaria → Sofia → Capital Fort).
 
 import { geoGraticule10, geoInterpolate, geoOrthographic, geoPath } from 'd3-geo';
-import { EVENT } from '../../config.js';
 import { BULGARIA, LAND, METRES, NEIGHBOURS, PLACES } from './mapData.js';
 import { drawPhoto } from './fortPhoto.js';
 import { drawSofiaHalftone, sofiaLayers } from './sofiaLayers.js';
@@ -21,9 +20,9 @@ const VIEWS = [
   { t: 14.2, ...START },
 ];
 const PINS = [
-  { t: 1.4, hide: 1.9 + 0.9 * 1.6, at: PLACES.bulgaria, label: 'BULGARIA' },
-  { t: 3.5, hide: 4.0 + 0.9 * 1.6, at: PLACES.sofia, label: 'SOFIA' },
-  { t: 5.6, hide: 12.3, at: PLACES.fort, label: 'CAPITAL FORT' },
+  { t: 1.4, hide: 1.9 + 0.9 * 1.6, at: PLACES.bulgaria, label: 'bulgaria' },
+  { t: 3.5, hide: 4.0 + 0.9 * 1.6, at: PLACES.sofia, label: 'sofia' },
+  { t: 5.6, hide: 12.3, at: PLACES.fort, label: 'venue' },
 ];
 const PHOTO_START = 8.1;
 const PHOTO_LENGTH = 1.3;
@@ -31,14 +30,15 @@ const PHOTO_OUT = 11.9;
 const PHOTO_OUT_LENGTH = 0.5;
 export const LOOP_END = 14.5;
 export const STILL_TIME = 10;
+// Captions and pin labels are keys: WhereMap words them in the active language.
 export const CAPTIONS = [
-  { t: 0, text: 'EARTH' },
-  { t: 1.4, text: 'BULGARIA' },
-  { t: 3.5, text: 'SOFIA' },
-  { t: 5.6, text: EVENT.venue.name.toUpperCase() },
-  { t: PHOTO_START, text: EVENT.venue.address.toUpperCase() },
-  { t: PHOTO_OUT, text: EVENT.venue.name.toUpperCase() },
-  { t: 13.2, text: 'EARTH' },
+  { t: 0, key: 'earth' },
+  { t: 1.4, key: 'bulgaria' },
+  { t: 3.5, key: 'sofia' },
+  { t: 5.6, key: 'venue' },
+  { t: PHOTO_START, key: 'address' },
+  { t: PHOTO_OUT, key: 'venue' },
+  { t: 13.2, key: 'earth' },
 ];
 
 const EARTH_RADIUS_M = 6378137;
@@ -102,8 +102,8 @@ function zoomSpeed(time) {
 }
 
 export function captionAt(time) {
-  for (let i = CAPTIONS.length - 1; i >= 0; i--) if (time >= CAPTIONS[i].t) return CAPTIONS[i].text;
-  return CAPTIONS[0].text;
+  for (let i = CAPTIONS.length - 1; i >= 0; i--) if (time >= CAPTIONS[i].t) return CAPTIONS[i].key;
+  return CAPTIONS[0].key;
 }
 
 export function dotPattern(ctx, colour, dpr, step = 6, radius = 1.35) {
@@ -334,7 +334,7 @@ export function drawFrame(ctx, s, w, h, dpr, time, colours) {
       ctx.translate(-p[0], -p[1]);
       ctx.globalAlpha = 1 - leaving;
     }
-    drawPin(ctx, p[0], p[1], clamp((time - pin.t) / 0.6), colours, leaving > 0 ? null : pin.label, 1 - leaving);
+    drawPin(ctx, p[0], p[1], clamp((time - pin.t) / 0.6), colours, leaving > 0 ? null : s.labels[pin.label], 1 - leaving);
     if (leaving > 0) ctx.restore();
   }
   if (photo > 0) drawPhoto(ctx, w, h, dpr, photo, colours, s.photoCache);

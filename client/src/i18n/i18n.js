@@ -10,6 +10,8 @@ export const LANGUAGES = ['bg', 'en'];
 
 i18n.on('languageChanged', (language) => {
   document.documentElement.lang = language;
+  document.title = i18n.t('meta.title');
+  document.querySelector('meta[name="description"]')?.setAttribute('content', i18n.t('meta.description'));
 });
 
 i18n.use(initReactI18next).init({
