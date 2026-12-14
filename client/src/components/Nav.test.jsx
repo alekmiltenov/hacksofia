@@ -87,6 +87,15 @@ describe('Nav', () => {
     expect(menuButton()).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('moves focus to the menu button when the link it was on is hidden', () => {
+    renderNav();
+    resizeLinks(600, 600);
+    within(mainNav()).getAllByRole('link')[1].focus();
+
+    resizeLinks(601, 600);
+    expect(menuButton()).toHaveFocus();
+  });
+
   it('ignores the fonts arriving after the nav is gone', async () => {
     let fontsLoaded;
     const ready = new Promise((resolve) => { fontsLoaded = resolve; });

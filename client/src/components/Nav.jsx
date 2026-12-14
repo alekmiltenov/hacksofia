@@ -44,11 +44,14 @@ export default function Nav() {
   const { menuButtonRef, isCompact } = useCompactBar(linksRef, links.length);
   const sheetRef = useRef(null);
 
-  // When the links take the menu's place, close it so it doesn't reopen by itself the next time the bar is compact,
-  // and keep focus in the bar if it was on the menu button or in the menu
+  // Keep focus in the bar when the control it was on is hidden by the swap. When the links take the menu's place,
+  // also close the menu so it doesn't reopen by itself the next time the bar is compact.
   useLayoutEffect(() => {
-    if (isCompact) return;
     const focused = document.activeElement;
+    if (isCompact) {
+      if (linksRef.current.contains(focused)) menuButtonRef.current.focus();
+      return;
+    }
     if (focused === menuButtonRef.current || sheetRef.current?.contains(focused)) linksRef.current.querySelector('a').focus();
     setMenuOpen(false);
   }, [isCompact, menuButtonRef, linksRef]);

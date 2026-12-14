@@ -71,9 +71,10 @@ function SelectionStatus({ opensAt }) {
   const { t } = useTranslation();
   const [now, setNow] = useState(Date.now);
   // Switch to the open message when the time arrives while the page is open; a far date waits in steps
+  // It compares with the time this render used, so a cutoff that passed before the effect ran still updates the page.
   useEffect(() => {
-    const wait = new Date(opensAt) - Date.now();
-    if (!opensAt || wait <= 0) return undefined;
+    if (!opensAt || new Date(opensAt) <= now) return undefined;
+    const wait = Math.max(new Date(opensAt) - Date.now(), 0);
     const timer = setTimeout(() => setNow(Date.now()), Math.min(wait, MAX_TIMER_DELAY));
     return () => clearTimeout(timer);
   }, [opensAt, now]);

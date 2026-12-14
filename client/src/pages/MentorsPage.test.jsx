@@ -124,6 +124,21 @@ describe('MentorsPage', () => {
     expect(screen.getByText(i18n.t('mentors.selectionOpen'))).toBeInTheDocument();
   });
 
+  it('shows the open message when the opening time passes between the render and its timer', async () => {
+    const opensAt = '2027-02-01T00:00:00.000Z';
+    const cutoff = new Date(opensAt).getTime();
+    load({ opensAt });
+    // The status renders a moment before the cutoff, and everything after that runs a moment past it
+    let calls = 0;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => (calls++ === 0 ? cutoff - 1 : cutoff + 1));
+    try {
+      render(<MentorsPage />);
+      expect(await screen.findByText(i18n.t('mentors.selectionOpen'))).toBeInTheDocument();
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it('shows the loading line, then empty states for no mentors and no judges', async () => {
     load({ mentors: [], judges: [] });
     render(<MentorsPage />);
