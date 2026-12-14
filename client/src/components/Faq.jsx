@@ -1,12 +1,15 @@
 import { useId, useState } from 'react';
-import { EVENT, FAQ } from '../config.js';
+import { EVENT, getFaq } from '../config.js';
+import { useEventContent } from '../hooks/useEventContent.jsx';
 import './Faq.css';
 
 // FAQ in the footer: questions from config.js, two columns on desktop. The first one starts open.
 export default function Faq() {
   const [open, setOpen] = useState(0);
   const baseId = useId();
-  if (!FAQ.length) return null;
+  const faq = getFaq(useEventContent());
+  if (!faq.length) return null;
+  const half = Math.ceil(faq.length / 2);
   return (
     <section id="faq" aria-labelledby="faq-title">
       <div className="faq__head">
@@ -15,10 +18,10 @@ export default function Faq() {
       </div>
       {/* first half in the left column, second half in the right: on phones they stack in order */}
       <div className="faq__list">
-        {[FAQ.slice(0, Math.ceil(FAQ.length / 2)), FAQ.slice(Math.ceil(FAQ.length / 2))].map((column, c) => (
+        {[faq.slice(0, half), faq.slice(half)].map((column, c) => (
           <div key={c} className="faq__column">
             {column.map((item, k) => {
-              const i = c ? Math.ceil(FAQ.length / 2) + k : k;
+              const i = c ? half + k : k;
               const isOpen = open === i;
               const id = `${baseId}-${i}`;
               return (

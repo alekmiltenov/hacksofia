@@ -9,10 +9,12 @@ import { EVENT, HEADLINE_SPONSOR, PARTNERS, SHOW_SPONSOR_STRIPS, SPONSORS } from
 
 const EXAMPLE = {
   dates: EVENT.dates,
+  datesText: `${EVENT.dates[0]}${EVENT.dates.slice(1).toLowerCase()}, exact days coming soon`,
   calendar: EVENT.calendar,
   venue: {
     name: EVENT.venue.name,
     address: `${EVENT.venue.address}, ${EVENT.venue.city}`,
+    full: `${EVENT.venue.name}, ${EVENT.venue.address}, ${EVENT.venue.city}`,
     line: `${EVENT.venue.name} · ${EVENT.venue.city}`,
     coordinates: EVENT.venue.coordinates,
   },

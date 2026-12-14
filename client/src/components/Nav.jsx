@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { EVENT } from '../config.js';
 import { useMyRegistration } from '../hooks/useMyRegistration.js';
+import { scrollBehavior } from '../utils/seeded.js';
 import LanguageSwitch from './LanguageSwitch.jsx';
 import Logo from './Logo/Logo.jsx';
 import './Nav.css';
@@ -32,8 +33,8 @@ export default function Nav() {
     const [path, hash = ''] = to.split('#');
     if (path !== location.pathname || `#${hash}` !== (location.hash || '#')) return;
     e.preventDefault();
-    if (hash) document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' });
-    else window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (hash) document.getElementById(hash)?.scrollIntoView({ behavior: scrollBehavior() });
+    else window.scrollTo({ top: 0, behavior: scrollBehavior() });
   };
 
   return (
