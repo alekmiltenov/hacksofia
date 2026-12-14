@@ -5,6 +5,7 @@ import Badge from '../../ui/Badge.jsx';
 import Button from '../../ui/Button.jsx';
 import NotFoundPage from '../NotFoundPage.jsx';
 import AdminDashboard from './AdminDashboard.jsx';
+import AdminSettingsPage from './AdminSettingsPage.jsx';
 import AdminTracksPage from './AdminTracksPage.jsx';
 import './Admin.css';
 
@@ -12,7 +13,7 @@ import './Admin.css';
 // its issue adds the page, a <Route> below and a `to` here.
 const SECTIONS = [
   { key: 'dashboard', to: '/admin', end: true },
-  { key: 'settings' }, // #155
+  { key: 'settings', to: '/admin/settings' },
   { key: 'participants' }, // #156
   { key: 'teams' }, // #157
   { key: 'tracks', to: '/admin/tracks' },
@@ -32,6 +33,7 @@ export default function AdminArea() {
       <div className="admin__page">
         <Routes>
           <Route index element={<AdminDashboard />} />
+          <Route path="settings" element={<AdminSettingsPage />} />
           <Route path="tracks" element={<AdminTracksPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

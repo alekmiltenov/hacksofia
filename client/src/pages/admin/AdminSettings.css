@@ -1,0 +1,16 @@
+/* Event settings form. Controls come from src/ui; this only places them. */
+.admin-settings { display: grid; gap: var(--space-7); }
+.admin-settings .ui-section { margin-top: 0; } /* the form's gap already spaces them */
+.admin-settings__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--space-4) var(--space-5); align-items: start; }
+.admin-settings__grid + .ui-check { margin-top: var(--space-4); }
+.admin-settings__date { display: flex; align-items: center; gap: var(--space-2); }
+.admin-settings__save { justify-self: start; }
+
+/* Preview: the public banner, and the theme as in the home page's facts band */
+.admin-settings__preview { display: grid; align-content: start; gap: var(--space-2); margin: 0; }
+.admin-settings__preview p { margin: 0; }
+.admin-settings__caption { font-family: var(--font-mono); font-size: var(--type-label-s); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--text-3); }
+.admin-settings__no-banner { padding: 8px 16px; border: var(--border-2) dashed var(--line-2); color: var(--text-4); font-size: var(--type-body-s); text-align: center; }
+.admin-settings__theme { display: grid; gap: var(--space-2); padding: var(--space-4); border: var(--border-2) solid var(--line-2); background: var(--accent-fill-2); background-size: var(--accent-size); animation: var(--accent-anim); color: var(--black); overflow-wrap: anywhere; }
+.admin-settings__theme-label { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; }
+.admin-settings__theme-value { font-size: var(--type-display-m); line-height: 0.95; }
