@@ -38,6 +38,8 @@ Open `http://localhost:3000/api/health` to check that the server can connect to 
 
 The frontend has its own dependencies; see [client/README.md](client/README.md) to develop it. Once `client/dist` exists (run `npm ci && npm run build` in `client/` with `VITE_API_URL=/api`), the server also serves the site at its root. Restart the server after the first build. Without it, only `/api` works.
 
+To load-test the site with 500 virtual users, see [load-test/README.md](load-test/README.md).
+
 ## Deploy
 
 One Render service serves both the API and the site. The build command in `render.yaml` builds the server, then runs `npm ci` and `npm run build` in `client/` with `VITE_API_URL=/api`. Files under `/assets/` are cached for a year and `index.html` is revalidated on every visit. The Content Security Policy allows the site's own origin, Google Fonts (`fonts.googleapis.com` for the stylesheet, `fonts.gstatic.com` for the font files) and Cloudflare Turnstile (`challenges.cloudflare.com` in `script-src` and `frame-src`). The map's data is bundled, so it needs no tile server. Allow any new external host in `server/src/app.ts`.
