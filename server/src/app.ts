@@ -1,5 +1,7 @@
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import helmet from 'helmet';
+import { serveClient } from './lib/client-app.js';
 import { AppError, handleError } from './lib/errors.js';
 import { admin } from './routes/admin.js';
 import { authRoutes } from './routes/auth.js';
@@ -19,32 +21,52 @@ import { sponsors } from './routes/sponsors.js';
 import { teams } from './routes/teams.js';
 import { tracks } from './routes/tracks.js';
 
-export const app = express();
+export function createApp(clientDist: string) {
+  const app = express();
 
-app.use(helmet());
-app.use('/api/admin', (_req, res, next) => {
-  res.set('Cache-Control', 'no-store');
-  next();
-});
-app.use(express.json({ limit: '100kb' }));
-app.use('/api/admin', admin);
-app.use('/api', health);
-app.use('/api', authRoutes);
-app.use('/api', emailSignIn);
-app.use('/api', googleSignIn);
-app.use('/api', me);
-app.use('/api/judges', judges);
-app.use('/api/leaderboard', leaderboard);
-app.use('/api/mentors', mentors);
-app.use('/api/people', people);
-app.use('/api/settings', settings);
-app.use('/api', invitations);
-app.use('/api', inviteLinks);
-app.use('/api', joinRequests);
-app.use('/api/sponsors', sponsors);
-app.use('/api/teams', teams);
-app.use('/api/tracks', tracks);
-app.use('/api', () => {
-  throw new AppError(404, 'not_found', 'This API route does not exist.');
-});
-app.use(handleError);
+  app.use(
+    // The built frontend is same-origin apart from Google Fonts (client/index.html).
+    // Its map data is bundled, so no tile server is allowed. Helmet's defaults
+    // already cover the data: images it uses (tinted favicon, CSS mask).
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          'style-src': ["'self'", 'https://fonts.googleapis.com'],
+          'font-src': ["'self'", 'https://fonts.gstatic.com'],
+        },
+      },
+    }),
+  );
+  app.use('/api/admin', (_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
+  app.use(express.json({ limit: '100kb' }));
+  app.use('/api/admin', admin);
+  app.use('/api', health);
+  app.use('/api', authRoutes);
+  app.use('/api', emailSignIn);
+  app.use('/api', googleSignIn);
+  app.use('/api', me);
+  app.use('/api/judges', judges);
+  app.use('/api/leaderboard', leaderboard);
+  app.use('/api/mentors', mentors);
+  app.use('/api/people', people);
+  app.use('/api/settings', settings);
+  app.use('/api', invitations);
+  app.use('/api', inviteLinks);
+  app.use('/api', joinRequests);
+  app.use('/api/sponsors', sponsors);
+  app.use('/api/teams', teams);
+  app.use('/api/tracks', tracks);
+  app.use('/api', () => {
+    throw new AppError(404, 'not_found', 'This API route does not exist.');
+  });
+  app.use(serveClient(clientDist));
+  app.use(handleError);
+  return app;
+}
+
+export const app = createApp(
+  fileURLToPath(new URL('../../client/dist', import.meta.url)),
+);

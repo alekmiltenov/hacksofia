@@ -36,7 +36,11 @@ Docker creates `hacksofia` and `hacksofia_test` when it first initializes the da
 
 Open `http://localhost:3000/api/health` to check that the server can connect to PostgreSQL. The response is documented in [server/API.md](server/API.md).
 
+The frontend has its own dependencies; see [client/README.md](client/README.md) to develop it. Once `client/dist` exists (run `npm ci && npm run build` in `client/` with `VITE_API_URL=/api`), the server also serves the site at its root. Restart the server after the first build. Without it, only `/api` works.
+
 ## Deploy
+
+One Render service serves both the API and the site. The build command in `render.yaml` builds the server, then runs `npm ci` and `npm run build` in `client/` with `VITE_API_URL=/api`. Files under `/assets/` are cached for a year and `index.html` is revalidated on every visit. The Content Security Policy allows the site's own origin plus Google Fonts (`fonts.googleapis.com` for the stylesheet, `fonts.gstatic.com` for the font files). The map's data is bundled, so it needs no tile server. Allow any new external host in `server/src/app.ts`.
 
 - [ ] In Render, connect GitHub and create a [Blueprint](https://render.com/docs/infrastructure-as-code) from this repository's `main` branch. It provisions a paid Node web service and private paid PostgreSQL in Frankfurt. Leave `PORT` to Render and `TEST_DATABASE_URL` unset. Set `NODE_ENV=production` for both staging and production. Keep the staging `DATABASE_URL` supplied by the Blueprint.
 - [ ] Fill the environment values in Render. Set `MASTER_ADMIN_EMAIL` to the organizer's email, generate a unique `BETTER_AUTH_SECRET` as shown above, and set `BETTER_AUTH_URL` to the environment's HTTPS origin. For Google sign-in, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` and register `<HTTPS origin>/api/auth/callback/google` on the Google OAuth web client. Leave both credentials unset to disable Google sign-in.

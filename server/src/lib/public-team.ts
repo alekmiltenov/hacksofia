@@ -14,6 +14,9 @@ export const publicTeamSelect = {
   projectDescription: true,
   repoUrl: true,
   websiteUrl: true,
+  stack: true,
+  openRoles: true,
+  targetSize: true,
   mentor: {
     select: {
       id: true,
@@ -37,6 +40,9 @@ export function serializePublicTeam(team: PublicTeam) {
     members: team.members.map(serializePublicProfile),
     mentor: team.mentor,
     track: team.track,
+    stack: team.stack,
+    openRoles: team.openRoles,
+    targetSize: team.targetSize,
     project: {
       title: team.projectTitle,
       description: team.projectDescription,
@@ -54,6 +60,9 @@ export function teamSnapshot(team: ReturnType<typeof serializePublicTeam>) {
     memberIds: team.members.map(({ id }) => id),
     trackId: team.track?.id ?? null,
     mentorId: team.mentor?.id ?? null,
+    stack: team.stack,
+    openRoles: team.openRoles,
+    targetSize: team.targetSize,
     project: team.project,
   };
 }

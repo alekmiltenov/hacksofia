@@ -12,6 +12,7 @@ export const publicProfileSelect = {
   skills: true,
   github: true,
   bio: true,
+  avatar: true,
   teamId: true,
 } as const satisfies Prisma.UserSelect;
 
@@ -24,6 +25,7 @@ export function serializePublicProfile(user: PublicProfileUser) {
     skills: user.skills,
     github: user.github,
     bio: user.bio,
+    avatar: user.avatar,
     lookingForTeam: user.teamId === null,
   };
 }
