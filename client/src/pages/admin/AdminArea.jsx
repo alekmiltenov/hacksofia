@@ -11,6 +11,7 @@ import AdminJudgesPage from './AdminJudgesPage.jsx';
 import AdminLogPage from './AdminLogPage.jsx';
 import AdminMentorsPage from './AdminMentorsPage.jsx';
 import AdminParticipantsPage from './AdminParticipantsPage.jsx';
+import AdminSettingsPage from './AdminSettingsPage.jsx';
 import AdminSponsorsPage from './AdminSponsorsPage.jsx';
 import AdminTeamsPage from './AdminTeamsPage.jsx';
 import AdminTracksPage from './AdminTracksPage.jsx';
@@ -20,7 +21,7 @@ import './Admin.css';
 // its issue adds the page, a <Route> below and a `to` here.
 const SECTIONS = [
   { key: 'dashboard', to: '/admin', end: true },
-  { key: 'settings' }, // #155
+  { key: 'settings', to: '/admin/settings' },
   { key: 'participants', to: '/admin/participants' },
   { key: 'teams', to: '/admin/teams' },
   { key: 'tracks', to: '/admin/tracks' },
@@ -43,6 +44,7 @@ export default function AdminArea() {
       <div className="admin__page">
         <Routes>
           <Route index element={<AdminDashboard />} />
+          <Route path="settings" element={<AdminSettingsPage />} />
           <Route path="participants" element={<AdminParticipantsPage />} />
           <Route path="teams" element={<AdminTeamsPage />} />
           <Route path="tracks" element={<AdminTracksPage />} />

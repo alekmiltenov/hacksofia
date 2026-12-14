@@ -81,6 +81,9 @@ itself; the screens only follow it.
 - **Calls:** `api/adminApi.js`, through the same `request` as the public calls, so errors are `ApiError`s with `code` and
   `fields` for `errorMessage()`. The CSV exports are plain links (`PARTICIPANTS_CSV_URL`, `TEAMS_CSV_URL`).
 - **Dashboard:** `AdminDashboard.jsx`, the counts and the CSV downloads.
+- **Settings:** `AdminSettingsPage.jsx` loads them; `SettingsForm.jsx` saves only what changed (`settingsForm.js`) and asks
+  before revealing the theme or publishing the leaderboard. Dates are typed in Sofia time and sent with its offset
+  (`sofiaTime.js`).
 - **Participants:** `AdminParticipantsPage.jsx`, every account with its private details, on `AdminResource` with extra
   filters (`ParticipantFilters.jsx`) and no "new" button (accounts come from signing in). The edit form
   (`ParticipantFields.jsx`, `participant.js`) uses the account page's profile rules and words (`pages/account/profile.js`),
