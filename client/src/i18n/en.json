@@ -401,8 +401,23 @@
       "text": "Soon you’ll draw your own dot doodle here, shown on your team’s page."
     },
     "inbox": {
-      "title": "Your inbox is coming",
-      "text": "Soon your team invitations and join requests will show up here."
+      "invitations": "Invitations",
+      "joinRequests": "Your join requests",
+      "members_one": "{{count}} member",
+      "members_other": "{{count}} members",
+      "pending_one": "{{count}} pending",
+      "pending_other": "{{count}} pending",
+      "accept": "ACCEPT",
+      "acceptLabel": "ACCEPT the invitation from {{team}}",
+      "decline": "DECLINE",
+      "declineLabel": "DECLINE the invitation from {{team}}",
+      "cancel": "CANCEL REQUEST",
+      "cancelLabel": "CANCEL REQUEST to join {{team}}",
+      "declined": "Invitation declined.",
+      "cancelled": "Request cancelled.",
+      "openProfile": "GO TO PROFILE",
+      "emptyTitle": "Nothing pending",
+      "emptyText": "Team invitations and your join requests show up here."
     },
     "language": {
       "label": "Language for emails and the site",

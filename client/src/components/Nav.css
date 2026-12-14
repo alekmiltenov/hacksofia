@@ -71,7 +71,9 @@
   .nav__indicator, .nav__ghost { transition: opacity 0.2s; }
 }
 
-.nav__register { display: inline-flex; align-items: center; white-space: nowrap; font-size: 13px; text-decoration: none; box-shadow: 4px 4px 0 var(--white); }
+.nav__register { position: relative; display: inline-flex; align-items: center; white-space: nowrap; font-size: 13px; text-decoration: none; box-shadow: 4px 4px 0 var(--white); }
+/* the pending count sits on the corner, so it takes no width from the name */
+.nav__register .ui-badge { position: absolute; top: -8px; right: -8px; border-color: var(--black); }
 /* Signed in, the register button shows the person's name: long names are cut short */
 .nav__register-label { flex-shrink: 0; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
 .nav__sheet-sign-out { margin: 12px 0; }

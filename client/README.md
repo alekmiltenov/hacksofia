@@ -59,8 +59,9 @@ Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `
   signs out on the server and refreshes. Without a backend nobody is ever signed in.
 - **After sign-in** people with an incomplete profile go to `/account` (`pages/AccountPage.jsx`), which says why: no team
   until the profile is complete. Its parts (`pages/account/`) are tabs on wider screens and stacked on phones: the
-  profile form (rules in `profile.js`, matching `server/src/schemas/profile.ts`), placeholders for the avatar and the
-  inbox, the language (saved as `locale` for emails, and switches the site) and deleting the account.
+  profile form (rules in `profile.js`, matching `server/src/schemas/profile.ts`), a placeholder for the avatar, the inbox
+  (pending invitations and join requests, counted on its tab and the nav's account link), the language (saved as
+  `locale` for emails, and switches the site) and deleting the account.
 
 ## Admin area
 
