@@ -1,10 +1,12 @@
-import { TICKER } from '../config.js';
+import { getTicker } from '../config.js';
+import { useEventContent } from '../hooks/useEventContent.jsx';
 import Marquee from './Marquee.jsx';
 import './Ticker.css';
 
 // The tilted white strip that overlaps the bottom of the hero.
 export default function Ticker() {
-  const lines = [...TICKER, ...TICKER];
+  const ticker = getTicker(useEventContent());
+  const lines = [...ticker, ...ticker];
   return (
     <div className="ticker ink-block font-display" aria-hidden="true">
       <Marquee seconds={24}>

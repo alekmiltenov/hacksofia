@@ -65,3 +65,69 @@ export function fromRegistrationResponse(raw) {
   const captainId = String(pick(raw, 'captainId', 'captain_id') ?? pick(raw.captain, 'id') ?? team.members[0]?.id ?? '');
   return { team, captainId };
 }
+
+// Event dates are Sofia dates, wherever the visitor is.
+const SOFIA = { timeZone: 'Europe/Sofia' };
+const FULL_DATE = new Intl.DateTimeFormat('en-GB', { ...SOFIA, day: 'numeric', month: 'long', year: 'numeric' });
+const DAY_MONTH = new Intl.DateTimeFormat('en-GB', { ...SOFIA, day: 'numeric', month: 'long' });
+const MONTH_NUMBERS = new Intl.DateTimeFormat('en-GB', { ...SOFIA, month: 'numeric', year: 'numeric' });
+
+/**
+ * GET /settings → what the site shows about the event. Bulgarian first, English as the fallback.
+ * Anything an admin hasn't set becomes a placeholder: never guess an event fact.
+ */
+export function toEventSettings(raw) {
+  const startsAt = raw.startsAt ? new Date(raw.startsAt) : null;
+  const endsAt = raw.endsAt ? new Date(raw.endsAt) : null;
+  let dates = 'DATE TBA';
+  if (startsAt) dates = (endsAt ? FULL_DATE.formatRange(startsAt, endsAt) : FULL_DATE.format(startsAt)).toUpperCase();
+  return {
+    dates,
+    calendar: startsAt && toCalendarMonth(startsAt),
+    venue: toVenue(raw.locationBg || raw.locationEn),
+    theme: (raw.themeBg || raw.themeEn || 'to be revealed').toUpperCase(),
+    themeRevealed: Boolean(raw.themeRevealed),
+    signUp: toSignUp(raw.registrationDeadline),
+    discordUrl: raw.discordUrl || null,
+    banner: raw.bannerBg || raw.bannerEn || null,
+    leaderboardPublished: Boolean(raw.leaderboardPublished),
+  };
+}
+
+/** GET /sponsors → the first alpha sponsor gets the big card, partners their own strip, the rest the sponsor strip. */
+export function toSponsors(raw) {
+  const all = raw.map((s) => ({ name: s.name, tier: s.tier.toUpperCase(), logo: s.logoUrl, url: s.websiteUrl }));
+  const headlineSponsor = all.find((s) => s.tier === 'ALPHA') ?? null;
+  return {
+    headlineSponsor,
+    sponsors: all.filter((s) => s !== headlineSponsor && s.tier !== 'PARTNER'),
+    partners: all.filter((s) => s.tier === 'PARTNER').map((s) => s.name),
+  };
+}
+
+/** GET /tracks → track names. */
+export function toTracks(raw) {
+  return { tracks: raw.map((track) => track.nameBg || track.nameEn) };
+}
+
+/** The month the WHEN calendar flips to: { year, month: 1–12 } */
+function toCalendarMonth(date) {
+  const parts = MONTH_NUMBERS.formatToParts(date);
+  const part = (type) => Number(parts.find((p) => p.type === type).value);
+  return { year: part('year'), month: part('month') };
+}
+
+// The location is one line, e.g. "Venue name, street, city": the first part is the venue's name.
+// The coordinates belong to the drawn map, so they come from config.js.
+function toVenue(location) {
+  if (!location) return { name: null, address: '', line: 'VENUE TO BE ANNOUNCED', coordinates: '' };
+  const [name, ...rest] = location.split(',');
+  return { name: name.trim(), address: rest.join(',').trim(), line: location, coordinates: EVENT.venue.coordinates };
+}
+
+// No deadline set means sign-ups are open.
+function toSignUp(deadline) {
+  if (!deadline) return { isOpen: true, when: 'OPEN NOW' };
+  if (new Date(deadline) <= new Date()) return { isOpen: false, when: 'CLOSED' };
+  return { isOpen: true, when: `OPEN UNTIL ${DAY_MONTH.format(new Date(deadline)).toUpperCase()}` };
+}

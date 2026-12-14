@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { EVENT, HERO } from '../../config.js';
 import { useTheme } from '../../hooks/useTheme.jsx';
 import { useDeviceTilt, useTiltPermission } from '../../hooks/useDeviceTilt.js';
+import { useEventContent } from '../../hooks/useEventContent.jsx';
 import { prefersReducedMotion } from '../../utils/seeded.js';
 import { flowPhase, heroColours, isAnimated, isMono } from '../../utils/theme.js';
 import Logo from '../Logo/Logo.jsx';
@@ -19,6 +20,7 @@ const isTouchDevice = () => window.matchMedia('(hover: none)').matches;
 // `grid` is the dot picture (default: dotGrid.js, NDK). Other editions pass their own, e.g. dotGrid.nevsky.js.
 export default function HalftoneHero({ onRegisterClick, grid = DOT_GRID }) {
   const { theme } = useTheme();
+  const { dates, venue } = useEventContent();
   const [inverted, setInverted] = useState(false);
   const [glitching, setGlitching] = useState(false);
 
@@ -59,7 +61,7 @@ export default function HalftoneHero({ onRegisterClick, grid = DOT_GRID }) {
         <span ref={taglineRef} className="hero__tagline font-mono">
           <span>{EVENT.durationHours}H HACKATHON</span>
           <span className="hero__tagline-dot"> · </span>
-          <span>{EVENT.dates}</span>
+          <span>{dates}</span>
         </span>
       </div>
       <div className="hero__footer">
@@ -68,7 +70,7 @@ export default function HalftoneHero({ onRegisterClick, grid = DOT_GRID }) {
           <button type="button" className="hero__tilt font-mono" onClick={tiltPermission.request}>↻ TAP TO TILT</button>
         )}
         <span className="hero__location font-mono">
-          {EVENT.venue.name.toUpperCase()} · {EVENT.venue.city.toUpperCase()} · {EVENT.venue.coordinates}
+          {[venue.line.toUpperCase(), venue.coordinates].filter(Boolean).join(' · ')}
         </span>
       </div>
     </section>
@@ -142,6 +144,7 @@ function useHeroAnimation({ heroRef, canvasRef, titleRef, titleCanvasRef, taglin
       maskNeedsUpdate = true;
     });
     resizeObserver.observe(canvas);
+    resizeObserver.observe(taglineRef.current); // the dates in it can arrive after the first draw
     let resizeTimer = 0;
     const onResize = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { maskNeedsUpdate = true; }, 150); };
     window.addEventListener('resize', onResize);
