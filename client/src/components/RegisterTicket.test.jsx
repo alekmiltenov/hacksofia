@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { getMe, requestSignInLink } from '../api/hackathonApi.js';
+import { getGoogleSignInUrl, getMe, requestSignInLink } from '../api/hackathonApi.js';
 import { SessionProvider } from '../hooks/useSession.jsx';
 import i18n from '../i18n/i18n.js';
 import { ToastProvider } from '../ui/Toast.jsx';
@@ -90,4 +90,25 @@ it('shows who is signed in and sends an incomplete profile on to the profile ste
   expect(await screen.findByText('HI, ANA.')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'FINISH YOUR PROFILE →' })).toHaveAttribute('href', '/account');
   expect(screen.queryByRole('textbox', { name: 'Email address' })).not.toBeInTheDocument();
+});
+
+it('marks the Google button busy while it fetches the address, and ignores a second click', async () => {
+  vi.mocked(getGoogleSignInUrl).mockReturnValue(new Promise(() => {}));
+  renderTicket();
+  const google = screen.getByRole('button', { name: /CONTINUE WITH GOOGLE/ });
+
+  await userEvent.click(google);
+  await userEvent.click(google);
+
+  expect(google).toHaveAttribute('aria-busy', 'true');
+  expect(getGoogleSignInUrl).toHaveBeenCalledTimes(1);
+});
+
+it('turns the Google button off while the email link is being sent', async () => {
+  vi.mocked(requestSignInLink).mockReturnValue(new Promise(() => {}));
+  renderTicket();
+
+  await sendLink('ana@example.com');
+
+  expect(screen.getByRole('button', { name: /CONTINUE WITH GOOGLE/ })).toBeDisabled();
 });

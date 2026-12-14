@@ -1,0 +1,58 @@
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { listTeams } from '../api/hackathonApi.js';
+import i18n from '../i18n/i18n.js';
+import TeamsHall from './TeamsHall.jsx';
+
+vi.mock('../api/client.js', () => ({ USE_MOCK_DATA: false }));
+vi.mock('../api/hackathonApi.js', () => ({ listTeams: vi.fn() }));
+
+const member = (id) => ({ id, name: `Person ${id}` });
+const team = (id, name, taken) => ({ id, name, size: 5, openRoles: [], members: Array.from({ length: taken }, (_, i) => member(`${id}${i}`)) });
+
+function renderHall() {
+  render(
+    <MemoryRouter>
+      <TeamsHall />
+    </MemoryRouter>,
+  );
+}
+
+beforeAll(() => i18n.changeLanguage('en'));
+
+beforeEach(() => {
+  vi.mocked(listTeams).mockReset();
+});
+
+it('says it is loading under the section heading', () => {
+  vi.mocked(listTeams).mockReturnValue(new Promise(() => {}));
+  renderHall();
+
+  expect(screen.getByRole('heading', { level: 2, name: 'TEAMS' })).toBeInTheDocument();
+  expect(screen.getByText('LOADING THE HALL…')).toBeInTheDocument();
+});
+
+it('raises an alert when the teams cannot load', async () => {
+  vi.mocked(listTeams).mockRejectedValue(new Error('down'));
+  renderHall();
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('COULDN’T LOAD TEAMS');
+});
+
+it('links a team with open seats and both ways in', async () => {
+  vi.mocked(listTeams).mockResolvedValue([team('t1', 'Null Pointers', 2)]);
+  renderHall();
+
+  expect(await screen.findByRole('link', { name: 'ASK →' })).toHaveAttribute('href', '/teams/t1');
+  expect(screen.getByRole('link', { name: 'ALL 1 TEAM →' })).toHaveAttribute('href', '/teams');
+  expect(screen.getByRole('link', { name: 'SIGN UP TO JOIN' })).toHaveAttribute('href', '/#register');
+});
+
+it('says so when every team is full', async () => {
+  vi.mocked(listTeams).mockResolvedValue([team('t1', 'Full House', 5)]);
+  renderHall();
+
+  expect(await screen.findByText('Every team is full right now. Start your own.')).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'ASK →' })).not.toBeInTheDocument();
+});
