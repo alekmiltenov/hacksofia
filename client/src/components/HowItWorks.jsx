@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
 import { getSteps } from '../config.js';
 import { useEventContent } from '../hooks/useEventContent.jsx';
 import { useInView } from '../hooks/useInView.js';
+import Button from '../ui/Button.jsx';
+import PageHeader from '../ui/PageHeader.jsx';
 import './HowItWorks.css';
 
 // HOW IT WORKS: five steps from sign-up to pitch. Steps marked `now` in config.js are lit up,
@@ -12,12 +13,13 @@ export default function HowItWorks() {
   const [ref, inView] = useInView({ threshold: 0.25 });
   const steps = getSteps(useEventContent(), t);
   return (
-    <section id="how" className="section how" aria-labelledby="how-title">
+    <section id="how" className="section how" aria-label={t('how.title')}>
       <div className="container">
-        <div className="section-head">
-          <h2 id="how-title" className="section-title font-display">{t('how.title')}</h2>
-          <Link to="/#register" className="how__cta font-mono">{t('how.cta')}</Link>
-        </div>
+        <PageHeader
+          titleAs="h2"
+          title={t('how.title')}
+          actions={<Button variant="ghost" size="s" to="/#register">{t('how.cta')}</Button>}
+        />
         <ol ref={ref} className={`how__steps${inView ? ' how__steps--in' : ''}`}>
           {steps.map((step, i) => {
             const next = steps[i + 1];

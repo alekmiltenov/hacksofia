@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { THEMES } from '../config.js';
 import { useTheme } from '../hooks/useTheme.jsx';
+import Button from '../ui/Button.jsx';
+import Card from '../ui/Card.jsx';
 import { gradientCss, isAnimated, themeConfigLine, isLightPage, WHITE, BLACK } from '../utils/theme.js';
 import './ThemePicker.css';
 
@@ -47,7 +49,7 @@ export default function ThemePicker() {
   return (
     <div className={`theme-picker font-mono${open ? ' theme-picker--open' : ''}`}>
       {open && (
-        <div className="theme-picker__panel" role="group" aria-label={t('themePicker.label')}>
+        <Card className="theme-picker__panel" role="group" aria-label={t('themePicker.label')}>
           <div className="theme-picker__now">
             <span className="theme-picker__label">{t('themePicker.now')}</span>
             <b>{t(`themePicker.names.${theme.name}`, theme.name).toUpperCase()}</b>
@@ -67,16 +69,16 @@ export default function ThemePicker() {
           <BannerPicker banner={theme.banner} onChange={setBanner} />
           <CustomTheme theme={theme} onChange={pickTheme} />
           <CopyButton theme={theme} />
-        </div>
+        </Card>
       )}
-      <button type="button" className="theme-picker__toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <Button variant="chip" size="s" className="theme-picker__toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span
           className={`theme-picker__dot${isAnimated(theme) ? ' theme-picker__flow' : ''}`}
           style={{ background: swatchBackground(theme) }}
           aria-hidden="true"
         />
         {t('themePicker.toggle')}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -105,7 +107,7 @@ function BannerPicker({ banner, onChange }) {
     <section className="theme-picker__group">
       <span className="theme-picker__label">{t('themePicker.banner')}</span>
       <div className="theme-picker__banner">
-        <button type="button" className="theme-picker__chip" aria-pressed={!banner} onClick={() => onChange(null)}>{t('themePicker.auto')}</button>
+        <Button variant="chip" size="s" aria-pressed={!banner} onClick={() => onChange(null)}>{t('themePicker.auto')}</Button>
         <button
           type="button"
           className="theme-picker__swatch"
@@ -152,14 +154,15 @@ function CustomTheme({ theme, onChange }) {
         <ColourInput label={t('themePicker.colour', { number: 2 })} value={colorB} onChange={(b) => update({ b })} />
         <div className="theme-picker__styles">
           {CUSTOM_STYLES.map((style) => (
-            <button
+            <Button
               key={style.style}
-              type="button"
+              variant="chip"
+              size="s"
               aria-pressed={theme.name === 'Custom' && style === activeStyle}
               onClick={() => update({ style })}
             >
               {t(`themePicker.styles.${style.style}`)}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -189,8 +192,8 @@ function CopyButton({ theme }) {
     setTimeout(() => setStatus(''), 1600);
   };
   return (
-    <button type="button" className="theme-picker__copy" onClick={copy} title={t('themePicker.copyHint')}>
+    <Button variant="chip" size="s" onClick={copy} title={t('themePicker.copyHint')}>
       {t(`themePicker.${status || 'copy'}`)}
-    </button>
+    </Button>
   );
 }
