@@ -11,6 +11,7 @@ import AdminJudgesPage from './AdminJudgesPage.jsx';
 import AdminLogPage from './AdminLogPage.jsx';
 import AdminMentorsPage from './AdminMentorsPage.jsx';
 import AdminSponsorsPage from './AdminSponsorsPage.jsx';
+import AdminTeamsPage from './AdminTeamsPage.jsx';
 import AdminTracksPage from './AdminTracksPage.jsx';
 import './Admin.css';
 
@@ -20,7 +21,7 @@ const SECTIONS = [
   { key: 'dashboard', to: '/admin', end: true },
   { key: 'settings' }, // #155
   { key: 'participants' }, // #156
-  { key: 'teams' }, // #157
+  { key: 'teams', to: '/admin/teams' },
   { key: 'tracks', to: '/admin/tracks' },
   { key: 'mentors', to: '/admin/mentors' },
   { key: 'judges', to: '/admin/judges' },
@@ -41,6 +42,7 @@ export default function AdminArea() {
       <div className="admin__page">
         <Routes>
           <Route index element={<AdminDashboard />} />
+          <Route path="teams" element={<AdminTeamsPage />} />
           <Route path="tracks" element={<AdminTracksPage />} />
           <Route path="mentors" element={<AdminMentorsPage />} />
           <Route path="judges" element={<AdminJudgesPage />} />
