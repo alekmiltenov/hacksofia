@@ -18,35 +18,38 @@ Field paths use dots for nesting and numeric array indexes. An empty path refers
 
 All text fields are trimmed of surrounding whitespace, must be well-formed Unicode without NUL characters, and reject empty strings after trimming with `400 validation_failed` (except `bannerBg` and `bannerEn` in `PATCH /api/admin/settings`, where an empty or whitespace-only string clears the public banner). Use `null` to clear nullable fields. All `https://` URL fields are trimmed, well-formed, at most 500 characters, and reject whitespace or control characters.
 
-| HTTP status | Code                         | When it occurs                                                                                                         |
-| ----------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| 400         | `invalid_sign_in_link`       | The email sign-in link is invalid or expired.                                                                          |
-| 400         | `validation_failed`          | Schema validation failed, JSON is malformed, or the body uses an unsupported media type, charset, or content encoding. |
-| 401         | `not_logged_in`              | The operation requires a valid session.                                                                                |
-| 403         | `forbidden`                  | The request fails an origin, authorization, or OAuth check.                                                            |
-| 403         | `turnstile_failed`           | The Turnstile challenge failed.                                                                                        |
-| 404         | `not_found`                  | An API route or resource was not found.                                                                                |
-| 409         | `already_in_team`            | The caller or target user already belongs to a team.                                                                   |
-| 409         | `already_leader`             | The proposed leader is already leading the team.                                                                       |
-| 409         | `email_taken`                | Another account already uses this email address.                                                                       |
-| 409         | `invitation_already_pending` | The team already has a pending invitation for this user.                                                               |
-| 409         | `invitation_not_pending`     | The invitation is no longer pending.                                                                                   |
-| 409         | `leader_must_transfer`       | A leader tried to remove themselves, or tried to leave or delete their account while other members remain.             |
-| 409         | `mentor_already_chosen`      | The team has already chosen a mentor.                                                                                  |
-| 409         | `mentor_full`                | The mentor has no free spots or has more assigned teams than the requested capacity.                                   |
-| 409         | `mentor_selection_closed`    | Mentor selection has not opened yet.                                                                                   |
-| 409         | `profile_incomplete`         | The caller needs to complete their profile before creating or joining a team.                                          |
-| 409         | `registration_closed`        | Registration is closed for new accounts.                                                                               |
-| 409         | `request_already_pending`    | The user already has a pending join request for this team.                                                             |
-| 409         | `request_not_pending`        | The join request is no longer pending.                                                                                 |
-| 409         | `team_full`                  | The team already has five members.                                                                                     |
-| 409         | `team_name_taken`            | Another team already uses the name, ignoring case.                                                                     |
-| 413         | `payload_too_large`          | The JSON body exceeds 100 KB (102,400 bytes).                                                                          |
-| 429         | `too_many_requests`          | The request exceeded a rate limit.                                                                                     |
-| 500         | `internal_error`             | An unexpected error occurred. The response message is generic.                                                         |
-| 503         | `database_unavailable`       | The database health check failed.                                                                                      |
-| 503         | `email_delivery_failed`      | An outgoing email could not be delivered.                                                                              |
-| 503         | `turnstile_unavailable`      | The Turnstile verification service could not be reached.                                                               |
+| HTTP status | Code                             | When it occurs                                                                                                         |
+| ----------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 400         | `invalid_sign_in_link`           | The email sign-in link is invalid or expired.                                                                          |
+| 400         | `validation_failed`              | Schema validation failed, JSON is malformed, or the body uses an unsupported media type, charset, or content encoding. |
+| 401         | `not_logged_in`                  | The operation requires a valid session.                                                                                |
+| 403         | `forbidden`                      | The request fails an origin, authorization, or OAuth check.                                                            |
+| 403         | `turnstile_failed`               | The Turnstile challenge failed.                                                                                        |
+| 404         | `not_found`                      | An API route or resource was not found.                                                                                |
+| 409         | `already_in_team`                | The caller or target user already belongs to a team.                                                                   |
+| 409         | `already_leader`                 | The proposed leader is already leading the team.                                                                       |
+| 409         | `email_taken`                    | Another account already uses this email address.                                                                       |
+| 409         | `invitation_already_pending`     | The team already has a pending invitation for this user.                                                               |
+| 409         | `invitation_not_pending`         | The invitation is no longer pending.                                                                                   |
+| 409         | `leader_must_transfer`           | A leader tried to remove themselves, or tried to leave or delete their account while other members remain.             |
+| 409         | `mentor_already_chosen`          | The team has already chosen a mentor.                                                                                  |
+| 409         | `mentor_full`                    | The mentor has no free spots or has more assigned teams than the requested capacity.                                   |
+| 409         | `mentor_selection_closed`        | Mentor selection has not opened yet.                                                                                   |
+| 409         | `profile_incomplete`             | The caller needs to complete their profile before creating or joining a team.                                          |
+| 409         | `registration_closed`            | Registration is closed for new accounts.                                                                               |
+| 409         | `request_already_pending`        | The user already has a pending join request for this team.                                                             |
+| 409         | `request_not_pending`            | The join request is no longer pending.                                                                                 |
+| 409         | `submission_deadline_changed`    | The submission deadline changed while a manual snapshot ran; nothing was saved.                                        |
+| 409         | `submission_deadline_not_passed` | A manual snapshot was requested before the submission deadline.                                                        |
+| 409         | `submission_deadline_not_set`    | A manual snapshot was requested with no submission deadline set.                                                       |
+| 409         | `team_full`                      | The team already has five members.                                                                                     |
+| 409         | `team_name_taken`                | Another team already uses the name, ignoring case.                                                                     |
+| 413         | `payload_too_large`              | The JSON body exceeds 100 KB (102,400 bytes).                                                                          |
+| 429         | `too_many_requests`              | The request exceeded a rate limit.                                                                                     |
+| 500         | `internal_error`                 | An unexpected error occurred. The response message is generic.                                                         |
+| 503         | `database_unavailable`           | The database health check failed.                                                                                      |
+| 503         | `email_delivery_failed`          | An outgoing email could not be delivered.                                                                              |
+| 503         | `turnstile_unavailable`          | The Turnstile verification service could not be reached.                                                               |
 
 ## `GET /api/health`
 
