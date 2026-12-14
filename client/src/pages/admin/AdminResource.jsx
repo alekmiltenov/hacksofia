@@ -125,7 +125,7 @@ export default function AdminResource({ texts, load, columns, searchText, toForm
         cancelLabel={t('admin.resource.cancel')}
         loading={isDeleteBusy}
         onConfirm={confirmDelete}
-        onCancel={() => setDeleting(null)}
+        onCancel={() => !isDeleteBusy && setDeleting(null)}
       >
         <p>{deleting && texts.deleteText(deleting)}</p>
       </ConfirmDialog>
@@ -155,14 +155,16 @@ function FormDialog({ title, initialValues, Fields, submit, onSaved, onClose }) 
     }
   }
 
+  // Closing mid-save would hide whether the save went through
+  const close = () => !isSaving && onClose();
   const actions = (
     <>
-      <Button variant="outline" onClick={onClose}>{t('admin.resource.cancel')}</Button>
+      <Button variant="outline" onClick={close}>{t('admin.resource.cancel')}</Button>
       <Button type="submit" form={formId} loading={isSaving}>{t('admin.resource.save')}</Button>
     </>
   );
   return (
-    <Dialog open title={title} onClose={onClose} actions={actions} closeLabel={t('common.dismiss')}>
+    <Dialog open title={title} onClose={close} actions={actions} closeLabel={t('common.dismiss')}>
       <form id={formId} className="admin__form" onSubmit={onSubmit}>
         {error && <FormError title={errorMessage(error.code)} />}
         <Fields values={values} errors={fieldErrors} onChange={(field, value) => setValues((old) => ({ ...old, [field]: value }))} />

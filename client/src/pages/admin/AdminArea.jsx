@@ -46,7 +46,7 @@ function AdminMenu() {
   const { pathname } = useLocation();
   const [openedOn, setOpenedOn] = useState(null); // closes by itself on the next page
   const isOpen = openedOn === pathname;
-  const current = SECTIONS.find((section) => section.to === pathname);
+  const current = SECTIONS.find((section) => section.to === pathname.replace(/\/$/, ''));
 
   return (
     <nav className={`admin__menu${isOpen ? ' admin__menu--open' : ''}`} aria-label={t('admin.menuLabel')}>
