@@ -35,6 +35,9 @@ services:
         sync: false
       - key: TURNSTILE_SECRET_KEY
         sync: false
+      # Optional: a read-only token for public repos, for the repo snapshot.
+      - key: GITHUB_TOKEN
+        sync: false
       # The client build reads it: the Turnstile widget's site key.
       - key: VITE_TURNSTILE_SITE_KEY
         sync: false
