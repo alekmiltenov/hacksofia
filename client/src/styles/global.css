@@ -125,7 +125,7 @@ a { color: inherit; }
 .dots { background: radial-gradient(circle, var(--dot-colour, var(--grey-line)) 1.4px, transparent 1.7px) 0 0 / 10px 10px; }
 
 @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-.marquee:hover > div { animation-play-state: paused; }
+.marquee:is(:hover, [data-paused]) > div { animation-play-state: paused; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

@@ -26,3 +26,4 @@ export function initials(name = '') {
 }
 
 export const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const scrollBehavior = () => (prefersReducedMotion() ? 'auto' : 'smooth');

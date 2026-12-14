@@ -1,4 +1,5 @@
 import './styles/global.css'; // first, so component styles can override it
+import './i18n/i18n.js';
 import React, { lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, HashRouter, Route, Routes } from 'react-router-dom';

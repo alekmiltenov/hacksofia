@@ -75,10 +75,17 @@ src/
     TeamsHall.jsx        ← TEAMS on the home page: one chunky table per team, as long as the team is big;
                            filled seat = confirmed, hollow = open; full team = solid table. Hover a table for the team.
     HowItWorks.jsx       ← the five steps (text in getSteps in config.js)
-    Faq.jsx              ← the FAQ accordion in the footer (questions in FAQ in config.js)
+    Faq.jsx              ← the FAQ accordion in the footer (questions in getFaq in config.js)
     HalftoneHero/        ← the animated dot banner
-      HalftoneHero.jsx     animation loop, flash cycle, tilt/pointer steering
-      halftoneRenderer.js  draws dots (WebGL; falls back to Canvas2D, lighter on weak phones)
+      HalftoneHero.jsx     the banner markup, visibility and flash cycle
+      useHeroAnimation.js  starts/stops the draw loop from React (resizes, visibility, theme)
+      heroLoop.js          the draw loop: runs only on screen, ~30 fps on phones
+      heroCanvas.js        picks WebGL or Canvas2D, sizes the canvases
+      heroQuality.js       adaptive quality: steps down fast, back up slowly (wait doubles each time)
+      heroPointer.js       mouse/finger/tilt steering of the swollen spot
+      halftoneGrid.js      dot positions, cover layout, title gap; describes the frame both renderers draw
+      webglRenderer.js     draws dots with WebGL (shaders in halftoneShaders.js)
+      canvasRenderer.js    Canvas2D fallback, lighter on weak phones
       titleMask.js         keeps dots off the title (follows the logo outline)
       titleDots.js         the title's own dots: sway, breathe, and grow back to solid near the cursor/finger/tilt
                            (drawn over the static SVG; with reduced motion the SVG just stays still)
@@ -93,7 +100,7 @@ public/                  ← static files served as-is: favicon.svg, favicon-32.
 
 ## Common changes
 
-- **Event facts with a backend:** dates, registration deadline, venue, Discord link, banner, theme, tracks and sponsors come from the admin API (`server/API.md`), loaded once by `src/hooks/useEventContent.jsx`; `config.js` is then only the example data, and anything unset shows a placeholder. The map, the footer and the FAQ still read `config.js`.
+- **Event facts with a backend:** dates, registration deadline, venue, Discord link, banner, theme, tracks and sponsors come from the admin API (`server/API.md`), loaded once by `src/hooks/useEventContent.jsx`; `config.js` is then only the example data, and anything unset shows a placeholder. The drawn map still reads `config.js`.
 - **Theme and tracks:** `EVENT.theme` (shows as "THEME · TO BE REVEALED" in the facts and the strip) and `EVENT.tracks`
   (empty = hidden everywhere; fill it to bring back the form field, board column, card line and filters).
 - **Dates, prizes, contact email, venue:** edit `EVENT` in `src/config.js` (the `[CONTACT EMAIL]` placeholder is still to fill in).

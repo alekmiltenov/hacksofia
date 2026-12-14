@@ -1,7 +1,13 @@
 import { createHash } from 'node:crypto';
 import { Router, type RequestHandler, type Response } from 'express';
 import { z } from 'zod';
-import { auth, normalizeEmail, withSignInTransaction } from '../lib/auth.js';
+import {
+  auth,
+  authOrigin,
+  getSignInConfirmUrl,
+  normalizeEmail,
+  withSignInTransaction,
+} from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import {
@@ -16,7 +22,7 @@ const signInRequest = z.strictObject({
   email: z.string().transform(normalizeEmail).pipe(z.email().max(254)),
   turnstileToken: z.string().trim().min(1).max(2048),
 });
-const callbackQuery = z.strictObject({
+const linkToken = z.strictObject({
   token: z.string().regex(/^[A-Za-z]{32}$/),
 });
 const emptyQuery = z.strictObject({});
@@ -26,6 +32,11 @@ type SignInLocals = Pick<z.infer<typeof signInRequest>, 'email'>;
 const callbackHeaders = {
   'Cache-Control': 'no-store',
   'Referrer-Policy': 'no-referrer',
+};
+
+const setCallbackHeaders: RequestHandler = (_req, res, next) => {
+  res.set(callbackHeaders);
+  next();
 };
 
 const validateSignIn: RequestHandler<
@@ -53,10 +64,8 @@ const limitSignIn = createRateLimiter({
   keyGenerator: (_req, res) => getEmailRateLimitKey(res.locals.email as string),
   headers: callbackHeaders,
 });
-const limitVerification = createRateLimiter({
-  skip: (req) => req.method !== 'GET',
-  headers: callbackHeaders,
-});
+const limitVerification = createRateLimiter({ headers: callbackHeaders });
+const limitLinkInfo = createRateLimiter({ headers: callbackHeaders });
 
 export const emailSignIn = Router();
 
@@ -79,24 +88,30 @@ emailSignIn.post(
 emailSignIn.get(
   '/auth/magic-link/verify',
   limitVerification,
-  (req, res, next) => {
-    // Express also dispatches HEAD to GET handlers, but a probe must not redeem a link.
-    if (req.method !== 'GET') return next('route');
-    res.set(callbackHeaders);
-    next();
-  },
+  setCallbackHeaders,
   requireNoBody,
+  (req, res) => {
+    // Links sent before the confirm page existed land here; GET and HEAD never redeem them.
+    const { token } = linkToken.parse(req.query);
+    res.redirect(303, getSignInConfirmUrl(token));
+  },
+);
+
+emailSignIn.post(
+  '/auth/magic-link/verify',
+  limitVerification,
+  setCallbackHeaders,
   async (req, res) => {
-    const { token } = callbackQuery.parse(req.query);
-    const identifier =
-      MAGIC_LINK_PREFIX +
-      createHash('sha256').update(token).digest('base64url');
-    const pending = await db.verification.findFirst({
-      where: { identifier },
-      orderBy: { createdAt: 'desc' },
-      select: { value: true },
-    });
-    const email = pending && getMagicLinkEmail(pending.value);
+    emptyQuery.parse(req.query);
+    if (!req.is('application/json')) {
+      throw new AppError(400, 'validation_failed', 'The body must be JSON.');
+    }
+    const { token } = linkToken.parse(req.body);
+    // Stops another site from signing a visitor into the attacker's account.
+    if (req.get('Origin') !== authOrigin) {
+      throw new AppError(403, 'forbidden', 'Confirm sign-in on the site.');
+    }
+    const email = await findLinkEmail(token);
     if (!email) throw invalidLink();
 
     const result = await withSignInTransaction(
@@ -121,7 +136,20 @@ emailSignIn.get(
         'Magic link verification did not issue a session cookie.',
       );
     }
-    res.set('Set-Cookie', cookies).redirect(303, '/');
+    res.set('Set-Cookie', cookies).status(204).end();
+  },
+);
+
+emailSignIn.get(
+  '/auth/magic-link/info',
+  limitLinkInfo,
+  setCallbackHeaders,
+  requireNoBody,
+  async (req, res) => {
+    const { token } = linkToken.parse(req.query);
+    const email = await findLinkEmail(token);
+    if (!email) throw invalidLink();
+    res.json({ email });
   },
 );
 
@@ -131,6 +159,17 @@ function invalidLink() {
     'invalid_sign_in_link',
     'The sign-in link is invalid or expired.',
   );
+}
+
+async function findLinkEmail(token: string) {
+  const identifier =
+    MAGIC_LINK_PREFIX + createHash('sha256').update(token).digest('base64url');
+  const pending = await db.verification.findFirst({
+    where: { identifier, expiresAt: { gt: new Date() } },
+    orderBy: { createdAt: 'desc' },
+    select: { value: true },
+  });
+  return pending && getMagicLinkEmail(pending.value);
 }
 
 function getEmailRateLimitKey(email: string) {
