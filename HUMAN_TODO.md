@@ -54,6 +54,7 @@ Because HackSofia is in Bulgaria (EU) and accepts high-school students (grades 8
 
 ## 4. Frontend & Content Checks (Before Launch)
 
+- [ ] **Proofread Bulgarian copy:** Read every string in `client/src/i18n/bg.json` on the site and fix anything that sounds unnatural.
 - [ ] **Link-scanner protection ([issue #29](https://github.com/alekmiltenov/hacksofia/issues/29)):** Build the frontend sign-in confirmation page showing the target email (closes both school mail-scanner link pre-fetching and Login CSRF).
 - [ ] **Accessibility:** Alt text on images/sponsor logos, readable color contrast, full keyboard navigation on forms and modals.
 - [ ] **No `dangerouslySetInnerHTML`, untrusted CDNs, or public source maps:** Render all user-entered text (bios, team names, project descriptions) as plain text in React, don't load third-party script CDNs (like `polyfill.io`), and keep `build.sourcemap: false` in production Vite builds.

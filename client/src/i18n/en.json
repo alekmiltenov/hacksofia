@@ -1,0 +1,22 @@
+{
+  "nav": {
+    "main": "Main",
+    "mobile": "Mobile",
+    "home": "HOME",
+    "teams": "TEAMS",
+    "myTeam": "MY TEAM",
+    "myBadge": "MY BADGE",
+    "register": "REGISTER",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
+  },
+  "language": {
+    "label": "Language"
+  },
+  "common": {
+    "backHome": "BACK HOME"
+  },
+  "notFound": {
+    "message": "This page doesn’t exist."
+  }
+}
