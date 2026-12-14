@@ -52,6 +52,30 @@ it('shows places, awards and notes in order, with team names linking to their pa
   expect(second).not.toHaveTextContent('Place');
 });
 
+it('says there are no results yet when an empty leaderboard is published', async () => {
+  vi.mocked(getLeaderboard).mockResolvedValue(toLeaderboard({ published: true, results: [] }));
+  renderPage();
+
+  expect(await screen.findByText('No results yet')).toBeInTheDocument();
+  expect(screen.queryByText('Results coming soon')).not.toBeInTheDocument();
+});
+
+it('falls back to the English award on a Bulgarian page', async () => {
+  vi.mocked(getLeaderboard).mockResolvedValue(
+    toLeaderboard({
+      published: true,
+      results: [{ id: 'r1', teamId: 'a', place: 1, awardBg: null, awardEn: 'Best design', note: null, order: 1, team: { name: 'Alpha', projectTitle: null } }],
+    }),
+  );
+  await i18n.changeLanguage('bg');
+  try {
+    renderPage();
+    expect(await screen.findByText('Best design')).toBeInTheDocument();
+  } finally {
+    await i18n.changeLanguage('en');
+  }
+});
+
 it('explains a failed load', async () => {
   vi.mocked(getLeaderboard).mockRejectedValue(new ApiError(500, 'internal_error', 'boom'));
   renderPage();

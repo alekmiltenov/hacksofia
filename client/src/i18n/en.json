@@ -445,6 +445,7 @@
     "loadFailed": "We couldn't load the results",
     "soon": "Results coming soon",
     "soonText": "The organizers publish them after the presentations. Check back later.",
+    "none": "No results yet",
     "place": "Place",
     "homeTitle": "THE RESULTS ARE IN",
     "homeButton": "SEE THE LEADERBOARD →"

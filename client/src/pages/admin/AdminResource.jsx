@@ -1,18 +1,17 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../../i18n/format.js';
 import Button from '../../ui/Button.jsx';
 import ConfirmDialog from '../../ui/ConfirmDialog.jsx';
-import Dialog from '../../ui/Dialog.jsx';
 import EmptyState from '../../ui/EmptyState.jsx';
 import ErrorState from '../../ui/ErrorState.jsx';
 import Field from '../../ui/Field.jsx';
-import FormError from '../../ui/FormError.jsx';
 import IconButton from '../../ui/IconButton.jsx';
 import PageHeader from '../../ui/PageHeader.jsx';
 import Table from '../../ui/Table.jsx';
 import TextInput from '../../ui/TextInput.jsx';
 import { useToast } from '../../ui/Toast.jsx';
+import AdminFormDialog from './AdminFormDialog.jsx';
 
 /**
  * One admin list page: search + sortable Table, add/edit in a Dialog form, delete after a ConfirmDialog.
@@ -153,7 +152,7 @@ export default function AdminResource({ texts, load, columns, searchText, toForm
         </>
       )}
       {editing && (
-        <FormDialog
+        <AdminFormDialog
           title={editing.item ? texts.editTitle : texts.addTitle}
           size={dialogSize}
           saveErrors={texts.saveErrors}
@@ -176,53 +175,5 @@ export default function AdminResource({ texts, load, columns, searchText, toForm
         <p>{deleting && texts.deleteText(deleting)}</p>
       </ConfirmDialog>
     </>
-  );
-}
-
-// Mounted fresh for every add or edit, so it starts from that item's values.
-function FormDialog({ title, size, saveErrors, initialValues, Fields, submit, onSaved, onClose }) {
-  const { t } = useTranslation();
-  const formId = useId();
-  const formRef = useRef(null);
-  const [values, setValues] = useState(initialValues);
-  const [error, setError] = useState(null);
-  const [isSaving, setIsSaving] = useState(false);
-  const fieldErrors = Object.fromEntries(Object.entries(error?.fields ?? {}).map(([field, code]) => [field, errorMessage(code)]));
-
-  // A long form scrolls inside the dialog, so bring what went wrong into view
-  useEffect(() => {
-    if (!error) return;
-    const problem = formRef.current.querySelector('[aria-invalid="true"]') ?? formRef.current.firstElementChild;
-    problem.scrollIntoView?.({ block: 'center' }); // jsdom has no scrolling
-  }, [error]);
-
-  async function onSubmit(event) {
-    event.preventDefault();
-    setIsSaving(true);
-    setError(null);
-    try {
-      await submit(values);
-      onSaved();
-    } catch (caught) {
-      setError(caught);
-      setIsSaving(false);
-    }
-  }
-
-  // Closing mid-save would hide whether the save went through
-  const close = () => !isSaving && onClose();
-  const actions = (
-    <>
-      <Button variant="outline" onClick={close}>{t('admin.resource.cancel')}</Button>
-      <Button type="submit" form={formId} loading={isSaving}>{t('admin.resource.save')}</Button>
-    </>
-  );
-  return (
-    <Dialog open title={title} size={size} onClose={close} actions={actions} closeLabel={t('common.dismiss')}>
-      <form ref={formRef} id={formId} className="admin__form" onSubmit={onSubmit}>
-        {error && <FormError title={saveErrors?.[error.code] ?? errorMessage(error.code)} />}
-        <Fields values={values} errors={fieldErrors} onChange={(field, value) => setValues((old) => ({ ...old, [field]: value }))} />
-      </form>
-    </Dialog>
   );
 }

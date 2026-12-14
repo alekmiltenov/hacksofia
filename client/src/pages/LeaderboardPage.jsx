@@ -22,7 +22,11 @@ export default function LeaderboardPage() {
       <div className="container">
         <PageHeader eyebrow={t('leaderboard.eyebrow')} title={t('leaderboard.title')} />
         {data.results.length === 0 ? (
-          <EmptyState title={t('leaderboard.soon')}>{t('leaderboard.soonText')}</EmptyState>
+          data.published ? (
+            <EmptyState title={t('leaderboard.none')} />
+          ) : (
+            <EmptyState title={t('leaderboard.soon')}>{t('leaderboard.soonText')}</EmptyState>
+          )
         ) : (
           <ol className="leaderboard__list">
             {data.results.map((result) => <Entry key={result.id} result={result} />)}
