@@ -5,7 +5,7 @@
 // (see hooks/useEventContent.jsx), and the values here are only the example data.
 
 import paysafeLogo from './assets/sponsors/paysafe.webp';
-import { formatNumber } from './i18n/format.js';
+import { formatNumber, localized } from './i18n/format.js';
 
 export const EVENT = {
   name: 'HACKSOFIA',
@@ -80,7 +80,7 @@ export const getTicker = ({ dates, venue, theme, trackNames }, t) => [
   dates,
   t('ticker.teams', EVENT.teamSize),
   t('ticker.prizes', { prizes: prizes(t) }),
-  trackNames.length ? trackNames.join(' · ').toUpperCase() : t('ticker.theme', { theme }),
+  trackNames.length ? trackNames.map((track) => localized(track, 'name')).join(' · ').toUpperCase() : t('ticker.theme', { theme }),
 ];
 
 // Headline sponsor. `logo` is an imported image from src/assets/sponsors/ (or a /public path).

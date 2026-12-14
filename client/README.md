@@ -33,10 +33,10 @@ To run against the local backend:
 ## The API
 
 Every endpoint, its response shape and its error codes are in [`server/API.md`](../server/API.md). Requests send JSON with `credentials: 'include'`, so cookie sessions work.
-Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `src/api/client.js` throws an `ApiError` with `status`, `code` (the stable `error` value) and `message`, so pages can show friendly text per code.
+Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `src/api/client.js` throws an `ApiError` with `status`, `code` (the stable `error` value), `message` and `fields`. Pages show `errorMessage(error.code)`, in the visitor's language (`src/i18n/README.md`).
 
 - `src/api/hackathonApi.js` holds the calls and their paths.
-- `src/api/adapters.js` is the only place that reads backend JSON: it turns teams and public profiles into the shapes the components use (the project title becomes the team's pitch, skill keys become labels, the leader is flagged and listed first). No component reads backend JSON directly.
+- `src/api/adapters.js` is the only place that reads backend JSON: it turns teams and public profiles into the shapes the components use (the project title becomes the team's pitch, the leader is flagged and listed first). No component reads backend JSON directly.
 - `src/api/mockApi.js` still uses the prototype's field names; the adapters accept those too.
 
 ## Deploy

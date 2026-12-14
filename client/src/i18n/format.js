@@ -1,6 +1,6 @@
 import i18n from './i18n.js';
 
-// Dates, numbers and bilingual API fields in the active language.
+// Dates, numbers and API values in the active language.
 // Components using these must call useTranslation(), so they re-render when the language changes.
 
 const LOCALES = { bg: 'bg-BG', en: 'en-GB' };
@@ -25,4 +25,19 @@ export function formatNumber(value, options) {
 /** The API sends nameBg / nameEn pairs: localized(track, 'name'). Falls back to Bulgarian. */
 export function localized(item, field) {
   return (i18n.language === 'en' && item[`${field}En`]) || item[`${field}Bg`];
+}
+
+/** The message for a stable backend error code: `error.code`, or one of `error.fields`. */
+export function errorMessage(code) {
+  return i18n.t([`errors.${code}`, 'errors.unknown']);
+}
+
+/** A new account has no name until the profile is filled in. */
+export function personName(person) {
+  return person.name || i18n.t('common.unnamed');
+}
+
+/** A skill key from the API. The example data's free-text skills and roles are shown as they are. */
+export function skillName(skill) {
+  return skill && i18n.t(`skills.${skill}`, skill);
 }

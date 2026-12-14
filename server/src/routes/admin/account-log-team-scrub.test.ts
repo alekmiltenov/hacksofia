@@ -92,6 +92,81 @@ it('also scrubs the solo team when the user deletes their own account', async ()
   expect(JSON.stringify(soloLogs)).not.toContain(handle);
 });
 
+it('scrubs a solo team deleted earlier when an admin moved its member', async () => {
+  const soloId = await createTeam(`Solo ${tag}`, userId);
+  await patchTeam(soloId, { repoUrl: `https://github.com/${handle}/demo` });
+  const sharedId = await shareTeamWithUser();
+  const sharedLogs = await findTeamLogs(sharedId);
+
+  await write('delete', userId).expect(204);
+
+  const soloLogs = await findTeamLogs(soloId);
+  expect(soloLogs.map(({ action }) => action)).toEqual([
+    'team.create',
+    'team.update',
+    'team.delete',
+  ]);
+  expect(JSON.stringify(soloLogs)).not.toContain(handle);
+  expect(soloLogs[2].before).toMatchObject({
+    id: soloId,
+    memberIds: [userId],
+    project: deletedProject,
+  });
+  expect(await findTeamLogs(sharedId)).toEqual(sharedLogs);
+});
+
+it('scrubs an earlier solo team when the user deletes their own account', async () => {
+  const soloId = await createTeam(`Solo ${tag}`, userId);
+  await patchTeam(soloId, { repoUrl: `https://github.com/${handle}/demo` });
+  await shareTeamWithUser();
+
+  await request(app)
+    .delete('/api/me')
+    .set('Cookie', userCookie)
+    .set('Origin', authOrigin)
+    .expect(204);
+
+  expect(JSON.stringify(await findTeamLogs(soloId))).not.toContain(handle);
+});
+
+it('keeps the project of a team deleted while it had two members', async () => {
+  const sharedId = await shareTeamWithUser();
+  await request(app)
+    .delete(`/api/admin/teams/${sharedId}`)
+    .set('Cookie', adminCookie)
+    .set('Origin', authOrigin)
+    .expect(204);
+  const before = await findTeamLogs(sharedId);
+
+  await write('delete', userId).expect(204);
+
+  expect(await findTeamLogs(sharedId)).toEqual(before);
+  expect(JSON.stringify(before)).toContain(handle);
+});
+
+it('keeps an empty snapshot empty', async () => {
+  const soloId = await createTeam(`Solo ${tag}`, userId);
+  await db.adminLog.create({
+    data: {
+      adminId,
+      action: 'team.update',
+      targetType: 'team',
+      targetId: soloId,
+      before: {},
+      after: { project: { title: 'Demo' } },
+    },
+  });
+
+  await write('delete', userId).expect(204);
+
+  expect(await findTeamLogs(soloId)).toContainEqual(
+    expect.objectContaining({
+      before: {},
+      after: { project: { title: '[deleted]' } },
+    }),
+  );
+});
+
 async function shareTeamWithUser() {
   const leaderId = randomUUID();
   await db.user.create({

@@ -4,7 +4,6 @@
 `aria-label`, `alt`, `title`, placeholders and error messages.
 
 The site starts in Bulgarian. The BG / EN switch in the header saves the choice in the browser.
-The teams, team and badge pages are still hard-coded; they move here in a follow-up (#184).
 
 ## Add a string
 
@@ -51,5 +50,23 @@ Both languages have two forms, `_one` and `_other`. Pass the number as `count`:
 - `formatDateRange(start, end)`: two days of an event, in Sofia time.
 - `formatNumber(1500)`
 - `localized(track, 'name')`: `nameBg` or `nameEn`, falling back to Bulgarian.
+- `personName(person)`: the name, or a placeholder while the profile is empty.
+- `skillName('ai_ml')`: a skill key as text.
 
 A component using these must also call `useTranslation()`, so that it re-renders when the language changes.
+
+## API errors
+
+A failed request throws an `ApiError` (`api/client.js`) with a stable `code`, and for `validation_failed` also `fields`.
+`errorMessage(code)` from `format.js` turns either kind of code into text. Don't show the error's `message`: it's English only.
+
+```jsx
+const [error, setError] = useState(null);
+// try { await saveProfile(form); } catch (caught) { setError(caught); }
+
+{error && <p role="alert">{errorMessage(error.code)}</p>}
+{error?.fields?.name && <p>{errorMessage(error.fields.name)}</p>}
+```
+
+A code with no message, and an error with no code (the server can't be reached), show a generic one.
+When the backend gets a new code, add it to the `errors` area of both dictionaries; its keys are the codes themselves.

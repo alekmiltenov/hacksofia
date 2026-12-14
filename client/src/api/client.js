@@ -6,12 +6,14 @@ const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 // No backend configured → the app runs on the example data in mockApi.js.
 export const USE_MOCK_DATA = API_URL === '';
 
-// `code` is the backend's stable error code (`team_full`, `not_found`, …; see server/API.md), for showing friendly text per code.
+// `code` is the backend's stable error code (`team_full`, `not_found`, …; see server/API.md); show it with errorMessage() from
+// i18n/format.js. `fields` comes with `validation_failed`: { name: 'too_short' }.
 export class ApiError extends Error {
-  constructor(status, code, message) {
+  constructor(status, code, message, fields) {
     super(message);
     this.status = status;
     this.code = code;
+    this.fields = fields;
   }
 }
 
@@ -24,8 +26,8 @@ export async function request(path, { method = 'GET', body } = {}) {
   });
 
   if (!response.ok) {
-    const { error, message } = await readErrorBody(response);
-    throw new ApiError(response.status, error ?? 'unknown_error', message ?? response.statusText);
+    const { error, message, fields } = await readErrorBody(response);
+    throw new ApiError(response.status, error ?? 'unknown_error', message ?? response.statusText, fields);
   }
   return response.status === 204 ? null : response.json();
 }
