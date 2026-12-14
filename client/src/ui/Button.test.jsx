@@ -1,0 +1,100 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { describe, expect, it, vi } from 'vitest';
+import Button from './Button.jsx';
+import IconButton from './IconButton.jsx';
+
+describe('Button', () => {
+  it('is a plain button by default that calls onClick', async () => {
+    const onClick = vi.fn();
+    render(<Button onClick={onClick}>Save</Button>);
+    const button = screen.getByRole('button', { name: 'Save' });
+    expect(button).toHaveAttribute('type', 'button');
+    await userEvent.click(button);
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it('can be disabled', async () => {
+    const onClick = vi.fn();
+    render(<Button disabled onClick={onClick}>Save</Button>);
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('while loading stays focusable, says it is busy and ignores clicks and form submits', async () => {
+    const onClick = vi.fn();
+    const onSubmit = vi.fn((e) => e.preventDefault());
+    render(
+      <form onSubmit={onSubmit}>
+        <Button type="submit" loading onClick={onClick}>Save</Button>
+      </form>,
+    );
+    const button = screen.getByRole('button', { name: 'Save' });
+    expect(button).toBeEnabled();
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('submits a form when type is submit', async () => {
+    const onSubmit = vi.fn((e) => e.preventDefault());
+    render(<form onSubmit={onSubmit}><Button type="submit">Send</Button></form>);
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(onSubmit).toHaveBeenCalledOnce();
+  });
+
+  it('renders a router link with `to`', () => {
+    render(<MemoryRouter><Button to="/teams">All teams</Button></MemoryRouter>);
+    expect(screen.getByRole('link', { name: 'All teams' })).toHaveAttribute('href', '/teams');
+  });
+
+  it('renders a plain link with `href`', () => {
+    render(<Button href="mailto:team@example.com" variant="ghost">Email us</Button>);
+    expect(screen.getByRole('link', { name: 'Email us' })).toHaveAttribute('href', 'mailto:team@example.com');
+  });
+
+  it.each([
+    ['disabled `to`', { to: '/teams', disabled: true }],
+    ['disabled `href`', { href: '/teams', disabled: true }],
+    ['loading `to`', { to: '/teams', loading: true }],
+    ['loading `href`', { href: '/teams', loading: true }],
+  ])('a %s link can’t be followed, clicked or reached by keyboard', async (_, props) => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(<MemoryRouter><Button onClick={onClick} {...props}>All teams</Button></MemoryRouter>);
+    const link = screen.getByRole('link', { name: 'All teams' });
+    expect(link).toHaveAttribute('aria-disabled', 'true');
+    expect(link).not.toHaveAttribute('href');
+    await user.click(link);
+    await user.tab();
+    expect(link).not.toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('a loading link says it is busy', () => {
+    render(<Button href="/teams" loading>All teams</Button>);
+    expect(screen.getByRole('link', { name: 'All teams' })).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('a loading button ignores Enter too', async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(<Button loading onClick={onClick}>Save</Button>);
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(onClick).not.toHaveBeenCalled();
+  });
+});
+
+describe('IconButton', () => {
+  it('is named by its label', () => {
+    render(<IconButton label="Close">×</IconButton>);
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveAttribute('title', 'Close');
+  });
+});

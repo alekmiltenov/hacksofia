@@ -1,0 +1,59 @@
+/* Checkbox and Switch. The real <input> lies invisible over the drawn box, so clicks, taps and screen readers
+   all reach the native control; the box next to it shows its state. */
+.ui-check { display: flex; flex-direction: column; gap: var(--space-1); }
+.ui-check__row { position: relative; display: inline-flex; align-items: flex-start; gap: var(--space-3); align-self: flex-start; cursor: pointer; }
+.ui-check__input { position: absolute; top: 0; left: 0; width: 24px; height: 24px; margin: 0; opacity: 0; cursor: pointer; }
+.ui-check__input--switch { width: 46px; }
+.ui-check__label { padding-top: 1px; font-size: 15px; line-height: 1.45; }
+.ui-check__hint { margin: 0; padding-left: 36px; font-size: var(--type-body-s); line-height: 1.45; color: var(--text-3); }
+
+.ui-check__box {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: var(--border-2) solid var(--text-3);
+  color: var(--black);
+  transition: background-color var(--duration-fast), border-color var(--duration-fast);
+}
+.ui-check__box svg { opacity: 0; }
+.ui-check__input:checked + .ui-check__box { background: var(--accent); border-color: var(--accent); }
+.ui-check__input:checked + .ui-check__box svg { opacity: 1; }
+
+/* Switch: a square knob that slides along a track */
+.ui-switch {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 24px;
+  border: var(--border-2) solid var(--text-3);
+  transition: background-color var(--duration-fast), border-color var(--duration-fast);
+}
+.ui-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  background: var(--text-3);
+  transition: transform var(--duration-base) var(--ease-pop), background-color var(--duration-fast);
+}
+.ui-check__input:checked + .ui-switch { background: var(--accent); border-color: var(--accent); }
+.ui-check__input:checked + .ui-switch::after { background: var(--black); transform: translateX(22px); }
+
+/* States shared by both */
+.ui-check__row:hover :is(.ui-check__box, .ui-switch) { border-color: var(--white); }
+.ui-check__input:checked:hover + :is(.ui-check__box, .ui-switch) { border-color: var(--accent); }
+.ui-check__input:focus-visible + :is(.ui-check__box, .ui-switch) { outline: var(--focus-width) solid var(--accent-readable); outline-offset: var(--focus-offset); }
+.ui-check__input[aria-invalid='true'] + .ui-check__box { border-color: var(--danger); }
+.ui-check__row:has(:disabled) { color: var(--text-4); cursor: not-allowed; }
+.ui-check__input:disabled { cursor: not-allowed; }
+.ui-check__input:disabled + :is(.ui-check__box, .ui-switch) { border-style: dashed; border-color: var(--line-2); }
+
+/* Touch screens: an invisible strip above and below the row makes a 44px target without moving anything.
+   A tap on it is a tap on the <label>, so it toggles the input. */
+@media (pointer: coarse) {
+  .ui-check__row::after { content: ''; position: absolute; inset: -10px 0; }
+}

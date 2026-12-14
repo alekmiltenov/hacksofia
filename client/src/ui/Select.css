@@ -1,0 +1,17 @@
+.ui-select { position: relative; display: block; }
+/* the chevron: two borders of a square, turned */
+.ui-select::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  width: 8px;
+  height: 8px;
+  border-right: var(--border-2) solid var(--text-2);
+  border-bottom: var(--border-2) solid var(--text-2);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+.ui-select__control { padding-right: 48px; appearance: none; cursor: pointer; }
+.ui-select__control:disabled { cursor: not-allowed; }
+.ui-select__control option { background: var(--black); color: var(--white); }

@@ -1,0 +1,93 @@
+/* Design tokens for everything built from src/ui (see src/ui/README.md). Sizes, type, motion and layers.
+   The theme colours (--black, --white, --accent*, the greys) stay in global.css and utils/theme.js; the only
+   colours here are the status colours, because no theme defines those. */
+
+:root {
+  /* Type. Families are in global.css: Archivo (display, --font-display-stretch wide, 900), Space Mono (labels),
+     Inter (body). */
+  --type-display-xl: clamp(40px, 6vw, 84px); /* page titles */
+  --type-display-l: clamp(30px, 4.4vw, 56px);
+  --type-display-m: clamp(22px, 2.4vw, 30px); /* section, card and dialog titles */
+  --type-display-s: 18px;
+  --type-body-l: 17px;
+  --type-body: 16px;
+  --type-body-s: 14px;
+  --type-label: 13px; /* mono eyebrows, labels, tabs */
+  --type-label-s: 11px; /* mono stamps, meta, table heads */
+  --leading-display: 0.9;
+  --leading-tight: 1.15;
+  --leading-body: 1.55;
+  --tracking-label: 0.14em;
+  --tracking-mono: 0.08em;
+  --tracking-display: 0.04em;
+
+  /* Spacing, in 4px steps */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-section: clamp(56px, 7vw, 88px); /* between page sections, like .section */
+  --space-gutter: clamp(16px, 3vw, 32px); /* page side padding, like .container */
+
+  /* Lines */
+  --border-1: 1px;
+  --border-2: 2px;
+  --border-3: 3px;
+
+  /* Hard offset shadows, never blurred. Add the colour: box-shadow: var(--shadow-l) var(--accent-2); */
+  --shadow-s: 4px 4px 0; /* small controls, toasts */
+  --shadow-m: 5px 5px 0; /* buttons */
+  --shadow-l: 8px 8px 0; /* cards */
+  --shadow-xl: 10px 10px 0; /* big panels, dialogs */
+
+  /* Corners: square is the look. Round only for avatars and radio dots. */
+  --radius-none: 0;
+  --radius-s: 3px;
+  --radius-l: 14px; /* the hacker badge */
+  --radius-round: 50%;
+
+  /* Control heights (44px is the smallest comfortable touch target) */
+  --control-s: 36px;
+  --control-m: 44px;
+  --control-l: 52px;
+
+  /* Layers, lowest first */
+  --z-raised: 3;
+  --z-nav: 30;
+  --z-picker: 40; /* the COLOUR button */
+  --z-dialog: 50;
+  --z-toast: 60;
+
+  /* Motion. prefers-reduced-motion switches all of it off (global.css). */
+  --duration-fast: 0.15s;
+  --duration-base: 0.25s;
+  --duration-slow: 0.4s;
+  --ease-out: cubic-bezier(0.3, 0, 0.2, 1);
+  --ease-pop: cubic-bezier(0.2, 1.4, 0.4, 1); /* overshoots a little, like the cards and tables */
+
+  /* Focus ring: drawn in var(--accent-readable) (global.css), which stays visible in light areas too */
+  --focus-width: 3px;
+  --focus-offset: 2px;
+
+  /* Status colours, taken from the theme palette in config.js. Text on them is var(--black). */
+  --info: #2EE6FF;
+  --success: #3DF5B4;
+  --warning: #F5C518;
+  --danger: #FF5A5F;
+}
+
+/* Black & white themes have no colour at all, so a status takes the ink of the area it sits in and the icon
+   (i, ✓, !, ×) tells them apart. Declared on every area that swaps ink and page, like the greys in global.css. */
+[data-mix],
+[data-mix] .always-dark,
+[data-mix] .ink-block,
+[data-mix] .mix-alt {
+  --info: var(--white);
+  --success: var(--white);
+  --warning: var(--white);
+  --danger: var(--white);
+}

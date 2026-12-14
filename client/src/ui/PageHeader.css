@@ -1,0 +1,17 @@
+/* Codifies .section-head + .eyebrow + .section-title from global.css */
+.ui-page-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--space-4) var(--space-5); margin-bottom: var(--space-6); }
+.ui-page-header__text { flex: 1 1 420px; }
+.ui-page-header__eyebrow { margin: 0 0 var(--space-4); font-family: var(--font-mono); font-size: var(--type-label); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--text-3); }
+.ui-page-header__eyebrow b { color: var(--accent); }
+.ui-page-header__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-stretch: var(--font-display-stretch);
+  font-weight: 900;
+  font-size: var(--type-display-xl);
+  line-height: var(--leading-display);
+  text-transform: uppercase;
+  overflow-wrap: break-word;
+}
+.ui-page-header__description { max-width: 52ch; margin: var(--space-4) 0 0; font-size: var(--type-body-l); color: var(--text-2); }
+.ui-page-header__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }

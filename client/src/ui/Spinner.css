@@ -1,0 +1,9 @@
+.ui-spinner { display: inline-flex; align-items: center; gap: 3px; vertical-align: middle; }
+.ui-spinner i { display: block; width: 7px; height: 7px; background: currentColor; animation: ui-spinner-blink 0.9s infinite; }
+.ui-spinner i:nth-child(2) { animation-delay: 0.15s; }
+.ui-spinner i:nth-child(3) { animation-delay: 0.3s; }
+.ui-spinner--s i { width: 4px; height: 4px; }
+.ui-spinner--l i { width: 11px; height: 11px; }
+
+/* With reduced motion the squares just stay on */
+@keyframes ui-spinner-blink { 0%, 60%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
