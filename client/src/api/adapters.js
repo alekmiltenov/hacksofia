@@ -65,6 +65,12 @@ export function toMe(raw) {
   };
 }
 
+/** GET /leaderboard → { published, results[] } in leaderboard order; no results until it's published. */
+export function toLeaderboard(raw) {
+  const results = (raw.results ?? []).map(({ team, ...result }) => ({ ...result, teamName: team.name, projectTitle: team.projectTitle }));
+  return { published: raw.published, results };
+}
+
 /** Registration form → POST /teams body */
 export function toRegistrationBody(form) {
   return {

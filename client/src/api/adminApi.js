@@ -4,6 +4,9 @@
 import { API_URL, request } from './client.js';
 
 const PATHS = {
+  settings: '/admin/settings',
+  results: '/admin/results',
+  result: (resultId) => `/admin/results/${encodeURIComponent(resultId)}`,
   users: '/admin/users',
   teams: '/teams',
   incompleteTeams: '/admin/teams/incomplete',
@@ -14,6 +17,15 @@ const PATHS = {
 // Plain links: the browser downloads them with the session cookie (same origin).
 export const PARTICIPANTS_CSV_URL = `${API_URL}/admin/export/participants.csv`;
 export const TEAMS_CSV_URL = `${API_URL}/admin/export/teams.csv`;
+
+export async function getAdminSettings() {
+  return (await request(PATHS.settings)).settings;
+}
+
+/** body: only the settings to change (server/API.md). Returns { settings }, all of them. */
+export async function updateAdminSettings(body) {
+  return request(PATHS.settings, { method: 'PATCH', body });
+}
 
 export async function listUsers() {
   return (await request(PATHS.users)).users;
@@ -44,4 +56,22 @@ export async function updateTrack(trackId, body) {
 
 export async function deleteTrack(trackId) {
   await request(PATHS.track(trackId), { method: 'DELETE' });
+}
+
+// Returned in leaderboard order
+export async function listResults() {
+  return (await request(PATHS.results)).results;
+}
+
+/** body: { teamId, place, awardBg, awardEn, note, order } */
+export async function createResult(body) {
+  return (await request(PATHS.results, { method: 'POST', body })).result;
+}
+
+export async function updateResult(resultId, body) {
+  return (await request(PATHS.result(resultId), { method: 'PATCH', body })).result;
+}
+
+export async function deleteResult(resultId) {
+  await request(PATHS.result(resultId), { method: 'DELETE' });
 }

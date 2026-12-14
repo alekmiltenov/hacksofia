@@ -1,0 +1,60 @@
+import { render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { toLeaderboard } from '../api/adapters.js';
+import { ApiError } from '../api/client.js';
+import { getLeaderboard } from '../api/hackathonApi.js';
+import i18n from '../i18n/i18n.js';
+import LeaderboardPage from './LeaderboardPage.jsx';
+
+vi.mock('../api/hackathonApi.js', () => ({ getLeaderboard: vi.fn() }));
+
+const renderPage = () => render(<MemoryRouter><LeaderboardPage /></MemoryRouter>);
+
+beforeAll(() => i18n.changeLanguage('en'));
+// Braces: a function returned from beforeEach runs after the test, and mockReset returns the mock
+beforeEach(() => {
+  vi.mocked(getLeaderboard).mockReset();
+});
+
+it('says the results are coming while they’re unpublished', async () => {
+  vi.mocked(getLeaderboard).mockResolvedValue(toLeaderboard({ published: false }));
+  renderPage();
+
+  expect(await screen.findByText('Results coming soon')).toBeInTheDocument();
+  expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+});
+
+it('shows places, awards and notes in order, with team names linking to their pages', async () => {
+  vi.mocked(getLeaderboard).mockResolvedValue(toLeaderboard({
+    published: true,
+    results: [
+      {
+        id: 'r1', teamId: 'a', place: 1, awardBg: 'Голямата награда', awardEn: 'Grand prize', note: '92 points', order: 1,
+        team: { id: 'a', name: 'Arrays', projectTitle: 'Tram radar', repoUrl: null },
+      },
+      {
+        id: 'r2', teamId: 'b', place: null, awardBg: 'Дизайн', awardEn: null, note: null, order: 2,
+        team: { id: 'b', name: 'Bytes', projectTitle: null, repoUrl: null },
+      },
+    ],
+  }));
+  renderPage();
+
+  const [first, second] = await screen.findAllByRole('listitem');
+  expect(within(first).getByRole('link', { name: 'Arrays' })).toHaveAttribute('href', '/teams/a');
+  expect(first).toHaveTextContent('Place 1');
+  expect(first).toHaveTextContent('Grand prize');
+  expect(first).toHaveTextContent('Tram radar');
+  expect(first).toHaveTextContent('92 points');
+  expect(within(second).getByRole('link', { name: 'Bytes' })).toHaveAttribute('href', '/teams/b');
+  expect(second).toHaveTextContent('Дизайн');
+  expect(second).not.toHaveTextContent('Place');
+});
+
+it('explains a failed load', async () => {
+  vi.mocked(getLeaderboard).mockRejectedValue(new ApiError(500, 'internal_error', 'boom'));
+  renderPage();
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong on our side');
+});

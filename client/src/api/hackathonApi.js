@@ -5,6 +5,7 @@ import { request, USE_MOCK_DATA } from './client.js';
 import {
   fromRegistrationResponse,
   toMe,
+  toLeaderboard,
   toPerson,
   toRegistrationBody,
   toTeam,
@@ -19,6 +20,7 @@ const PATHS = {
   settings: '/settings',
   sponsors: '/sponsors',
   tracks: '/tracks',
+  leaderboard: '/leaderboard',
   me: '/me',
   signInLink: '/auth/sign-in/magic-link',
   signInLinkInfo: (token) => `/auth/magic-link/info?token=${encodeURIComponent(token)}`,
@@ -64,6 +66,11 @@ export async function getSponsors() {
 
 export async function getTracks() {
   return (await request(PATHS.tracks)).tracks;
+}
+
+// The example data has no results, so without a backend the leaderboard is never published.
+export async function getLeaderboard() {
+  return toLeaderboard(USE_MOCK_DATA ? { published: false } : await request(PATHS.leaderboard));
 }
 
 // Sessions. The example data has no accounts, so without a backend nobody is ever signed in.

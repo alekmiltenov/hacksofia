@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { EVENT } from '../config.js';
+import { useEventContent } from '../hooks/useEventContent.jsx';
 import { useSession } from '../hooks/useSession.jsx';
 import { errorMessage } from '../i18n/format.js';
 import { isAdmin } from '../pages/admin/AdminGuard.jsx';
@@ -17,11 +18,13 @@ export default function Nav() {
   const { user, team, signOut } = useSession();
   const showToast = useToast();
   const { t } = useTranslation();
+  const { leaderboardPublished } = useEventContent();
   const close = () => setMenuOpen(false);
   // MY TEAM / MY BADGE only appear once signed in; before that REGISTER is the way in
   const links = [
     { to: '/', label: t('nav.home'), end: true },
     { to: '/teams', label: t('nav.teams') },
+    ...(leaderboardPublished ? [{ to: '/leaderboard', label: t('nav.leaderboard') }] : []),
     ...(team ? [{ to: `/teams/${team.id}`, label: t('nav.myTeam') }] : []),
     ...(user ? [{ to: `/hackers/${user.id}`, label: t('nav.myBadge') }] : []),
     ...(isAdmin(user) ? [{ to: '/admin', label: t('nav.admin') }] : []),

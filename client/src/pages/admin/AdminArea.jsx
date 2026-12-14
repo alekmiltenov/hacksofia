@@ -5,6 +5,7 @@ import Badge from '../../ui/Badge.jsx';
 import Button from '../../ui/Button.jsx';
 import NotFoundPage from '../NotFoundPage.jsx';
 import AdminDashboard from './AdminDashboard.jsx';
+import AdminResultsPage from './AdminResultsPage.jsx';
 import AdminTracksPage from './AdminTracksPage.jsx';
 import './Admin.css';
 
@@ -19,7 +20,7 @@ const SECTIONS = [
   { key: 'mentors' }, // #158
   { key: 'judges' }, // #158
   { key: 'sponsors' }, // #158
-  { key: 'results' }, // #159
+  { key: 'results', to: '/admin/results' },
   { key: 'log' }, // #160
   { key: 'admins' }, // #160
 ];
@@ -33,6 +34,7 @@ export default function AdminArea() {
         <Routes>
           <Route index element={<AdminDashboard />} />
           <Route path="tracks" element={<AdminTracksPage />} />
+          <Route path="results" element={<AdminResultsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </div>

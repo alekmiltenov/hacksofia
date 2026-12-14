@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../../i18n/format.js';
 import Button from '../../ui/Button.jsx';
@@ -8,6 +8,7 @@ import EmptyState from '../../ui/EmptyState.jsx';
 import ErrorState from '../../ui/ErrorState.jsx';
 import Field from '../../ui/Field.jsx';
 import FormError from '../../ui/FormError.jsx';
+import IconButton from '../../ui/IconButton.jsx';
 import PageHeader from '../../ui/PageHeader.jsx';
 import Table from '../../ui/Table.jsx';
 import TextInput from '../../ui/TextInput.jsx';
@@ -20,11 +21,13 @@ import { useToast } from '../../ui/Toast.jsx';
  * texts    { title, description, caption, add, addTitle, editTitle, deleteTitle, deleteText(item), empty }
  * load()   → the items; columns are Table columns (Edit and Delete are added)
  * searchText(item) → the text the search box matches
- * toForm(item)     → the form's values; item is null for a new one
+ * toForm(item, items) → the form's values; item is null for a new one, items is the loaded list
  * Fields   component ({ values, errors, onChange(field, value) }) with the form's Fields
  * save(values, item) creates (item null) or updates; remove(item) deletes
+ * reorder(items)   optional, for lists load() returns in a saved order: adds up and down buttons to each row and saves the
+ *                  new order. Needs texts.moveUp(item) and texts.moveDown(item); leave the columns unsortable.
  */
-export default function AdminResource({ texts, load, columns, searchText, toForm, Fields, save, remove }) {
+export default function AdminResource({ texts, load, columns, searchText, toForm, Fields, save, remove, reorder }) {
   const { t } = useTranslation();
   const showToast = useToast();
   const [items, setItems] = useState(null); // null while loading
@@ -33,6 +36,8 @@ export default function AdminResource({ texts, load, columns, searchText, toForm
   const [editing, setEditing] = useState(null); // { item }, item null for a new one
   const [deleting, setDeleting] = useState(null);
   const [isDeleteBusy, setIsDeleteBusy] = useState(false);
+  const isMoving = useRef(false);
+  const movedBy = useRef(null); // the move button to focus again once the list reloads
 
   const reload = useCallback(async () => {
     setLoadError(null);
@@ -46,6 +51,30 @@ export default function AdminResource({ texts, load, columns, searchText, toForm
   useEffect(() => {
     reload();
   }, [reload]);
+
+  useEffect(() => {
+    const button = movedBy.current;
+    movedBy.current = null;
+    // At the top or bottom it's now disabled: the other arrow is beside it (up first, then down)
+    if (button?.disabled) (button.previousElementSibling ?? button.nextElementSibling).focus();
+    else button?.focus();
+  }, [items]);
+
+  async function move(item, step, button) {
+    if (isMoving.current) return;
+    isMoving.current = true;
+    const ordered = [...items];
+    const from = ordered.indexOf(item);
+    [ordered[from], ordered[from + step]] = [ordered[from + step], item];
+    try {
+      await reorder(ordered);
+    } catch (caught) {
+      showToast(errorMessage(caught.code), { tone: 'error' });
+    }
+    movedBy.current = button;
+    await reload();
+    isMoving.current = false;
+  }
 
   async function confirmDelete() {
     setIsDeleteBusy(true);
@@ -75,6 +104,19 @@ export default function AdminResource({ texts, load, columns, searchText, toForm
     align: 'end',
     render: (item) => (
       <span className="admin__row-actions">
+        {reorder && [-1, 1].map((step) => (
+          <IconButton
+            key={step}
+            size="s"
+            variant="outline"
+            label={(step < 0 ? texts.moveUp : texts.moveDown)(item)}
+            // among search matches "up" wouldn't say which place the item moves to
+            disabled={needle !== '' || !items[items.indexOf(item) + step]}
+            onClick={(event) => move(item, step, event.currentTarget)}
+          >
+            {step < 0 ? '↑' : '↓'}
+          </IconButton>
+        ))}
         <Button size="s" variant="outline" onClick={() => setEditing({ item })}>{t('admin.resource.edit')}</Button>
         <Button size="s" variant="danger" onClick={() => setDeleting(item)}>{t('admin.resource.delete')}</Button>
       </span>
@@ -111,7 +153,7 @@ export default function AdminResource({ texts, load, columns, searchText, toForm
       {editing && (
         <FormDialog
           title={editing.item ? texts.editTitle : texts.addTitle}
-          initialValues={toForm(editing.item)}
+          initialValues={toForm(editing.item, items ?? [])}
           Fields={Fields}
           submit={(values) => save(values, editing.item)}
           onSaved={saved}

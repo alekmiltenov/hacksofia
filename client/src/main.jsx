@@ -8,6 +8,7 @@ import HomePage from './pages/HomePage.jsx';
 import TeamsPage from './pages/TeamsPage.jsx';
 import TeamPage from './pages/TeamPage.jsx';
 import BadgePage from './pages/BadgePage.jsx';
+import LeaderboardPage from './pages/LeaderboardPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import SignInConfirmPage from './pages/SignInConfirmPage.jsx';
 import AccountPage from './pages/AccountPage.jsx';
@@ -37,6 +38,7 @@ createRoot(document.getElementById('root')).render(
                 <Route path="teams" element={<TeamsPage />} />
                 <Route path="teams/:teamId" element={<TeamPage />} />
                 <Route path="hackers/:personId" element={<BadgePage />} />
+                <Route path="leaderboard" element={<LeaderboardPage />} />
                 <Route path="sign-in/confirm" element={<SignInConfirmPage />} />
                 <Route path="account" element={<AccountPage />} />
                 <Route path="admin/*" element={<AdminGuard><AdminArea /></AdminGuard>} />
