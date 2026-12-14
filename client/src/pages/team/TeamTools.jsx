@@ -52,14 +52,15 @@ export default function TeamTools({ team, onChange }) {
         </>
       )}
       <Section title={t('teamTools.mentor.title')} eyebrow={t('teamTools.mentor.eyebrow')}>
-        <Mentor team={team} isLeader={isLeader} onPicked={reload} />
+        {/* The session's mentor: `reload` waits for the session, so the picker gives way as soon as a pick lands */}
+        <Mentor teamId={team.id} mentor={myTeam.mentor} isLeader={isLeader} onPicked={reload} />
       </Section>
       <Section title={t('teamTools.leave.title')} eyebrow={t('teamTools.membersOnly')}>
         <LeaveTeam teamId={team.id} isLeader={isLeader} isAlone={team.members.length === 1} />
       </Section>
       {isLeader && (
         <Section title={t('teamTools.delete.title')} eyebrow={t('teamTools.leaderOnly')}>
-          <DeleteTeam team={team} />
+          <DeleteTeam team={team} onFailed={reload} />
         </Section>
       )}
     </div>
