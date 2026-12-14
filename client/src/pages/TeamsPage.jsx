@@ -38,7 +38,7 @@ export default function TeamsPage() {
         {USE_MOCK_DATA && <p className="teams__status font-mono">Example data</p>}
         {loading && <p className="teams__status font-mono">Loading teams…</p>}
         {error && <p className="teams__status font-mono">Couldn’t load teams.</p>}
-        {!loading && !error && visible.length === 0 && <p className="teams__status font-mono">No teams yet.</p>}
+        {!loading && !error && visible.length === 0 && <p className="teams__status font-mono">{emptyMessage(teams.length, filter)}</p>}
 
         <div className="teams__grid">
           {visible.map((team) => (
@@ -48,4 +48,10 @@ export default function TeamsPage() {
       </div>
     </section>
   );
+}
+
+function emptyMessage(teamCount, filter) {
+  if (teamCount === 0) return 'No teams yet.';
+  if (filter === 'WANTED') return 'No team has open seats right now.';
+  return 'No teams on this track yet.';
 }

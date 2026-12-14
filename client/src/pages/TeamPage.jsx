@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { HAS_TRACKS } from '../config.js';
 import { Link, useParams } from 'react-router-dom';
 import { getTeam, requestToJoin } from '../api/hackathonApi.js';
 import { useApi } from '../hooks/useApi.js';
@@ -50,7 +49,7 @@ export default function TeamPage() {
       <div className="container">
         <div className="team-page__top font-mono">
           <Link to="/teams" className="team-page__back">← ALL TEAMS</Link>
-          {HAS_TRACKS && team.track && <span>TRACK · {team.track.toUpperCase()}</span>}
+          {team.track && <span>TRACK · {team.track}</span>}
           <span>{team.members.length}/{spots} {isFull ? '· FULL' : `· ${openSpots} OPEN`}</span>
         </div>
         <h1 className="team-page__name font-display">{team.name}</h1>

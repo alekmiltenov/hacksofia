@@ -1,5 +1,5 @@
 // Converts backend JSON (shapes in server/API.md) into the shapes the UI uses, and form data into request bodies.
-// The example data in mockApi.js still uses the prototype's names (pitch, role, handle, teamId, track as text),
+// The example data in mockApi.js still uses the prototype's names (pitch, displayRole, handle, teamId, track as text),
 // so each field falls back to those. No component reads backend JSON directly.
 
 import { EVENT } from '../config.js';
@@ -27,7 +27,7 @@ export function toPerson(raw) {
   return {
     id: String(raw.id),
     name: raw.name || 'Unnamed hacker', // a new account has an empty name until the profile is filled in
-    role: raw.role ?? skills[0] ?? '', // the backend has no role, so the first skill stands in for it
+    role: raw.displayRole ?? skills[0] ?? '', // real profiles have no job title, so the first skill stands in for it
     handle: raw.github ?? raw.handle ?? '',
     bio: raw.bio ?? '',
     school: raw.school ?? '',
@@ -39,8 +39,8 @@ export function toPerson(raw) {
 
 /**
  * UI shape: { id, name, track, pitch, stack[], members[] (each with isLeader, leader first), openRoles[], size }
- * size = how many people the team wants in total (its seats). Without targetSize it's members + open roles,
- * kept within the event's team size.
+ * size = how many people the team wants in total (its seats): targetSize if the team set one, else the event's
+ * maximum, so a team stays open until it's full. Never below its member count.
  */
 export function toTeam(raw) {
   const leaderId = String(raw.leaderId ?? raw.members[0]?.id);
@@ -48,11 +48,11 @@ export function toTeam(raw) {
     .map((member) => ({ ...toPerson(member), isLeader: String(member.id) === leaderId }))
     .sort((a, b) => b.isLeader - a.isLeader);
   const openRoles = raw.openRoles ?? [];
-  const wanted = Number(raw.targetSize ?? raw.size) || members.length + openRoles.length;
+  const wanted = Number(raw.targetSize) || EVENT.teamSize.max;
   return {
     id: String(raw.id),
     name: raw.name,
-    track: trackLabel(raw.track), // hidden on the site while EVENT.tracks is empty
+    track: trackLabel(raw.track),
     pitch: raw.project?.title ?? raw.pitch ?? '',
     stack: raw.stack ?? [],
     members,

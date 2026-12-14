@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { HAS_TRACKS } from '../config.js';
 import { seededRandom } from '../utils/seeded.js';
 import Avatar from './Avatar.jsx';
 import './TeamCard.css';
@@ -22,7 +21,7 @@ export default function TeamCard({ team, number }) {
       </div>
       <div className="team-card__perforation" />
       <div className="team-card__body">
-        {HAS_TRACKS && team.track && <span className="team-card__track font-mono">TRACK · {team.track}</span>}
+        {team.track && <span className="team-card__track font-mono">TRACK · {team.track}</span>}
         <h3 className="team-card__name font-display">{team.name}</h3>
         <p className="team-card__pitch">{team.pitch}</p>
         <div className="team-card__footer">

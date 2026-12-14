@@ -1,6 +1,8 @@
 // Example data used when no backend is configured (VITE_API_URL empty).
 // It uses the prototype's field names; adapters.js turns it into the same UI shapes as the real backend's JSON.
+// displayRole is a made-up job title for the example people; real profiles only have skills.
 
+import { HAS_TRACKS } from '../config.js';
 import { ApiError } from './client.js';
 
 const wait = (ms = 150) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -23,22 +25,22 @@ const teams = [
       {
         "id": "ivana",
         "name": "Ivana Petrova",
-        "role": "Backend"
+        "displayRole": "Backend"
       },
       {
         "id": "georgi",
         "name": "Georgi Dimitrov",
-        "role": "Frontend"
+        "displayRole": "Frontend"
       },
       {
         "id": "mila",
         "name": "Mila Koleva",
-        "role": "Product design"
+        "displayRole": "Product design"
       },
       {
         "id": "nikolay",
         "name": "Nikolay Todorov",
-        "role": "ML engineer"
+        "displayRole": "ML engineer"
       }
     ],
     "openRoles": []
@@ -57,17 +59,17 @@ const teams = [
       {
         "id": "teodora",
         "name": "Teodora Ivanova",
-        "role": "ML"
+        "displayRole": "ML"
       },
       {
         "id": "stefan",
         "name": "Stefan Georgiev",
-        "role": "Backend"
+        "displayRole": "Backend"
       },
       {
         "id": "aleks",
         "name": "Aleksandar Nikolov",
-        "role": "Data"
+        "displayRole": "Data"
       }
     ],
     "openRoles": [
@@ -88,17 +90,17 @@ const teams = [
       {
         "id": "viktoria",
         "name": "Viktoria Stoyanova",
-        "role": "Frontend"
+        "displayRole": "Frontend"
       },
       {
         "id": "boris",
         "name": "Boris Angelov",
-        "role": "Backend"
+        "displayRole": "Backend"
       },
       {
         "id": "elena",
         "name": "Elena Marinova",
-        "role": "PM"
+        "displayRole": "PM"
       }
     ],
     "openRoles": [
@@ -119,22 +121,22 @@ const teams = [
       {
         "id": "dimitar",
         "name": "Dimitar Kostov",
-        "role": "Hardware"
+        "displayRole": "Hardware"
       },
       {
         "id": "kalina",
         "name": "Kalina Hristova",
-        "role": "Frontend"
+        "displayRole": "Frontend"
       },
       {
         "id": "petar",
         "name": "Petar Iliev",
-        "role": "Backend"
+        "displayRole": "Backend"
       },
       {
         "id": "yana",
         "name": "Yana Pavlova",
-        "role": "Design"
+        "displayRole": "Design"
       }
     ],
     "openRoles": []
@@ -153,12 +155,12 @@ const teams = [
       {
         "id": "radost",
         "name": "Radost Yordanova",
-        "role": "Full-stack"
+        "displayRole": "Full-stack"
       },
       {
         "id": "martin",
         "name": "Martin Vasilev",
-        "role": "Backend"
+        "displayRole": "Backend"
       }
     ],
     "openRoles": [
@@ -180,27 +182,27 @@ const teams = [
       {
         "id": "hristo",
         "name": "Hristo Popov",
-        "role": "ML"
+        "displayRole": "ML"
       },
       {
         "id": "simona",
         "name": "Simona Atanasova",
-        "role": "Data"
+        "displayRole": "Data"
       },
       {
         "id": "ivo",
         "name": "Ivo Kirov",
-        "role": "Backend"
+        "displayRole": "Backend"
       },
       {
         "id": "desi",
         "name": "Desislava Raykova",
-        "role": "Design"
+        "displayRole": "Design"
       },
       {
         "id": "plamen",
         "name": "Plamen Stoev",
-        "role": "DevOps"
+        "displayRole": "DevOps"
       }
     ],
     "openRoles": []
@@ -211,7 +213,7 @@ const people = [
   {
     "id": "ivana",
     "name": "Ivana Petrova",
-    "role": "Backend",
+    "displayRole": "Backend",
     "handle": "ivana.dev",
     "bio": "Short bio.",
     "skills": [
@@ -225,7 +227,7 @@ const people = [
   {
     "id": "georgi",
     "name": "Georgi Dimitrov",
-    "role": "Frontend",
+    "displayRole": "Frontend",
     "handle": "georgi.dev",
     "bio": "Short bio.",
     "skills": [
@@ -239,7 +241,7 @@ const people = [
   {
     "id": "mila",
     "name": "Mila Koleva",
-    "role": "Product design",
+    "displayRole": "Product design",
     "handle": "mila.dev",
     "bio": "Short bio.",
     "skills": [
@@ -252,7 +254,7 @@ const people = [
   {
     "id": "nikolay",
     "name": "Nikolay Todorov",
-    "role": "ML engineer",
+    "displayRole": "ML engineer",
     "handle": "nikolay.dev",
     "bio": "Short bio.",
     "skills": [
@@ -266,7 +268,7 @@ const people = [
   {
     "id": "teodora",
     "name": "Teodora Ivanova",
-    "role": "ML",
+    "displayRole": "ML",
     "handle": "teodora.dev",
     "bio": "Short bio.",
     "skills": [
@@ -279,7 +281,7 @@ const people = [
   {
     "id": "stefan",
     "name": "Stefan Georgiev",
-    "role": "Backend",
+    "displayRole": "Backend",
     "handle": "stefan.dev",
     "bio": "Short bio.",
     "skills": [
@@ -293,7 +295,7 @@ const people = [
   {
     "id": "aleks",
     "name": "Aleksandar Nikolov",
-    "role": "Data",
+    "displayRole": "Data",
     "handle": "aleks.dev",
     "bio": "Short bio.",
     "skills": [
@@ -306,7 +308,7 @@ const people = [
   {
     "id": "viktoria",
     "name": "Viktoria Stoyanova",
-    "role": "Frontend",
+    "displayRole": "Frontend",
     "handle": "viktoria.dev",
     "bio": "Short bio.",
     "skills": [
@@ -320,7 +322,7 @@ const people = [
   {
     "id": "boris",
     "name": "Boris Angelov",
-    "role": "Backend",
+    "displayRole": "Backend",
     "handle": "boris.dev",
     "bio": "Short bio.",
     "skills": [
@@ -334,7 +336,7 @@ const people = [
   {
     "id": "elena",
     "name": "Elena Marinova",
-    "role": "PM",
+    "displayRole": "PM",
     "handle": "elena.dev",
     "bio": "Short bio.",
     "skills": [
@@ -347,7 +349,7 @@ const people = [
   {
     "id": "dimitar",
     "name": "Dimitar Kostov",
-    "role": "Hardware",
+    "displayRole": "Hardware",
     "handle": "dimitar.dev",
     "bio": "Short bio.",
     "skills": [
@@ -360,7 +362,7 @@ const people = [
   {
     "id": "kalina",
     "name": "Kalina Hristova",
-    "role": "Frontend",
+    "displayRole": "Frontend",
     "handle": "kalina.dev",
     "bio": "Short bio.",
     "skills": [
@@ -374,7 +376,7 @@ const people = [
   {
     "id": "petar",
     "name": "Petar Iliev",
-    "role": "Backend",
+    "displayRole": "Backend",
     "handle": "petar.dev",
     "bio": "Short bio.",
     "skills": [
@@ -388,7 +390,7 @@ const people = [
   {
     "id": "yana",
     "name": "Yana Pavlova",
-    "role": "Design",
+    "displayRole": "Design",
     "handle": "yana.dev",
     "bio": "Short bio.",
     "skills": [
@@ -401,7 +403,7 @@ const people = [
   {
     "id": "radost",
     "name": "Radost Yordanova",
-    "role": "Full-stack",
+    "displayRole": "Full-stack",
     "handle": "radost.dev",
     "bio": "Short bio.",
     "skills": [
@@ -414,7 +416,7 @@ const people = [
   {
     "id": "martin",
     "name": "Martin Vasilev",
-    "role": "Backend",
+    "displayRole": "Backend",
     "handle": "martin.dev",
     "bio": "Short bio.",
     "skills": [
@@ -428,7 +430,7 @@ const people = [
   {
     "id": "hristo",
     "name": "Hristo Popov",
-    "role": "ML",
+    "displayRole": "ML",
     "handle": "hristo.dev",
     "bio": "Short bio.",
     "skills": [
@@ -441,7 +443,7 @@ const people = [
   {
     "id": "simona",
     "name": "Simona Atanasova",
-    "role": "Data",
+    "displayRole": "Data",
     "handle": "simona.dev",
     "bio": "Short bio.",
     "skills": [
@@ -454,7 +456,7 @@ const people = [
   {
     "id": "ivo",
     "name": "Ivo Kirov",
-    "role": "Backend",
+    "displayRole": "Backend",
     "handle": "ivo.dev",
     "bio": "Short bio.",
     "skills": [
@@ -468,7 +470,7 @@ const people = [
   {
     "id": "desi",
     "name": "Desislava Raykova",
-    "role": "Design",
+    "displayRole": "Design",
     "handle": "desi.dev",
     "bio": "Short bio.",
     "skills": [
@@ -481,7 +483,7 @@ const people = [
   {
     "id": "plamen",
     "name": "Plamen Stoev",
-    "role": "DevOps",
+    "displayRole": "DevOps",
     "handle": "plamen.dev",
     "bio": "Short bio.",
     "skills": [
@@ -495,14 +497,14 @@ const people = [
 
 export async function listTeams() {
   await wait();
-  return copy(teams);
+  return teams.map(toResponse);
 }
 
 export async function getTeam(teamId) {
   await wait();
   const team = teams.find((t) => t.id === teamId);
   if (!team) throw notFound('Team');
-  return copy(team);
+  return toResponse(team);
 }
 
 export async function getPerson(personId) {
@@ -516,22 +518,28 @@ export async function registerTeam(body) {
   await wait(400);
   const slug = body.teamName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'team';
   const teamId = `${slug}-${Date.now().toString(36)}`;
-  const captain = { id: `${teamId}-captain`, name: body.captainName, role: 'Captain', handle: '', bio: 'Short bio.', skills: [], teamId };
+  const captain = { id: `${teamId}-captain`, name: body.captainName, displayRole: 'Captain', handle: '', bio: 'Short bio.', skills: [], teamId };
   const team = {
     id: teamId,
     name: body.teamName,
     track: body.track,
     pitch: 'Project description.',
     stack: [],
-    members: [{ id: captain.id, name: captain.name, role: captain.role }],
+    members: [{ id: captain.id, name: captain.name, displayRole: captain.displayRole }],
     openRoles: Array.from({ length: Math.max(0, body.teamSize - 1) }, () => 'Member'),
   };
   people.push(captain);
   teams.push(team);
-  return { team: copy(team), captainId: captain.id };
+  return { team: toResponse(team), captainId: captain.id };
 }
 
 export async function requestToJoin() {
   await wait();
   return { ok: true };
+}
+
+// An example team wants exactly its members plus its open roles. Its track (plain text) shows only once
+// config.js lists tracks.
+function toResponse(team) {
+  return { ...copy(team), track: HAS_TRACKS ? team.track : null, targetSize: team.members.length + team.openRoles.length };
 }
