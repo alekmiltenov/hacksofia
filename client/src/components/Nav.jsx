@@ -1,21 +1,24 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { EVENT } from '../config.js';
 import { useMyRegistration } from '../hooks/useMyRegistration.js';
+import LanguageSwitch from './LanguageSwitch.jsx';
 import Logo from './Logo/Logo.jsx';
 import './Nav.css';
 
 export default function Nav() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [mine] = useMyRegistration();
+  const { t } = useTranslation();
   const close = () => setMenuOpen(false);
   // MY TEAM / MY BADGE only appear once this browser has signed up; before that REGISTER is the way in
   const links = [
-    { to: '/', label: 'HOME', end: true },
-    { to: '/teams', label: 'TEAMS' },
+    { to: '/', label: t('nav.home'), end: true },
+    { to: '/teams', label: t('nav.teams') },
     ...(mine ? [
-      { to: `/teams/${mine.teamId}`, label: 'MY TEAM' },
-      { to: `/hackers/${mine.personId}`, label: 'MY BADGE' },
+      { to: `/teams/${mine.teamId}`, label: t('nav.myTeam') },
+      { to: `/hackers/${mine.personId}`, label: t('nav.myBadge') },
     ] : []),
   ];
 
@@ -39,17 +42,17 @@ export default function Nav() {
           <Logo variant="lineSmall" className="nav__logo-svg" label={EVENT.name} />
         </Link>
 
-        <nav ref={linksRef} className="nav__links font-mono" aria-label="Main" onMouseLeave={onLeave}>
+        <nav ref={linksRef} className="nav__links font-mono" aria-label={t('nav.main')} onMouseLeave={onLeave}>
           {/* a dotted block follows the pointer; the solid block slides (and stretches) to the page you're on */}
           <span className="nav__ghost" style={ghost} aria-hidden="true" />
           {/* full-width copies of the labels in solid yellow, clipped to the active link: text stays readable mid-slide */}
           <span className="nav__indicator nav__indicator--shadow" style={indicator} aria-hidden="true" />
           <span className="nav__indicator" style={indicator} aria-hidden="true">
-            {links.map((link) => <span key={link.label} className="nav__link nav__link--copy">{link.label}</span>)}
+            {links.map((link) => <span key={link.to} className="nav__link nav__link--copy">{link.label}</span>)}
           </span>
           {links.map((link) => (
             <NavLink
-              key={link.label}
+              key={link.to}
               to={link.to}
               end={link.end}
               onMouseEnter={onHover}
@@ -62,11 +65,12 @@ export default function Nav() {
           ))}
         </nav>
 
-        <Link to="/#register" className="nav__register button button--accent" onClick={sameSpot('/#register')}>REGISTER</Link>
+        <LanguageSwitch />
+        <Link to="/#register" className="nav__register button button--accent" onClick={sameSpot('/#register')}>{t('nav.register')}</Link>
         <button
           type="button"
           className="nav__menu-button"
-          aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+          aria-label={t(menuOpen ? 'nav.closeMenu' : 'nav.openMenu')}
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen(!menuOpen)}
         >
@@ -77,10 +81,10 @@ export default function Nav() {
       </div>
 
       {menuOpen && (
-        <nav className="nav__sheet font-display" aria-label="Mobile">
+        <nav className="nav__sheet font-display" aria-label={t('nav.mobile')}>
           {links.map((link) => (
             <NavLink
-              key={link.label}
+              key={link.to}
               to={link.to}
               end={link.end}
               className={({ isActive }) => `nav__sheet-link${isActive ? ' active' : ''}`}
@@ -89,6 +93,7 @@ export default function Nav() {
               {link.label}
             </NavLink>
           ))}
+          <LanguageSwitch />
         </nav>
       )}
     </header>
@@ -100,6 +105,7 @@ export default function Nav() {
  * The solid block moves its leading edge first and its trailing edge a beat later, so it stretches as it travels.
  */
 function useSlidingIndicator(pathname, count) {
+  const { i18n } = useTranslation(); // the labels change width with the language
   const linksRef = useRef(null);
   const last = useRef(null); // { left, right } of the active block
   const [indicator, setIndicator] = useState({ opacity: 0 });
@@ -142,7 +148,7 @@ function useSlidingIndicator(pathname, count) {
     ro.observe(box);
     document.fonts?.ready.then(() => place(false));
     return () => ro.disconnect();
-  }, [pathname, count]);
+  }, [pathname, count, i18n.language]);
 
   const onHover = (e) => {
     if (!linksRef.current) return;

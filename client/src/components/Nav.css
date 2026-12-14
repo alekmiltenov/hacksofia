@@ -52,7 +52,7 @@
   .nav__indicator, .nav__ghost { transition: opacity 0.2s; }
 }
 
-.nav__register { display: inline-flex; align-items: center; font-size: 13px; text-decoration: none; box-shadow: 4px 4px 0 var(--white); }
+.nav__register { display: inline-flex; align-items: center; white-space: nowrap; font-size: 13px; text-decoration: none; box-shadow: 4px 4px 0 var(--white); }
 
 .nav__menu-button { display: none; width: 44px; height: 44px; padding: 0; align-items: center; justify-content: center; background: none; border: 1px solid var(--line-2); }
 
@@ -61,7 +61,8 @@
 .nav__sheet-link.active { color: var(--accent); }
 .nav__sheet-link.active::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 12px; vertical-align: 0.18em; background: var(--accent); }
 
-@media (max-width: 760px) {
+/* The links, the language switch and the register button only fit in one line above this width */
+@media (max-width: 900px) {
   .nav__links { display: none; }
   .nav__menu-button { display: flex; margin-left: auto; }
   .nav--open .nav__sheet { display: block; }
