@@ -14,9 +14,10 @@
   --accent-fill-on-dark: #F5C518;
   --black: #0B0B0B;
   --white: #F2F2F2;
-  --font-display: 'Archivo', Impact, sans-serif;
-  --font-display-stretch: 125%; /* the wide cut of the display font: change it with the font */
-  --font-mono: 'Space Mono', ui-monospace, monospace;
+  --font-display: 'Roboto Flex', Impact, sans-serif;
+  --font-display-stretch: 151%; /* the display font's widest and heaviest cut: change these with the font, */
+  --font-display-weight: 1000; /* and the ranges requested in index.html */
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   --font-body: 'Inter', system-ui, sans-serif;
 }
 
@@ -88,7 +89,7 @@ a { color: inherit; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* Typography helpers */
-.font-display { font-family: var(--font-display); font-stretch: var(--font-display-stretch); font-weight: 900; }
+.font-display { font-family: var(--font-display); font-stretch: var(--font-display-stretch); font-weight: var(--font-display-weight); }
 .font-mono { font-family: var(--font-mono); }
 
 /* Layout helpers */
@@ -108,7 +109,7 @@ a { color: inherit; }
   border: 0;
   font-family: var(--font-display);
   font-stretch: var(--font-display-stretch);
-  font-weight: 900;
+  font-weight: var(--font-display-weight);
   font-size: 14px;
   letter-spacing: 0.04em;
 }
