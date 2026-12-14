@@ -8,19 +8,17 @@
 .team-page__name { margin: 18px 0 0; font-size: min(120px, 12.5cqi); line-height: 0.88; text-transform: uppercase; overflow-wrap: break-word; }
 .team-page__pitch { max-width: 52ch; margin: 14px 0 0; color: var(--text-2); font-size: 17px; }
 
-/* ---- the lineup wall */
+/* ---- the lineup wall: a shadowed Card with a spotlight from above */
 .lineup {
   position: relative;
   margin-top: 30px;
   overflow: hidden;
+  padding: 0;
   background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.09), transparent 60%), var(--surface);
-  border: 2px solid var(--white);
-  box-shadow: 10px 10px 0 var(--accent-2);
 }
 /* height chart: lines + numbers, drifting slightly with tilt for depth */
 .lineup__chart {
   position: absolute;
-  font-size: 10px;
   inset: 22px 0 auto;
   height: 62%;
   display: flex;
@@ -96,6 +94,6 @@
 
 /* ---- stack + join */
 .team-page__bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; margin-top: 34px; }
-.team-page__stack { margin: 0; font-size: 13px; letter-spacing: 0.08em; color: var(--text-2); }
-.team-page__stack b { margin-right: 10px; color: var(--accent); }
-.team-page__error { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--accent); }
+.team-page__stack { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; letter-spacing: 0.08em; }
+.team-page__stack b { color: var(--accent); }
+.team-page__error { flex-basis: 100%; }

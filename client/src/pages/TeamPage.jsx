@@ -6,6 +6,10 @@ import { useApi } from '../hooks/useApi.js';
 import { useTiltEffect } from '../hooks/useTiltEffect.js';
 import { errorMessage, localized, personName, skillName } from '../i18n/format.js';
 import { seededRandom } from '../utils/seeded.js';
+import Alert from '../ui/Alert.jsx';
+import Button from '../ui/Button.jsx';
+import Card from '../ui/Card.jsx';
+import TagList from '../ui/TagList.jsx';
 import NotFoundPage from './NotFoundPage.jsx';
 import PageMessage from './PageMessage.jsx';
 import './TeamPage.css';
@@ -59,7 +63,7 @@ export default function TeamPage() {
         <h1 className="team-page__name font-display">{team.name}</h1>
         {team.pitch && <p className="team-page__pitch">{team.pitch}</p>}
 
-        <div ref={wallRef} className="lineup" style={{ '--spots': spots }}>
+        <Card shadow ref={wallRef} className="lineup" style={{ '--spots': spots }}>
           <div className="lineup__chart font-mono" aria-hidden="true">
             {CHART_MARKS.map((cm) => <span key={cm}>{cm}</span>)}
           </div>
@@ -71,18 +75,21 @@ export default function TeamPage() {
               <OpenSpot key={`open-${i}`} role={team.openRoles[i] ?? t('team.anyRole')} number={team.members.length + i + 1} onJoin={join} joinState={joinState} />
             ))}
           </ol>
-        </div>
+        </Card>
 
         <div className="team-page__bottom">
           {team.stack.length > 0 && (
-            <p className="team-page__stack font-mono"><b>{t('team.stack')}</b> {team.stack.join(' / ').toUpperCase()}</p>
+            <div className="team-page__stack font-mono">
+              <b>{t('team.stack')}</b>
+              <TagList items={team.stack} label={t('team.stack')} />
+            </div>
           )}
           {!isFull && (
-            <button type="button" className="button button--accent button--shadow" onClick={join} disabled={joinState === 'sending' || joinState === 'sent'}>
+            <Button shadow onClick={join} loading={joinState === 'sending'} disabled={joinState === 'sent'}>
               {t(`team.join.${joinState}`)}
-            </button>
+            </Button>
           )}
-          {joinState === 'error' && <p className="team-page__error font-mono" role="alert">{errorMessage(joinError)}</p>}
+          {joinState === 'error' && <Alert tone="error" className="team-page__error">{errorMessage(joinError)}</Alert>}
         </div>
       </div>
     </section>

@@ -6,6 +6,8 @@ import { useApi } from '../hooks/useApi.js';
 import { errorMessage, personName, skillName } from '../i18n/format.js';
 import { hashString, initials, seededRandom } from '../utils/seeded.js';
 import Avatar from '../components/Avatar.jsx';
+import Button from '../ui/Button.jsx';
+import Card from '../ui/Card.jsx';
 import NotFoundPage from './NotFoundPage.jsx';
 import PageMessage from './PageMessage.jsx';
 import './BadgePage.css';
@@ -38,7 +40,7 @@ export default function BadgePage() {
     <section className="badge-page dots">
       <div className="container badge-page__inner">
         <div className="badge-page__left">
-          <button type="button" className="badge-page__back font-mono" onClick={() => navigate(-1)}>{t('badge.back')}</button>
+          <Button variant="ghost" className="badge-page__back" onClick={() => navigate(-1)}>{t('badge.back')}</Button>
           <div>
             <div className="badge__strap" aria-hidden="true" />
             <article className="badge">
@@ -66,9 +68,9 @@ export default function BadgePage() {
               </div>
             </article>
           </div>
-          {team
-            ? <Link to={`/teams/${team.id}`} className="button button--accent button--shadow badge-page__cta">{t('badge.seeTeam', { name: team.name.toUpperCase() })}</Link>
-            : <Link to="/teams" className="button button--accent button--shadow badge-page__cta">{t('badge.findTeam')}</Link>}
+          <Button size="l" shadow to={team ? `/teams/${team.id}` : '/teams'}>
+            {team ? t('badge.seeTeam', { name: team.name.toUpperCase() }) : t('badge.findTeam')}
+          </Button>
         </div>
 
         <div className="badge-page__right">
@@ -78,7 +80,7 @@ export default function BadgePage() {
           </div>
           {person.skills.length > 0 && (
             <div>
-              <span className="label">{t('badge.skills')}</span>
+              <h2 className="label badge-page__label">{t('badge.skills')}</h2>
               <div className="badge-page__skills font-display">
                 {person.skills.map((skill) => <span key={skill} style={{ rotate: `${((skillRandom() - 0.5) * 4).toFixed(1)}deg` }}>{skillName(skill).toUpperCase()}</span>)}
               </div>
@@ -86,13 +88,13 @@ export default function BadgePage() {
           )}
           {teammates.length > 0 && (
             <div>
-              <span className="label">{t('badge.teammates')}</span>
+              <h2 className="label badge-page__label">{t('badge.teammates')}</h2>
               <div className="badge-page__mates">
                 {teammates.map((mate) => (
-                  <Link key={mate.id} to={`/hackers/${mate.id}`} className="badge-page__mate">
+                  <Card as={Link} key={mate.id} to={`/hackers/${mate.id}`} className="badge-page__mate">
                     <Avatar name={personName(mate)} size={48} highlight />
                     <span><b>{personName(mate)}</b><small className="font-mono">{skillName(mate.role)}</small></span>
-                  </Link>
+                  </Card>
                 ))}
               </div>
             </div>
