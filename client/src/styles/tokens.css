@@ -3,7 +3,7 @@
    colours here are the status colours, because no theme defines those. */
 
 :root {
-  /* Type. Families are in global.css: Archivo (display, --font-display-stretch wide, 900), Space Mono (labels),
+  /* Type. Families are in global.css: Roboto Flex (display, --font-display-stretch wide, --font-display-weight), JetBrains Mono (labels),
      Inter (body). */
   --type-display-xl: clamp(40px, 6vw, 84px); /* page titles */
   --type-display-l: clamp(30px, 4.4vw, 56px);
