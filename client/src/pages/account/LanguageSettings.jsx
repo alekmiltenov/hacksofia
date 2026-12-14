@@ -22,10 +22,10 @@ export default function LanguageSettings({ user }) {
   const [pending, setPending] = useState(null); // the choice being saved
 
   async function choose(locale) {
-    setLanguage(locale);
     setPending(locale);
     try {
       await updateMe({ locale });
+      setLanguage(locale); // only once saved, so a failed save leaves the site in the language the radio shows
       await refresh();
       // `t` still speaks the language this was clicked in; i18n.t speaks the new one
       showToast(i18n.t('account.language.saved'), { tone: 'success' });

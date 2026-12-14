@@ -145,6 +145,17 @@ it('saves trimmed values, clears emptied optional fields and refreshes the sessi
   expect(screen.queryByText('Finish your profile')).not.toBeInTheDocument();
 });
 
+it('keeps unsaved profile edits when switching tabs', async () => {
+  renderPage();
+  await saveButton();
+  await userEvent.type(field('Name'), 'Ana');
+
+  await userEvent.click(screen.getByRole('tab', { name: 'Language' }));
+  await userEvent.click(screen.getByRole('tab', { name: 'Profile' }));
+
+  expect(field('Name')).toHaveValue('Ana');
+});
+
 it('deletes the account after the confirm step, signs out and goes home', async () => {
   renderPage();
   await userEvent.click(await screen.findByRole('tab', { name: 'Danger zone' }));
@@ -188,4 +199,17 @@ it('saves the language for emails and switches the site to it', async () => {
   expect(i18n.language).toBe('bg');
   expect(await screen.findByText('Езикът е запазен.')).toBeInTheDocument();
   await i18n.changeLanguage('en');
+});
+
+it('keeps the site language when saving the language fails', async () => {
+  vi.mocked(getMe).mockResolvedValue(signedIn({ ...COMPLETE_USER, locale: 'en' }));
+  vi.mocked(updateMe).mockRejectedValue({ code: 'internal_error' });
+  renderPage();
+  await userEvent.click(await screen.findByRole('tab', { name: 'Language' }));
+
+  await userEvent.click(screen.getByRole('radio', { name: 'Български' }));
+
+  expect(await screen.findByText('Something went wrong on our side. Please try again in a moment.')).toBeInTheDocument();
+  expect(i18n.language).toBe('en');
+  expect(screen.getByRole('radio', { name: 'English' })).toBeChecked();
 });

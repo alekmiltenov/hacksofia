@@ -31,7 +31,7 @@ export default function AccountPage() {
       </section>
     );
   }
-  return <Account user={user} />;
+  return <Account key={user.id} user={user} />;
 }
 
 // Tabs on wider screens, every part stacked on phones.
