@@ -6,8 +6,11 @@ import i18n from './i18n.js';
 const LOCALES = { bg: 'bg-BG', en: 'en-GB' };
 
 export function formatDate(value, options = { dateStyle: 'long' }) {
+  // An admin setting with no date yet is null, which Date would read as 1 January 1970
+  const date = new Date(value ?? NaN);
+  if (Number.isNaN(date.getTime())) return '';
   // The event is in person, so every date and deadline is shown in Sofia time
-  return new Intl.DateTimeFormat(LOCALES[i18n.language], { timeZone: 'Europe/Sofia', ...options }).format(new Date(value));
+  return new Intl.DateTimeFormat(LOCALES[i18n.language], { timeZone: 'Europe/Sofia', ...options }).format(date);
 }
 
 export function formatNumber(value, options) {

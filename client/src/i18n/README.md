@@ -46,6 +46,8 @@ Both languages have two forms, `_one` and `_other`. Pass the number as `count`:
 `format.js` follows the active language:
 
 - `formatDate(settings.registrationDeadline)`: Sofia time; pass `Intl.DateTimeFormat` options to change the format.
+  Returns `''` for a missing or invalid date, so give the reader a placeholder:
+  `formatDate(settings.registrationDeadline) || t('…')`.
 - `formatNumber(1500)`
 - `localized(track, 'name')`: `nameBg` or `nameEn`, falling back to Bulgarian.
 

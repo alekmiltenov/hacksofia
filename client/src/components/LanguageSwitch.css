@@ -1,5 +1,6 @@
 .language-switch { display: flex; width: max-content; border: 1px solid var(--line-2); font-size: 13px; font-weight: 400; font-stretch: 100%; }
-.language-switch button { min-width: 40px; min-height: 42px; padding: 0 8px; border: 0; background: none; color: var(--text-3); }
+/* --text-2, not --text-3: the scrolled header raises it to full strength, so this stays readable on the glass */
+.language-switch button { min-width: 40px; min-height: 42px; padding: 0 8px; border: 0; background: none; color: var(--text-2); }
 .language-switch button[aria-pressed='true'] { background: var(--white); color: var(--black); font-weight: 700; }
 
 /* In the header bar on wide screens, inside the menu on narrow ones (same breakpoint as Nav.css) */
