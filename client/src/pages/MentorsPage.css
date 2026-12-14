@@ -8,11 +8,11 @@
 .mentors__facts dt { font-family: var(--font-mono); font-size: var(--type-label-s); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--text-3); }
 .mentors__facts dd { margin: 0 0 var(--space-2); overflow-wrap: anywhere; }
 
-.person-card { flex: 1; min-width: 0; }
-.person-card__head { display: flex; align-items: flex-start; gap: var(--space-4); }
-.person-card__photo { flex: none; width: 72px; height: 72px; object-fit: cover; border: var(--border-2) solid var(--line-2); }
-.person-card__title { display: grid; justify-items: start; gap: var(--space-2); min-width: 0; }
-.person-card__name {
+.mentors__card { flex: 1; min-width: 0; }
+.mentors__card-head { display: flex; align-items: flex-start; gap: var(--space-4); }
+.mentors__photo { flex: none; width: 72px; height: 72px; object-fit: cover; border: var(--border-2) solid var(--line-2); }
+.mentors__card-title { display: grid; justify-items: start; gap: var(--space-2); min-width: 0; }
+.mentors__name {
   margin: 0;
   font-family: var(--font-display);
   font-stretch: var(--font-display-stretch);
@@ -22,5 +22,5 @@
   text-transform: uppercase;
   overflow-wrap: anywhere;
 }
-.person-card__company { margin: 0; font-family: var(--font-mono); font-size: var(--type-label); color: var(--text-2); overflow-wrap: anywhere; }
-.person-card__bio { margin: var(--space-4) 0 0; color: var(--text-2); white-space: pre-line; overflow-wrap: anywhere; }
+.mentors__company { margin: 0; font-family: var(--font-mono); font-size: var(--type-label); color: var(--text-2); overflow-wrap: anywhere; }
+.mentors__bio { margin: var(--space-4) 0 0; color: var(--text-2); white-space: pre-line; overflow-wrap: anywhere; }

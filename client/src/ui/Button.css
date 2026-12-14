@@ -1,5 +1,5 @@
 /* Button and IconButton: square, heavy, uppercase. Solid buttons lift on hover (a hard shadow appears)
-   and press flat when clicked. Codifies .button / .button--* from global.css. */
+   and press flat when clicked. */
 .ui-button {
   --button-shadow: var(--white);
   display: inline-flex;
@@ -58,7 +58,9 @@
 .ink-block .ui-button--chip[aria-pressed='true'] { border-color: var(--black); background-color: var(--black); color: var(--accent); }
 
 .ui-button--shadow { box-shadow: var(--shadow-m) var(--button-shadow); }
-.ui-button:is(.ui-button--accent, .ui-button--dark, .ui-button--light, .ui-button--danger, .ui-button--outline):not(:disabled, [aria-disabled='true']):hover {
+/* :where keeps this rule as specific as the shadow and pressed rules below, so their order decides:
+   a hover lifts, a shadowed hover grows, and a press goes flat even with the pointer still over the button */
+.ui-button:where(.ui-button--accent, .ui-button--dark, .ui-button--light, .ui-button--danger, .ui-button--outline):not(:disabled, [aria-disabled='true']):hover {
   transform: translate(-2px, -2px);
   box-shadow: var(--shadow-s) var(--button-shadow);
 }

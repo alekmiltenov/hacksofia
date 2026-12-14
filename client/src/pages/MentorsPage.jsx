@@ -11,7 +11,7 @@ import ErrorState from '../ui/ErrorState.jsx';
 import PageHeader from '../ui/PageHeader.jsx';
 import Section from '../ui/Section.jsx';
 import Spinner from '../ui/Spinner.jsx';
-import PersonCard from './mentors/PersonCard.jsx';
+import MentorOrJudgeCard from './mentors/MentorOrJudgeCard.jsx';
 import './MentorsPage.css';
 
 // Who the mentors and judges are, so teams can choose a mentor before their leader picks one on the team page.
@@ -52,7 +52,7 @@ export default function MentorsPage() {
               ) : (
                 <ul className="mentors__grid">
                   {data.judges.map((judge) => (
-                    <li key={judge.id}><PersonCard person={judge} /></li>
+                    <li key={judge.id}><MentorOrJudgeCard person={judge} /></li>
                   ))}
                 </ul>
               )}
@@ -77,7 +77,7 @@ function SelectionStatus({ opensAt }) {
 function MentorCard({ mentor }) {
   const { t } = useTranslation();
   return (
-    <PersonCard
+    <MentorOrJudgeCard
       person={mentor}
       badge={
         mentor.freeSpots > 0
@@ -95,7 +95,7 @@ function MentorCard({ mentor }) {
           </>
         )}
       </dl>
-    </PersonCard>
+    </MentorOrJudgeCard>
   );
 }
 
