@@ -164,6 +164,8 @@ For creation, send JSON `{"name":"Team name"}`. The name must contain 3–40 Uni
 
 All invitation routes require a session. The four POST routes also require the site origin and share a limit of 600 requests per minute per IP as resolved by Express. A `429 too_many_requests` response includes `Retry-After` in seconds. IDs use ASCII letters, digits, hyphens, and underscores. Emails are sent in the recipient's saved language after the change commits; a delivery failure is logged and does not change the response.
 
+Common errors on the four POST routes are `400 validation_failed`, `401 not_logged_in`, `403 forbidden` (the caller isn't the invitee for accept and decline, or the team leader for invite and cancel, or the `Origin` header is missing or different), `413 payload_too_large`, and `500 internal_error`.
+
 ### `POST /api/teams/:id/invitations`
 
 - Only the team leader can invite. Send JSON `{"userId":"user-id"}` with no other fields.
