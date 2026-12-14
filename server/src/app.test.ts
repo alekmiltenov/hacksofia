@@ -125,7 +125,7 @@ describe('built frontend', () => {
   );
 
   it.each([
-    ['get', '/assets/missing.js', '*/*'],
+    ['get', '/assets/missing.js', 'text/html'],
     ['get', '/teams/abc', 'application/json'],
     ['post', '/teams/abc', 'text/html'],
   ] as const)(
@@ -139,6 +139,40 @@ describe('built frontend', () => {
       expect(response.text).not.toContain('the app');
     },
   );
+
+  it('answers HEAD for a frontend route', async () => {
+    const response = await request(site)
+      .head('/teams/abc')
+      .set('Accept', 'text/html')
+      .expect(200);
+
+    expect(response.get('Content-Type')).toContain('text/html');
+    expect(response.get('Cache-Control')).toBe('no-cache');
+  });
+
+  it('does not redirect a directory to a trailing slash', async () => {
+    await request(site).get('/assets').set('Accept', 'text/html').expect(200);
+  });
+
+  it('rate-limits the index.html fallback per IP, not static files', async () => {
+    const limited = createApp(dist);
+    const initial = await request(limited).get('/teams/abc').expect(200);
+    const remaining = Number(
+      initial.get('RateLimit')?.match(/remaining=(\d+)/)?.[1],
+    );
+    expect(remaining).toBeGreaterThan(0);
+    for (let count = 0; count < remaining; count++) {
+      await request(limited).get('/teams/abc').expect(200);
+    }
+
+    const response = await request(limited)
+      .get('/teams/abc')
+      .expect(429)
+      .expect('Retry-After', /^\d+$/);
+
+    expect(response.body).toMatchObject({ error: 'too_many_requests' });
+    await request(limited).get('/assets/index-abc123.js').expect(200);
+  }, 30_000);
 
   it('keeps the JSON 404 for unknown API routes', async () => {
     const response = await request(site)
