@@ -649,5 +649,23 @@
     "unknown_field": "This field isn’t accepted.",
     "invalid": "Not a valid value.",
     "required": "Fill this in."
+  },
+  "people": {
+    "views": "Teams page views",
+    "teamsTab": "Teams",
+    "tab": "People looking for a team",
+    "tabCount": "People looking for a team ({{count}})",
+    "search": "Search by name or school",
+    "skill": "Skill",
+    "allSkills": "All skills",
+    "schoolGrade": "Grade {{grade}}",
+    "you": "YOU",
+    "loading": "Loading people…",
+    "loadFailed": "Couldn’t load the people.",
+    "retry": "TRY AGAIN",
+    "emptyTitle": "Everyone has a team",
+    "emptyText": "Nobody is looking for a team right now.",
+    "noMatchesTitle": "No matches",
+    "noMatchesText": "Try another name, school or skill."
   }
 }

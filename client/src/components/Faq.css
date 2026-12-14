@@ -1,8 +1,7 @@
 /* FAQ: a compact accordion in the footer, two columns (one on phones). Answers slide open by animating the row height. */
 .faq__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 14px; }
 .faq__title { margin: 0; font-size: 28px; line-height: 1; }
-.faq__cta { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--accent); text-decoration: none; }
-.faq__cta:hover { text-decoration: underline; text-underline-offset: 5px; }
+.faq__cta { margin-inline: calc(-1 * (var(--space-2) + var(--border-2))); } /* the text lines up with the column, not the padding */
 
 .faq__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(28px, 4vw, 56px); align-items: start; }
 .faq__column { display: flex; flex-direction: column; }

@@ -168,7 +168,7 @@ src/
                            (drawn over the static SVG; with reduced motion the SVG just stays still)
       dotGrid.js           the picture, as dot sizes (generated — don't hand-edit)
   hooks/                 ← useApi, useEventContent, useSession, useTurnstile, useTheme, useDeviceTilt, useTiltEffect (lean + light vars), useInView
-  styles/global.css      ← colour/font tokens, buttons, shared helpers
+  styles/global.css      ← colour/font tokens and shared layout helpers
   utils/theme.js         ← colour theme → CSS variables + hero colours
 scripts/make-dot-grid.py ← turns any photo into dotGrid.js
 public/                  ← static files served as-is: favicon.svg, favicon-32.png, apple-touch-icon.png,
