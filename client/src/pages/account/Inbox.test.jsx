@@ -84,6 +84,20 @@ it('accepts an invitation, refreshes the session and goes to the team page', asy
   expect(getMe).toHaveBeenCalledTimes(2);
 });
 
+it('sends one answer at a time: the clicked button is busy and every other one is disabled', async () => {
+  let finish;
+  vi.mocked(acceptInvitation).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+  await openInbox();
+
+  await userEvent.click(button('ACCEPT the invitation from Rakia'));
+
+  expect(button('ACCEPT the invitation from Rakia')).toHaveAttribute('aria-busy', 'true');
+  expect(button('DECLINE the invitation from Rakia')).toBeDisabled();
+  expect(button('CANCEL REQUEST to join Tram 5')).toBeDisabled();
+  finish();
+  expect(await screen.findByText('landed on /teams/t1')).toBeInTheDocument();
+});
+
 it('declines an invitation and takes it off the list and the badge', async () => {
   await openInbox();
   vi.mocked(getMe).mockResolvedValue(me({ joinRequests: [JOIN_REQUEST] }));

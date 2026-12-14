@@ -21,32 +21,38 @@ export default function Inbox({ onShowProfile }) {
   const [pending, setPending] = useState(null); // the action being sent: { id, run }
   const [error, setError] = useState(null);
 
-  // The session is read again after a failure too: the item may have been cancelled or answered meanwhile
+  // One answer at a time: accepting one invitation cancels the others, so nothing else may be sent meanwhile.
+  // The session is read again after a failure too: the item may have been cancelled or answered meanwhile.
   async function act(id, run, onDone) {
+    if (pending) return;
     setPending({ id, run });
     setError(null);
     try {
       await run(id);
+      await refresh();
       onDone();
     } catch (caught) {
       setError(caught);
+      await refresh();
     }
-    await refresh();
     setPending(null);
   }
 
-  const button = (item, run, label, onDone, variant) => (
-    <Button
-      size="s"
-      variant={variant}
-      loading={pending?.id === item.id && pending.run === run}
-      disabled={pending !== null && pending.id !== item.id}
-      onClick={() => act(item.id, run, onDone)}
-      aria-label={t(`account.inbox.${label}Label`, { team: item.team.name })}
-    >
-      {t(`account.inbox.${label}`)}
-    </Button>
-  );
+  const button = (item, run, label, onDone, variant) => {
+    const isRunning = pending?.id === item.id && pending.run === run;
+    return (
+      <Button
+        size="s"
+        variant={variant}
+        loading={isRunning}
+        disabled={pending !== null && !isRunning}
+        onClick={() => act(item.id, run, onDone)}
+        aria-label={t(`account.inbox.${label}Label`, { team: item.team.name })}
+      >
+        {t(`account.inbox.${label}`)}
+      </Button>
+    );
+  };
 
   return (
     <div className="account-inbox">
