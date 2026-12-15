@@ -2,7 +2,7 @@ generator client {
   provider            = "prisma-client"
   output              = "../src/generated/prisma"
   importFileExtension = "js"
-  previewFeatures     = ["partialIndexes"]
+  previewFeatures     = ["partialIndexes", "relationJoins"]
 }
 
 datasource db {
