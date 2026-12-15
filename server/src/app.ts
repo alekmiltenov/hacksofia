@@ -22,16 +22,18 @@ import { teams } from './routes/teams.js';
 import { tracks } from './routes/tracks.js';
 
 // Case-insensitive, like the router that serves them.
-const PARTICIPANT_PATHS = /^\/(api|hackers|teams|account|admin)(\/|$)/i;
+const NOINDEX_PATHS =
+  /^\/(api|hackers|teams|account|admin|join|sign-in)(\/|$)/i;
 
 export function createApp(clientDist: string) {
   const app = express();
 
   // Staging must stay out of search results; a robots.txt would not do that.
-  // On every site, pages with participants (many are under 18) stay out too.
+  // On every site, pages with participants (many are under 18) and links that
+  // carry a secret stay out too.
   const isStaging = Boolean(process.env.NOINDEX);
   app.use((req, res, next) => {
-    if (isStaging || PARTICIPANT_PATHS.test(req.path)) {
+    if (isStaging || NOINDEX_PATHS.test(req.path)) {
       res.set('X-Robots-Tag', 'noindex');
     }
     next();

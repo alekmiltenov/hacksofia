@@ -28,7 +28,12 @@ adminTeams.get('/', requireNoBody, async (req, res) => {
   noInput.parse(req.query);
   const teams = await db.$transaction(
     (tx) =>
-      tx.team.findMany({ select: publicTeamSelect, orderBy: { id: 'asc' } }),
+      tx.team.findMany({
+        // For the whole list, a join costs the database more than separate statements.
+        relationLoadStrategy: 'query',
+        select: publicTeamSelect,
+        orderBy: { id: 'asc' },
+      }),
     { isolationLevel: 'RepeatableRead' },
   );
   return res.json({ teams: teams.map(serializePublicTeam) });
@@ -124,13 +129,13 @@ adminTeams.delete('/:id', requireNoBody, async (req, res: AdminResponse) => {
   const { id } = idParams.parse(req.params);
   noInput.parse(req.query);
   await db.$transaction(async (tx) => {
-    const team = await deleteTeam(tx, id);
+    const { team, results } = await deleteTeam(tx, id);
     await writeAdminLog(tx, {
       adminId: res.locals.adminId,
       action: 'team.delete',
       targetType: 'team',
       targetId: id,
-      before: teamSnapshot(serializePublicTeam(team)),
+      before: { ...teamSnapshot(serializePublicTeam(team)), results },
       after: null,
     });
   });

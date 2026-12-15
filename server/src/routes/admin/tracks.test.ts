@@ -271,7 +271,12 @@ it('deletes a track, clears team.trackId, logs it, and reflects on GET /api/trac
       action: 'track.delete',
       targetType: 'track',
       targetId: track.id,
-      before: { id: track.id, nameBg: 'Сигурност', nameEn: 'Security' },
+      before: {
+        id: track.id,
+        nameBg: 'Сигурност',
+        nameEn: 'Security',
+        teamIds: [team.id],
+      },
       after: null,
     },
   ]);

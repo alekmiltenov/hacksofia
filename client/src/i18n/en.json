@@ -536,7 +536,7 @@
       "githubHint": "Optional. Just the username, like ana-petrova.",
       "skillsHint": "Pick at least one.",
       "emailHint": "You sign in with it. Only the organizers can change it.",
-      "phoneHint": "7–15 digits with no spaces, like +359888123456.",
+      "phoneHint": "7–15 digits, like +359 88 812 3456. Spaces and dashes are fine.",
       "fixFields_one": "Fix {{count}} field to save",
       "fixFields_other": "Fix {{count}} fields to save",
       "errorLine": "{{field}}: {{message}}",

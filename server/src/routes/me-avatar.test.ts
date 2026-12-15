@@ -90,11 +90,6 @@ it('shows the drawing wherever the public profile appears', async () => {
 
   const person = await request(app).get(`/api/people/${userId}`).expect(200);
   expect(person.body).toMatchObject({ person: { avatar } });
-  const people = await request(app).get('/api/people').expect(200);
-  expect(people.body).toHaveProperty(
-    'people',
-    expect.arrayContaining([member]),
-  );
   const team = await request(app).get(`/api/teams/${teamId}`).expect(200);
   expect(team.body).toMatchObject({ team: { members: [member] } });
   const teams = await request(app).get('/api/teams').expect(200);

@@ -167,7 +167,12 @@ it('manages hidden and visible mentors, counts assigned teams, and logs all writ
   const target = { targetType: 'mentor', targetId: mentor.id };
   expect(entries).toMatchObject([
     { ...target, action: 'mentor.create', before: null, after: mentor },
-    { ...target, action: 'mentor.delete', before: updated, after: null },
+    {
+      ...target,
+      action: 'mentor.delete',
+      before: { ...updated, teamIds: [team.id] },
+      after: null,
+    },
     { ...target, action: 'mentor.update', before: mentor, after: updated },
   ]);
 });

@@ -17,13 +17,14 @@ const OPTIONS = [
 // The saved `locale` is the language of the emails we send; choosing it here switches the site too.
 export default function LanguageSettings({ user }) {
   const { t, i18n } = useTranslation();
-  const { refresh } = useSession();
+  const { refresh, checkSignedInAs } = useSession();
   const showToast = useToast();
   const [pending, setPending] = useState(null); // the choice being saved
 
   async function choose(locale) {
     setPending(locale);
     try {
+      await checkSignedInAs(user.id); // another tab may have switched accounts
       await updateMe({ locale });
       setLanguage(locale); // only once saved, so a failed save leaves the site in the language the radio shows
       await refresh();

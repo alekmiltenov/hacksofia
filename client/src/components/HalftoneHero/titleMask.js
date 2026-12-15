@@ -18,7 +18,7 @@ export function buildTitleMask(heroEl, titleEl, taglineEl, width, height) {
 
   const heroRect = heroEl.getBoundingClientRect();
   const titleSize = parseFloat(getComputedStyle(titleEl).fontSize);
-  const logo = titleEl?.querySelector('svg[data-logo]');
+  const logo = titleEl.querySelector('svg[data-logo]');
   if (logo) drawLogo(g, heroRect, logo, Math.max(12, titleSize * 0.15));
   drawText(g, heroRect, taglineEl, 12);
 

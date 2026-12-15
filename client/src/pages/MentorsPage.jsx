@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getEventSettings, getJudges, getMentors } from '../api/hackathonApi.js';
 import { useApi } from '../hooks/useApi.js';
+import { useHasOpened } from '../hooks/useHasOpened.js';
 import { errorMessage, formatDate, localized } from '../i18n/format.js';
 import Alert from '../ui/Alert.jsx';
 import Badge from '../ui/Badge.jsx';
@@ -12,9 +12,6 @@ import Section from '../ui/Section.jsx';
 import Spinner from '../ui/Spinner.jsx';
 import MentorOrJudgeCard from './mentors/MentorOrJudgeCard.jsx';
 import './MentorsPage.css';
-
-// Browsers fire a longer timer (about 24.8 days) at once
-const MAX_TIMER_DELAY = 2 ** 31 - 1;
 
 // Who the mentors and judges are, so teams can choose a mentor before their leader picks one on the team page.
 
@@ -67,17 +64,7 @@ export default function MentorsPage() {
 
 function SelectionStatus({ opensAt }) {
   const { t } = useTranslation();
-  const [now, setNow] = useState(Date.now);
-  // Switch to the open message when the time arrives while the page is open; a far date waits in steps
-  // It compares with the time this render used, so a cutoff that passed before the effect ran still updates the page.
-  useEffect(() => {
-    if (!opensAt || new Date(opensAt) <= now) return undefined;
-    const wait = Math.max(new Date(opensAt) - Date.now(), 0);
-    const timer = setTimeout(() => setNow(Date.now()), Math.min(wait, MAX_TIMER_DELAY));
-    return () => clearTimeout(timer);
-  }, [opensAt, now]);
-  // Not set or in the future means nobody can pick yet (AGENTS.md §8)
-  const isOpen = opensAt && new Date(opensAt) <= now;
+  const isOpen = useHasOpened(opensAt);
   let message = t('mentors.selectionUnannounced');
   if (isOpen) message = t('mentors.selectionOpen');
   else if (opensAt) message = t('mentors.selectionOpens', { date: formatDate(opensAt, { dateStyle: 'long', timeStyle: 'short' }) });
