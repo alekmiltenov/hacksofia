@@ -7,8 +7,8 @@ import WhenCalendar from './EventInfo/WhenCalendar.jsx';
 import ScrambleText from './ScrambleText.jsx';
 import './FactsBand.css';
 
-// The map and its data (~100 KB) load on their own, after the page is up.
-const WhereMap = lazy(() => import('./EventInfo/WhereMap.jsx'));
+// The map and its data (~100 KB) load on their own, after the page is up. If they can't, the page does without them.
+const WhereMap = lazy(() => import('./EventInfo/WhereMap.jsx').catch(() => ({ default: EmptyMap })));
 
 // Accent-coloured band: the WHEN calendar and WHERE map on top, the short facts in a row underneath.
 // Everything starts when scrolled into view.
@@ -23,7 +23,7 @@ export default function FactsBand() {
       <div className="container">
         <div ref={ref} className={`facts__hero${inView ? ' facts__hero--visible' : ''}`}>
           <WhenCalendar play={inView} />
-          <Suspense fallback={<div className="where"><span className="facts__label font-mono">{t('where.label')}</span><div className="where__map" /></div>}>
+          <Suspense fallback={<EmptyMap />}>
             <WhereMap play={inView} />
           </Suspense>
         </div>
@@ -44,5 +44,15 @@ export default function FactsBand() {
         </div>
       </div>
     </section>
+  );
+}
+
+function EmptyMap() {
+  const { t } = useTranslation();
+  return (
+    <div className="where">
+      <span className="facts__label font-mono">{t('where.label')}</span>
+      <div className="where__map" />
+    </div>
   );
 }
