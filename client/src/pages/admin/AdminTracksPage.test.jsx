@@ -108,7 +108,7 @@ it('locks the form while it saves and unlocks it after an error', async () => {
   renderPage();
   await screen.findByRole('cell', { name: 'Здраве' });
 
-  await user.click(within(rowOf('Здраве')).getByRole('button', { name: 'EDIT' }));
+  await user.click(within(rowOf('Здраве')).getByRole('button', { name: /^EDIT/ }));
   const dialog = screen.getByRole('dialog', { name: 'Edit track' });
   const nameEn = within(dialog).getByRole('textbox', { name: /Name in English/ });
   await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
@@ -126,7 +126,7 @@ it('keeps focus in the dialog when Enter saves and fails, so Esc still closes it
   renderPage();
   await screen.findByRole('cell', { name: 'Здраве' });
 
-  await user.click(within(rowOf('Здраве')).getByRole('button', { name: 'EDIT' }));
+  await user.click(within(rowOf('Здраве')).getByRole('button', { name: /^EDIT/ }));
   const dialog = screen.getByRole('dialog', { name: 'Edit track' });
   await user.click(within(dialog).getByRole('textbox', { name: /Name in English/ }));
   fireEvent.submit(dialog.querySelector('form')); // what Enter in a field does in a browser; user-event doesn't, as SAVE sits outside the form
@@ -159,7 +159,7 @@ it('edits a track starting from its current names', async () => {
   renderPage();
   await screen.findByRole('cell', { name: 'Здраве' });
 
-  await user.click(within(rowOf('Здраве')).getByRole('button', { name: 'EDIT' }));
+  await user.click(within(rowOf('Здраве')).getByRole('button', { name: /^EDIT/ }));
   const dialog = screen.getByRole('dialog', { name: 'Edit track' });
   const nameEn = within(dialog).getByRole('textbox', { name: /Name in English/ });
   expect(nameEn).toHaveValue('Health');
@@ -175,17 +175,41 @@ it('deletes a track only after confirming', async () => {
   renderPage();
   await screen.findByRole('cell', { name: 'Здраве' });
 
-  await user.click(within(rowOf('Здраве')).getByRole('button', { name: 'DELETE' }));
+  await user.click(within(rowOf('Здраве')).getByRole('button', { name: /^DELETE/ }));
   const confirm = screen.getByRole('alertdialog', { name: 'Delete this track?' });
   expect(confirm).toHaveTextContent('“Здраве” disappears from the site');
 
   await user.click(within(confirm).getByRole('button', { name: 'CANCEL' }));
   expect(tracksApi.remove).not.toHaveBeenCalled();
 
-  await user.click(within(rowOf('Здраве')).getByRole('button', { name: 'DELETE' }));
+  await user.click(within(rowOf('Здраве')).getByRole('button', { name: /^DELETE/ }));
   await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'DELETE' }));
   expect(tracksApi.remove).toHaveBeenCalledWith(TRACKS[0]);
   expect(await screen.findByText('Deleted.')).toBeInTheDocument();
+});
+
+it('names each row’s EDIT and DELETE after the track, starting with the visible word', async () => {
+  renderPage();
+  await screen.findByRole('cell', { name: 'Здраве' });
+
+  expect(within(rowOf('Здраве')).getByRole('button', { name: 'EDIT Здраве' })).toBeInTheDocument();
+  expect(within(rowOf('Здраве')).getByRole('button', { name: 'DELETE Здраве' })).toBeInTheDocument();
+});
+
+it('moves focus to the next row after a delete, and to the table when none is left', async () => {
+  const user = userEvent.setup();
+  renderPage();
+  await screen.findByRole('cell', { name: 'Здраве' });
+  vi.mocked(tracksApi.list).mockResolvedValue([TRACKS[1]]);
+
+  await user.click(within(rowOf('Здраве')).getByRole('button', { name: /^DELETE/ }));
+  await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'DELETE' }));
+  await waitFor(() => expect(within(rowOf('Образование')).getByRole('button', { name: /^EDIT/ })).toHaveFocus());
+
+  vi.mocked(tracksApi.list).mockResolvedValue([]);
+  await user.click(within(rowOf('Образование')).getByRole('button', { name: /^DELETE/ }));
+  await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'DELETE' }));
+  await waitFor(() => expect(screen.getByRole('table').parentElement).toHaveFocus());
 });
 
 it('keeps the delete confirmation open on an error, but closes it and reloads when the track is already gone', async () => {
@@ -195,7 +219,7 @@ it('keeps the delete confirmation open on an error, but closes it and reloads wh
   await screen.findByRole('cell', { name: 'Здраве' });
   vi.mocked(tracksApi.list).mockResolvedValue([TRACKS[1]]);
 
-  await user.click(within(rowOf('Здраве')).getByRole('button', { name: 'DELETE' }));
+  await user.click(within(rowOf('Здраве')).getByRole('button', { name: /^DELETE/ }));
   const confirm = screen.getByRole('alertdialog');
   await user.click(within(confirm).getByRole('button', { name: 'DELETE' }));
   expect(await screen.findByText(/Something went wrong/)).toBeInTheDocument();
@@ -215,7 +239,7 @@ it('keeps the form open on an error, but closes it and reloads when the track is
   await screen.findByRole('cell', { name: 'Здраве' });
   vi.mocked(tracksApi.list).mockResolvedValue([TRACKS[1]]);
 
-  await user.click(within(rowOf('Здраве')).getByRole('button', { name: 'EDIT' }));
+  await user.click(within(rowOf('Здраве')).getByRole('button', { name: /^EDIT/ }));
   const dialog = screen.getByRole('dialog', { name: 'Edit track' });
   await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
   expect(await within(dialog).findByRole('alert')).toHaveTextContent('Something went wrong');

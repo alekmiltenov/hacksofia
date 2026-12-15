@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useFocusAfterRemoval } from '../../hooks/useFocusAfterRemoval.js';
 import { errorMessage } from '../../i18n/format.js';
 import Button from '../../ui/Button.jsx';
 import ConfirmDialog from '../../ui/ConfirmDialog.jsx';
@@ -20,6 +21,7 @@ import AdminFormDialog from './AdminFormDialog.jsx';
 export default function AdminResource({
   section,
   canAdd = true,
+  itemName,
   deleteText,
   noMatches,
   moveUp,
@@ -50,6 +52,8 @@ export default function AdminResource({
   const isMoving = useRef(false);
   const latestReload = useRef(0);
   const movedBy = useRef(null); // the move button to focus again once the list reloads
+  const tableRef = useRef(null);
+  const markRemoving = useFocusAfterRemoval(tableRef, 'tbody tr');
 
   const reload = useCallback(async () => {
     const thisReload = ++latestReload.current;
@@ -141,8 +145,12 @@ export default function AdminResource({
             {step < 0 ? '↑' : '↓'}
           </IconButton>
         ))}
-        <Button size="s" variant="outline" onClick={() => setEditing({ item })}>{t('admin.resource.edit')}</Button>
-        <Button size="s" variant="danger" onClick={() => setDeleting(item)}>{t('admin.resource.delete')}</Button>
+        <Button size="s" variant="outline" aria-label={t('admin.resource.editFor', { name: itemName(item) })} onClick={() => setEditing({ item })}>
+          {t('admin.resource.edit')}
+        </Button>
+        <Button size="s" variant="danger" aria-label={t('admin.resource.deleteFor', { name: itemName(item) })} onClick={(event) => { markRemoving(event.currentTarget); setDeleting(item); }}>
+          {t('admin.resource.delete')}
+        </Button>
       </span>
     ),
   };
@@ -166,6 +174,8 @@ export default function AdminResource({
           </Field>
           {filters}
           <Table
+            ref={tableRef}
+            tabIndex={-1}
             caption={text('caption')}
             columns={[...columns, actionsColumn]}
             rows={shownItems}

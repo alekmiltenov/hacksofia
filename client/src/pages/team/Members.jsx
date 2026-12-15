@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { handOver, removeMember } from '../../api/teamApi.js';
+import { useFocusAfterRemoval } from '../../hooks/useFocusAfterRemoval.js';
 import { personName } from '../../i18n/format.js';
 import Button from '../../ui/Button.jsx';
 import ConfirmDialog from '../../ui/ConfirmDialog.jsx';
@@ -17,6 +18,8 @@ export default function Members({ team, onChange }) {
   const [pending, setPending] = useState(null); // { action: 'remove' | 'handOver', member } while the dialog is open
   const [isBusy, setIsBusy] = useState(false);
   const others = team.members.filter((member) => !member.isLeader);
+  const rootRef = useRef(null);
+  const markRemoving = useFocusAfterRemoval(rootRef, 'li');
 
   async function confirm() {
     const { action, member } = pending;
@@ -27,7 +30,7 @@ export default function Members({ team, onChange }) {
     } catch (caught) {
       failure = caught;
     }
-    // Closed before the reload, so focus is back on the row's button, or kept by TeamTools if the reload removes it
+    // Closed before the reload, so focus is back on the row's button when the row goes away
     setIsBusy(false);
     setPending(null);
     if (failure) {
@@ -38,22 +41,25 @@ export default function Members({ team, onChange }) {
     await onChange();
   }
 
-  if (others.length === 0) return <EmptyState title={t('teamTools.members.alone')} />;
   const name = pending && personName(pending.member);
   return (
-    <div className="team-tools__stack">
-      <ul className="team-tools__list">
-        {others.map((member) => (
-          <PersonLine key={member.id} person={member}>
-            <Button size="s" variant="outline" aria-label={t('teamTools.members.handOverFor', { name: personName(member) })} onClick={() => setPending({ action: 'handOver', member })}>
-              {t('teamTools.members.handOver')}
-            </Button>
-            <Button size="s" variant="danger" aria-label={t('teamTools.members.removeFor', { name: personName(member) })} onClick={() => setPending({ action: 'remove', member })}>
-              {t('teamTools.members.remove')}
-            </Button>
-          </PersonLine>
-        ))}
-      </ul>
+    <div ref={rootRef} tabIndex={-1} className="team-tools__stack">
+      {others.length === 0 ? (
+        <EmptyState title={t('teamTools.members.alone')} />
+      ) : (
+        <ul className="team-tools__list">
+          {others.map((member) => (
+            <PersonLine key={member.id} person={member}>
+              <Button size="s" variant="outline" aria-label={t('teamTools.members.handOverFor', { name: personName(member) })} onClick={() => setPending({ action: 'handOver', member })}>
+                {t('teamTools.members.handOver')}
+              </Button>
+              <Button size="s" variant="danger" aria-label={t('teamTools.members.removeFor', { name: personName(member) })} onClick={(event) => { markRemoving(event.currentTarget); setPending({ action: 'remove', member }); }}>
+                {t('teamTools.members.remove')}
+              </Button>
+            </PersonLine>
+          ))}
+        </ul>
+      )}
       <ConfirmDialog
         open={pending !== null}
         title={pending && t(`teamTools.members.${pending.action}Title`, { name })}

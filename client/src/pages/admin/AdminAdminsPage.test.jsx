@@ -107,6 +107,42 @@ it('revokes only after confirming', async () => {
   expect(listUsers).toHaveBeenCalledTimes(2);
 });
 
+it('moves focus to the next admin after a revoke, and to the table when none is left', async () => {
+  const user = userEvent.setup();
+  const [alek, bilyana] = [USERS[0], USERS[1]];
+  const cyril = { id: 'a2', name: 'Cyril', email: 'cyril@example.test', role: 'admin' };
+  vi.mocked(listUsers).mockResolvedValue([alek, bilyana, cyril]);
+  await renderPage();
+  const revoke = async (name, listAfter) => {
+    await user.click(within(rowOf(name)).getByRole('button', { name: 'REVOKE' }));
+    vi.mocked(listUsers).mockResolvedValue(listAfter);
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'REVOKE' }));
+  };
+
+  await revoke('Bilyana', [alek, cyril]);
+  await waitFor(() => expect(within(rowOf('Cyril')).getByRole('button', { name: 'REVOKE' })).toHaveFocus());
+
+  await revoke('Cyril', [alek]);
+  await waitFor(() => expect(screen.getByRole('table', { name: 'Admins' }).parentElement).toHaveFocus());
+});
+
+it('moves focus to the next person after making an admin, and to the table when none is left', async () => {
+  const user = userEvent.setup();
+  const [alek, bilyana, vesela] = USERS;
+  const velin = { id: 'u3', name: 'Velin', email: 'velin@example.test', role: 'participant' };
+  vi.mocked(listUsers).mockResolvedValue([alek, bilyana, vesela, velin]);
+  await renderPage();
+  await user.type(screen.getByRole('searchbox', { name: 'Find a person' }), 've');
+
+  vi.mocked(listUsers).mockResolvedValue([alek, bilyana, { ...vesela, role: 'admin' }, velin]);
+  await user.click(within(rowOf('Vesela')).getByRole('button', { name: 'MAKE ADMIN' }));
+  await waitFor(() => expect(within(rowOf('Velin')).getByRole('button', { name: 'MAKE ADMIN' })).toHaveFocus());
+
+  vi.mocked(listUsers).mockResolvedValue([alek, bilyana, { ...vesela, role: 'admin' }, { ...velin, role: 'admin' }]);
+  await user.click(within(rowOf('Velin')).getByRole('button', { name: 'MAKE ADMIN' }));
+  await waitFor(() => expect(screen.getByRole('table', { name: 'People found' }).parentElement).toHaveFocus());
+});
+
 it('shows the server’s refusal', async () => {
   vi.mocked(revokeAdmin).mockRejectedValue({ code: 'forbidden' });
   const user = userEvent.setup();

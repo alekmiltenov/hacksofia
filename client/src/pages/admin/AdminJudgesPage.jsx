@@ -22,6 +22,7 @@ export default function AdminJudgesPage() {
   return (
     <AdminResource
       section="judges"
+      itemName={(judge) => judge.name}
       deleteText={(judge) => t('admin.judges.deleteText', { name: judge.name })}
       load={judgesApi.list}
       columns={columns}

@@ -339,7 +339,9 @@
       "title": "Join requests",
       "empty": "No pending requests.",
       "accept": "ACCEPT",
-      "decline": "DECLINE"
+      "decline": "DECLINE",
+      "acceptDone": "{{name}} joined the team.",
+      "declineDone": "The request from {{name}} was declined."
     },
     "invitations": {
       "title": "Invite people",
@@ -348,7 +350,8 @@
       "nobody": "Nobody left to invite: everyone with a finished profile is in a team or already invited.",
       "invite": "INVITE",
       "pending": "Pending invitations",
-      "cancel": "CANCEL INVITATION"
+      "cancel": "CANCEL INVITATION",
+      "cancelDone": "The invitation to {{name}} was cancelled."
     },
     "settings": {
       "title": "Team settings",
@@ -947,6 +950,8 @@
       "actions": "Actions",
       "edit": "EDIT",
       "delete": "DELETE",
+      "editFor": "EDIT {{name}}",
+      "deleteFor": "DELETE {{name}}",
       "save": "SAVE",
       "noMatches": "Nothing matches the search",
       "loadFailed": "We couldn’t load the list",
