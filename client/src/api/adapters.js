@@ -95,6 +95,7 @@ export function toEventSettings(raw) {
     leaderboardPublished: Boolean(raw.leaderboardPublished),
     prizeEuros: raw.prizeEuros ?? null, // not shown until the settings are loaded
     isGoogleSignInEnabled: Boolean(raw.isGoogleSignInEnabled),
+    termsVersion: raw.termsVersion ?? null,
   };
 }
 

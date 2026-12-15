@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { app } from '../app.js';
 import { authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
+import { TERMS_VERSION } from '../schemas/profile.js';
 import { loginCookie } from '../../test/login.js';
 
 const teamId = randomUUID();
@@ -31,6 +32,7 @@ beforeEach(async () => {
         grade: '10',
         skills: ['backend'],
         tshirtSize: 'M',
+        termsVersion: TERMS_VERSION,
         phone: '+359888888888',
         locale: 'bg',
       })),

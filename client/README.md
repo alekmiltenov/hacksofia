@@ -54,7 +54,9 @@ A read without an answer ends after 20 seconds as a `TypeError`, like a lost con
   until the profile is complete. Its parts (`pages/account/`) are tabs on wider screens and stacked on phones: the
   profile form (rules in `profile.js`, matching `server/src/schemas/profile.ts`), the avatar editor, the inbox (pending
   invitations and join requests, counted on its tab and the nav's account link), the language (saved as `locale` for
-  emails, and switches the site; the first profile save sends the site's language) and deleting the account.
+  emails, and switches the site; the first profile save sends the site's language) and deleting the account. The form
+  asks for two consents, which `toOwnForm` adds to the form that admins share: the rules and the privacy policy, until
+  the person has agreed to the current `termsVersion` from the settings, and the allergies, while that field has text.
 - **Avatar doodles:** a person's `avatar` is a 40 × 64 grid of dots on the team page's figure (`server/API.md`,
   "Avatar doodle"). `utils/doodle.js` encodes and decodes it with the server's exact rules, `utils/figure.js` has the
   figure's outline and its plain dotted look, and `<Doodle cells={…} head? />` (`components/Doodle.jsx`) draws it as SVG

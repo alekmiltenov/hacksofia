@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { app } from '../app.js';
 import { authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
+import { TERMS_VERSION } from '../schemas/profile.js';
 import { loginSession } from '../../test/login.js';
 
 const userId = randomUUID();
@@ -17,6 +18,9 @@ const profile = {
   bio: 'Looking forward to the event.',
   avatar: null,
   tshirtSize: 'M',
+  termsVersion: TERMS_VERSION,
+  termsAcceptedAt: '2026-12-15T10:00:00.000Z',
+  allergiesConsentAt: '2026-12-15T10:00:00.000Z',
   allergies: 'Nuts',
   phone: '+359888888888',
   locale: 'en' as const,

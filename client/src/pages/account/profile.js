@@ -33,6 +33,11 @@ export function toForm(user) {
   };
 }
 
+/** The person's own form also asks for the two consents, which admins can't give for them. */
+export function toOwnForm(user) {
+  return { ...toForm(user), termsVersion: '', allergiesConsent: user.allergiesConsentAt !== null };
+}
+
 /** Form values → PATCH /me body. An emptied optional field is sent as null, which clears it. */
 export function toProfileBody(form) {
   const body = { ...form };
