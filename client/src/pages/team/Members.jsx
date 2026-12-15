@@ -59,7 +59,7 @@ export default function Members({ team, onChange }) {
         title={pending && t(`teamTools.members.${pending.action}Title`, { name })}
         confirmLabel={pending && t(`teamTools.members.${pending.action}`)}
         onConfirm={confirm}
-        onCancel={() => !isBusy && setPending(null)}
+        onCancel={() => setPending(null)}
         loading={isBusy}
       >
         <p>{pending && t(`teamTools.members.${pending.action}Text`, { name })}</p>
