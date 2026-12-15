@@ -42,6 +42,13 @@ describe('one-line text', () => {
     expect(text(2, 40).safeParse(value).success).toBe(false);
   });
 
+  it.each(['\u0438\u0306', '\u0438\u200B\u0306'])(
+    'saves a letter and its accent as one character (%j)',
+    (letter) => {
+      expect(text(3, 40).parse(`Зме${letter}`)).toBe('Зме\u0439');
+    },
+  );
+
   it('saves the text the way it shows', () => {
     expect(
       text(2, 40).parse('\uFEFFTe\u200Bam\u2060 \u00A0 \u00AD1\u2800'),

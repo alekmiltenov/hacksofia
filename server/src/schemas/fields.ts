@@ -22,10 +22,14 @@ const invisible = /[\u00AD\u200B\u2060\u2800\uFEFF]/g;
 const spaces = /\p{Zs}+/gu;
 
 // Saves the text the way it shows, so two names that look the same are the same.
+// NFC: й can arrive as one character or as и with an accent. It comes last,
+// because an invisible character between the two keeps them apart.
 export function text(min: number, max: number) {
   return z
     .string()
-    .overwrite((value) => value.replace(invisible, '').replace(spaces, ' '))
+    .overwrite((value) =>
+      value.replace(invisible, '').replace(spaces, ' ').normalize('NFC'),
+    )
     .pipe(multilineText(min, max).refine((value) => !notOneLine.test(value)));
 }
 
