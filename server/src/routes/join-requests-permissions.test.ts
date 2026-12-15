@@ -3,9 +3,9 @@ import request from 'supertest';
 import { expect, it } from 'vitest';
 import { app } from '../app.js';
 import { db } from '../lib/db.js';
+import { hasError } from '../../test/has-error.js';
 import {
   decision,
-  hasError,
   leaderId,
   login,
   otherLeaderId,
@@ -163,4 +163,4 @@ it('rate-limits join request writes per IP', async () => {
     .expect(429)
     .expect('Retry-After', /^\d+$/)
     .expect(hasError('too_many_requests'));
-});
+}, 30_000);

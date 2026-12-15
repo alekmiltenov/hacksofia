@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { getTeam } from '../api/hackathonApi.js';
@@ -37,8 +37,7 @@ export default function TeamPage() {
 
 function Lineup({ teamId }) {
   const { t } = useTranslation();
-  const [version, setVersion] = useState(0); // bumped to load the team again
-  const { data, error, loading } = useApi(() => getTeam(teamId), [teamId, version]);
+  const { data, error, loading, reload } = useApi(() => getTeam(teamId), [teamId]);
   const { team: myTeam } = useSession();
   // The session has a member's own team too: when loading it fails, the team tools stay, with what was typed in them
   const team = data ?? (myTeam?.id === teamId ? myTeam : null);
@@ -47,8 +46,8 @@ function Lineup({ teamId }) {
 
   // A request answered not_found: the team was deleted after this page opened. Load it again to show that.
   useEffect(() => {
-    if (join.error?.code === 'not_found') setVersion((v) => v + 1);
-  }, [join.error]);
+    if (join.error?.code === 'not_found') reload();
+  }, [join.error, reload]);
 
   if (loading && !team) return <PageMessage>{t('team.loading')}</PageMessage>;
   if (error?.status === 404) {
@@ -111,7 +110,7 @@ function Lineup({ teamId }) {
 
         {/* Members have both in the team tools */}
         {myTeam?.id !== team.id && <ProjectAndMentor project={team.project} mentor={team.mentor} />}
-        <TeamTools team={team} onChange={() => setVersion((v) => v + 1)} />
+        <TeamTools team={team} onChange={reload} />
       </div>
     </section>
   );

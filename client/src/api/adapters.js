@@ -108,11 +108,6 @@ export function toSponsors(raw) {
   };
 }
 
-/** GET /tracks → the names in both languages, for localized(). */
-export function toTracks(raw) {
-  return { trackNames: raw };
-}
-
 /** The month the WHEN calendar flips to (month 1–12) and which of its days are event days. */
 function toCalendar(startsAt, endsAt) {
   const start = sofiaDay(startsAt);

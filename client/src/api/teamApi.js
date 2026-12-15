@@ -42,12 +42,7 @@ export async function cancelInvitation(invitationId) {
   await request(`${invitation(invitationId)}/cancel`, { method: 'POST' });
 }
 
-/** People without a team, as toPerson people. */
-export async function listTeamlessPeople() {
-  return (await request('/people?lookingForTeam=true')).people.map(toPerson);
-}
-
-// The leader's tools (server/API.md, "Team writes"; mentors from "Public mentors")
+// The leader's tools (server/API.md, "Team writes")
 
 export async function deleteTeam(teamId) {
   await request(team(teamId), { method: 'DELETE' });
@@ -67,9 +62,4 @@ export async function resetInviteLink(teamId) {
 
 export async function pickMentor(teamId, mentorId) {
   await request(`${team(teamId)}/mentor`, { method: 'POST', body: { mentorId } });
-}
-
-/** Visible mentors by name, as the API sends them: { id, name, company, expertiseBg, expertiseEn, contact, freeSpots, … } */
-export async function listMentors() {
-  return (await request('/mentors')).mentors;
 }

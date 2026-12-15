@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { cancelInvitation, invite, listInvitations, listTeamlessPeople } from '../../api/teamApi.js';
+import { listPeopleLookingForTeam } from '../../api/hackathonApi.js';
+import { cancelInvitation, invite, listInvitations } from '../../api/teamApi.js';
 import { useApi } from '../../hooks/useApi.js';
 import { errorMessage, personName } from '../../i18n/format.js';
 import Button from '../../ui/Button.jsx';
@@ -16,13 +17,12 @@ import { useTeamAction } from './useTeamAction.js';
 export default function Invitations({ teamId, memberCount, onChange }) {
   const { t } = useTranslation();
   const { send, reloadAfterError } = useTeamAction(onChange);
-  const [version, setVersion] = useState(0); // bumped to load both lists again
-  const { data, error, loading } = useApi(
+  const { data, error, loading, reload } = useApi(
     async () => {
-      const [invitations, people] = await Promise.all([listInvitations(teamId), listTeamlessPeople()]);
+      const [invitations, people] = await Promise.all([listInvitations(teamId), listPeopleLookingForTeam()]);
       return { invitations, people };
     },
-    [teamId, memberCount, version],
+    [teamId, memberCount],
   );
   const [userId, setUserId] = useState('');
   const [busyId, setBusyId] = useState(null); // the invitee being invited, or the invitation being cancelled
@@ -38,7 +38,7 @@ export default function Invitations({ teamId, memberCount, onChange }) {
       await reloadAfterError(caught);
     } finally {
       setBusyId(null);
-      setVersion((v) => v + 1);
+      reload();
     }
   }
 
@@ -50,7 +50,7 @@ export default function Invitations({ teamId, memberCount, onChange }) {
     });
   }
 
-  if (error) return <ErrorState title={t('teamTools.loadFailed')} onRetry={() => setVersion((v) => v + 1)} retryLabel={t('common.retry')}>{errorMessage(error.code)}</ErrorState>;
+  if (error) return <ErrorState title={t('teamTools.loadFailed')} onRetry={reload}>{errorMessage(error.code)}</ErrorState>;
   if (!data) return <Spinner label={t('teamTools.loading')} />;
   const invitedIds = new Set(data.invitations.map((item) => item.user.id));
   const options = data.people

@@ -1,7 +1,7 @@
 // Generated map layers for the WHERE animation (don't hand-edit). Coordinates are [lon, lat].
 // Land, Bulgaria and neighbours: Natural Earth (public domain) via world-atlas.
 // Sofia built-up area and main roads: Natural Earth 10m. Streets and buildings around Capital Fort:
-// © OpenStreetMap contributors (ODbL). The closing tower is an original dot drawing (no photo).
+// © OpenStreetMap contributors (ODbL). The closing tower is a dot version of scripts/capital-fort.jpg (see scripts/fort-photo.py).
 export const PLACES = {
   bulgaria: [25.3, 42.75],
   sofia: [23.32, 42.697],

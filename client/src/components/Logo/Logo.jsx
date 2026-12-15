@@ -5,7 +5,7 @@ import { LOGOS } from './logoData.js';
  * The HackSofia Dissolve logo as inline SVG, so it takes the text colour (fill: currentColor)
  * and follows every colour theme.
  *   variant: 'line' (one line, fine dots), 'lineSmall' (one line for the nav: bigger dots),
- *            'stack' (HACK / SOFIA, hero), 'mark' (single dotted S)
+ *            'stack' (HACK / SOFIA, hero)
  * Decorative by default; pass `label` when the logo is the only thing naming the link or heading.
  */
 export default function Logo({ variant = 'line', className, label }) {

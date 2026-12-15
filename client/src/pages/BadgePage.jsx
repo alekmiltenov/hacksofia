@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getPerson, listTeams } from '../api/hackathonApi.js';
 import { EVENT } from '../config.js';
 import { useApi } from '../hooks/useApi.js';
-import { errorMessage, personName, skillName } from '../i18n/format.js';
+import { errorMessage, gradeName, personName, skillName } from '../i18n/format.js';
 import { doodleMask } from '../utils/doodle.js';
 import { BUST_BOX } from '../utils/figure.js';
 import { hashString, initials, seededRandom } from '../utils/seeded.js';
@@ -32,8 +32,7 @@ export default function BadgePage() {
 
   const { person, team } = data;
   const name = personName(person);
-  // '8'–'12' are school grades, 'uni1'–'uni6' university years (AGENTS.md §6)
-  const grade = person.grade.startsWith('uni') ? t('badge.universityYear', { year: person.grade.slice(3) }) : person.grade;
+  const grade = person.grade.startsWith('uni') ? gradeName(person.grade) : person.grade;
   const teammates = team ? team.members.filter((m) => m.id !== person.id) : [];
   const badgeNumber = String((hashString(person.id) % 900) + 100).padStart(4, '0');
   const skillRandom = seededRandom(`${person.id}-skills`);

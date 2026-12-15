@@ -35,10 +35,9 @@ export default function FeedbackDemo({ number }) {
       <Demo label="Spinner">
         <Spinner size="s" />
         <Spinner />
-        <Spinner size="l" />
       </Demo>
       <Demo label="Skeleton" column>
-        <Skeleton width="45%" height="28px" />
+        <Skeleton width="45%" />
         <Skeleton />
         <Skeleton width="80%" />
       </Demo>

@@ -7,6 +7,7 @@ import { app } from '../../app.js';
 import type { Role } from '../../generated/prisma/client.js';
 import { auth, authOrigin } from '../../lib/auth.js';
 import { db } from '../../lib/db.js';
+import { hasError } from '../../../test/has-error.js';
 
 const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const adminId = randomUUID();
@@ -524,8 +525,4 @@ async function signIn(id: string, role: Role) {
   const { cookies } = await test.login({ userId: id });
   const [cookie] = cookies;
   return `${cookie.name}=${cookie.value}`;
-}
-
-function hasError(error: string) {
-  return ({ body }: { body: unknown }) => expect(body).toMatchObject({ error });
 }

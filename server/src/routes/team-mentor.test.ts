@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { app } from '../app.js';
 import { auth, authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
+import { hasError } from '../../test/has-error.js';
 
 const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const teamId = randomUUID();
@@ -197,7 +198,7 @@ it('lets exactly one leader take the last spot when both are waiting for it', as
         const [{ waiting }] = await db.$queryRaw<{ waiting: number }[]>`
           SELECT count(*)::int AS waiting FROM pg_stat_activity
           WHERE datname = current_database()
-            AND query LIKE '%SELECT * FROM "Mentor"%FOR UPDATE%'
+            AND query LIKE '%FROM "Mentor" WHERE id =%FOR UPDATE%'
             AND cardinality(pg_blocking_pids(pid)) > 0`;
         expect(waiting).toBe(2);
       });
@@ -231,8 +232,4 @@ async function login(userId: string) {
     cookies: [session],
   } = await test.login({ userId });
   return `${session.name}=${session.value}`;
-}
-
-function hasError(error: string) {
-  return ({ body }: { body: unknown }) => expect(body).toMatchObject({ error });
 }

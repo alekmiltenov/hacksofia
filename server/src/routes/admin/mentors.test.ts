@@ -7,6 +7,7 @@ import { app } from '../../app.js';
 import type { Mentor } from '../../generated/prisma/client.js';
 import { auth, authOrigin } from '../../lib/auth.js';
 import { db } from '../../lib/db.js';
+import { hasError } from '../../../test/has-error.js';
 
 const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const userId = randomUUID();
@@ -165,7 +166,7 @@ it('counts teams after a concurrent assignment releases the mentor lock', async 
         const [{ waiting }] = await db.$queryRaw<{ waiting: number }[]>`
           SELECT count(*)::int AS waiting FROM pg_stat_activity
           WHERE datname = current_database()
-            AND query LIKE '%SELECT * FROM "Mentor"%FOR UPDATE%'
+            AND query LIKE '%FROM "Mentor" WHERE id =%FOR UPDATE%'
             AND cardinality(pg_blocking_pids(pid)) > 0`;
         expect(waiting).toBe(1);
       });
@@ -307,8 +308,4 @@ function write(
     [method](url)
     .set('Cookie', cookie)
     .set('Origin', authOrigin);
-}
-
-function hasError(error: string) {
-  return ({ body }: { body: unknown }) => expect(body).toMatchObject({ error });
 }

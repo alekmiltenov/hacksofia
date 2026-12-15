@@ -1,19 +1,17 @@
 import { useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation } from 'react-router-dom';
 import Banner from './components/Banner.jsx';
 import Nav from './components/Nav.jsx';
 import Footer from './components/Footer.jsx';
 import ThemePicker from './components/ThemePicker.jsx';
 import { ToastProvider } from './ui/Toast.jsx';
-import { scrollBehavior } from './utils/seeded.js';
+import { scrollBehavior } from './utils/motion.js';
 
 // Frame around every page: navigation, page content, footer, colour picker.
 export default function Layout() {
-  const { t } = useTranslation();
   useScrollOnNavigate();
   return (
-    <ToastProvider dismissLabel={t('common.dismiss')}>
+    <ToastProvider>
       <Banner />
       <Nav />
       <main>

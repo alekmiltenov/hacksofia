@@ -25,7 +25,7 @@ React + Vite. Everything it shows comes from the backend in `../server`, so run 
 Every endpoint, its response shape and its error codes are in [`server/API.md`](../server/API.md). Requests send JSON with `credentials: 'include'`, so cookie sessions work.
 Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `src/api/client.js` throws an `ApiError` with `status`, `code` (the stable `error` value), `message` and `fields`. Pages show `errorMessage(error.code)`, in the visitor's language (`src/i18n/README.md`).
 
-- `src/api/hackathonApi.js` holds the calls and their paths.
+- `src/api/hackathonApi.js` holds the public and account calls and their paths; `adminApi.js` and `teamApi.js` hold the admin area's and the team tools' (see "Where things are"). All go through `request`.
 - `src/api/adapters.js` is the only place that reads backend JSON: it turns teams and public profiles into the shapes the components use (the project title becomes the team's pitch, the leader is flagged and listed first). No component reads backend JSON directly.
 
 ## Sign-in and the session
@@ -157,26 +157,30 @@ src/
   Layout.jsx             ← banner + nav + footer + colour picker around every page
   api/
     client.js            ← fetch wrapper (base URL, JSON, errors)
-    hackathonApi.js      ← the backend calls + their paths
+    hackathonApi.js      ← the public and account calls + their paths
     adminApi.js          ← the admin area's calls
     teamApi.js           ← the team tools' calls (project, leave, join requests, invitations)
     adapters.js          ← backend JSON ⇄ UI shapes
   pages/                 ← HomePage, TeamsPage, TeamPage, CreateTeamPage, JoinPage, MentorsPage, BadgePage, LeaderboardPage, SignInConfirmPage, AccountPage, NotFoundPage
     admin/               ← the admin area (see "Admin area" above)
+    account/             ← the account page's parts: profile form, avatar editor, inbox, language, delete account
+    teams/               ← the teams page's people view and person card
+    mentors/             ← the mentor and judge card
     team/                ← the team tools under a team page, for its members (TeamTools.jsx shows them by role), and its public project and mentor
+    styleguide/          ← every part of the UI kit in every state, at /styleguide while npm run dev runs
   components/            ← one component per file, CSS next to it
     Logo/                ← the Dissolve logo as inline SVG (takes the text colour)
-      Logo.jsx             <Logo variant="line" | "lineSmall" | "stack" | "mark" />
+      Logo.jsx             <Logo variant="line" | "lineSmall" | "stack" />
       logoData.js          letter outlines + dot masks (generated — don't hand-edit)
     EventInfo/           ← the top of the EVENT INFO band (FactsBand.jsx lays it out)
       WhenCalendar.jsx     tear-off calendar: the six months before flip away to the event month (the start date in the admin settings)
-      WhereMap.jsx         Earth → Bulgaria → Sofia → Capital Fort zoom with pins, ends on a dot drawing of the Capital Fort tower
+      WhereMap.jsx         Earth → Bulgaria → Sofia → Capital Fort zoom with pins, ends on a dot version of the Capital Fort photo
                            (Canvas2D + d3-geo; loops while on screen: zooms in, rests on the photo, zooms back out; follows the theme)
       whereFrame.js        draws one frame: map buffer, zoom blur, pins, venue photo
       whereMapLayer.js     draws the map layer: globe, land, Bulgaria, then Sofia's dots, roads and streets
       whereTimeline.js     camera keyframes, captions, pin and photo timing
       wherePin.js          draws one pin: fall, ripple, label
-      fortPhoto.js         the closing dot drawing of the Capital Fort tower
+      fortPhoto.js         the closing dot version of the Capital Fort photo
       clamp.js             clamp a number into a range (shared by the files above)
       sofiaLayers.js       unpacks Sofia (building-density dots, main roads, streets, buildings) into shapes, once
       mapData.js           land, Bulgaria, Sofia, the streets round the venue and the photo dots (generated — don't hand-edit)
@@ -202,12 +206,12 @@ src/
       titleDots.js         the title's own dots: sway, breathe, and grow back to solid near the cursor/finger/tilt
                            (drawn over the static SVG; with reduced motion the SVG just stays still)
       dotGrid.js           the picture, as dot sizes (generated — don't hand-edit)
-  hooks/                 ← useApi, useEventContent, useSession, useTurnstile, useTheme, useDeviceTilt, useTiltEffect (lean + light vars), useInView
+  ui/                    ← the UI kit: buttons, fields, dialogs, tables (see ui/README.md)
+  hooks/                 ← useApi (data, error, loading, reload), useEventContent, useSession, useJoinRequest, useTurnstile, useTheme, useDeviceTilt, useTiltEffect (lean + light vars), useInView
   styles/global.css      ← colour/font tokens and shared layout helpers
   utils/theme.js         ← colour theme → CSS variables + hero colours
 scripts/make-dot-grid.py ← turns any photo into dotGrid.js
-public/                  ← static files served as-is: favicon.svg, favicon-32.png, apple-touch-icon.png,
-                           icon-512.png (S mark)
+public/                  ← static files served as-is: favicons, apple-touch-icon.png, email-logo.png (used by the emails)
 ```
 
 ## Common changes
@@ -215,7 +219,7 @@ public/                  ← static files served as-is: favicon.svg, favicon-32.
 - **Event facts:** dates, registration deadline, venue, Discord link, banner, theme, prize, tracks and sponsors come from the admin API (`server/API.md`), loaded once by `src/hooks/useEventContent.jsx`. Anything unset shows a placeholder. The drawn map still reads `config.js`.
 - **Text:** every word on the site is in `src/i18n/bg.json` and `en.json`.
 - **Event length, team size, contact email, the map's venue:** edit `EVENT` in `src/config.js`.
-- **Logo:** the nav uses `lineSmall` (bigger dots, made for ~20 px), the hero title `stack`, the footer `line`; the favicon is the HS `mark`.
+- **Logo:** the nav uses `lineSmall` (bigger dots, made for ~20 px), the hero title `stack`, the footer `line`; the favicon is the HS mark.
   The `<h1>` keeps the real name as hidden text for screen readers and search engines.
 - **Colours:** `THEMES` in `config.js`. Each is `solid`, `gradient` or `mono`, and the **first one is the default**.
   `mono` is black and white only: *White on black* keeps the dark page; *Black on white* turns the whole page light. Neither flashes the hero.

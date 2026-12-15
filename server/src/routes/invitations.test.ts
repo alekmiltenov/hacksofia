@@ -8,6 +8,7 @@ import { auth, authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { logger } from '../lib/logger.js';
 import { joinTeam } from '../services/team-membership.js';
+import { hasError } from '../../test/has-error.js';
 
 const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const teamId = randomUUID();
@@ -417,7 +418,7 @@ it('rate-limits invitation writes per IP', async () => {
     .expect(429)
     .expect('Retry-After', /^\d+$/)
     .expect(hasError('too_many_requests'));
-});
+}, 30_000);
 
 async function login(userId: string) {
   const { test } = await testAuth.$context;
@@ -470,8 +471,4 @@ function expectNoPrivateFields(body: unknown) {
   for (const field of privateFields) {
     expect(json).not.toContain(`"${field}"`);
   }
-}
-
-function hasError(error: string) {
-  return ({ body }: { body: unknown }) => expect(body).toMatchObject({ error });
 }

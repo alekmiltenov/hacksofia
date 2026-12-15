@@ -26,7 +26,7 @@ uniqueness. The index uses ICU root collation for lowercasing across languages,
 including Bulgarian, regardless of the database default. The migration requires
 an ICU-enabled PostgreSQL 17 build, such as the local Docker image.
 
-Team name validation in #34 should count Unicode code points after trimming to
-match PostgreSQL's `char_length`. The unique expression index and deferred leader
+Team names are trimmed and counted in Unicode code points, to match
+PostgreSQL's `char_length`. The unique expression index and deferred leader
 constraint are defined in the migration because Prisma schema syntax can't
 express them.

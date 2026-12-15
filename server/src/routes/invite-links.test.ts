@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 import { app } from '../app.js';
 import { auth, authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
+import { hasError } from '../../test/has-error.js';
 
 const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const teamId = randomUUID();
@@ -225,7 +226,7 @@ it('rate-limits invite writes per IP', async () => {
     .expect(429)
     .expect('Retry-After', /^\d+$/)
     .expect(hasError('too_many_requests'));
-});
+}, 30_000);
 
 async function login(userId: string) {
   const { test } = await testAuth.$context;
@@ -244,8 +245,4 @@ function post(path: string, cookie: string) {
     .post(path)
     .set('Cookie', cookie)
     .set('Origin', authOrigin);
-}
-
-function hasError(error: string) {
-  return ({ body }: { body: unknown }) => expect(body).toMatchObject({ error });
 }

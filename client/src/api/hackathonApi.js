@@ -1,4 +1,5 @@
-// The ONLY place the frontend talks to the backend.
+// The public and account calls. adminApi.js and teamApi.js hold the admin area's and the team tools'; all three go through
+// request() in client.js.
 // Paths and response shapes are documented in server/API.md.
 
 import { request } from './client.js';
@@ -123,7 +124,7 @@ export async function listPeopleLookingForTeam() {
   return (await request(PATHS.peopleLookingForTeam)).people.map(toPerson);
 }
 
-// Mentors and judges for the mentors page.
+// Mentors, for the mentors page and the team tools, and judges.
 export async function getMentors() {
   return (await request('/mentors')).mentors;
 }

@@ -3,7 +3,8 @@ import { expect, it, vi } from 'vitest';
 import { app } from '../../app.js';
 import { db } from '../../lib/db.js';
 import { authOrigin } from '../../lib/auth.js';
-import { hasError, login } from '../../../test/join-requests.js';
+import { hasError } from '../../../test/has-error.js';
+import { login } from '../../../test/join-requests.js';
 import {
   adminCookie,
   adminId,
@@ -64,7 +65,7 @@ it('serializes competing writes for the last mentor spot', async () => {
         const [{ waiting }] = await db.$queryRaw<{ waiting: number }[]>`
           SELECT count(*)::int AS waiting FROM pg_stat_activity
           WHERE datname = current_database()
-            AND query LIKE '%SELECT * FROM "Mentor"%FOR UPDATE%'
+            AND query LIKE '%FROM "Mentor" WHERE id =%FOR UPDATE%'
             AND cardinality(pg_blocking_pids(pid)) > 0`;
         expect(waiting).toBe(2);
       });
