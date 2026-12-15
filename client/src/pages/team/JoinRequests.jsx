@@ -34,7 +34,7 @@ export default function JoinRequests({ teamId, onChange }) {
 
   const isBusy = (id, choice) => busy?.id === id && busy.choice === choice;
 
-  if (error) return <ErrorState title={t('teamTools.loadFailed')} onRetry={reload} retryLabel={t('common.retry')}>{errorMessage(error.code)}</ErrorState>;
+  if (error) return <ErrorState title={t('teamTools.loadFailed')} onRetry={reload}>{errorMessage(error.code)}</ErrorState>;
   if (!requests) return <Spinner label={t('teamTools.loading')} />;
   return (
     <div className="team-tools__stack" aria-busy={loading}>

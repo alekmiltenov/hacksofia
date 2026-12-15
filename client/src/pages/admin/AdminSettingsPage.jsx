@@ -15,11 +15,11 @@ export default function AdminSettingsPage() {
     <>
       <PageHeader eyebrow={t('admin.eyebrow')} title={t('admin.settings.title')} description={t('admin.settings.description')} />
       {error && (
-        <ErrorState title={t('admin.settings.loadFailed')} retryLabel={t('common.retry')} onRetry={reload}>
+        <ErrorState title={t('admin.settings.loadFailed')} onRetry={reload}>
           {errorMessage(error.code)}
         </ErrorState>
       )}
-      {!error && (settings ? <SettingsForm settings={settings} /> : <Spinner label={t('admin.loading')} />)}
+      {!error && (settings ? <SettingsForm settings={settings} /> : <Spinner label={t('common.loading')} />)}
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Dialog from './Dialog.jsx';
@@ -102,7 +102,7 @@ describe('Toast', () => {
     const region = document.querySelector('[aria-live="polite"]');
     expect(region).toHaveTextContent('Name taken');
     expect(region.closest('[inert]')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    await userEvent.click(within(region).getByRole('button', { name: 'Dismiss' }));
     expect(region).toBeEmptyDOMElement();
   });
 

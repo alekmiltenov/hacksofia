@@ -76,7 +76,7 @@ export default function TeamMembersDialog({ team, onChanged, onClose }) {
   const close = () => !isBusy && onClose();
 
   return (
-    <Dialog open title={t('admin.teams.membersTitle', { name: team.name })} onClose={close} closeLabel={t('common.dismiss')}>
+    <Dialog open title={t('admin.teams.membersTitle', { name: team.name })} onClose={close}>
       {!choices && <ChoicesPending />}
       {choices && (
         <>
@@ -107,7 +107,6 @@ export default function TeamMembersDialog({ team, onChanged, onClose }) {
         open={removing !== null}
         title={t('admin.teams.removeTitle')}
         confirmLabel={t('admin.teams.remove')}
-        cancelLabel={t('admin.resource.cancel')}
         loading={isBusy}
         onConfirm={remove}
         onCancel={() => !isBusy && setRemoving(null)}

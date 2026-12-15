@@ -105,8 +105,18 @@ export async function lockLeaderTeam(
   leaderId: string,
   action: string,
 ) {
-  const team = await lockTeamOrThrow(tx, id);
-  if (team.leaderId !== leaderId) {
+  return requireLeader(await lockTeam(tx, id), leaderId, action);
+}
+
+export function requireLeader<T extends { leaderId: string }>(
+  team: T | null | undefined,
+  userId: string,
+  action: string,
+) {
+  if (!team) {
+    throw new AppError(404, 'not_found', 'This team does not exist.');
+  }
+  if (team.leaderId !== userId) {
     throw new AppError(403, 'forbidden', `Only the leader can ${action}.`);
   }
   return team;

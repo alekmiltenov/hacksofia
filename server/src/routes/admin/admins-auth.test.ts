@@ -7,6 +7,7 @@ import { app } from '../../app.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { auth, authOrigin } from '../../lib/auth.js';
 import { db } from '../../lib/db.js';
+import { hasError } from '../../../test/has-error.js';
 
 const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const ids = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
@@ -205,8 +206,4 @@ async function signInMaster() {
     emailVerified: true,
     role: 'participant',
   });
-}
-
-function hasError(error: string) {
-  return ({ body }: { body: unknown }) => expect(body).toMatchObject({ error });
 }

@@ -59,7 +59,6 @@ export default function InviteLink({ teamId, onChange }) {
         open={isOpen}
         title={t('teamTools.inviteLink.resetTitle')}
         confirmLabel={t('teamTools.inviteLink.resetConfirm')}
-        cancelLabel={t('teamTools.cancel')}
         onConfirm={reset}
         onCancel={() => !isResetting && setIsOpen(false)}
         loading={isResetting}

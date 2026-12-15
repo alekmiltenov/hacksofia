@@ -100,7 +100,7 @@ export default function AdminAdminsPage() {
     <>
       <PageHeader eyebrow={t('admin.eyebrow')} title={t('admin.admins.title')} description={t('admin.admins.description')} />
       {error ? (
-        <ErrorState title={t('admin.admins.loadFailed')} retryLabel={t('common.retry')} onRetry={reload}>
+        <ErrorState title={t('admin.admins.loadFailed')} onRetry={reload}>
           {errorMessage(error.code)}
         </ErrorState>
       ) : (
@@ -110,7 +110,6 @@ export default function AdminAdminsPage() {
             columns={adminColumns}
             rows={admins}
             loading={!data}
-            loadingLabel={t('admin.loading')}
           />
           <Section title={t('admin.admins.grantTitle')} className="admin__grant">
             <Field label={t('admin.admins.search')} hint={t('admin.admins.searchHint')} className="admin__search">
@@ -131,7 +130,6 @@ export default function AdminAdminsPage() {
         open={revoking !== null}
         title={t('admin.admins.revokeTitle')}
         confirmLabel={t('admin.admins.revoke')}
-        cancelLabel={t('admin.resource.cancel')}
         loading={isRevokeBusy}
         onConfirm={confirmRevoke}
         onCancel={() => !isRevokeBusy && setRevoking(null)}

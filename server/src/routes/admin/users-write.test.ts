@@ -16,6 +16,7 @@ import {
 import { app } from '../../app.js';
 import { authOrigin } from '../../lib/auth.js';
 import { db } from '../../lib/db.js';
+import { hasError } from '../../../test/has-error.js';
 
 it('requires an admin session and the site origin for both writes', async () => {
   const participant = await signInByEmail(email);
@@ -47,6 +48,8 @@ it('rejects invalid input and missing users', async () => {
     { role: 'admin' },
     { email: 'bad email' },
     { skills: [] },
+    { name: 'Ada\nLovelace' },
+    { name: 'Ada\u202Eevol' },
   ]) {
     await write('patch', id)
       .send(body)
@@ -274,7 +277,3 @@ it('lets the master admin delete a plain admin account', async () => {
     });
   }
 });
-
-function hasError(error: string) {
-  return ({ body }: { body: unknown }) => expect(body).toMatchObject({ error });
-}

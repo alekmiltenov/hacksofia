@@ -50,7 +50,7 @@ export default function Invitations({ teamId, memberCount, onChange }) {
     });
   }
 
-  if (error) return <ErrorState title={t('teamTools.loadFailed')} onRetry={reload} retryLabel={t('common.retry')}>{errorMessage(error.code)}</ErrorState>;
+  if (error) return <ErrorState title={t('teamTools.loadFailed')} onRetry={reload}>{errorMessage(error.code)}</ErrorState>;
   if (!data) return <Spinner label={t('teamTools.loading')} />;
   const invitedIds = new Set(data.invitations.map((item) => item.user.id));
   const options = data.people

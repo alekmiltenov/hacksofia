@@ -124,7 +124,7 @@ export async function listPeopleLookingForTeam() {
   return (await request(PATHS.peopleLookingForTeam)).people.map(toPerson);
 }
 
-// Mentors and judges for the mentors page.
+// Mentors, for the mentors page and the team tools, and judges.
 export async function getMentors() {
   return (await request('/mentors')).mentors;
 }

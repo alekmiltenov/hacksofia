@@ -8,8 +8,17 @@ const cleanText = z
   .trim()
   .refine((value) => value.isWellFormed() && !value.includes('\0'));
 
-// Length counts code points, so emoji and other astral characters count once.
+// Line breaks and other control characters, marks that turn the writing
+// direction around, or nothing that can be seen.
+const notOneLine =
+  /[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}]|^[\p{Z}\p{M}\p{Default_Ignorable_Code_Point}]+$/u;
+
 export function text(min: number, max?: number) {
+  return multilineText(min, max).refine((value) => !notOneLine.test(value));
+}
+
+// Length counts code points, so emoji and other astral characters count once.
+export function multilineText(min: number, max?: number) {
   return cleanText.superRefine((value, ctx) => {
     const length = [...value].length;
     if (length < min) {

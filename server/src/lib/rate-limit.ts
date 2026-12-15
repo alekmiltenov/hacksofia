@@ -34,6 +34,16 @@ export function createRateLimiter({
   });
 }
 
+// Every call makes a separate counter, so one route's writes don't use up
+// another's. It counts per signed-in user, so it goes after authenticateTeamUser.
+export function createUserRateLimiter() {
+  return createRateLimiter({
+    windowMs: 60 * 60 * 1000,
+    limit: 20,
+    keyGenerator: (_req, res) => res.locals.userId as string,
+  });
+}
+
 // Every visitor reaches Render through Cloudflare. It puts their address in
 // CF-Connecting-IP and refuses requests that bring their own. Only our own Render
 // services can connect without it. Locally the connection's address counts.

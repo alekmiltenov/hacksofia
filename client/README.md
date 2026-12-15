@@ -167,6 +167,7 @@ src/
     teams/               ← the teams page's people view and person card
     mentors/             ← the mentor and judge card
     team/                ← the team tools under a team page, for its members (TeamTools.jsx shows them by role), and its public project and mentor
+    styleguide/          ← every part of the UI kit in every state, at /styleguide while npm run dev runs
   components/            ← one component per file, CSS next to it
     Logo/                ← the Dissolve logo as inline SVG (takes the text colour)
       Logo.jsx             <Logo variant="line" | "lineSmall" | "stack" | "mark" />
@@ -205,6 +206,7 @@ src/
       titleDots.js         the title's own dots: sway, breathe, and grow back to solid near the cursor/finger/tilt
                            (drawn over the static SVG; with reduced motion the SVG just stays still)
       dotGrid.js           the picture, as dot sizes (generated — don't hand-edit)
+  ui/                    ← the UI kit: buttons, fields, dialogs, tables (see ui/README.md)
   hooks/                 ← useApi (data, error, loading, reload), useEventContent, useSession, useJoinRequest, useTurnstile, useTheme, useDeviceTilt, useTiltEffect (lean + light vars), useInView
   styles/global.css      ← colour/font tokens and shared layout helpers
   utils/theme.js         ← colour theme → CSS variables + hero colours

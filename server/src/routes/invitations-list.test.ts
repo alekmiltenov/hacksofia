@@ -3,8 +3,8 @@ import request from 'supertest';
 import { it, vi } from 'vitest';
 import { app } from '../app.js';
 import { db } from '../lib/db.js';
+import { hasError } from '../../test/has-error.js';
 import {
-  hasError,
   leaderId,
   login,
   otherLeaderId,

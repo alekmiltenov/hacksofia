@@ -90,7 +90,7 @@ function MentorPicker({ teamId, onPicked, onError, onSettled }) {
     onSettled();
   }
 
-  if (loadError) return <ErrorState title={t('teamTools.loadFailed')} onRetry={load} retryLabel={t('common.retry')}>{errorMessage(loadError.code)}</ErrorState>;
+  if (loadError) return <ErrorState title={t('teamTools.loadFailed')} onRetry={load}>{errorMessage(loadError.code)}</ErrorState>;
   if (!options) return <Spinner label={t('teamTools.loading')} />;
   return (
     <>
@@ -116,7 +116,6 @@ function MentorPicker({ teamId, onPicked, onError, onSettled }) {
         open={chosen !== null}
         title={chosen && t('teamTools.mentor.confirmTitle', { name: chosen.name })}
         confirmLabel={t('teamTools.mentor.pick')}
-        cancelLabel={t('teamTools.cancel')}
         onConfirm={pick}
         onCancel={() => !isPicking && setChosen(null)}
         loading={isPicking}
