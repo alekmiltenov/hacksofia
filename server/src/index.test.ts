@@ -1,5 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { createServer } from 'node:net';
+import { once } from 'node:events';
+import { createServer as createHttpServer } from 'node:http';
+import { createServer, type AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { createShutdownHandler } from './lib/shutdown.js';
@@ -114,6 +116,29 @@ describe('createShutdownHandler', () => {
     expect(disconnect).toHaveBeenCalledTimes(1);
   });
 
+  it('does not wait for the next request on a connection that was busy', async () => {
+    const server = createHttpServer((_req, res) => {
+      setTimeout(() => res.end(), 100);
+    });
+    server.keepAliveTimeout = 120_000;
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const exit = vi.fn();
+    const shutdown = createShutdownHandler({
+      server,
+      disconnect: vi.fn().mockResolvedValue(undefined),
+      exit,
+    });
+
+    const { port } = server.address() as AddressInfo;
+    const answer = fetch(`http://127.0.0.1:${port}`);
+    await once(server, 'request');
+    shutdown();
+
+    expect((await answer).status).toBe(200);
+    await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(0), 4000);
+  });
+
   it('exits with 1 when server.close fails', () => {
     const close = vi.fn((callback?: (err?: Error) => void) =>
       callback?.(new Error('close failed')),
@@ -156,7 +181,7 @@ describe('createShutdownHandler', () => {
       const exit = vi.fn();
 
       const shutdown = createShutdownHandler({
-        server: { close },
+        server: { close, keepAliveTimeout: 0 },
         disconnect,
         exit,
         timeoutMs: 10_000,
@@ -206,6 +231,7 @@ it.skipIf(process.platform === 'win32')(
         async () => {
           const response = await fetch(`http://127.0.0.1:${port}/api/health`);
           expect(response.ok).toBe(true);
+          expect(response.headers.get('keep-alive')).toBe('timeout=120');
         },
         { timeout: 5000, interval: 100 },
       );
