@@ -4,8 +4,8 @@ import { db } from '../../lib/db.js';
 import { AppError } from '../../lib/errors.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
 import { judgeCreate, judgePatch } from '../../schemas/admin-judges.js';
-import { writeAdminLog } from '../../services/admin-log.js';
 import { idParams, noInput } from '../../schemas/fields.js';
+import { writeAdminLog } from '../../services/admin-log.js';
 
 type AdminResponse = Response<unknown, { adminId: string }>;
 

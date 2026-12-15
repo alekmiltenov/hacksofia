@@ -8,6 +8,7 @@ import {
 } from '../../lib/public-team.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
 import { handleTeamError } from '../../lib/team-errors.js';
+import { idParams, noInput } from '../../schemas/fields.js';
 import { adminTeamPatch, adminTeamWrite } from '../../schemas/teams.js';
 import { writeAdminLog } from '../../services/admin-log.js';
 import { lockMentor } from '../../services/mentor-lock.js';
@@ -18,7 +19,6 @@ import {
   deleteTeam,
   lockTrack,
 } from '../../services/team-write.js';
-import { idParams, noInput } from '../../schemas/fields.js';
 
 type AdminResponse = Response<unknown, { adminId: string }>;
 

@@ -9,11 +9,11 @@ import { AppError } from '../../lib/errors.js';
 import { deleteMagicLinks } from '../../lib/magic-link-record.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
 import { adminUserPatch } from '../../schemas/admin-users.js';
+import { idParams, noInput } from '../../schemas/fields.js';
 import { isProfileComplete } from '../../schemas/profile.js';
 import { writeAdminLog } from '../../services/admin-log.js';
 import { deleteAccount } from '../../services/delete-account.js';
 import { lockUser } from '../../services/team-membership.js';
-import { idParams, noInput } from '../../schemas/fields.js';
 
 type UserPatch = z.infer<typeof adminUserPatch>;
 type AdminUser = Prisma.UserGetPayload<{ select: typeof userSelect }>;

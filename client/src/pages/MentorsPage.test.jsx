@@ -20,11 +20,10 @@ const mentor = {
   contact: 'Discord: @maria, evenings',
   photoUrl: 'https://example.com/maria.jpg',
   maxTeams: 2,
-  isVisible: true,
   freeSpots: 2,
 };
 const fullMentor = { ...mentor, id: 'm2', name: 'Петър Петров', contact: null, photoUrl: null, freeSpots: 0 };
-const judge = { id: 'j1', name: 'Елена Георгиева', company: 'Beta', bioBg: 'Съдия', bioEn: 'Judge', photoUrl: null, isVisible: true };
+const judge = { id: 'j1', name: 'Елена Георгиева', company: 'Beta', bioBg: 'Съдия', bioEn: 'Judge', photoUrl: null };
 
 function load({ mentors = [mentor, fullMentor], judges = [judge], opensAt = null } = {}) {
   getMentors.mockResolvedValue(mentors);

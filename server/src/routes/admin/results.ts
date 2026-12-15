@@ -3,13 +3,13 @@ import type { Prisma, Result } from '../../generated/prisma/client.js';
 import { db } from '../../lib/db.js';
 import { AppError } from '../../lib/errors.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
+import { idParams, noInput } from '../../schemas/fields.js';
 import {
   resultCreate,
   resultPatch,
   resultsOrder,
 } from '../../schemas/results.js';
 import { writeAdminLog } from '../../services/admin-log.js';
-import { idParams, noInput } from '../../schemas/fields.js';
 
 export const adminResults = Router();
 

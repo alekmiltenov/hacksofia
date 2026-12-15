@@ -2,10 +2,10 @@ import { Router, type Response } from 'express';
 import { db } from '../../lib/db.js';
 import { AppError } from '../../lib/errors.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
+import { idParams, noInput } from '../../schemas/fields.js';
 import { mentorPatch, mentorWrite } from '../../schemas/mentors.js';
 import { writeAdminLog } from '../../services/admin-log.js';
 import { lockMentor } from '../../services/mentor-lock.js';
-import { idParams, noInput } from '../../schemas/fields.js';
 
 export const adminMentors = Router();
 

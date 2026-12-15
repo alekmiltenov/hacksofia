@@ -8,6 +8,7 @@ import {
   teamSnapshot,
 } from '../../lib/public-team.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
+import { idParams, noInput } from '../../schemas/fields.js';
 import { adminTeamMemberWrite, teamMemberParams } from '../../schemas/teams.js';
 import { writeAdminLog } from '../../services/admin-log.js';
 import {
@@ -15,7 +16,6 @@ import {
   removeTeamMember,
 } from '../../services/team-membership.js';
 import { moveTeamMember } from '../../services/team-write.js';
-import { idParams, noInput } from '../../schemas/fields.js';
 
 type AdminResponse = Response<unknown, { adminId: string }>;
 

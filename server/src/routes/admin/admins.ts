@@ -4,9 +4,9 @@ import { getRole } from '../../lib/auth.js';
 import { db } from '../../lib/db.js';
 import { AppError } from '../../lib/errors.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
+import { noInput, userIdInput } from '../../schemas/fields.js';
 import { writeAdminLog } from '../../services/admin-log.js';
 import { lockUser } from '../../services/team-membership.js';
-import { noInput, userIdInput } from '../../schemas/fields.js';
 
 export const adminAdmins = Router();
 

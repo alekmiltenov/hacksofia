@@ -3,9 +3,9 @@ import type { Prisma, Sponsor } from '../../generated/prisma/client.js';
 import { db } from '../../lib/db.js';
 import { AppError } from '../../lib/errors.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
+import { idParams, noInput } from '../../schemas/fields.js';
 import { sponsorCreate, sponsorPatch } from '../../schemas/sponsors.js';
 import { writeAdminLog } from '../../services/admin-log.js';
-import { idParams, noInput } from '../../schemas/fields.js';
 
 const sponsorSelect = {
   id: true,

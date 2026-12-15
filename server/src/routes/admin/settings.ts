@@ -3,9 +3,9 @@ import { Prisma, type Settings } from '../../generated/prisma/client.js';
 import { db } from '../../lib/db.js';
 import { AppError } from '../../lib/errors.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
+import { noInput } from '../../schemas/fields.js';
 import { settingsDefaults, settingsPatch } from '../../schemas/settings.js';
 import { writeAdminLog } from '../../services/admin-log.js';
-import { noInput } from '../../schemas/fields.js';
 
 const SETTINGS_ID = 1;
 
