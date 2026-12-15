@@ -230,27 +230,33 @@ describe('when the window crosses the phone width', () => {
   // jsdom has no layout: the test says which side of 640px the window is on
   const phone = Object.assign(new EventTarget(), { matches: false });
 
-  function cross(isPhone) {
+  async function cross(isPhone) {
+    // The page adds its listener in an effect, which may run after the page shows
+    await waitFor(() => expect(phone.addEventListener).toHaveBeenCalled());
     phone.matches = isPhone;
     act(() => phone.dispatchEvent(new Event('change')));
   }
 
   beforeEach(() => {
     phone.matches = false;
+    vi.spyOn(phone, 'addEventListener');
     vi.stubGlobal('matchMedia', () => phone);
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.mocked(phone.addEventListener).mockRestore();
+    vi.unstubAllGlobals();
+  });
 
   it('moves focus from a field to its part’s heading, and from there back to the tab', async () => {
     renderPage();
     await saveButton();
     await userEvent.type(field('Name'), 'Ana');
 
-    cross(true);
+    await cross(true);
     expect(screen.getByRole('heading', { name: 'Profile' })).toHaveFocus();
     expect(field('Name')).toHaveValue('Ana');
 
-    cross(false);
+    await cross(false);
     expect(screen.getByRole('tab', { name: 'Profile' })).toHaveFocus();
     expect(field('Name')).toHaveValue('Ana');
   });
@@ -261,7 +267,7 @@ describe('when the window crosses the phone width', () => {
     await saveButton();
     screen.getByRole('radio', { name: 'English' }).focus();
 
-    cross(false);
+    await cross(false);
     expect(screen.getByRole('tab', { name: 'Language' })).toHaveFocus();
     expect(screen.getByRole('tab', { name: 'Language' })).toHaveAttribute('aria-selected', 'true');
   });
@@ -277,7 +283,7 @@ describe('when the window crosses the phone width', () => {
     await userEvent.click(screen.getByRole('button', { name: 'DELETE MY ACCOUNT' }));
     expect(screen.getByRole('button', { name: 'CANCEL' })).toHaveFocus();
 
-    cross(!isPhone);
+    await cross(!isPhone);
     expect(screen.getByRole(role, { name: 'Danger zone' })).toHaveFocus();
   });
 
@@ -287,11 +293,11 @@ describe('when the window crosses the phone width', () => {
     const createTeam = await screen.findByRole('link', { name: i18n.t('account.createTeam') });
 
     createTeam.focus();
-    cross(true);
+    await cross(true);
     expect(createTeam).toHaveFocus();
 
     createTeam.blur();
-    cross(false);
+    await cross(false);
     expect(document.body).toHaveFocus();
   });
 });
