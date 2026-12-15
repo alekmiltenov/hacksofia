@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { id, text } from './fields.js';
+import { id, multilineText, text } from './fields.js';
 
 export const resultsQuery = z.strictObject({});
 export const resultParams = z.strictObject({ id });
@@ -8,7 +8,7 @@ export const resultCreate = z.strictObject({
   place: z.int32().min(1).nullish(),
   awardBg: text(1, 100).nullish(),
   awardEn: text(1, 100).nullish(),
-  note: text(1, 300).nullish(),
+  note: multilineText(1, 300).nullish(),
   order: z.int32(),
 });
 export const resultPatch = resultCreate

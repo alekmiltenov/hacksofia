@@ -63,6 +63,11 @@ it.each(['post', 'patch'] as const)(
     for (const [name, code] of [
       ['  🧩🧩  ', 'too_short'],
       ['🧩'.repeat(41), 'too_long'],
+      ['Team\nOne', 'invalid'],
+      ['Team\u2029One', 'invalid'],
+      ['Team\u202EOne', 'invalid'],
+      ['A\u202E', 'invalid'],
+      ['\u200B\u200B\u200B', 'invalid'],
     ]) {
       await call()
         .send({ name })

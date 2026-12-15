@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { User } from '../generated/prisma/client.js';
-import { text } from './fields.js';
+import { multilineText, text } from './fields.js';
 
 // The doodle is 640 bytes of 2-bit dots. Node skips characters it cannot decode,
 // so only a string that re-encodes to itself is exact base64url.
@@ -61,8 +61,8 @@ export const profilePatch = z
       .max(39)
       .regex(/^[a-z\d]+(?:-[a-z\d]+)*$/i)
       .nullable(),
-    bio: text(1, 300).nullable(),
-    allergies: text(1, 200).nullable(),
+    bio: multilineText(1, 300).nullable(),
+    allergies: multilineText(1, 200).nullable(),
     avatar: avatar.nullable(),
     locale,
   })
