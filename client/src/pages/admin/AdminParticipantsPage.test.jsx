@@ -1,14 +1,12 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { deleteUser, listUsers, updateUser } from '../../api/adminApi.js';
-import { useSession } from '../../hooks/useSession.jsx';
+import { deleteUser, listParticipants, updateUser } from '../../api/adminApi.js';
 import i18n from '../../i18n/i18n.js';
 import { ToastProvider } from '../../ui/Toast.jsx';
 import AdminParticipantsPage from './AdminParticipantsPage.jsx';
 
-vi.mock('../../api/adminApi.js', () => ({ listUsers: vi.fn(), updateUser: vi.fn(), deleteUser: vi.fn() }));
-vi.mock('../../hooks/useSession.jsx', () => ({ useSession: vi.fn() }));
+vi.mock('../../api/adminApi.js', () => ({ listParticipants: vi.fn(), updateUser: vi.fn(), deleteUser: vi.fn() }));
 
 const USER = {
   id: 'u1',
@@ -37,9 +35,8 @@ const USERS = [
   USER,
   { ...USER, id: 'u2', name: null, email: 'new@example.test', school: null, grade: null, skills: [], github: null, avatar: null,
     tshirtSize: null, allergies: null, phone: null, termsVersion: null, termsAcceptedAt: null, allergiesConsentAt: null, teamId: null, teamName: null, isProfileComplete: false },
-  { ...USER, id: 'u3', name: 'Boris Admin', email: 'boris@example.test', grade: 'uni2', skills: ['backend'], tshirtSize: 'XL',
-    role: 'admin', teamId: null, teamName: null },
-  { ...USER, id: 'u4', name: 'Master', email: 'master@example.test', role: 'master_admin', teamId: null, teamName: null },
+  { ...USER, id: 'u3', name: 'Boris Dimov', email: 'boris@example.test', grade: 'uni2', skills: ['backend'], tshirtSize: 'XL',
+    teamId: null, teamName: null },
 ];
 
 // The name cell's first line (the second is the GitHub username)
@@ -51,8 +48,7 @@ async function openEdit(user, name) {
   return screen.getByRole('dialog', { name: 'Edit participant' });
 }
 
-async function renderPage(role = 'master_admin') {
-  vi.mocked(useSession).mockReturnValue({ user: { role } });
+async function renderPage() {
   render(<ToastProvider><AdminParticipantsPage /></ToastProvider>);
   await screen.findByRole('cell', { name: /^Ana Petrova/ });
 }
@@ -60,7 +56,7 @@ async function renderPage(role = 'master_admin') {
 beforeAll(() => i18n.changeLanguage('en'));
 
 beforeEach(() => {
-  vi.mocked(listUsers).mockReset().mockResolvedValue(USERS);
+  vi.mocked(listParticipants).mockReset().mockResolvedValue(USERS);
   vi.mocked(updateUser).mockReset().mockResolvedValue({});
   vi.mocked(deleteUser).mockReset().mockResolvedValue(undefined);
 });
@@ -78,17 +74,18 @@ it('lets a long address break before the @ instead of widening the table', async
   expect(email.innerHTML).toBe('ana<wbr>@example.test');
 });
 
-it('lists everyone with their private details, team, role and profile state', async () => {
+it('lists the participants with their private details, team and profile state', async () => {
   await renderPage();
 
   const ana = within(rowOf('Ana Petrova'));
-  for (const text of ['@ana-p', 'ana@example.test', '+359888123456', 'Grade 11', 'Frontend, Design', 'Allergies: Peanuts', 'Rakia', 'Participant', 'COMPLETE']) {
+  for (const text of ['@ana-p', 'ana@example.test', '+359888123456', 'Grade 11', 'Frontend, Design', 'Allergies: Peanuts', 'Rakia', 'COMPLETE']) {
     expect(ana.getByText(text, { exact: false })).toBeInTheDocument();
   }
   expect(ana.getByText('M')).toBeInTheDocument();
   expect(within(rowOf('Unnamed hacker')).getByText('No team')).toBeInTheDocument();
   expect(within(rowOf('Unnamed hacker')).getByText('INCOMPLETE')).toBeInTheDocument();
-  expect(within(rowOf('Master')).getByText('Master admin')).toBeInTheDocument();
+  expect(screen.queryByRole('columnheader', { name: /Role/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('combobox', { name: 'Role' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /NEW/ })).not.toBeInTheDocument();
 });
 
@@ -99,31 +96,28 @@ it('names EDIT and DELETE after the person, or after the email when the profile 
   expect(screen.getByRole('button', { name: 'DELETE new@example.test' })).toBeInTheDocument();
 });
 
-it('filters by no team, incomplete profile, role, grade, skill and T-shirt size, together with the search', async () => {
+it('filters by no team, incomplete profile, grade, skill and T-shirt size, together with the search', async () => {
   const user = userEvent.setup();
   await renderPage();
 
   await user.click(screen.getByRole('button', { name: 'NO TEAM' }));
-  expect(names()).toEqual(['Unnamed hacker', 'Boris Admin', 'Master']);
+  expect(names()).toEqual(['Unnamed hacker', 'Boris Dimov']);
   await user.click(screen.getByRole('button', { name: 'INCOMPLETE PROFILE' }));
   expect(names()).toEqual(['Unnamed hacker']);
   await user.click(screen.getByRole('button', { name: 'CLEAR FILTERS' }));
-  expect(names()).toHaveLength(4);
+  expect(names()).toHaveLength(3);
 
-  await user.selectOptions(screen.getByRole('combobox', { name: 'Role' }), 'admin');
-  expect(names()).toEqual(['Boris Admin']);
-  await user.selectOptions(screen.getByRole('combobox', { name: 'Role' }), '');
   await user.selectOptions(screen.getByRole('combobox', { name: 'Grade or year' }), 'uni2');
-  expect(names()).toEqual(['Boris Admin']);
+  expect(names()).toEqual(['Boris Dimov']);
   await user.selectOptions(screen.getByRole('combobox', { name: 'Grade or year' }), '');
   await user.selectOptions(screen.getByRole('combobox', { name: 'Skill' }), 'design');
-  expect(names()).toEqual(['Ana Petrova', 'Master']);
+  expect(names()).toEqual(['Ana Petrova']);
   await user.selectOptions(screen.getByRole('combobox', { name: 'T-shirt size' }), 'XL');
   expect(screen.getByText('Nobody matches the search and filters')).toBeInTheDocument();
   await user.selectOptions(screen.getByRole('combobox', { name: 'T-shirt size' }), 'M');
 
-  await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'master@');
-  expect(names()).toEqual(['Master']);
+  await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'ana@');
+  expect(names()).toEqual(['Ana Petrova']);
 });
 
 it('checks the profile rules before saving and sends only what changed', async () => {
@@ -143,7 +137,7 @@ it('checks the profile rules before saving and sends only what changed', async (
   await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
   expect(updateUser).toHaveBeenCalledWith('u1', { name: 'Ana P.', tshirtSize: 'L' });
   expect(await screen.findByText('Saved.')).toBeInTheDocument();
-  expect(listUsers).toHaveBeenCalledTimes(2);
+  expect(listParticipants).toHaveBeenCalledTimes(2);
 });
 
 it('shows the server’s field errors next to their inputs', async () => {
@@ -219,32 +213,15 @@ it('removes a drawing (moderation) and can take that back before saving', async 
   expect(updateUser).toHaveBeenCalledWith('u1', { avatar: null });
 });
 
-it('keeps the master admin’s email read-only and explains a refused delete', async () => {
+it('explains a refused delete, for example of someone who became an admin meanwhile', async () => {
   vi.mocked(deleteUser).mockRejectedValue({ code: 'forbidden' });
   const user = userEvent.setup();
   await renderPage();
-  const dialog = await openEdit(user, 'Master');
 
-  const email = within(dialog).getByRole('textbox', { name: /^Email/ });
-  expect(email).toHaveAttribute('readonly');
-  expect(email).toHaveAccessibleDescription(expect.stringContaining('set on the server'));
-  await user.click(within(dialog).getByRole('button', { name: 'CANCEL' }));
+  await user.click(within(rowOf('Boris Dimov')).getByRole('button', { name: /^DELETE/ }));
+  await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'DELETE' }));
 
-  await user.click(within(rowOf('Master')).getByRole('button', { name: /^DELETE/ }));
-  const confirm = screen.getByRole('alertdialog', { name: 'Delete this account?' });
-  expect(confirm).toHaveTextContent('is the master admin. That account is protected');
-  await user.click(within(confirm).getByRole('button', { name: 'DELETE' }));
-  expect(await screen.findByText(/master admin’s account is protected/)).toBeInTheDocument();
-});
-
-it('lets only the master admin change an admin’s email', async () => {
-  const user = userEvent.setup();
-  await renderPage('admin');
-  const dialog = await openEdit(user, 'Boris Admin');
-
-  const email = within(dialog).getByRole('textbox', { name: /^Email/ });
-  expect(email).toHaveAttribute('readonly');
-  expect(email).toHaveAccessibleDescription(expect.stringContaining('Only the master admin can change an admin’s email.'));
+  expect(await screen.findByText(/Only the master admin can delete an admin/)).toBeInTheDocument();
 });
 
 it('explains why a leader with other members can’t be deleted yet', async () => {
@@ -265,7 +242,7 @@ it('deletes an account after confirming', async () => {
   const user = userEvent.setup();
   await renderPage();
 
-  await user.click(within(rowOf('Boris Admin')).getByRole('button', { name: /^DELETE/ }));
+  await user.click(within(rowOf('Boris Dimov')).getByRole('button', { name: /^DELETE/ }));
   await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'DELETE' }));
 
   expect(deleteUser).toHaveBeenCalledWith('u3');

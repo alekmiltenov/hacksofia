@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { getIncompleteTeams, listTeams, listUsers, runSnapshot } from '../../api/adminApi.js';
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { getIncompleteTeams, listTeams, runSnapshot } from '../../api/adminApi.js';
 import i18n from '../../i18n/i18n.js';
 import AdminDashboard from './AdminDashboard.jsx';
 
@@ -9,11 +9,18 @@ vi.mock('../../api/adminApi.js', async (importOriginal) => ({
   ...(await importOriginal()),
   getIncompleteTeams: vi.fn(),
   listTeams: vi.fn(),
-  listUsers: vi.fn(),
   runSnapshot: vi.fn(),
 }));
 
-const USERS = [{ isProfileComplete: true }, { isProfileComplete: true }, { isProfileComplete: false }];
+// The admins have complete profiles too, but they aren't counted
+const USERS = [
+  { role: 'participant', isProfileComplete: true },
+  { role: 'participant', isProfileComplete: true },
+  { role: 'participant', isProfileComplete: false },
+  { role: 'admin', isProfileComplete: true },
+  { role: 'master_admin', isProfileComplete: true },
+];
+const listUsersResponse = () => Promise.resolve(new Response(JSON.stringify({ users: USERS })));
 
 // Each count is a <dt> label followed by its <dd> value
 function counts() {
@@ -29,19 +36,21 @@ async function confirmSnapshot(user) {
 
 beforeAll(() => i18n.changeLanguage('en'));
 
+afterEach(() => vi.unstubAllGlobals());
+
 beforeEach(() => {
-  vi.mocked(listUsers).mockReset().mockResolvedValue(USERS);
+  vi.stubGlobal('fetch', vi.fn(listUsersResponse));
   vi.mocked(listTeams).mockReset().mockResolvedValue([{ id: 't1' }, { id: 't2' }]);
   vi.mocked(getIncompleteTeams).mockReset().mockResolvedValue({ teams: [{ id: 't2' }], teamlessParticipants: [{ id: 'u3' }] });
   vi.mocked(runSnapshot).mockReset();
 });
 
-it('counts accounts, complete profiles, teams, teamless people and incomplete teams', async () => {
+it('counts participants without the admins, complete profiles, teams, teamless people and incomplete teams', async () => {
   render(<AdminDashboard />);
 
   await screen.findAllByText('3');
   expect(counts()).toEqual({
-    Accounts: '3',
+    Participants: '3',
     'Complete profiles': '2',
     Teams: '2',
     'Participants without a team': '1',
@@ -52,14 +61,14 @@ it('counts accounts, complete profiles, teams, teamless people and incomplete te
 });
 
 it('explains a failed load and tries again', async () => {
-  vi.mocked(listUsers).mockRejectedValueOnce({ code: 'forbidden' });
+  vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify({ error: 'forbidden', message: 'No.' }), { status: 403 }));
   render(<AdminDashboard />);
 
   expect(await screen.findByRole('alert')).toHaveTextContent('You don’t have permission to do this. Reload the page. If you think this is a mistake, write to the organizers.');
   await userEvent.click(screen.getByRole('button', { name: 'TRY AGAIN' }));
 
   expect(await screen.findAllByText('3')).not.toHaveLength(0);
-  expect(listUsers).toHaveBeenCalledTimes(2);
+  expect(fetch).toHaveBeenCalledTimes(2);
 });
 
 it('asks before running the repo snapshot and cancels without calling the API', async () => {

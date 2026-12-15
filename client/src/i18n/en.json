@@ -841,7 +841,7 @@
     },
     "admins": {
       "title": "Admins",
-      "description": "Admins can see and change everything in this area, private details included. Only you, the master admin, decide who they are.",
+      "description": "Admins can see and change everything here except the log and this page, private details included. Only you, the master admin, decide who they are. They don’t count as participants: to edit or delete an admin’s account, revoke the access first.",
       "caption": "Admins",
       "loadFailed": "We couldn’t load the admins",
       "name": "Name",
@@ -864,7 +864,7 @@
       "title": "Dashboard",
       "description": "How registration is going, at a glance.",
       "loadFailed": "We couldn’t load the numbers",
-      "users": "Accounts",
+      "participants": "Participants",
       "completeProfiles": "Complete profiles",
       "teams": "Teams",
       "teamless": "Participants without a team",
@@ -960,26 +960,17 @@
     },
     "participants": {
       "title": "Participants",
-      "description": "Everyone with an account, private details included. Keep what you see here among the organizers.",
+      "description": "Everyone who signed up, without the admins. Private details are included, so keep what you see here among the organizers.",
       "caption": "Participants",
       "editTitle": "Edit participant",
       "deleteTitle": "Delete this account?",
-      "deleteText": {
-        "participant": "{{name}} ({{email}}) loses the account and every personal detail in it. If they are alone in a team, the team goes too. This can’t be undone.",
-        "admin": "{{name}} ({{email}}) is an admin. Only the master admin can delete an admin’s account. Deleting it removes every personal detail and can’t be undone.",
-        "master_admin": "{{name}} ({{email}}) is the master admin. That account is protected and can’t be deleted."
-      },
-      "empty": "No accounts yet",
+      "deleteText": "{{name}} ({{email}}) loses the account and every personal detail in it. If they are alone in a team, the team goes too. This can’t be undone.",
+      "empty": "No participants yet",
       "noMatches": "Nobody matches the search and filters",
       "noTeam": "No team",
       "allergiesLine": "Allergies: {{allergies}}",
       "complete": "COMPLETE",
       "incomplete": "INCOMPLETE",
-      "roles": {
-        "participant": "Participant",
-        "admin": "Admin",
-        "master_admin": "Master admin"
-      },
       "columns": {
         "name": "Name",
         "contact": "Email · phone",
@@ -987,7 +978,7 @@
         "skills": "Skills",
         "tshirtSize": "T-shirt",
         "team": "Team",
-        "role": "Role · profile"
+        "profile": "Profile"
       },
       "filters": {
         "label": "Quick filters",
@@ -995,7 +986,6 @@
         "incomplete": "INCOMPLETE PROFILE",
         "clear": "CLEAR FILTERS",
         "all": "All",
-        "role": "Role",
         "grade": "Grade or year",
         "skill": "Skill",
         "tshirtSize": "T-shirt size"
@@ -1011,8 +1001,6 @@
       "removeDrawing": "REMOVE DRAWING",
       "keepDrawing": "KEEP IT",
       "emailHint": "They sign in with it.",
-      "emailMasterHint": "The master admin’s address is set on the server, so it can’t be changed here.",
-      "emailAdminHint": "Only the master admin can change an admin’s email.",
       "emailChangeTitle": "Saving a new email signs them out",
       "emailChangeText": "The new address counts as unverified, Google sign-in is unlinked, and every session and sign-in link of both addresses stops working. They keep their profile and team, and sign in again with a link sent to the new address.",
       "allergiesConsent": "Consent to store the allergies: given on {{date}}.",
@@ -1022,7 +1010,6 @@
       "locale": "Language for emails",
       "localeHint": "The language of the emails we send them.",
       "forbidden": "Not allowed. Only the master admin can delete an admin or change an admin’s email, and the master admin’s address can’t be given to another account.",
-      "forbiddenMaster": "The master admin’s account is protected: it can’t be deleted and its email can’t be changed.",
       "leaderMustTransfer": "{{name}} leads “{{team}}”, which has other members. Make another member the leader first, then delete the account."
     },
     "teams": {
