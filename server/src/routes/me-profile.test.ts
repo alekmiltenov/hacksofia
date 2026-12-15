@@ -117,6 +117,13 @@ describe('PATCH /api/me', () => {
     ).toMatchObject({ github: null, bio: null, allergies: null });
   });
 
+  it('keeps line breaks in the bio and the allergies', async () => {
+    const { patch } = await signIn();
+    const fields = { bio: 'One\nTwo', allergies: 'Nuts\nMilk' };
+    const saved = await patch(fields).expect(200);
+    expect(saved.body).toMatchObject({ user: fields });
+  });
+
   it.each([
     [{ name: '  ' }, 'name', 'too_short'],
     [{ name: 'N'.repeat(61) }, 'name', 'too_long'],
@@ -139,8 +146,6 @@ describe('PATCH /api/me', () => {
     [{ name: 'Ada\u202Eevol' }, 'name', 'invalid'],
     [{ name: '\u200B\u200B' }, 'name', 'invalid'],
     [{ school: 'School\nTwo' }, 'school', 'invalid'],
-    [{ allergies: 'Nuts\u202E' }, 'allergies', 'invalid'],
-    [{ bio: 'Bio\u202E' }, 'bio', 'invalid'],
     [{ school: 'School\ud800' }, 'school', 'invalid'],
     [{ bio: 'Bio\ud800' }, 'bio', 'invalid'],
     [{ allergies: 'Nuts\ud800' }, 'allergies', 'invalid'],

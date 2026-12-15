@@ -66,6 +66,7 @@ it.each(['post', 'patch'] as const)(
       ['Team\nOne', 'invalid'],
       ['Team\u2029One', 'invalid'],
       ['Team\u202EOne', 'invalid'],
+      ['A\u202E', 'invalid'],
       ['\u200B\u200B\u200B', 'invalid'],
     ]) {
       await call()

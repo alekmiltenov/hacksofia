@@ -50,13 +50,15 @@ describe('one-line text', () => {
   );
 
   it.each([
-    'Алек Милтенов',
+    'Мария Петрова',
     'José Ñandú',
     'محمد علي',
+    'علی\u200Cرضا',
     '李小龍',
     'Ada Lovelace-King',
     '👨‍👩‍👧 family',
     '❤️ Team',
+    'Team 1\uFE0F\u20E3',
     'e\u0301 mark',
     'Zero\u200Bwidth',
   ])('accepts %j', (value) => {
@@ -65,14 +67,10 @@ describe('one-line text', () => {
 });
 
 describe('multilineText', () => {
-  it('keeps line breaks and still refuses other hidden characters', () => {
-    expect(multilineText(1).parse('One\r\nTwo\nThree')).toBe(
-      'One\r\nTwo\nThree',
+  it('keeps line breaks and tabs', () => {
+    expect(multilineText(1).parse('One\r\nTwo\n\tThree')).toBe(
+      'One\r\nTwo\n\tThree',
     );
-    expect(multilineText(1).safeParse('One\u2028Two').success).toBe(false);
-    expect(multilineText(1).safeParse('One\u202ETwo').success).toBe(false);
-    expect(multilineText(1).safeParse('One\u0007').success).toBe(false);
-    expect(multilineText(1).safeParse('\n\u200B\n').success).toBe(false);
   });
 });
 

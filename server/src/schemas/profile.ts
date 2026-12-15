@@ -62,7 +62,7 @@ export const profilePatch = z
       .regex(/^[a-z\d]+(?:-[a-z\d]+)*$/i)
       .nullable(),
     bio: multilineText(1, 300).nullable(),
-    allergies: text(1, 200).nullable(),
+    allergies: multilineText(1, 200).nullable(),
     avatar: avatar.nullable(),
     locale,
   })
