@@ -28,7 +28,7 @@ const SECTIONS = [
   { key: 'judges', to: '/admin/judges' },
   { key: 'sponsors', to: '/admin/sponsors' },
   { key: 'results', to: '/admin/results' },
-  { key: 'log', to: '/admin/log' },
+  { key: 'log', to: '/admin/log', isMasterOnly: true },
   { key: 'admins', to: '/admin/admins', isMasterOnly: true },
 ];
 
@@ -51,7 +51,7 @@ export default function AdminArea() {
           <Route path="judges" element={<AdminJudgesPage />} />
           <Route path="sponsors" element={<AdminSponsorsPage />} />
           <Route path="results" element={<AdminResultsPage />} />
-          <Route path="log" element={<AdminLogPage />} />
+          {isMaster && <Route path="log" element={<AdminLogPage />} />}
           {isMaster && <Route path="admins" element={<AdminAdminsPage />} />}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
