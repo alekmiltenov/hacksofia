@@ -77,6 +77,7 @@
     "buildTextAt": "Build it, together, at {{venue}}.",
     "pitchTitle": "PITCH",
     "pitchText": "Show it on stage. {{prizes}} in prizes.",
+    "pitchTextNoPrize": "Show it on stage.",
     "lastDay": "LAST DAY"
   },
   "sponsors": {
@@ -865,6 +866,7 @@
       "place": "Place and links",
       "theme": "Theme",
       "banner": "Banner",
+      "prize": "Prize",
       "leaderboard": "Leaderboard",
       "fields": {
         "registrationDeadline": "Registration deadline",
@@ -880,6 +882,7 @@
         "themeRevealed": "Theme revealed",
         "bannerBg": "Banner in Bulgarian",
         "bannerEn": "Banner in English",
+        "prizeEuros": "Prize in euros",
         "leaderboardPublished": "Leaderboard published"
       },
       "hints": {
@@ -892,6 +895,7 @@
         "discordUrl": "Must start with https://",
         "themeRevealed": "Everyone sees the theme once you save.",
         "banner": "Shown at the top of every page. With no text in either language there is no banner.",
+        "prizeEuros": "Digits only, like 2500. The site shows 1000 as “1000+”. Leave it empty to hide the prize.",
         "leaderboardPublished": "Everyone sees the results once you save."
       },
       "clear": "CLEAR",
