@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { beforeAll, expect, it, vi } from 'vitest';
 import i18n from '../i18n/i18n.js';
 import FactsBand from './FactsBand.jsx';
@@ -16,4 +16,16 @@ it('tells the styles how long the longest word is', () => {
   expect(letters('ГРАДЪТ НА БЪДЕЩЕТО И УСТОЙЧИВОСТТА')).toBe('13');
   expect(letters('48 ЧАСА')).toBe('4');
   expect(screen.getByText('СКОРО').style.getPropertyValue('--letters')).toBe('5');
+});
+
+it('keeps the page when the map can’t load', async () => {
+  vi.resetModules(); // the test above has already loaded the map
+  vi.doMock('./EventInfo/WhereMap.jsx', () => {
+    throw new Error('gone after a deploy');
+  });
+  const { default: FactsBandWithoutMap } = await import('./FactsBand.jsx');
+  render(<FactsBandWithoutMap />);
+  await act(() => vi.dynamicImportSettled());
+
+  expect(screen.getByText('THEME')).toBeInTheDocument();
 });

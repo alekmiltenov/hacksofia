@@ -43,6 +43,23 @@ it.each(Object.keys(productionEnv))(
   },
 );
 
+it.each(['HackSofia <notifications@example.com>', 'notifications'])(
+  'fails before loading the app when production has EMAIL_FROM "%s"',
+  (sender) => {
+    const startup = runStartup({
+      ...process.env,
+      ...productionEnv,
+      NODE_ENV: 'production',
+      EMAIL_FROM: sender,
+    });
+
+    expect(startup.status).toBe(1);
+    expect(startup.stderr).toContain(
+      'EMAIL_FROM must be only an email address',
+    );
+  },
+);
+
 it.each(['', '   '])(
   'treats empty or whitespace PORT (%j) as default 3000',
   (portValue) => {
