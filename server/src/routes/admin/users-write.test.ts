@@ -245,6 +245,7 @@ it('requires a leader to transfer or be alone, then deletes the account, team an
               snapshotSha: '[deleted]',
               snapshotAt: '[deleted]',
             },
+            results: [],
           },
           after: null,
         }),

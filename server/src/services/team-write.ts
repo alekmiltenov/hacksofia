@@ -65,8 +65,19 @@ export async function deleteTeam(tx: Prisma.TransactionClient, id: string) {
     where: { id },
     select: publicTeamSelect,
   });
+  const results = await findTeamResults(tx, id);
   await tx.team.delete({ where: { id } });
-  return team;
+  return { team, results };
+}
+
+// Deleting a team deletes its results, so the log keeps them. The note stays
+// out: it is free text and can name people.
+export function findTeamResults(tx: Prisma.TransactionClient, teamId: string) {
+  return tx.result.findMany({
+    where: { teamId },
+    select: { id: true, place: true, awardBg: true, awardEn: true },
+    orderBy: { order: 'asc' },
+  });
 }
 
 export async function moveTeamMember(
@@ -108,11 +119,13 @@ export async function moveTeamMember(
     );
   }
   let deletedTeam;
+  let deletedResults;
   if (current.teamId && previousLeaderId === userId) {
     deletedTeam = await tx.team.findUniqueOrThrow({
       where: { id: current.teamId },
       select: publicTeamSelect,
     });
+    deletedResults = await findTeamResults(tx, current.teamId);
     await deleteLoneLeaderTeam(tx, current.teamId);
   }
   await addTeamMember(tx, id, userId);
@@ -126,7 +139,7 @@ export async function moveTeamMember(
       { teamName: deletedTeam.name },
     );
   }
-  return { teamId: current.teamId, deletedTeam };
+  return { teamId: current.teamId, deletedTeam, deletedResults };
 }
 
 export async function lockTrack(tx: Prisma.TransactionClient, trackId: string) {

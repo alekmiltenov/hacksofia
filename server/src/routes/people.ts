@@ -14,9 +14,9 @@ import { isProfileComplete } from '../schemas/profile.js';
 export const people = Router();
 
 people.get('/', requireNoBody, async (req, res) => {
-  const { lookingForTeam } = peopleQuery.parse(req.query);
+  peopleQuery.parse(req.query);
   const users = await db.user.findMany({
-    where: lookingForTeam ? { teamId: null } : {},
+    where: { teamId: null },
     // The private fields only decide who can join; the serializer drops them.
     select: {
       ...publicProfileSelect,
@@ -29,11 +29,9 @@ people.get('/', requireNoBody, async (req, res) => {
     },
     orderBy: { id: 'asc' },
   });
-  const listed = lookingForTeam
-    ? users.filter(
-        (user) => getRole(user) === 'participant' && isProfileComplete(user),
-      )
-    : users;
+  const listed = users.filter(
+    (user) => getRole(user) === 'participant' && isProfileComplete(user),
+  );
   return res.json({ people: listed.map(serializePublicProfile) });
 });
 

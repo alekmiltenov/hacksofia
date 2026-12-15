@@ -39,15 +39,15 @@ The backend (`server/`) and the frontend (`client/`) are both tracked and in sco
 | Backend | Node (LTS) + Express, TypeScript |
 | Validation | Zod on every request |
 | Database | PostgreSQL through Prisma (parameterized queries only) |
-| Auth | A maintained library (for example Auth.js for Express with the Prisma adapter); email sign-in links + Google |
-| Email | Resend or Postmark; in development, emails are logged instead of sent |
+| Auth | Better Auth with its Prisma adapter; email sign-in links + Google |
+| Email | Resend; in development, emails are logged instead of sent |
 | Tests | Vitest + Supertest, against a real test database |
 | Formatting | Prettier + ESLint (typescript-eslint), run before every commit (Husky + lint-staged) |
-| Package manager | npm with workspaces |
+| Package manager | npm; `server/` is a workspace, `client/` has its own lockfile |
 | Local database | Postgres in Docker (`docker compose up db`) |
 | Hosting | Render (Frankfurt): one service, managed Postgres with daily backups |
 | Edge | Cloudflare: DNS, HTTPS, DDoS protection, rate limits, Turnstile bot check |
-| Frontend | React + Vite, TypeScript, react-i18next; served by Express from the same domain |
+| Frontend | React + Vite, JavaScript (JSX), react-i18next; served by Express from the same domain |
 
 500 users at once is small: one instance is enough. Don't add caching layers, queues or microservices.
 
@@ -137,8 +137,8 @@ Mentors, judges and sponsors have **no accounts**: they're lists admins manage.
 
 ## 5. Accounts and login
 
-- **Email link:** user enters an email, gets a one-time sign-in link (15 minutes, single use). Clicking it verifies the email and logs in. No passwords.
-- **Google:** "Continue with Google".
+- **Email link:** user enters an email, gets a one-time sign-in link (15 minutes, single use). It opens a page that shows the address; the button there verifies the email and logs in, because mail scanners open links. No passwords.
+- **Google:** "Continue with Google", for Gmail and Google Workspace addresses. Other addresses use the email link, because a third-party mailbox can change hands after Google verifies it.
 - **One account per email:** signing in with Google and with an email link using the same email (lowercased) gives the same account.
 - Store only hashes of sign-in tokens.
 - Sessions: `httpOnly`, `Secure`, `SameSite=Lax` cookie, 30 days. Logout ends the session server-side.
@@ -183,6 +183,7 @@ Mentors, judges and sponsors have **no accounts**: they're lists admins manage.
 - 1-5 members. 5 is a hard limit; 1 is allowed while forming.
 - Teams are public once created. There is no lock date.
 - If admins created tracks, the leader can pick one; if none exist, the field isn't used.
+- A team can show its `stack` (up to 10 items) and `openRoles` (up to 5), which any member can edit, and a `targetSize` (2-5), which the leader sets.
 
 **Three ways to join**
 
@@ -201,10 +202,10 @@ Mentors, judges and sponsors have **no accounts**: they're lists admins manage.
 - A member can leave any time.
 - The leader can rename the team, set the track, remove members, hand leadership to another member, reset the invite link, pick the mentor, and delete the team.
 - The leader can't leave while others remain (`409 leader_must_transfer`). If the leader is alone, leaving deletes the team.
-- Deleting a team deletes its project and pending requests/invitations; members become teamless.
+- Deleting a team deletes its project, its leaderboard results and pending requests/invitations; members become teamless.
 - The team's leader must always be one of its members.
 
-**Teams under 2:** admins match people from the admin area (section 12).
+**Teams under 2:** admins match people from the admin area (section 9).
 
 ---
 
@@ -235,7 +236,7 @@ One per team, shown on the team page.
 - **Any member** can edit the project.
 - Public as soon as entered.
 
-**Repo snapshot (later, optional):** at the admin-set `submissionDeadline`, record each team's last commit before the deadline via the GitHub API (`snapshotSha`, `snapshotAt`). Admins can also trigger it manually. Repos can't be truly locked; the snapshot is what judges look at.
+**Repo snapshot:** at the admin-set `submissionDeadline`, the server records each team's last commit before the deadline via the GitHub API (`snapshotSha`, `snapshotAt`). Admins can also trigger it manually. Repos can't be truly locked; the snapshot is what judges look at.
 
 ### Leaderboard
 
@@ -261,7 +262,7 @@ All under `/api`. JSON in and out, camelCase fields. Lists return everything (no
 
 ### Endpoints
 
-Exact auth paths follow the auth library; document them in `API.md`.
+The paths for signing in and out are in `server/API.md`.
 
 **Me**
 - `GET /api/me`: current user with private fields, their team, and their pending requests and invitations. Returns `{ "user": null }` when logged out.
@@ -272,13 +273,13 @@ Exact auth paths follow the auth library; document them in `API.md`.
 - `GET /api/settings`: public event info and banner; theme only once revealed.
 - `GET /api/teams`, `GET /api/teams/:id`: teams with members (public fields), mentor, project.
 - `GET /api/people/:id`: public profile.
-- `GET /api/people?lookingForTeam=true`: teamless participants.
+- `GET /api/people?lookingForTeam=true`: teamless participants with a complete profile, without admins.
 - `GET /api/mentors` (with each mentor's free spots), `GET /api/judges`, `GET /api/sponsors`, `GET /api/tracks`.
 - `GET /api/leaderboard`: results once published, else `{ "published": false }`.
 
 **Teams** (logged in)
 - `POST /api/teams`: create; caller becomes leader.
-- `PATCH /api/teams/:id`: leader: name, track. Any member: project fields.
+- `PATCH /api/teams/:id`: leader: name, track, `targetSize`. Any member: project fields, `stack`, `openRoles`.
 - `DELETE /api/teams/:id`: leader.
 - `POST /api/teams/:id/leave`: member.
 - `DELETE /api/teams/:id/members/:userId`: leader removes a member.
@@ -292,18 +293,19 @@ Exact auth paths follow the auth library; document them in `API.md`.
 - `GET /api/teams/:id/join-requests`: leader sees pending ones.
 - `POST /api/join-requests/:id/accept` and `/decline`: leader. `/cancel`: the requester.
 - `POST /api/teams/:id/invitations`: leader invites (`{ userId }`).
+- `GET /api/teams/:id/invitations`: leader sees pending ones.
 - `POST /api/invitations/:id/accept` and `/decline`: the invitee. `/cancel`: the leader.
 
 **Admin** (admin only; every change written to the admin log)
 - `GET`/`PATCH /api/admin/settings`: event info, dates, location, Discord link, registration deadline, mentor selection date, submission deadline, theme (bg/en), `themeRevealed`, banner (bg/en; empty = no banner), `leaderboardPublished`, `prizeEuros` (whole euros, starts at 1000; empty = no prize).
 - `GET /api/admin/users`, `PATCH`/`DELETE /api/admin/users/:id`: all fields, including private ones and email.
-- `POST`/`PATCH`/`DELETE /api/admin/teams[/:id]`, plus `POST /api/admin/teams/:id/members` (`{ userId }`, moves the user from any current team), `DELETE /api/admin/teams/:id/members/:userId`, leader and mentor changes through `PATCH`.
+- `GET`/`POST`/`PATCH`/`DELETE /api/admin/teams[/:id]`, plus `POST /api/admin/teams/:id/members` (`{ userId }`, moves the user from their current team; a leader with other members must hand over first, and `deletesTeam: true` confirms a move that deletes their solo team), `DELETE /api/admin/teams/:id/members/:userId`, leader and mentor changes through `PATCH`.
 - `GET /api/admin/teams/incomplete`: teams with 1 member or missing project fields, and teamless participants.
-- CRUD `/api/admin/mentors`, `/api/admin/judges`, `/api/admin/sponsors`, `/api/admin/tracks`, `/api/admin/results`.
+- CRUD `/api/admin/mentors`, `/api/admin/judges`, `/api/admin/sponsors`, `/api/admin/tracks`, `/api/admin/results`. `PUT /api/admin/results/order` sets the order of all results at once.
 - `GET /api/admin/log`.
 - `GET /api/admin/export/participants.csv` and `/teams.csv`.
-- `POST /api/admin/snapshot` (later).
-- **Master only:** `GET /api/admin/admins`, `POST /api/admin/admins` (`{ userId }`), `DELETE /api/admin/admins/:userId`. The master admin can't be demoted or deleted.
+- `POST /api/admin/snapshot`: run the repo snapshot by hand, once the deadline has passed.
+- **Master only:** `GET /api/admin/admins`, `POST /api/admin/admins` (`{ userId }`), `DELETE /api/admin/admins/:userId`. The master admin can't be demoted or deleted. Only the master admin can change an admin's email or delete an admin's account in the admin area.
 
 ### Permissions summary
 
@@ -311,10 +313,10 @@ Exact auth paths follow the auth library; document them in `API.md`.
 | --- | --- | --- | --- | --- | --- |
 | Read public data | yes | yes | yes | yes | yes |
 | Sign up (before deadline) | yes | - | - | - | - |
-| Edit own profile / delete own account | - | yes | yes | yes | anyone's |
+| Edit own profile / delete own account | - | yes | yes | yes | anyone's (an admin's email and account: master only) |
 | See private fields | - | own | own | own | all |
 | Create team, request to join, accept invitation / use invite link | - | if teamless | - | - | yes |
-| Accept/decline requests, invite, reset link | - | - | - | yes | yes |
+| Accept/decline requests, invite, reset link | - | - | - | yes | - (admins add people directly) |
 | Edit project | - | - | yes | yes | yes |
 | Rename, set track, remove members, hand over, delete team | - | - | - | yes | yes |
 | Pick mentor (once, when open) | - | - | - | yes | any time |
@@ -328,7 +330,7 @@ Permissions are always checked on the server. Hiding something in a UI is never 
 
 ## 10. Emails
 
-In the user's language (`bg`/`en`), templates in `server/src/emails/`. The sign-in email to an address without an account has both.
+In the user's language (`bg`/`en`), templates in `server/src/emails/`. The sign-in email uses the language of the page that asked for it.
 
 | When | To |
 | --- | --- |
@@ -337,7 +339,7 @@ In the user's language (`bg`/`en`), templates in `server/src/emails/`. The sign-
 | Join request accepted / declined | the requester |
 | Invitation received | the invitee |
 | Invitation accepted / declined | the leader |
-| Removed from a team | the removed member |
+| Removed from a team (not when an admin moves them to another) | the removed member |
 
 Not now: admin announcement emails.
 
@@ -346,7 +348,7 @@ Not now: admin announcement emails.
 ## 11. Data model
 
 - **User:** id, email (unique), name, school, grade, skills[], github?, bio?, avatar? (avatar doodle, `v1.` dot grid, see `server/API.md`), tshirtSize, allergies?, phone, termsVersion?, termsAcceptedAt?, allergiesConsentAt?, locale, role (`participant` / `admin`), teamId?, createdAt
-- **Team:** id, name (unique, case-insensitive), leaderId, mentorId?, trackId?, projectTitle?, projectDescription?, repoUrl?, websiteUrl?, inviteToken, snapshotSha?, snapshotAt?, createdAt
+- **Team:** id, name (unique, case-insensitive), leaderId, mentorId?, trackId?, projectTitle?, projectDescription?, repoUrl?, websiteUrl?, stack[], openRoles[], targetSize?, inviteToken, snapshotSha?, snapshotRepoUrl?, snapshotAt?, createdAt
 - **JoinRequest:** id, userId, teamId, status (`pending` / `accepted` / `declined` / `cancelled`), createdAt
 - **Invitation:** id, teamId, userId, status (same), createdAt
 - **Mentor:** id, name, company?, expertiseBg, expertiseEn?, bioBg?, bioEn?, contact?, photoUrl?, maxTeams (default 1), isVisible
@@ -356,9 +358,10 @@ Not now: admin announcement emails.
 - **Result:** id, teamId, place?, awardBg?, awardEn?, note?, order
 - **Settings:** a single row with everything in the admin settings endpoint
 - **AdminLog:** id, adminId, action, targetType, targetId, before (JSON), after (JSON), createdAt
+- **SnapshotRun:** deadline, claimedAt, finishedAt?
 - Plus the auth library's tables (accounts, sessions, verification tokens)
 
-The master admin's role comes from `MASTER_ADMIN_EMAIL` at login, not from the database.
+The master admin's role comes from `MASTER_ADMIN_EMAIL` on every request, not from the database.
 
 ---
 
@@ -406,7 +409,7 @@ Work happens through GitHub issues. Two roles: the **builder** writes code, the 
 3. Make the smallest change that meets every acceptance criterion. Aim for under about 300 changed lines; if bigger, split the issue.
 4. Add or update tests for the changed behaviour, including the permission and error cases. Every bug fix gets a test that would have caught it.
 5. Update `server/API.md` if an endpoint changed.
-6. Run `npm run check` (type checks, lint, tests, build). It must pass.
+6. Run `npm run check` (the server's type checks, lint, format check, tests and build). If you changed `client/`, also run `npm test` and `npm run build` there. Everything must pass.
 7. Open a pull request: `Closes #<issue>`, what changed, why, how it was tested. Title: `feat: ...`, `fix: ...` or `chore: ...`.
 8. Set the issue to `in-review`.
 9. Answer every review comment: fix it, or push back with a short reason.
@@ -453,14 +456,13 @@ Turn these into issues in this order. Each milestone is several small issues.
 8. **Admin:** users, teams, matching, incomplete list, content CRUD, admin log, CSV exports, master-only admin management.
 9. **Leaderboard:** results and publishing.
 10. **Deploy:** Render staging and production, Cloudflare, email DNS, k6 load test.
-11. **Later:** repo snapshot; stitching the frontend.
 
 ---
 
 ## 16. Definition of done
 
 - [ ] every acceptance criterion in the issue is met
-- [ ] `npm run check` passes
+- [ ] `npm run check` passes, and for changes in `client/` also `npm test` and `npm run build` there
 - [ ] tests cover the changed behaviour, including permission and error cases
 - [ ] no unused or unnecessary code
 - [ ] `server/API.md` matches the code
