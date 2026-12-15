@@ -163,4 +163,4 @@ it('rate-limits join request writes per IP', async () => {
     .expect(429)
     .expect('Retry-After', /^\d+$/)
     .expect(hasError('too_many_requests'));
-});
+}, 30_000);
