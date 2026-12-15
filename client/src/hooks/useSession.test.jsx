@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMe, signOut } from '../api/hackathonApi.js';
 import { SessionProvider, useSession } from './useSession.jsx';
 
@@ -74,4 +74,42 @@ it('keeps the last known user when a later read fails', async () => {
 
   expect(screen.getByText('signed in as ana@example.com')).toBeInTheDocument();
   expect(screen.getByText('error internal_error')).toBeInTheDocument();
+});
+
+describe('coming back to the tab', () => {
+  const comeBack = () => act(async () => document.dispatchEvent(new Event('visibilitychange')));
+
+  it('reads the session again, so what happened meanwhile shows', async () => {
+    vi.mocked(getMe).mockResolvedValueOnce(SIGNED_OUT).mockResolvedValueOnce(ANA);
+    render(<SessionProvider><Probe /></SessionProvider>);
+    await screen.findByText('signed out');
+
+    await comeBack();
+
+    expect(await screen.findByText('signed in as ana@example.com')).toBeInTheDocument();
+  });
+
+  it('keeps what is shown, without an error, when the read fails', async () => {
+    vi.mocked(getMe).mockResolvedValueOnce(ANA).mockRejectedValueOnce({ code: 'internal_error' });
+    render(<SessionProvider><Probe /></SessionProvider>);
+    await screen.findByText('signed in as ana@example.com');
+
+    await comeBack();
+
+    expect(getMe).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('signed in as ana@example.com')).toBeInTheDocument();
+    expect(screen.queryByText(/^error/)).not.toBeInTheDocument();
+  });
+
+  it('does nothing while the tab is hidden', async () => {
+    vi.mocked(getMe).mockResolvedValue(ANA);
+    render(<SessionProvider><Probe /></SessionProvider>);
+    await screen.findByText('signed in as ana@example.com');
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+
+    await comeBack();
+
+    visibility.mockRestore();
+    expect(getMe).toHaveBeenCalledTimes(1);
+  });
 });

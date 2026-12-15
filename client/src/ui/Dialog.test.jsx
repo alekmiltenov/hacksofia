@@ -169,6 +169,18 @@ describe('ConfirmDialog', () => {
     expect(onCancel).toHaveBeenCalledOnce();
   });
 
+  it('ignores Cancel and Esc while its action runs', async () => {
+    const onCancel = vi.fn();
+    render(
+      <ConfirmDialog open loading title="Delete team?" confirmLabel="Delete" onConfirm={() => {}} onCancel={onCancel}>
+        Gone for good.
+      </ConfirmDialog>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'CANCEL' }));
+    await userEvent.keyboard('{Escape}');
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
   it('takes other words than CANCEL, for a question like leave without saving', () => {
     render(
       <ConfirmDialog open title="Leave?" confirmLabel="Leave" cancelLabel="STAY" onConfirm={() => {}} onCancel={() => {}}>

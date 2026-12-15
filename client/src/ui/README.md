@@ -71,7 +71,7 @@ Switch themes there with the COLOUR button.
 
 **Overlays**
 - `Dialog` — modal: `open`, `onClose`, `title`, children, `actions`, `size` s | m | l. Focuses the first control (not the ×) or `initialFocusRef`, keeps Tab inside (skipping hidden and disabled controls), makes the rest of the page `inert`, Esc closes, locks page scroll, gives focus back to the opener, `aria-modal`. Dialogs can open from inside dialogs. A bottom sheet on phones. Don't use `autoFocus` inside.
-- `ConfirmDialog` — "are you sure?" before anything that can't be undone: `open`, `title`, children, `confirmLabel`, `cancelLabel` (only when not CANCEL), `onConfirm`, `onCancel`, `loading`. Focus starts on Cancel, even when the text has a link.
+- `ConfirmDialog` — "are you sure?" before anything that can't be undone: `open`, `title`, children, `confirmLabel`, `cancelLabel` (only when not CANCEL), `onConfirm`, `onCancel`, `loading` (while it is set, Cancel and Esc do nothing, so a page needs no guard of its own). Focus starts on Cancel, even when the text has a link.
 
 **Structure**
 - `PageHeader` — top of a page: `eyebrow` (wrap a part in `<b>` to colour it; in light areas it sits on an ink chip), `title` (the page's `<h1>`), `description`, `actions`. `titleAs="h2"` heads a section of a longer page (the home sections): the title sizes to itself, so the actions only wrap when they don't fit beside it. A `ghost` button in `actions` lines its text up with the page edge.

@@ -1,0 +1,4 @@
+# Nothing is closed off here: pages that must stay out of search results say so themselves
+# (X-Robots-Tag: noindex, server/src/app.ts), and a crawler has to read a page to see that.
+User-agent: *
+Disallow:

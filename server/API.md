@@ -40,6 +40,7 @@ All text fields are trimmed of surrounding whitespace, must be well-formed Unico
 | 409         | `registration_closed`            | Registration is closed for new accounts.                                                                               |
 | 409         | `request_already_pending`        | The user already has a pending join request for this team.                                                             |
 | 409         | `request_not_pending`            | The join request is no longer pending.                                                                                 |
+| 409         | `results_changed`                | The results changed since the admin loaded them, so the new order was not saved.                                       |
 | 409         | `submission_deadline_changed`    | The submission deadline changed while a manual snapshot ran; nothing was saved.                                        |
 | 409         | `submission_deadline_not_passed` | A manual snapshot was requested before the submission deadline.                                                        |
 | 409         | `submission_deadline_not_set`    | A manual snapshot was requested with no submission deadline set.                                                       |
