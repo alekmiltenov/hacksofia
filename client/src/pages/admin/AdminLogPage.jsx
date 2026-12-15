@@ -25,11 +25,11 @@ export default function AdminLogPage() {
     <>
       <PageHeader eyebrow={t('admin.eyebrow')} title={t('admin.log.title')} description={t('admin.log.description')} />
       {error && (
-        <ErrorState title={t('admin.log.loadFailed')} retryLabel={t('common.retry')} onRetry={() => setAttempt(attempt + 1)}>
+        <ErrorState title={t('admin.log.loadFailed')} onRetry={() => setAttempt(attempt + 1)}>
           {errorMessage(error.code)}
         </ErrorState>
       )}
-      {!error && !data && <Spinner label={t('admin.loading')} />}
+      {!error && !data && <Spinner label={t('common.loading')} />}
       {data && <LogList entries={data.entries} names={data.names} />}
     </>
   );

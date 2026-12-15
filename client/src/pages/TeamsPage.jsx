@@ -60,7 +60,7 @@ export default function TeamsPage() {
 
         <TeamViews>
           {loading && <p className="teams__status font-mono" role="status"><Spinner label={null} size="s" /> {t('teams.loading')}</p>}
-          {error && <ErrorState title={t('teams.loadFailed')} onRetry={() => setAttempt(attempt + 1)} retryLabel={t('common.retry')}>{errorMessage(error.code)}</ErrorState>}
+          {error && <ErrorState title={t('teams.loadFailed')} onRetry={() => setAttempt(attempt + 1)}>{errorMessage(error.code)}</ErrorState>}
           {!loading && !error && visible.length === 0 && <EmptyState title={t(emptyMessageKey(teams.length, filter))} />}
 
           <div className="teams__grid">

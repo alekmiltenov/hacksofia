@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it } from 'vitest';
 import { ThemeProvider } from '../hooks/useTheme.jsx';
@@ -46,4 +46,12 @@ it('closes the colour panel with Escape and gives focus back to its button', asy
   expect(screen.queryByRole('group', { name: i18n.t('themePicker.label') })).not.toBeInTheDocument();
   expect(toggle).toHaveAttribute('aria-expanded', 'false');
   expect(toggle).toHaveFocus();
+});
+
+it('turns a custom theme into a gradient as soon as a second colour is picked', async () => {
+  await openPicker();
+  fireEvent.change(screen.getByLabelText('Colour 2'), { target: { value: '#00ff00' } });
+
+  expect(screen.getByLabelText('Colour 2')).toHaveValue('#00ff00');
+  expect(JSON.parse(localStorage.getItem('hacksofia-colour-theme'))).toMatchObject({ style: 'gradient', colors: [expect.any(String), '#00ff00'] });
 });

@@ -6,6 +6,7 @@ import { afterEach, expect, it } from 'vitest';
 import { app } from '../app.js';
 import { auth, authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
+import { hasError } from '../../test/has-error.js';
 
 const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const prefix = randomUUID();
@@ -269,8 +270,4 @@ function write(
     [method](path)
     .set('Cookie', cookie)
     .set('Origin', authOrigin);
-}
-
-function hasError(error: string) {
-  return ({ body }: { body: unknown }) => expect(body).toMatchObject({ error });
 }

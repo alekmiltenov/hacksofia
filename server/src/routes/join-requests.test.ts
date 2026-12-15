@@ -4,9 +4,9 @@ import { app } from '../app.js';
 import { authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { logger } from '../lib/logger.js';
+import { hasError } from '../../test/has-error.js';
 import {
   decision,
-  hasError,
   leaderId,
   login,
   otherTeamId,

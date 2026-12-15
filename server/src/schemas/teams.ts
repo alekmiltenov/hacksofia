@@ -4,6 +4,10 @@ import { httpsUrl, id, multilineText, text } from './fields.js';
 export const emptyTeamInput = z.strictObject({});
 export const teamParams = z.strictObject({ id });
 export const teamMemberWrite = z.strictObject({ userId: id });
+// `deletesTeam` confirms that moving a lone leader deletes their old team
+export const adminTeamMemberWrite = teamMemberWrite.extend({
+  deletesTeam: z.literal(true).optional(),
+});
 export const teamMentorWrite = z.strictObject({ mentorId: id });
 export const teamMemberParams = teamParams.extend({ userId: id });
 export const inviteLinkParams = z.strictObject({ token: id.max(128) });
