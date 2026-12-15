@@ -7,6 +7,7 @@ import { ApiError } from '../api/client.js';
 import { getMe, getTeam, requestToJoin } from '../api/hackathonApi.js';
 import { SessionProvider } from '../hooks/useSession.jsx';
 import i18n from '../i18n/i18n.js';
+import { ToastProvider } from '../ui/Toast.jsx';
 import { doodleMask, encodeDoodle } from '../utils/doodle.js';
 import { silhouetteDoodle } from '../utils/figure.js';
 import TeamPage from './TeamPage.jsx';
@@ -38,9 +39,11 @@ function renderPage() {
   render(
     <SessionProvider>
       <MemoryRouter initialEntries={['/teams/t1']}>
-        <Routes>
-          <Route path="/teams/:teamId" element={<TeamPage />} />
-        </Routes>
+        <ToastProvider>
+          <Routes>
+            <Route path="/teams/:teamId" element={<TeamPage />} />
+          </Routes>
+        </ToastProvider>
       </MemoryRouter>
     </SessionProvider>,
   );
@@ -65,6 +68,20 @@ it('loads the team again when a request finds it deleted, and shows that it is g
   expect(await screen.findByRole('heading', { level: 1, name: 'Team not found' })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'ALL TEAMS →' })).toHaveAttribute('href', '/teams');
   expect(screen.queryByRole('button', { name: /Request to join as/ })).not.toBeInTheDocument();
+});
+
+it('drops the request error once OPEN MY TEAM has gone to the person’s own team', async () => {
+  vi.mocked(requestToJoin).mockRejectedValue(new ApiError(409, 'already_in_team', 'in a team'));
+  renderPage();
+  await screen.findByRole('heading', { level: 1, name: 'Rakia' });
+  vi.mocked(getMe).mockResolvedValue({ ...SIGNED_IN, team: { id: 't2', name: 'Mine' } });
+  vi.mocked(getTeam).mockResolvedValue({ ...TEAM, id: 't2', name: 'Mine' });
+
+  await userEvent.click(screen.getByRole('button', { name: 'REQUEST TO JOIN →' }));
+  await userEvent.click(await screen.findByRole('link', { name: 'OPEN MY TEAM →' }));
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'Mine' })).toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
 it('offers open spots to someone without a team', async () => {

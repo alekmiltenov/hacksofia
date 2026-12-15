@@ -241,6 +241,8 @@ describe('Back to an invite page that was already used', () => {
     await userEvent.click(screen.getByRole('button', { name: 'back' }));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Join this team?' })).toBeInTheDocument();
+    // They were signed in all along, so the question mustn't say the link was opened before signing in
+    expect(screen.getByText('Join the team as ana@example.com?')).toBeInTheDocument();
     expect(joinWithInviteLink).toHaveBeenCalledTimes(1);
   });
 

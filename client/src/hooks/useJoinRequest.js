@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { cancelJoinRequest, requestToJoin } from '../api/hackathonApi.js';
 import { useSession } from './useSession.jsx';
 
@@ -9,6 +9,9 @@ export function useJoinRequest(teamId) {
   const pending = joinRequests.find((request) => request.team.id === teamId) ?? null;
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
+
+  // A link to another team (OPEN MY TEAM) keeps the page mounted, so the last request's error must not follow it there
+  useEffect(() => setError(null), [teamId]);
 
   async function run(action, call) {
     if (busy) return;

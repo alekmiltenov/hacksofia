@@ -116,7 +116,7 @@ function JoinTeam({ token, askFirst }) {
       <PageHeader
         eyebrow={t('join.eyebrow')}
         title={t('join.confirmTitle')}
-        description={t(askFirst ? 'join.confirmText' : 'join.confirmAs', { email: user.email })}
+        description={t('join.confirmAs', { email: user.email })}
       />
       {hasAccountChanged && <Alert tone="warning" className="join-page__notice">{errorMessage('account_changed')}</Alert>}
       <div className="join-page__actions">

@@ -1208,7 +1208,6 @@
     "allTeams": "ALL TEAMS",
     "retry": "TRY AGAIN",
     "confirmTitle": "Join this team?",
-    "confirmText": "You opened this invite link before signing in. Join the team as {{email}}?",
     "confirm": "JOIN THE TEAM",
     "sessionFailedTitle": "Couldn’t check your account",
     "confirmAs": "Join the team as {{email}}?"
