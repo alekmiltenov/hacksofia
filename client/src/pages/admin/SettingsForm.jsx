@@ -4,6 +4,7 @@ import { updateAdminSettings } from '../../api/adminApi.js';
 import LeaveGuard from '../../components/LeaveGuard.jsx';
 import { useEventContent } from '../../hooks/useEventContent.jsx';
 import { errorMessage } from '../../i18n/format.js';
+import { keepTyped } from '../../utils/keepTyped.js';
 import Button from '../../ui/Button.jsx';
 import ConfirmDialog from '../../ui/ConfirmDialog.jsx';
 import FormError from '../../ui/FormError.jsx';
@@ -106,8 +107,4 @@ function describeFields(error, t) {
     errorList.push({ fieldId: fieldId(field), message: t('admin.settings.errorLine', { field: t(`admin.settings.fields.${field}`), message }) });
   }
   return { fieldErrors, errorList };
-}
-
-function keepTyped(now, sent, fresh) {
-  return Object.fromEntries(Object.entries(now).map(([field, value]) => [field, value === sent[field] ? fresh[field] : value]));
 }
