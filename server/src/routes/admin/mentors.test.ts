@@ -128,9 +128,10 @@ it('manages hidden and visible mentors, counts assigned teams, and logs all writ
   await write('patch', cookie, mentorUrl)
     .send({ company: null, isVisible: true, maxTeams: 2 })
     .expect(200, { mentor: updated });
-  await request(app)
-    .get('/api/mentors')
-    .expect(200, { mentors: [{ ...updated, freeSpots: 1 }] });
+  const publicResponse = await request(app).get('/api/mentors').expect(200);
+  expect(publicResponse.body).toEqual({
+    mentors: [{ ...updated, isVisible: undefined, freeSpots: 1 }],
+  });
 
   await write('delete', cookie, mentorUrl).expect(204);
   expect(
