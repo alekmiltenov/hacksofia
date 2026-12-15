@@ -64,7 +64,7 @@ beforeEach(() => {
 
 afterEach(() => localStorage.clear());
 
-it('asks which account joins and joins only after a press, because another site can open this page', async () => {
+it('asks which account joins and joins only after a press', async () => {
   vi.mocked(joinWithInviteLink).mockResolvedValue({ id: 't5', name: 'Rakia' });
   renderPage();
 
