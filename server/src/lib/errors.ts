@@ -79,6 +79,9 @@ export const handleError: ErrorRequestHandler = (
   });
 };
 
+// Zod calls a whole number past the safe range 'int', and every other number 'number'.
+const NUMBER_ORIGINS = ['number', 'int'];
+
 function getValidationFields(error: ZodError): Record<string, string> {
   const fields = new Map<string, string>();
 
@@ -90,10 +93,16 @@ function getValidationFields(error: ZodError): Record<string, string> {
         }
         break;
       case 'too_small':
-        fields.set(issue.path.join('.'), 'too_short');
+        fields.set(
+          issue.path.join('.'),
+          NUMBER_ORIGINS.includes(issue.origin) ? 'too_low' : 'too_short',
+        );
         break;
       case 'too_big':
-        fields.set(issue.path.join('.'), 'too_long');
+        fields.set(
+          issue.path.join('.'),
+          NUMBER_ORIGINS.includes(issue.origin) ? 'too_high' : 'too_long',
+        );
         break;
       default:
         fields.set(issue.path.join('.'), 'invalid');

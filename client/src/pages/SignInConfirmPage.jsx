@@ -5,6 +5,7 @@ import { confirmSignInLink, getSignInLinkEmail } from '../api/hackathonApi.js';
 import { useApi } from '../hooks/useApi.js';
 import { useSession } from '../hooks/useSession.jsx';
 import { errorMessage } from '../i18n/format.js';
+import { takeAfterSignIn } from '../utils/afterSignIn.js';
 import Alert from '../ui/Alert.jsx';
 import Button from '../ui/Button.jsx';
 import Card from '../ui/Card.jsx';
@@ -45,7 +46,9 @@ export default function SignInConfirmPage() {
       return;
     }
     const { user, team } = await session.refresh();
-    if (user && !user.isProfileComplete) navigate('/account', { replace: true });
+    const returnPath = user && takeAfterSignIn(); // an invite link opened before signing in
+    if (returnPath) navigate(returnPath, { replace: true, state: { askFirst: true } });
+    else if (user && !user.isProfileComplete) navigate('/account', { replace: true });
     else navigate(team ? `/teams/${team.id}` : '/teams', { replace: true });
   }
 

@@ -14,7 +14,7 @@ Malformed percent encoding in a path parameter returns `400 validation_failed`.
 }
 ```
 
-Field paths use dots for nesting and numeric array indexes. An empty path refers to the whole value being validated. Field codes are `too_short`, `too_long`, `unknown_field`, and `invalid`.
+Field paths use dots for nesting and numeric array indexes. An empty path refers to the whole value being validated. Field codes are `too_short` and `too_long` (text and lists), `too_low` and `too_high` (numbers), `unknown_field`, and `invalid`.
 
 All text fields are trimmed of surrounding whitespace, must be well-formed Unicode without NUL characters, and reject empty strings after trimming with `400 validation_failed` (except `bannerBg` and `bannerEn` in `PATCH /api/admin/settings`, where an empty or whitespace-only string clears the public banner). Use `null` to clear nullable fields. All `https://` URL fields are trimmed, well-formed, at most 500 characters, and reject whitespace or control characters.
 

@@ -2,15 +2,18 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { confirmSignInLink, getMe, getSignInLinkEmail } from '../api/hackathonApi.js';
+import { confirmSignInLink, getMe, getSignInLinkEmail, joinWithInviteLink } from '../api/hackathonApi.js';
 import { SessionProvider } from '../hooks/useSession.jsx';
 import i18n from '../i18n/i18n.js';
+import { rememberAfterSignIn } from '../utils/afterSignIn.js';
+import JoinPage from './JoinPage.jsx';
 import SignInConfirmPage from './SignInConfirmPage.jsx';
 
 vi.mock('../api/hackathonApi.js', () => ({
   confirmSignInLink: vi.fn(),
   getMe: vi.fn(),
   getSignInLinkEmail: vi.fn(),
+  joinWithInviteLink: vi.fn(),
   signOut: vi.fn(),
 }));
 
@@ -28,6 +31,7 @@ function renderPage(url = '/sign-in/confirm?token=abc') {
       <MemoryRouter initialEntries={[url]}>
         <Routes>
           <Route path="/sign-in/confirm" element={<SignInConfirmPage />} />
+          <Route path="/join/:token" element={<JoinPage />} />
           <Route path="*" element={<Landed />} />
         </Routes>
       </MemoryRouter>
@@ -43,6 +47,7 @@ beforeEach(() => {
   vi.mocked(getMe).mockReset().mockResolvedValue(SIGNED_OUT);
   vi.mocked(getSignInLinkEmail).mockReset().mockResolvedValue('ana@example.com');
   vi.mocked(confirmSignInLink).mockReset().mockResolvedValue(undefined);
+  vi.mocked(joinWithInviteLink).mockReset();
 });
 
 it('asks before signing in and never confirms by itself', async () => {
@@ -64,6 +69,22 @@ it('confirms on click and sends an incomplete profile to the profile step', asyn
 
   expect(confirmSignInLink).toHaveBeenCalledWith('abc');
   expect(await screen.findByText('landed on /account')).toBeInTheDocument();
+});
+
+// Someone opened the invite link on a shared computer and walked away; the next person signs in there
+it('goes back to an invite link opened before signing in, once, and joins nobody without a click', async () => {
+  rememberAfterSignIn('/join/tok-1');
+  vi.mocked(getMe)
+    .mockResolvedValueOnce(SIGNED_OUT)
+    .mockResolvedValueOnce(signedIn({ email: 'bo@example.com', isProfileComplete: true }));
+  renderPage();
+
+  await userEvent.click(await confirmButton());
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'Join this team?' })).toBeInTheDocument();
+  expect(screen.getByText(/as bo@example.com\?/)).toBeInTheDocument();
+  expect(joinWithInviteLink).not.toHaveBeenCalled();
+  expect(localStorage.getItem('hacksofia-after-sign-in')).toBeNull();
 });
 
 it('sends a complete profile to their team', async () => {

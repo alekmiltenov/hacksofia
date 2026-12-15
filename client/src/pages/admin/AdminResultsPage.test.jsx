@@ -118,7 +118,7 @@ it('doesn’t send the old order when a result is edited while a move is saving'
 });
 
 it('shows the server’s field errors next to their inputs', async () => {
-  vi.mocked(resultsApi.save).mockRejectedValue({ code: 'validation_failed', fields: { teamId: 'invalid', order: 'too_long' } });
+  vi.mocked(resultsApi.save).mockRejectedValue({ code: 'validation_failed', fields: { teamId: 'invalid', order: 'too_high' } });
   const user = userEvent.setup();
   renderPage();
   await loaded();
@@ -130,7 +130,7 @@ it('shows the server’s field errors next to their inputs', async () => {
 
   expect(await within(dialog).findByRole('alert')).toHaveTextContent('Some of the details are not valid');
   expect(within(dialog).getByRole('combobox', { name: /Team/ })).toHaveAccessibleDescription('Not a valid value.');
-  expect(within(dialog).getByRole('textbox', { name: /Order/ })).toHaveAccessibleDescription(/Too long\./);
+  expect(within(dialog).getByRole('textbox', { name: /Order/ })).toHaveAccessibleDescription(/Too high\./);
 });
 
 it.each([

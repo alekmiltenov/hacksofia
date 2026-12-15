@@ -1,26 +1,127 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { expect, it, vi } from 'vitest';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
+import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { toTeam } from '../api/adapters.js';
-import { getTeam } from '../api/hackathonApi.js';
+import { ApiError } from '../api/client.js';
+import { getMe, getTeam, requestToJoin } from '../api/hackathonApi.js';
+import { SessionProvider } from '../hooks/useSession.jsx';
+import i18n from '../i18n/i18n.js';
+import { ToastProvider } from '../ui/Toast.jsx';
 import { doodleMask, encodeDoodle } from '../utils/doodle.js';
 import { silhouetteDoodle } from '../utils/figure.js';
 import TeamPage from './TeamPage.jsx';
 
-vi.mock('../api/hackathonApi.js', () => ({ getTeam: vi.fn(), requestToJoin: vi.fn() }));
-// The leader and member tools need a session; this test is only about the lineup
-vi.mock('./team/TeamTools.jsx', () => ({ default: () => null }));
+vi.mock('../api/hackathonApi.js', () => ({
+  cancelJoinRequest: vi.fn(),
+  getMe: vi.fn(),
+  getTeam: vi.fn(),
+  requestToJoin: vi.fn(),
+  signOut: vi.fn(),
+}));
+
+const SIGNED_OUT = { user: null, team: null, joinRequests: [], invitations: [] };
+const SIGNED_IN = { ...SIGNED_OUT, user: { id: 'u1', name: 'Ana', isProfileComplete: true } };
+const TEAM = {
+  id: 't1',
+  name: 'Rakia',
+  track: null,
+  pitch: '',
+  stack: [],
+  members: [{ id: 'u9', name: 'Bo Ivanov', role: 'backend', isLeader: true }],
+  openRoles: [],
+  size: 3,
+};
 
 const avatar = encodeDoodle(silhouetteDoodle());
 
+function renderPage() {
+  render(
+    <SessionProvider>
+      <MemoryRouter initialEntries={['/teams/t1']}>
+        <Link to="/teams/t2">next team</Link>
+        <ToastProvider>
+          <Routes>
+            <Route path="/teams/:teamId" element={<TeamPage />} />
+          </Routes>
+        </ToastProvider>
+      </MemoryRouter>
+    </SessionProvider>,
+  );
+}
+
+beforeAll(() => i18n.changeLanguage('en'));
+
+beforeEach(() => {
+  vi.mocked(getMe).mockReset().mockResolvedValue(SIGNED_IN);
+  vi.mocked(getTeam).mockReset().mockResolvedValue(TEAM);
+  vi.mocked(requestToJoin).mockReset();
+});
+
+it('loads the team again when a request finds it deleted, and shows that it is gone', async () => {
+  vi.mocked(requestToJoin).mockRejectedValue(new ApiError(404, 'not_found', 'gone'));
+  renderPage();
+  await screen.findByRole('heading', { level: 1, name: 'Rakia' });
+  vi.mocked(getTeam).mockRejectedValue(new ApiError(404, 'not_found', 'gone'));
+
+  await userEvent.click(screen.getByRole('button', { name: 'REQUEST TO JOIN →' }));
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'Team not found' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'ALL TEAMS →' })).toHaveAttribute('href', '/teams');
+  expect(screen.queryByRole('button', { name: /Request to join as/ })).not.toBeInTheDocument();
+});
+
+it('drops the request error once OPEN MY TEAM has gone to the person’s own team', async () => {
+  vi.mocked(requestToJoin).mockRejectedValue(new ApiError(409, 'already_in_team', 'in a team'));
+  renderPage();
+  await screen.findByRole('heading', { level: 1, name: 'Rakia' });
+  vi.mocked(getMe).mockResolvedValue({ ...SIGNED_IN, team: { id: 't2', name: 'Mine' } });
+  vi.mocked(getTeam).mockResolvedValue({ ...TEAM, id: 't2', name: 'Mine' });
+
+  await userEvent.click(screen.getByRole('button', { name: 'REQUEST TO JOIN →' }));
+  await userEvent.click(await screen.findByRole('link', { name: 'OPEN MY TEAM →' }));
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'Mine' })).toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+it('keeps a late answer about one team off the next team’s page', async () => {
+  let failRequest;
+  vi.mocked(requestToJoin).mockReturnValue(new Promise((resolve, reject) => (failRequest = reject)));
+  renderPage();
+  await userEvent.click(await screen.findByRole('button', { name: 'REQUEST TO JOIN →' }));
+  vi.mocked(getTeam).mockResolvedValue({ ...TEAM, id: 't2', name: 'Night Owls' });
+  await userEvent.click(screen.getByRole('link', { name: 'next team' }));
+  await screen.findByRole('heading', { level: 1, name: 'Night Owls' });
+
+  await act(async () => failRequest(new ApiError(404, 'not_found', 'gone')));
+
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(getTeam).toHaveBeenCalledTimes(2); // once for each team
+});
+
+it('offers open spots to someone without a team', async () => {
+  renderPage();
+  expect(await screen.findAllByRole('button', { name: 'Request to join as ANY ROLE' })).toHaveLength(2);
+});
+
+it('only shows open spots to someone with a team, as their request could never work', async () => {
+  vi.mocked(getMe).mockResolvedValue({ ...SIGNED_IN, team: { id: 't2', name: 'Mine' } });
+  renderPage();
+  await screen.findByRole('heading', { level: 1, name: 'Rakia' });
+
+  await waitFor(() => expect(screen.queryByRole('button')).not.toBeInTheDocument()); // once the session has loaded
+  expect(screen.getAllByText('WANTED')).toHaveLength(2);
+});
+
 it("stands each member who drew a doodle in the lineup as it, and the others as the plain figure", async () => {
-  getTeam.mockResolvedValue(toTeam({
+  vi.mocked(getTeam).mockResolvedValue(toTeam({
     id: 't1',
     name: 'Night Owls',
     leaderId: 'a',
     members: [{ id: 'a', name: 'Ana Petrova', skills: ['design'], avatar }, { id: 'b', name: 'Boris Kolev', skills: ['backend'], avatar: null }],
   }));
-  render(<MemoryRouter initialEntries={['/teams/t1']}><Routes><Route path="/teams/:teamId" element={<TeamPage />} /></Routes></MemoryRouter>);
+  renderPage();
 
   const ana = await screen.findByRole('link', { name: /^Ana Petrova/ });
   const boris = screen.getByRole('link', { name: /^Boris Kolev/ });

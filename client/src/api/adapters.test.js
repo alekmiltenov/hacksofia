@@ -43,6 +43,24 @@ describe('toEventSettings', () => {
   });
 });
 
+describe('toEventSettings calendar', () => {
+  it('marks the event days in the first month, by Sofia date', () => {
+    expect(toEventSettings(SETTINGS).calendar).toEqual({ year: 2027, month: 2, firstDay: 5, lastDay: 7 });
+    // 22:30 UTC on 30 January is already 31 January in Sofia
+    expect(toEventSettings({ startsAt: '2027-01-30T22:30:00.000Z', endsAt: '2027-01-31T10:00:00.000Z' }).calendar).toMatchObject({ firstDay: 31, lastDay: 31 });
+  });
+
+  it('marks to the end of the month when the event runs into the next one', () => {
+    const raw = { startsAt: '2027-01-29T10:00:00.000Z', endsAt: '2027-02-01T10:00:00.000Z' };
+    expect(toEventSettings(raw).calendar).toEqual({ year: 2027, month: 1, firstDay: 29, lastDay: 31 });
+  });
+
+  it('marks one day without an end date, and nothing without a start', () => {
+    expect(toEventSettings({ startsAt: SETTINGS.startsAt }).calendar).toMatchObject({ firstDay: 5, lastDay: 5 });
+    expect(toEventSettings({}).calendar).toBeNull();
+  });
+});
+
 describe('toPerson', () => {
   it("keeps the person's avatar doodle, and null when there is none", () => {
     expect(toPerson({ id: 1, avatar: 'v1.abc' }).avatar).toBe('v1.abc');

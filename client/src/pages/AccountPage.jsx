@@ -25,7 +25,7 @@ const PHONE_QUERY = '(max-width: 640px)';
 // New accounts land here after sign-in (SignInConfirmPage) to complete the profile.
 export default function AccountPage() {
   const { t } = useTranslation();
-  const { user, isLoading } = useSession();
+  const { user, team, isLoading } = useSession();
 
   if (isLoading) return <section className="container section"><Spinner label={t('account.loading')} /></section>;
   if (!user) {
@@ -36,11 +36,11 @@ export default function AccountPage() {
       </section>
     );
   }
-  return <Account key={user.id} user={user} />;
+  return <Account key={user.id} user={user} hasTeam={Boolean(team)} />;
 }
 
 // Tabs on wider screens, every part stacked on phones.
-function Account({ user }) {
+function Account({ user, hasTeam }) {
   const { t } = useTranslation();
   const isPhone = useIsPhone();
   const [tab, setTab] = useState('profile');
@@ -74,6 +74,12 @@ function Account({ user }) {
         eyebrow={t('account.eyebrow')}
         title={user.name ? t('account.hello', { name: user.name }) : t('account.title')}
         description={t('account.signedInAs', { email: user.email })}
+        actions={user.isProfileComplete && !hasTeam && (
+          <>
+            <Button to="/teams/new">{t('account.createTeam')}</Button>
+            <Button variant="outline" to="/teams">{t('account.findTeam')}</Button>
+          </>
+        )}
       />
       {!user.isProfileComplete && (
         <Alert tone="warning" title={t('account.incomplete.title')} className="account-page__incomplete">
