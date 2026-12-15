@@ -201,6 +201,11 @@
     "track": "TRACK · {{name}}",
     "dismiss": "Dismiss"
   },
+  "leaveGuard": {
+    "title": "Leave without saving?",
+    "confirm": "LEAVE",
+    "cancel": "STAY"
+  },
   "notFound": {
     "message": "This page doesn’t exist."
   },
@@ -617,9 +622,6 @@
       "openTeam": "OPEN MY TEAM"
     },
     "leave": {
-      "title": "Leave without saving?",
-      "confirm": "LEAVE",
-      "cancel": "STAY",
       "avatar": "Your avatar has unsaved changes. The draft stays in this browser, but nobody sees it until you save it."
     }
   },
@@ -869,6 +871,7 @@
       "noBanner": "No banner",
       "save": "SAVE CHANGES",
       "saved": "Settings saved.",
+      "unsaved": "The settings have unsaved changes. If you leave now, they are lost.",
       "errorLine": "{{field}}: {{message}}",
       "invalidTime": "This isn’t a valid time in Sofia. One hour is skipped when the clocks go forward in spring.",
       "incompleteDate": "Fill in the whole date and time, or erase all of it.",
