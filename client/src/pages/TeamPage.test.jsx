@@ -180,6 +180,32 @@ it('shows the team as joined when the session says a leader accepted this person
   expect(screen.getAllByText('WANTED')).toHaveLength(1);
 });
 
+it('shows who joined and who leads now when the tab is shown again, and loads nothing when that is unchanged', async () => {
+  const showTabAgain = () => act(async () => document.dispatchEvent(new Event('visibilitychange')));
+  const [bo] = TEAM.members;
+  const ana = { id: 'u1', name: 'Ana', role: '', skills: [], isLeader: false };
+  const vera = { id: 'u2', name: 'Vera', role: '', skills: [], isLeader: false };
+  const answerWith = (members) => {
+    vi.mocked(getMe).mockResolvedValue({ ...SIGNED_IN, team: { ...TEAM, members } });
+    vi.mocked(getTeam).mockResolvedValue({ ...TEAM, members });
+  };
+  answerWith([bo, ana]);
+  renderPage();
+  await screen.findByRole('button', { name: 'LEAVE TEAM' });
+
+  await showTabAgain();
+  expect(getTeam).toHaveBeenCalledTimes(1);
+
+  answerWith([bo, ana, vera]);
+  await showTabAgain();
+  expect(await screen.findByRole('link', { name: 'Vera' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'SAVE SETTINGS' })).not.toBeInTheDocument();
+
+  answerWith([{ ...ana, isLeader: true }, { ...bo, isLeader: false }, vera]);
+  await showTabAgain();
+  expect(await screen.findByRole('button', { name: 'SAVE SETTINGS' })).toBeInTheDocument();
+});
+
 it('offers open spots to someone without a team', async () => {
   renderPage();
   expect(await screen.findAllByRole('button', { name: 'Request to join, open role: ANY ROLE' })).toHaveLength(2);

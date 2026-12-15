@@ -32,3 +32,10 @@ describe.each(['bg', 'en'])('the prize in %s', (language) => {
     expect(getTicker(withoutPrize, t).some((line) => line.includes(amount))).toBe(false);
   });
 });
+
+it('keeps the theme in the strip when there are tracks', async () => {
+  await i18n.changeLanguage('en');
+  const trackNames = [{ nameBg: 'Здраве', nameEn: 'Health' }, { nameBg: 'Игри', nameEn: 'Games' }];
+
+  expect(getTicker({ ...EVENT_CONTENT, trackNames }, i18n.t).slice(-2)).toEqual(['THEME: ТЕМА', 'HEALTH · GAMES']);
+});

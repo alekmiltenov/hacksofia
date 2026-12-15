@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getRole } from '../lib/auth.js';
+import { getRole } from '../lib/roles.js';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import {
