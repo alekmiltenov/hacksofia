@@ -11,7 +11,7 @@ import {
   teamsPath,
   write,
 } from '../../../test/admin-teams.js';
-import { hasError } from '../../../test/join-requests.js';
+import { hasError } from '../../../test/has-error.js';
 import { db } from '../../lib/db.js';
 import * as email from '../../lib/email.js';
 
