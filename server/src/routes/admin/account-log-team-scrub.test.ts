@@ -178,7 +178,7 @@ async function shareTeamWithUser() {
     .post(`/api/admin/teams/${sharedId}/members`)
     .set('Cookie', adminCookie)
     .set('Origin', authOrigin)
-    .send({ userId })
+    .send({ userId, deletesTeam: true })
     .expect(200);
   return sharedId;
 }

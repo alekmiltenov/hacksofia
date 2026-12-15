@@ -25,6 +25,7 @@ test('the admin team calls use the admin routes, with their bodies', async () =>
   await api.updateTeam('rakia', { mentorId: null });
   await api.deleteTeam('rakia');
   await api.addTeamMember('rakia', 'tina');
+  await api.addTeamMember('rakia', 'sam', true);
   await api.removeTeamMember('rakia', 'boris');
 
   expect(fetch.mock.calls).toEqual([
@@ -32,6 +33,7 @@ test('the admin team calls use the admin routes, with their bodies', async () =>
     ['/api/admin/teams/rakia', json('PATCH', { mentorId: null })],
     ['/api/admin/teams/rakia', bare('DELETE')],
     ['/api/admin/teams/rakia/members', json('POST', { userId: 'tina' })],
+    ['/api/admin/teams/rakia/members', json('POST', { userId: 'sam', deletesTeam: true })],
     ['/api/admin/teams/rakia/members/boris', bare('DELETE')],
   ]);
 });

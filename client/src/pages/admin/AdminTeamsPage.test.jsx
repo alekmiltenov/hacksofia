@@ -78,7 +78,8 @@ const INCOMPLETE = {
 };
 
 const rowOf = (name) => screen.getByRole('cell', { name }).closest('tr');
-const conflict = (code) => Object.assign(new Error(code), { code });
+const conflict = (code, fields) => Object.assign(new Error(code), { code, fields });
+const moveDeletesTeam = (teamName) => conflict('move_deletes_team', { teamName });
 
 async function renderPage() {
   const view = userEvent.setup();
@@ -237,25 +238,26 @@ it.each([
   expect(screen.queryByRole('cell', { name: 'Solo' })).not.toBeInTheDocument();
 });
 
-it('moves someone into a team, asking first when that deletes their solo team', async () => {
+it('moves someone into a team, asking first when the server says that deletes their solo team', async () => {
+  vi.mocked(addTeamMember).mockRejectedValueOnce(moveDeletesTeam('Solo')).mockRejectedValueOnce(moveDeletesTeam('Solo'));
   const view = await renderPage();
 
   await view.click(within(rowOf('Rakia')).getByRole('button', { name: 'MEMBERS' }));
   const dialog = screen.getByRole('dialog', { name: 'Members of Rakia' });
   await view.selectOptions(within(dialog).getByRole('combobox', { name: /Add a person/ }), 'sam');
   await view.click(within(dialog).getByRole('button', { name: 'ADD' }));
-  const confirm = screen.getByRole('alertdialog', { name: 'Move them and delete “Solo”?' });
+  const confirm = await screen.findByRole('alertdialog', { name: 'Move them and delete “Solo”?' });
   expect(confirm).toHaveTextContent('Sam is the only member of “Solo”, so moving them deletes that team and its project.');
-  expect(addTeamMember).not.toHaveBeenCalled();
+  expect(addTeamMember).toHaveBeenCalledTimes(1);
 
   await view.click(within(confirm).getByRole('button', { name: 'CANCEL' }));
-  expect(addTeamMember).not.toHaveBeenCalled();
+  expect(addTeamMember).toHaveBeenCalledTimes(1);
   await view.click(within(dialog).getByRole('button', { name: 'ADD' }));
-  await view.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'MOVE' }));
+  await view.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'MOVE' }));
 
-  expect(addTeamMember).toHaveBeenCalledWith('rakia', 'sam');
+  expect(addTeamMember).toHaveBeenLastCalledWith('rakia', 'sam', true);
   expect(await screen.findByText('Sam is now in “Rakia”.')).toBeInTheDocument();
-  expect(listTeams.mock.calls.length).toBeGreaterThan(2); // the table and the choices reloaded
+  expect(listTeams).toHaveBeenCalledTimes(2); // one reload feeds the table, the dialog and the matching view
 });
 
 it.each([
@@ -274,7 +276,7 @@ it.each([
   const toast = await screen.findByText(fix, { exact: false });
   expect(toast.closest('.ui-alert')).toHaveTextContent(title);
   expect(dialog).toBeInTheDocument();
-  expect(listTeams).toHaveBeenCalledTimes(2); // the table and the choices, nothing reloaded
+  expect(listTeams).toHaveBeenCalledTimes(1); // nothing reloaded
 });
 
 it('closes the members dialog and reloads when the team was deleted meanwhile, for good', async () => {
@@ -329,6 +331,27 @@ it.each([
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
 });
 
+it('keeps the newest teams when an older reload answers late', async () => {
+  const view = await renderPage();
+  await view.click(within(rowOf('Rakia')).getByRole('button', { name: 'MEMBERS' }));
+  const dialog = screen.getByRole('dialog', { name: 'Members of Rakia' });
+  let answerLate;
+  vi.mocked(listTeams).mockReturnValueOnce(new Promise((resolve) => (answerLate = resolve)));
+  await view.click(within(within(dialog).getAllByRole('listitem')[1]).getByRole('button', { name: 'REMOVE' }));
+  await view.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'REMOVE' }));
+  await screen.findByText('Boris is no longer in “Rakia”.');
+
+  vi.mocked(listTeams).mockResolvedValue([{ ...withoutBoris, name: 'Rakia Sofia' }, TEAMS[1], TEAMS[2]]);
+  await view.selectOptions(within(dialog).getByRole('combobox', { name: /Add a person/ }), 'tina');
+  await view.click(within(dialog).getByRole('button', { name: 'ADD' }));
+  await screen.findByRole('cell', { name: 'Rakia Sofia' });
+
+  answerLate(TEAMS);
+  await waitFor(() => expect(screen.queryByRole('cell', { name: 'Rakia' })).not.toBeInTheDocument());
+  expect(screen.getByRole('cell', { name: 'Rakia Sofia' })).toBeInTheDocument();
+  expect(screen.getByRole('dialog', { name: 'Members of Rakia Sofia' })).toBeInTheDocument();
+});
+
 it('removes a member after confirming, and explains why the leader can’t be removed', async () => {
   vi.mocked(removeTeamMember).mockResolvedValueOnce(undefined).mockRejectedValueOnce(conflict('leader_must_transfer'));
   const view = await renderPage();
@@ -369,7 +392,28 @@ it('matches a teamless person to a team with free spots', async () => {
 
   await view.selectOptions(team, 'solo');
   await view.click(within(tina).getByRole('button', { name: 'ADD' }));
-  expect(addTeamMember).toHaveBeenCalledWith('solo', 'tina');
+  expect(addTeamMember).toHaveBeenCalledWith('solo', 'tina', false);
+  expect(await screen.findByText('Tina is now in “Solo”.')).toBeInTheDocument();
+});
+
+it('asks before a matched person’s new team is deleted, naming it, and sends the answer', async () => {
+  // Tina made a team after this list loaded, so the list can't tell
+  vi.mocked(addTeamMember).mockRejectedValueOnce(moveDeletesTeam('Tina’s team'));
+  const view = await renderPage();
+  const tina = within(screen.getByRole('region', { name: 'Matching' })).getByRole('heading', { name: 'Tina' }).closest('li');
+  await view.selectOptions(within(tina).getByRole('combobox', { name: 'Put in a team' }), 'solo');
+
+  await view.click(within(tina).getByRole('button', { name: 'ADD' }));
+  const question = await screen.findByRole('alertdialog', { name: 'Move them and delete “Tina’s team”?' });
+  expect(addTeamMember).toHaveBeenCalledTimes(1);
+  await view.click(within(question).getByRole('button', { name: 'CANCEL' }));
+  expect(addTeamMember).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+
+  vi.mocked(addTeamMember).mockRejectedValueOnce(moveDeletesTeam('Tina’s team'));
+  await view.click(within(tina).getByRole('button', { name: 'ADD' }));
+  await view.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'MOVE' }));
+  expect(addTeamMember).toHaveBeenLastCalledWith('solo', 'tina', true);
   expect(await screen.findByText('Tina is now in “Solo”.')).toBeInTheDocument();
 });
 
@@ -381,7 +425,7 @@ it('reloads the matching view when the person or the team was deleted meanwhile,
 
   await view.click(within(tina).getByRole('button', { name: 'ADD' }));
   expect(await screen.findByText(/A team has at most 5 members/)).toBeInTheDocument();
-  expect(listTeams).toHaveBeenCalledTimes(2);
+  expect(listTeams).toHaveBeenCalledTimes(1);
 
   vi.mocked(getIncompleteTeams).mockResolvedValue({ ...INCOMPLETE, teamlessParticipants: [] });
   await view.click(within(tina).getByRole('button', { name: 'ADD' }));
@@ -503,9 +547,10 @@ it('drops a question asked on the old lists when the reload fails, rather than a
   await view.click(within(within(dialog).getAllByRole('listitem')[1]).getByRole('button', { name: 'REMOVE' }));
   await view.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'REMOVE' }));
   // While that reload is still going, the admin starts a move that would delete “Solo”
+  vi.mocked(addTeamMember).mockRejectedValueOnce(moveDeletesTeam('Solo'));
   await view.selectOptions(within(dialog).getByRole('combobox', { name: /Add a person/ }), 'sam');
   await view.click(within(dialog).getByRole('button', { name: 'ADD' }));
-  screen.getByRole('alertdialog', { name: 'Move them and delete “Solo”?' });
+  await screen.findByRole('alertdialog', { name: 'Move them and delete “Solo”?' });
 
   failLoading(conflict('unknown_error'));
   const retry = await within(dialog).findByRole('button', { name: 'TRY AGAIN' });

@@ -55,14 +55,18 @@ export default function AdminResource({
   const [deleting, setDeleting] = useState(null);
   const [isDeleteBusy, setIsDeleteBusy] = useState(false);
   const isMoving = useRef(false);
+  const latestReload = useRef(0);
   const movedBy = useRef(null); // the move button to focus again once the list reloads
 
   const reload = useCallback(async () => {
+    const thisReload = ++latestReload.current;
     setLoadError(null);
     try {
-      setItems(await load());
+      const loaded = await load();
+      // A slower, older answer must not replace a newer one
+      if (thisReload === latestReload.current) setItems(loaded);
     } catch (caught) {
-      setLoadError(caught);
+      if (thisReload === latestReload.current) setLoadError(caught);
     }
   }, [load]);
 

@@ -82,6 +82,7 @@ export async function moveTeamMember(
   tx: Prisma.TransactionClient,
   id: string,
   userId: string,
+  deletesTeam = false,
 ) {
   const userQuery = {
     where: { id: userId },
@@ -121,6 +122,15 @@ export async function moveTeamMember(
       where: { id: current.teamId },
       select: publicTeamSelect,
     });
+    // Decided here, with both teams locked, so the caller's list can't be out of date.
+    if (!deletesTeam && deletedTeam.members.length === 1) {
+      throw new AppError(
+        409,
+        'move_deletes_team',
+        'Moving this user deletes their team, which has no other members.',
+        { teamName: deletedTeam.name },
+      );
+    }
     await deleteLoneLeaderTeam(tx, current.teamId);
   }
   await addTeamMember(tx, id, userId);

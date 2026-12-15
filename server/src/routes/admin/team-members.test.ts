@@ -77,7 +77,9 @@ it('deletes the previous team and cleans up its pending items when moving a solo
   const pending = { teamId: otherTeamId, userId: adminId };
   await db.joinRequest.create({ data: pending });
   await db.invitation.create({ data: pending });
-  await write('post', membersPath).send({ userId: candidateId }).expect(200);
+  await write('post', membersPath)
+    .send({ userId: candidateId, deletesTeam: true })
+    .expect(200);
   expect(await db.team.findUnique({ where: { id: otherTeamId } })).toBeNull();
   expect(await db.joinRequest.count({ where: pending })).toBe(0);
   expect(await db.invitation.count({ where: pending })).toBe(0);
@@ -197,6 +199,31 @@ it('returns 404 for an unknown team, unknown user or nonmember', async () => {
   }
 });
 
+it('refuses to move a solo leader unless the request confirms the deletion', async () => {
+  await createOtherTeam(candidateId);
+  const pending = { teamId: otherTeamId, userId: adminId };
+  await db.joinRequest.create({ data: pending });
+  const response = await write('post', membersPath)
+    .send({ userId: candidateId })
+    .expect(409)
+    .expect(hasError('move_deletes_team'));
+  expect(response.body).toMatchObject({
+    fields: { teamName: 'Other admin team' },
+  });
+  expect(
+    await db.team.findUnique({ where: { id: otherTeamId } }),
+  ).not.toBeNull();
+  expect(await db.joinRequest.count({ where: pending })).toBe(1);
+  expect(
+    await db.user.findUnique({ where: { id: candidateId } }),
+  ).toMatchObject({ teamId: otherTeamId });
+  expect(await db.adminLog.count(logQuery)).toBe(0);
+  await write('post', membersPath)
+    .send({ userId: candidateId, deletesTeam: false })
+    .expect(400)
+    .expect(hasError('validation_failed'));
+});
+
 it('rejects a same-team add, removal of a leader, and moving a leader whose team has other members', async () => {
   await createOtherTeam(candidateId);
   await write('post', membersPath)
@@ -229,7 +256,7 @@ it('allows just one concurrent add to the last spot and keeps the losing solo te
   }
   const responses = await Promise.all(
     [adminId, candidateId].map((userId) =>
-      write('post', membersPath).send({ userId }),
+      write('post', membersPath).send({ userId, deletesTeam: true }),
     ),
   );
   expect(responses.map(({ status }) => status).sort()).toEqual([200, 409]);
