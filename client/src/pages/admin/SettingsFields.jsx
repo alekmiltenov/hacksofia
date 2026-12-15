@@ -83,7 +83,8 @@ function DateField({ name, value, onChange, ...field }) {
   return (
     <Field {...field}>
       <div className="admin-settings__date">
-        <TextInput ref={inputRef} type="datetime-local" name={name} value={value} onChange={(event) => onChange(name, event.target.value)} />
+        {/* max: without it Chrome takes six digits for the year, and typing on puts the hour in it */}
+        <TextInput ref={inputRef} type="datetime-local" max="9999-12-31T23:59" name={name} value={value} onChange={(event) => onChange(name, event.target.value)} />
         {value && (
           <Button variant="ghost" size="s" aria-label={t('admin.settings.clearField', { field: field.label })} onClick={clear}>
             {t('admin.settings.clear')}

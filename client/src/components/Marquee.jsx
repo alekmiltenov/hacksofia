@@ -5,7 +5,7 @@ import { watchVisible } from '../utils/watchVisible.js';
 // Pauses while hovered. While a link inside has keyboard focus it stands still at the start and the link is scrolled fully into view.
 // The second copy is hidden from screen readers and its links are out of the tab order, so each link is met once.
 // `reverse` scrolls the other way, `seconds` sets the speed.
-export default function Marquee({ children, seconds = 36, reverse = false, className = '' }) {
+export default function Marquee({ children, seconds = 36, reverse = false }) {
   const ref = useRef(null);
   useEffect(() => watchVisible(ref.current, (isVisible) => ref.current.toggleAttribute('data-paused', !isVisible)), []);
 
@@ -19,7 +19,7 @@ export default function Marquee({ children, seconds = 36, reverse = false, class
   return (
     <div
       ref={ref}
-      className={`marquee ${className}`}
+      className="marquee"
       onMouseDown={(event) => event.preventDefault()} // a click must not focus its link: the strip would jump before the click lands
       onFocus={(event) => event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' })}
       onAnimationStart={() => { ref.current.scrollLeft = 0; }}

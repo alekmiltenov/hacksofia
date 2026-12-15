@@ -25,10 +25,10 @@ return <h1>{t('team.title')}</h1>;
 ## Interpolation
 
 ```json
-{ "team": { "joined": "{{name}} се присъедини към отбора." } }
+{ "teamTools": { "requests": { "acceptDone": "{{name}} се присъедини към отбора." } } }
 ```
 
-`t('team.joined', { name })`. Never glue translated pieces together: word order differs between languages.
+`t('teamTools.requests.acceptDone', { name })`. Never glue translated pieces together: word order differs between languages.
 
 ## Plurals
 
@@ -72,5 +72,5 @@ const [error, setError] = useState(null);
 {error?.fields?.name && <p>{errorMessage(error.fields.name)}</p>}
 ```
 
-A code with no message, and an error with no code (the server can't be reached), show a generic one.
+An error with no code (the server can't be reached) says to check the connection; a code with no message shows a generic one.
 When the backend gets a new code, add it to the `errors` area of both dictionaries; its keys are the codes themselves.

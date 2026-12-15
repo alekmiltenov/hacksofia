@@ -34,8 +34,8 @@ export function fallbackLang(item, field) {
   return item[`${field}${own}`] ? undefined : other;
 }
 
-/** The message for a stable backend error code: `error.code`, or one of `error.fields`. */
-export function errorMessage(code) {
+/** The message for a stable backend error code: `error.code`, or one of `error.fields`. No code: the server couldn't be reached. */
+export function errorMessage(code = 'network') {
   return i18n.t([`errors.${code}`, 'errors.unknown']);
 }
 

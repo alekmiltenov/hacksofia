@@ -16,7 +16,6 @@ export function useApi(load, deps) {
     return () => {
       current = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, version]);
 
   return { ...state, reload };

@@ -189,7 +189,6 @@ function SentNotice({ ref, email, onReset }) {
 }
 
 function signInErrorText(error, t) {
-  if (!error.code) return t('signUp.networkError'); // fetch failed: the server couldn't be reached
   if (error.code === 'validation_failed') return t('signUp.emailError');
   if (error.code === 'too_many_requests' && error.retryAfter) {
     return t('signUp.retryIn', { count: Math.ceil(error.retryAfter / 60) });

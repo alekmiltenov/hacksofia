@@ -39,7 +39,7 @@ export default function TeamsHall() {
   const freeTables = Math.max(0, MIN_TABLES - list.length);
 
   return (
-    <section id="teams" className="section hall" aria-label={t('hall.title')}>
+    <section id="teams" className="section" aria-label={t('hall.title')}>
       <div className="container">
         <PageHeader
           titleAs="h2"

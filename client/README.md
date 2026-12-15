@@ -17,6 +17,7 @@ React + Vite. Everything it shows comes from the backend in `../server`, so run 
 3. To sign in, set `BETTER_AUTH_URL` in the root `.env` to this dev server's address (`http://localhost:5173`). The backend only accepts
    writes from that origin, and its sign-in emails link there. In development they are printed in the server's output, not sent.
    The bot check uses Cloudflare's always-pass test keys (`VITE_TURNSTILE_SITE_KEY` in `.env.example`).
+   Not in Safari: it refuses the session cookie on `http://localhost`, so nobody stays signed in there.
 
 `npm test` runs the tests. `npm run build` puts the production files in `dist/`, which the backend serves; `npm run preview` serves them without it, forwarding `/api` as above.
 
@@ -224,6 +225,7 @@ src/
   ui/                    ← the UI kit: buttons, fields, dialogs, tables (see ui/README.md)
   hooks/                 ← useApi (data, error, loading, reload), usePageTitle (the tab title; PageHeader calls it), useEventContent, useSession, useJoinRequest, useTurnstile, useTheme, useDeviceTilt, useTiltEffect (lean + light vars), useInView, useHasOpened (turns true when an opening time passes)
   styles/global.css      ← colour/font tokens and shared layout helpers
+  utils/focusClickedButtons.js ← gives a clicked button the focus in Safari too
   utils/theme.js         ← colour theme → CSS variables + hero colours
   utils/watchVisible.js  ← tells you when an element is on screen in a visible tab (hero, map, strips, tilt, slide button)
 scripts/make-dot-grid.py ← turns any photo into dotGrid.js

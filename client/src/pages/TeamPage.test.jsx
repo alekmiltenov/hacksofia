@@ -133,7 +133,7 @@ it('keeps the page and what was typed in the team tools when a save and the relo
   await userEvent.click(screen.getByRole('button', { name: 'SAVE PROJECT' }));
 
   await waitFor(() => expect(getTeam).toHaveBeenCalledTimes(2));
-  expect(screen.getByText(i18n.t('errors.unknown'))).toBeInTheDocument();
+  expect(screen.getByText(i18n.t('errors.network'))).toBeInTheDocument();
   expect(screen.getByRole('heading', { level: 1, name: 'Rakia' })).toBeInTheDocument();
   expect(screen.getByLabelText('Project title')).toHaveValue('Bus map 2');
 });

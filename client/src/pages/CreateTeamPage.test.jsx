@@ -113,7 +113,7 @@ it('says so when the connection fails, an error without a code', async () => {
 
   await userEvent.type(await nameInput(), 'Rakia');
   await submit();
-  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.unknown'));
+  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.network'));
 });
 
 it('offers a retry when the session can’t be read, instead of asking a signed-in person to sign in', async () => {

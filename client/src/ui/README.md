@@ -23,8 +23,8 @@ Switch themes there with the COLOUR button.
    `--focus-*`. Display text uses `font-stretch: var(--font-display-stretch)` and `font-weight: var(--font-display-weight)` (global.css, next to the font).
    Phones are `max-width: 640px` (media queries can't use variables). Controls are at least 44px tall on touch
    screens (`@media (pointer: coarse)`), even the `s` sizes.
-5. **Built-in words.** `ConfirmDialog` (CANCEL), `ErrorState` (TRY AGAIN), `Dialog` (×), `Table` (loading), `Spinner` (loading),
-   `Alert` (dismiss) and `ToastProvider` read them from `common.*` in the language files, so a page can't forget them. Everything
+5. **Built-in words.** `ConfirmDialog` (CANCEL), `ErrorState` (TRY AGAIN), `Dialog` (×), `Table` (loading), `Spinner` (loading)
+   and `Alert` (dismiss, in a toast too) read them from `common.*` in the language files, so a page can't forget them. Everything
    else is text a page passes in as props, translated. A `ConfirmDialog` that needs other words than CANCEL takes `cancelLabel`.
 6. Import each component from its own file: `import Button from '../ui/Button.jsx'`. There's no index file.
 

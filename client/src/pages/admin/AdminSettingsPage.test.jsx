@@ -72,6 +72,7 @@ it('shows the stored settings with dates in Sofia time, and nothing to save yet'
 
   expect(field('Registration deadline')).toHaveValue('2027-01-15T23:59');
   expect(field('Start')).toHaveValue('2027-02-05T18:00');
+  expect(field('Start')).toHaveAttribute('max', '9999-12-31T23:59'); // or Chrome takes six digits for the year
   expect(field('End')).toHaveValue('');
   expect(field('Theme in Bulgarian')).toHaveValue('Зелен град');
   expect(field('Theme revealed')).not.toBeChecked();

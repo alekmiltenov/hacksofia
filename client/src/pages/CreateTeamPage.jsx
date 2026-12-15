@@ -29,7 +29,7 @@ export default function CreateTeamPage() {
   if (created) return <Navigate to={`/teams/${created.id}`} replace />;
   if (!user && error) return <SessionLoadError />;
   return (
-    <section className="container section create-team">
+    <section className="container section">
       <PageHeader eyebrow={t('createTeam.eyebrow')} title={t('createTeam.title')} description={t('createTeam.description')} />
       <CreateTeamGate onCreated={setCreated} />
     </section>
