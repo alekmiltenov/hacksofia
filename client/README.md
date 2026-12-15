@@ -193,6 +193,12 @@ src/
       WhenCalendar.jsx     tear-off calendar: Dec and Jan flip away to the event month (EVENT.calendar in config.js)
       WhereMap.jsx         Earth → Bulgaria → Sofia → Capital Fort zoom with pins, ends on a dot drawing of the Capital Fort tower
                            (Canvas2D + d3-geo; loops while on screen: zooms in, rests on the photo, zooms back out; follows the theme)
+      whereFrame.js        draws one frame: map buffer, zoom blur, pins, venue photo
+      whereMapLayer.js     draws the map layer: globe, land, Bulgaria, then Sofia's dots, roads and streets
+      whereTimeline.js     camera keyframes, captions, pin and photo timing
+      wherePin.js          draws one pin: fall, ripple, label
+      fortPhoto.js         the closing dot drawing of the Capital Fort tower
+      clamp.js             clamp a number into a range (shared by the files above)
       sofiaLayers.js       unpacks Sofia (building-density dots, main roads, streets, buildings) into shapes, once
       mapData.js           land, Bulgaria, Sofia, the streets round the venue and the photo dots (generated — don't hand-edit)
     TeamsHall.jsx        ← TEAMS on the home page: one chunky table per team, as long as the team is big;
