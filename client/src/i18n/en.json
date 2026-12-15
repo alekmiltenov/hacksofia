@@ -246,6 +246,11 @@
     "leader": "LEADER",
     "anyRole": "ANY ROLE",
     "stack": "STACK",
+    "openRoles": "OPEN ROLES",
+    "project": "Project",
+    "repo": "GITHUB REPO →",
+    "website": "WEBSITE →",
+    "mentor": "Mentor",
     "join": {
       "request": "REQUEST TO JOIN →",
       "signIn": "SIGN IN TO JOIN →",
