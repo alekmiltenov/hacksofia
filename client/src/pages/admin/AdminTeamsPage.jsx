@@ -25,8 +25,9 @@ export default function AdminTeamsPage() {
   // The team whose members dialog is open. A failed reload empties the lists, and the dialog stays open to say so.
   const [managed, setManaged] = useState(null);
   const managing = choices ? choices.teams.find((team) => team.id === managed?.id) : managed;
-  // Another admin deleted the team: its dialog closes for good, rather than coming back after a failed reload
-  if (managed && !managing) setManaged(null);
+  // Another admin deleted the team: its dialog closes for good, rather than coming back after a failed reload.
+  // While the lists reload, a team missing from them can also be a new one.
+  if (!isLoading && managed && !managing) setManaged(null);
   const reloadAll = () => setVersion((old) => old + 1);
   // AdminResource reloads its list whenever `load` changes
   // eslint-disable-next-line react-hooks/exhaustive-deps

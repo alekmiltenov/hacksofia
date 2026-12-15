@@ -121,6 +121,24 @@ it('creates a team with a teamless leader', async () => {
   expect(await screen.findByText('Saved.')).toBeInTheDocument();
 });
 
+it('opens the members of a new team clicked before the other lists have it', async () => {
+  const view = await renderPage();
+  let finishLoading;
+  vi.mocked(listTeams).mockResolvedValue([...TEAMS, { ...TEAMS[2], id: 'newbies', name: 'Newbies' }]);
+  vi.mocked(listUsers).mockReturnValue(new Promise((resolve) => (finishLoading = resolve)));
+
+  await view.click(screen.getByRole('button', { name: 'NEW TEAM' }));
+  const dialog = screen.getByRole('dialog', { name: 'New team' });
+  await view.type(within(dialog).getByRole('textbox', { name: /Name/ }), 'Newbies');
+  await view.selectOptions(within(dialog).getByRole('combobox', { name: /Leader/ }), 'tina');
+  await view.click(within(dialog).getByRole('button', { name: 'SAVE' }));
+  await screen.findByRole('cell', { name: 'Newbies' });
+  await view.click(within(rowOf('Newbies')).getByRole('button', { name: 'MEMBERS' }));
+  finishLoading(USERS);
+
+  expect(await screen.findByRole('dialog', { name: 'Members of Newbies' })).toBeInTheDocument();
+});
+
 it('edits a team, sending only what changed, with hidden mentors on offer', async () => {
   const view = await renderPage();
 
