@@ -24,7 +24,8 @@ const EMAIL_RE = /^\S+@\S+\.\S+$/;
 export default function RegisterTicket() {
   const { t, i18n } = useTranslation();
   const session = useSession();
-  const isRegistrationClosed = !useEventContent().signUp.isOpen;
+  const { signUp, isGoogleSignInEnabled } = useEventContent();
+  const isRegistrationClosed = !signUp.isOpen;
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState('idle'); // idle | sending | sent
   const [sentTo, setSentTo] = useState(''); // '' after a Google preview (no email)
@@ -100,7 +101,7 @@ export default function RegisterTicket() {
         <PageHeader
           titleAs="h2"
           title={t('signUp.title')}
-          actions={!isSignedIn && (
+          actions={!isSignedIn && isGoogleSignInEnabled && (
             <Button variant="light" shadow loading={isGoogleBusy} disabled={isSending} onClick={continueWithGoogle}>
               <GoogleMark />
               <span>{t('signUp.google')}</span>
@@ -167,7 +168,6 @@ export default function RegisterTicket() {
 function signInErrorText(error, t) {
   if (!error.code) return t('signUp.networkError'); // fetch failed: the server couldn't be reached
   if (error.code === 'validation_failed') return t('signUp.emailError');
-  if (error.code === 'not_found') return t('signUp.googleUnavailable'); // Google sign-in is turned off on the server
   if (error.code === 'too_many_requests' && error.retryAfter) {
     return t('signUp.retryIn', { count: Math.ceil(error.retryAfter / 60) });
   }
