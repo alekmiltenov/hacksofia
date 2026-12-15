@@ -65,6 +65,14 @@ it('lists every entry newest first with admin, action, target and Sofia time', a
   expect(entries()[1]).toHaveTextContent('by deleted account (a2)');
 });
 
+it('shows an admin whose profile has no name yet as unnamed', async () => {
+  vi.mocked(listLogEntries).mockResolvedValue([{ ...ENTRIES[0], adminName: '' }]);
+  render(<AdminLogPage />);
+  await screen.findByRole('list');
+
+  expect(entries()[0]).toHaveTextContent('by Unnamed hacker · 1 Feb 2027, 14:00');
+});
+
 it('shows the before/after only when asked, and marks the changed fields', async () => {
   const user = userEvent.setup();
   render(<AdminLogPage />);

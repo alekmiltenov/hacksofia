@@ -28,6 +28,16 @@ type AdminResponse = Response<unknown, { adminId: string }>;
 
 export const adminTeams = Router();
 
+adminTeams.get('/', requireNoBody, async (req, res) => {
+  emptyTeamInput.parse(req.query);
+  const teams = await db.$transaction(
+    (tx) =>
+      tx.team.findMany({ select: publicTeamSelect, orderBy: { id: 'asc' } }),
+    { isolationLevel: 'RepeatableRead' },
+  );
+  return res.json({ teams: teams.map(serializePublicTeam) });
+});
+
 adminTeams.post('/', async (req, res: AdminResponse) => {
   emptyTeamInput.parse(req.params);
   emptyTeamInput.parse(req.query);

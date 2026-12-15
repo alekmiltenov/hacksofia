@@ -18,20 +18,13 @@ export default function AdminParticipantsPage() {
   const { t } = useTranslation();
   const [filters, setFilters] = useState(NO_FILTERS);
   const columns = useColumns();
-  const texts = {
-    title: t('admin.participants.title'),
-    description: t('admin.participants.description'),
-    caption: t('admin.participants.caption'),
-    editTitle: t('admin.participants.editTitle'),
-    deleteTitle: t('admin.participants.deleteTitle'),
-    deleteText: (user) => t(`admin.participants.deleteText.${user.role}`, { name: personName(user), email: user.email }),
-    empty: t('admin.participants.empty'),
-    noMatches: t('admin.participants.noMatches'),
-  };
 
   return (
     <AdminResource
-      texts={texts}
+      section="participants"
+      deleteText={(user) => t(`admin.participants.deleteText.${user.role}`, { name: personName(user), email: user.email })}
+      canAdd={false}
+      noMatches={t('admin.participants.noMatches')}
       load={listUsers}
       columns={columns}
       searchText={(user) => [user.name, user.email, user.phone, user.school, user.github, user.teamName].filter(Boolean).join(' ')}

@@ -57,6 +57,9 @@ export default function SettingsFields({ values, errors, onChange }) {
           <Field {...props('bannerEn')}>{input('bannerEn')}</Field>
         </div>
       </Section>
+      <Section title={t('admin.settings.prize')}>
+        <Field {...props('prizeEuros')} hint={t('admin.settings.hints.prizeEuros')}>{input('prizeEuros', { inputMode: 'numeric' })}</Field>
+      </Section>
       <Section title={t('admin.settings.leaderboard')}>{checkbox('leaderboardPublished')}</Section>
     </>
   );

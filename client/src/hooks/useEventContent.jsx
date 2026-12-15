@@ -16,7 +16,7 @@ function exampleContent(i18n) {
   const month = formatDate(new Date(Date.UTC(calendar.year, calendar.month - 1, 15)), { month: 'long' });
   const monthYear = `${month[0].toUpperCase()}${month.slice(1)} ${calendar.year}`;
   return {
-    ...toEventSettings({ themeBg: EVENT.themeBg, themeEn: EVENT.themeEn }),
+    ...toEventSettings({ themeBg: EVENT.themeBg, themeEn: EVENT.themeEn, prizeEuros: 1000 }),
     dates: monthYear.toUpperCase(),
     datesText: i18n.t('event.daysSoon', { month: monthYear }),
     calendar,
