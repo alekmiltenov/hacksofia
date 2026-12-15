@@ -9,9 +9,9 @@ import ScrambleText from './ScrambleText.jsx';
 import './FactsBand.css';
 
 // The map's code (~90 KB) is downloaded only when the section scrolls into view, so it doesn't compete with the fonts and
-// the script. Its place, label and text are on the page from the start, so nothing moves when the map arrives. If it can't
-// load, the page does without it.
-const WhereMap = lazy(() => import('./EventInfo/WhereMap.jsx').catch(() => ({ default: () => null })));
+// the script. Its place, label and text are on the page from the start and stay if it can't load, so nothing moves.
+const emptyMap = <div className="where__map" />;
+const WhereMap = lazy(() => import('./EventInfo/WhereMap.jsx').catch(() => ({ default: () => emptyMap })));
 
 // Accent-coloured band: the WHEN calendar and WHERE map on top, the short facts in a row underneath.
 // Everything starts when scrolled into view.
@@ -22,7 +22,6 @@ export default function FactsBand() {
   const event = useEventContent();
   const facts = getFacts(event, t);
   const { venue } = event;
-  const emptyMap = <div className="where__map" />;
 
   return (
     <section className="facts ink-block" aria-label={t('facts.label')}>
@@ -31,7 +30,7 @@ export default function FactsBand() {
           <WhenCalendar play={inView} />
           <figure className="where">
             <span className="facts__label font-mono">{t('where.label')}</span>
-            {inView ? <Suspense fallback={emptyMap}><WhereMap play /></Suspense> : emptyMap}
+            {inView ? <Suspense fallback={emptyMap}><WhereMap /></Suspense> : emptyMap}
             <figcaption className="where__text">
               <strong className="font-display">{(venue.name ?? t('event.venueTba')).toUpperCase()}</strong>
               <span className="font-mono">{[venue.address, venue.coordinates].filter(Boolean).join(' · ')}</span>

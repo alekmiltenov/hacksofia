@@ -16,7 +16,7 @@ function readColours(el) {
   return { paper: v('--black', '#0B0B0B'), ink: v('--white', '#F2F2F2'), accent: v('--accent', '#F5C518'), labelFont: v('--font-mono', 'monospace') };
 }
 
-export default function WhereMap({ play }) {
+export default function WhereMap() {
   const { t, i18n } = useTranslation();
   const { theme } = useTheme();
   const wrapRef = useRef(null);
@@ -120,7 +120,7 @@ export default function WhereMap({ play }) {
     const sync = () => {
       if (!s.isVisible || !syncMetrics()) { pause(); return; }
       if (!s.running) render(s.time);
-      if (play) run();
+      run();
     };
     const stopWatching = watchVisible(wrapRef.current, (isVisible) => {
       s.isVisible = isVisible;
@@ -135,7 +135,7 @@ export default function WhereMap({ play }) {
       window.removeEventListener('resize', sync);
       pause();
     };
-  }, [play, render, run, pause, syncMetrics]);
+  }, [render, run, pause, syncMetrics]);
 
   useEffect(() => {
     const s = state.current;

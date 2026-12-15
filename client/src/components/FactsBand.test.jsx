@@ -44,15 +44,16 @@ it('shows where the event is at once and loads the map only when it is scrolled 
   expect(await screen.findByText('the map')).toBeInTheDocument();
 });
 
-it('keeps the page when the map can’t load', async () => {
+it('keeps the page and the map’s place when the map can’t load', async () => {
   vi.resetModules(); // the tests above have already loaded the map
   vi.doMock('./EventInfo/WhereMap.jsx', () => {
     throw new Error('gone after a deploy');
   });
   const { default: FactsBandWithoutMap } = await import('./FactsBand.jsx');
-  render(<FactsBandWithoutMap />);
+  const { container } = render(<FactsBandWithoutMap />);
   scrollToFacts();
   await act(() => vi.dynamicImportSettled());
 
   expect(screen.getByText('THEME')).toBeInTheDocument();
+  expect(container.querySelector('.where__map')).toBeEmptyDOMElement();
 });

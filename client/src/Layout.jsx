@@ -38,8 +38,8 @@ function useScrollOnNavigate() {
     if (!target) return undefined;
     target.focus({ preventScroll: true });
 
-    // Content above the section (banner, lazy map, team tables) changes height while the page loads, so aim again on
-    // each change. The observer also fires once right away: that is the first scroll.
+    // Content above the section (banner, team tables) changes height while the page loads, so aim again on each change.
+    // The observer also fires once right away: that is the first scroll.
     const observer = new ResizeObserver(() => target.scrollIntoView({ behavior: scrollBehavior() }));
     observer.observe(document.body);
 
