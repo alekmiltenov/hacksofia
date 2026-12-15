@@ -135,6 +135,16 @@ it('says registration is closed, and keeps the sign-in form, once the deadline h
 });
 
 it.each([
+  ['2020-01-01T00:00:00.000Z', 'SIGN IN'],
+  [null, 'SIGN UP'],
+])('titles the section for a deadline of %s', async (registrationDeadline, title) => {
+  vi.mocked(getEventSettings).mockResolvedValue({ registrationDeadline });
+  renderTicket();
+
+  expect(await screen.findByRole('heading', { level: 2, name: title })).toBeInTheDocument();
+});
+
+it.each([
   ['is in the future', '2099-01-01T00:00:00.000Z'],
   ['is not set', null],
 ])('shows no closed notice while the deadline %s', async (_, registrationDeadline) => {
