@@ -146,7 +146,13 @@ it('returns stored settings to the verified master while keeping the public them
     .get('/api/settings')
     .set('Cookie', cookie)
     .expect(200, {
-      settings: { ...settings, themeBg: null, themeEn: null, bannerBg: null },
+      settings: {
+        ...settings,
+        themeBg: null,
+        themeEn: null,
+        bannerBg: null,
+        isGoogleSignInEnabled: true,
+      },
     });
 });
 

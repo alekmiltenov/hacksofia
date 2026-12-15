@@ -1,7 +1,7 @@
 // All event details live here.
 // Change dates, venue, sponsors and colours in this one file. The site's text is in src/i18n/*.json;
 // example data that differs by language has a Bg and an En field.
-// With a backend, the dates, venue, theme, tracks and sponsors come from the admin API instead
+// With a backend, the dates, venue, theme, prize, tracks and sponsors come from the admin API instead
 // (see hooks/useEventContent.jsx), and the values here are only the example data.
 
 import paysafeLogo from './assets/sponsors/paysafe.webp';

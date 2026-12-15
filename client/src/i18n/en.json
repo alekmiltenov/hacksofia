@@ -157,7 +157,6 @@
     "closedNotice": "Registration is closed: no new accounts can be created. If you already have an account, you can still sign in here.",
     "sentence": "HI, I’M IN. SEND MY SIGN-IN LINK TO",
     "networkError": "We couldn’t reach the server. Check your connection and try again.",
-    "googleUnavailable": "Google sign-in isn’t available right now. Use an email link instead.",
     "retryIn_one": "Too many attempts. Try again in {{count}} minute.",
     "retryIn_other": "Too many attempts. Try again in {{count}} minutes.",
     "sentStamp": "● SIGN-IN LINK SENT",
@@ -892,7 +891,7 @@
         "discordUrl": "Must start with https://",
         "themeRevealed": "Everyone sees the theme once you save.",
         "banner": "Shown at the top of every page. With no text in either language there is no banner.",
-        "prizeEuros": "A whole number. The site shows 1000 as “1000+”. Leave it empty to hide the prize.",
+        "prizeEuros": "Digits only, like 2500. The site shows 1000 as “1000+”. Leave it empty to hide the prize.",
         "leaderboardPublished": "Everyone sees the results once you save."
       },
       "clear": "CLEAR",

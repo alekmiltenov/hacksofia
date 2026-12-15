@@ -101,6 +101,7 @@ export function toEventSettings(raw) {
     banner: text('banner') || null,
     leaderboardPublished: Boolean(raw.leaderboardPublished),
     prizeEuros: raw.prizeEuros ?? null, // not shown until the settings are loaded
+    isGoogleSignInEnabled: Boolean(raw.isGoogleSignInEnabled),
   };
 }
 

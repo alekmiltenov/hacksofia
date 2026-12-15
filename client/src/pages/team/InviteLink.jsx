@@ -7,7 +7,7 @@ import ConfirmDialog from '../../ui/ConfirmDialog.jsx';
 import Field from '../../ui/Field.jsx';
 import TextInput from '../../ui/TextInput.jsx';
 import { useToast } from '../../ui/Toast.jsx';
-import { useReloadAfterError } from './useReloadAfterError.js';
+import { useTeamAction } from './useTeamAction.js';
 
 // The leader copies the team's secret invite link, or resets it so the old one stops working.
 // The token is in the session's team (GET /api/me); the /join/:token page joins with it.
@@ -15,7 +15,7 @@ export default function InviteLink({ teamId, onChange }) {
   const { t } = useTranslation();
   const { team, refresh } = useSession();
   const showToast = useToast();
-  const reloadAfterError = useReloadAfterError(onChange);
+  const { send, reloadAfterError } = useTeamAction(onChange);
   const [isOpen, setIsOpen] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
   const link = `${window.location.origin}/join/${team.inviteToken}`;
@@ -33,7 +33,7 @@ export default function InviteLink({ teamId, onChange }) {
     setIsResetting(true);
     let failure = null;
     try {
-      await resetInviteLink(teamId);
+      await send(() => resetInviteLink(teamId));
       await refresh();
     } catch (caught) {
       failure = caught;

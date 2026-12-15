@@ -28,7 +28,7 @@ export function getChanges(values, saved) {
 
 // An emptied text or date is sent as null, which clears it.
 function toBody(values) {
-  // Anything but digits goes to the API as typed, which says why it isn't a prize
+  // Anything but digits goes to the API as typed, so it is refused instead of clearing the prize
   const prize = values.prizeEuros.trim();
   return Object.fromEntries([
     ...DATE_FIELDS.map((field) => [field, values[field] ? fromSofiaInput(values[field]) ?? undefined : null]),
