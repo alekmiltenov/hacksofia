@@ -239,13 +239,39 @@ it('takes an avatar cleared elsewhere instead of offering to save it back', asyn
 it('shows the drawing as saved when reading the session back fails', async () => {
   const { open } = renderAvatarTab();
   await open();
-  vi.mocked(getMe).mockRejectedValue(new Error('offline'));
   await userEvent.click(button('CLEAR'));
+  vi.mocked(getMe).mockResolvedValueOnce({ user: saved, team: null, joinRequests: [], invitations: [] }).mockRejectedValue(new Error('offline')); // the check, then the read after saving
   await userEvent.click(button('SAVE AVATAR'));
 
   expect(await screen.findByText('Avatar saved.')).toBeInTheDocument();
   expect(screen.getByText('Saved. Your team’s page shows this drawing.')).toBeInTheDocument();
   expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
+});
+
+it('keeps the drawing when the tab is shown again', async () => {
+  const { open } = renderAvatarTab();
+  await open();
+  await userEvent.click(button('CLEAR'));
+
+  await act(async () => document.dispatchEvent(new Event('visibilitychange')));
+
+  expect(board()).toHaveAccessibleName(expect.stringContaining('0 dots drawn'));
+  expect(button('SAVE AVATAR')).not.toHaveAttribute('aria-disabled', 'true');
+});
+
+it('saves nothing when another tab switched accounts, and shows the account signed in now without the drawing', async () => {
+  const { open } = renderAvatarTab();
+  await open();
+  await userEvent.click(button('CLEAR'));
+  saved = { ...USER, id: 'u2', name: 'Boris Ivanov' }; // someone else signed in in another tab
+
+  await userEvent.click(button('SAVE AVATAR'));
+
+  expect(updateMe).not.toHaveBeenCalled();
+  expect(await screen.findByText(/You signed in or out in another tab, so nothing was sent/)).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: /Boris Ivanov/ })).toBeInTheDocument();
+  await open();
+  expect(screen.getByText('No avatar yet. Your team’s page shows the plain figure.')).toBeInTheDocument();
 });
 
 it('forgets the draft when the account is deleted', async () => {

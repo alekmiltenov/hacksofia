@@ -22,7 +22,7 @@ export default function Nav() {
   const { user, team, signOut } = useSession();
   const showToast = useToast();
   const { t } = useTranslation();
-  const { leaderboardPublished } = useEventContent();
+  const { leaderboardPublished, signUp } = useEventContent();
   const close = () => setMenuOpen(false);
   // MY TEAM / MY BADGE only appear once signed in; before that SIGN UP is the way in
   const links = [
@@ -36,7 +36,7 @@ export default function Nav() {
   ];
   const account = user
     ? { to: '/account', label: user.name || t('nav.account') }
-    : { to: '/#register', label: t('nav.register') };
+    : { to: '/#register', label: signUp.isOpen ? t('nav.register') : t('account.signIn') };
 
   const signOutAndClose = () => {
     close();

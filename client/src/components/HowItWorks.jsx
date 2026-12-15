@@ -11,14 +11,15 @@ import './HowItWorks.css';
 export default function HowItWorks() {
   const { t } = useTranslation();
   const [ref, inView] = useInView({ threshold: 0.25 });
-  const steps = getSteps(useEventContent(), t);
+  const content = useEventContent();
+  const steps = getSteps(content, t);
   return (
     <section id="how" className="section how" aria-label={t('how.title')}>
       <div className="container">
         <PageHeader
           titleAs="h2"
           title={t('how.title')}
-          actions={<Button variant="ghost" size="s" to="/#register">{t('how.cta')}</Button>}
+          actions={<Button variant="ghost" size="s" to="/#register">{content.signUp.isOpen ? t('how.cta') : t('account.signIn')}</Button>}
         />
         <ol ref={ref} className={`how__steps${inView ? ' how__steps--in' : ''}`}>
           {steps.map((step, i) => {

@@ -30,6 +30,8 @@ teams.get('/', requireNoBody, async (req, res) => {
   const teams = await db.$transaction(
     (tx) =>
       tx.team.findMany({
+        // For the whole list, a join costs the database more than separate statements.
+        relationLoadStrategy: 'query',
         select: visitorTeamSelect,
         orderBy: { id: 'asc' },
       }),

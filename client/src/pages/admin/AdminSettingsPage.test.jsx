@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { getAdminSettings, updateAdminSettings } from '../../api/adminApi.js';
 import i18n from '../../i18n/i18n.js';
@@ -35,10 +36,12 @@ const respond = (body) => Promise.resolve({ settings: { ...SETTINGS, ...body } }
 async function renderPage() {
   const user = userEvent.setup();
   render(
-    <ToastProvider>
-      <a href="/teams">Teams</a>
-      <AdminSettingsPage />
-    </ToastProvider>,
+    <MemoryRouter>
+      <ToastProvider>
+        <a href="/teams">Teams</a>
+        <AdminSettingsPage />
+      </ToastProvider>
+    </MemoryRouter>,
   );
   await screen.findByRole('form', { name: 'Settings' });
   return user;
@@ -306,7 +309,7 @@ it('previews the banner and theme in both languages as they are typed', async ()
 it('explains a failed load and tries again', async () => {
   vi.mocked(getAdminSettings).mockRejectedValueOnce({ code: 'forbidden' });
   const user = userEvent.setup();
-  render(<ToastProvider><AdminSettingsPage /></ToastProvider>);
+  render(<MemoryRouter><ToastProvider><AdminSettingsPage /></ToastProvider></MemoryRouter>);
 
   expect(await screen.findByRole('alert')).toHaveTextContent('You don’t have permission');
   await user.click(screen.getByRole('button', { name: 'TRY AGAIN' }));

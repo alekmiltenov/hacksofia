@@ -38,6 +38,15 @@ it('sends the email trimmed and lowercased, and only when it really changed', ()
   expect(toChanges({ ...values, email: ' Ana.New@Example.test' })).toEqual({ email: 'ana.new@example.test' });
 });
 
+it('treats a phone typed with spaces like the saved one, and sends it without them', () => {
+  const values = toParticipantForm(COMPLETE);
+
+  expect(toChanges({ ...values, phone: '+359 888 123 456' })).toEqual({});
+  const changed = { ...values, phone: '+359 88 812 3457' };
+  expect(toChanges(changed)).toEqual({ phone: '+359888123457' });
+  expect(validateChanges(changed, toChanges(changed))).toEqual({});
+});
+
 it('removes the drawing and changes the language', () => {
   expect(toChanges({ ...toParticipantForm(COMPLETE), avatar: null, locale: 'en' })).toEqual({ avatar: null, locale: 'en' });
 });

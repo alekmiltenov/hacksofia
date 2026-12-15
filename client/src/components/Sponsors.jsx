@@ -76,11 +76,7 @@ function HeadlineSponsor({ sponsor }) {
       </div>
       <div ref={stageRef} className="headline-sponsor__stage">
         <span className="headline-sponsor__shadow" aria-hidden="true" />
-        {sponsor.url ? (
-          <a className="headline-sponsor__plate" href={sponsor.url} target="_blank" rel="noreferrer" aria-label={t('sponsors.website', { name: sponsor.name })}>{content}</a>
-        ) : (
-          <div className="headline-sponsor__plate">{content}</div>
-        )}
+        <SponsorLink sponsor={sponsor} className="headline-sponsor__plate">{content}</SponsorLink>
       </div>
     </Card>
   );

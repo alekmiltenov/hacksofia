@@ -225,6 +225,7 @@ it('deletes a team after confirming', async () => {
 
   await view.click(within(rowOf('Solo')).getByRole('button', { name: 'DELETE' }));
   const confirm = screen.getByRole('alertdialog', { name: 'Delete this team?' });
+  expect(confirm).toHaveTextContent('its leaderboard result are deleted');
   expect(confirm).toHaveTextContent('Its 1 member stays, without a team');
   await view.click(within(confirm).getByRole('button', { name: 'DELETE' }));
 

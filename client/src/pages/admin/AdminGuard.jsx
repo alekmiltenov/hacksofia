@@ -32,7 +32,7 @@ export default function AdminGuard({ children }) {
       </section>
     );
   }
-  return <Suspense fallback={<section className="container section"><Spinner label={t('common.loading')} /></section>}>{children}</Suspense>;
+  return <Suspense fallback={<section className="container section"><Spinner /></section>}>{children}</Suspense>;
 }
 
 export function isAdmin(user) {

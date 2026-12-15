@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { listTeams } from '../api/hackathonApi.js';
 import { useApi } from '../hooks/useApi.js';
+import { useEventContent } from '../hooks/useEventContent.jsx';
 import { useInView } from '../hooks/useInView.js';
 import { formatNumber } from '../i18n/format.js';
 import Button from '../ui/Button.jsx';
@@ -28,6 +29,7 @@ function seatRows(team) {
 
 export default function TeamsHall() {
   const { t } = useTranslation();
+  const { signUp } = useEventContent();
   const { data: teams, error, loading } = useApi(listTeams, []);
   const [floorRef, inView] = useInView({ threshold: 0.15 });
   const list = teams ?? [];
@@ -96,7 +98,7 @@ export default function TeamsHall() {
             </ul>
             <div className="hall__actions">
               <Button to="/teams">{list.length ? t('hall.allTeams', { count: list.length }) : t('hall.browseTeams')}</Button>
-              <Button variant="outline" to="/#register">{t('hall.signUpToJoin')}</Button>
+              <Button variant="outline" to="/#register">{signUp.isOpen ? t('hall.signUpToJoin') : t('account.signIn')}</Button>
             </div>
           </aside>
         </div>

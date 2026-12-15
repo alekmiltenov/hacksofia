@@ -14,6 +14,7 @@ export function gradeOptions() {
 // [min, max] characters after trimming; min 0 = optional
 export const LIMITS = { name: [2, 60], school: [2, 100], github: [0, 39], bio: [0, 300], allergies: [0, 200] };
 const GITHUB_RE = /^[a-z\d]+(?:-[a-z\d]+)*$/i;
+const PHONE_SEPARATORS = /[\s\-.()]/g;
 const PHONE_RE = /^(?:\+[1-9]|[0-9])[0-9]{6,14}$/;
 const OPTIONAL = ['github', 'bio', 'allergies'];
 
@@ -35,7 +36,8 @@ export function toForm(user) {
 /** Form values → PATCH /me body. An emptied optional field is sent as null, which clears it. */
 export function toProfileBody(form) {
   const body = { ...form };
-  for (const field of ['name', 'school', 'phone', ...OPTIONAL]) body[field] = form[field].trim();
+  for (const field of ['name', 'school', ...OPTIONAL]) body[field] = form[field].trim();
+  body.phone = cleanPhone(form.phone);
   for (const field of OPTIONAL) if (body[field] === '') body[field] = null;
   return body;
 }
@@ -53,8 +55,8 @@ export function validateProfile(form) {
   if (!form.grade) errors.grade = 'required';
   if (form.skills.length === 0) errors.skills = 'required';
   if (!form.tshirtSize) errors.tshirtSize = 'required';
-  if (!form.phone.trim()) errors.phone = 'required';
-  else if (!PHONE_RE.test(form.phone.trim())) errors.phone = 'invalid';
+  if (!cleanPhone(form.phone)) errors.phone = 'required';
+  else if (!PHONE_RE.test(cleanPhone(form.phone))) errors.phone = 'invalid';
   return errors;
 }
 
@@ -68,4 +70,10 @@ export function toFieldErrors(error) {
 /** Characters as the backend counts them: an emoji is one. */
 export function countCharacters(text) {
   return [...text.trim()].length;
+}
+
+// People type "+359 88 812-3456"; the backend wants the bare number, so it's checked and sent like that.
+// The "(0)" after a country code is the trunk digit you don't dial from abroad: "+359 (0)88 …" is +35988 …
+function cleanPhone(phone) {
+  return phone.replace(/^(\s*\+\d+\s*)\(0\)/, '$1').replace(PHONE_SEPARATORS, '');
 }

@@ -1,6 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useTranslation } from 'react-i18next';
 import Alert from './Alert.jsx';
 import './Toast.css';
 
@@ -46,7 +45,6 @@ export function useToast() {
 // A timed toast waits while it's hovered or focused, and while the window is in the background, so nobody
 // loses it mid-read or has its Dismiss button vanish under the keyboard. The full time restarts after.
 function ToastItem({ toast, isWindowFocused, onDismiss }) {
-  const { t } = useTranslation();
   const [isHovered, setIsHovered] = useState(false);
   const [hasFocus, setHasFocus] = useState(false);
   const isPaused = isHovered || hasFocus || !isWindowFocused;
@@ -63,7 +61,6 @@ function ToastItem({ toast, isWindowFocused, onDismiss }) {
       title={toast.title}
       role={null}
       className="ui-toast"
-      dismissLabel={t('common.dismiss')}
       onDismiss={() => onDismiss(toast.id)}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}

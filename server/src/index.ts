@@ -57,6 +57,9 @@ const [
 ]);
 
 const server = app.listen(port);
+// Render sends many requests over one connection. Node closes an idle one after
+// 5 seconds, and a request that is already on its way then ends in a 502.
+server.keepAliveTimeout = 120_000;
 // Tests that start the server must not call GitHub or touch snapshots.
 if (process.env.NODE_ENV !== 'test') {
   startSnapshotTimer();
