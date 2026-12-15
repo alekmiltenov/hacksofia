@@ -6,7 +6,7 @@ const texts = {
     subject: 'Sign in to HackSofia',
     label: 'SIGN-IN LINK',
     heading: 'SIGN IN TO HACKSOFIA',
-    text: 'Press the button to sign in. The link works once, for the next 15 minutes.',
+    text: 'Press the button to sign in. The link works once and expires in 15 minutes.',
     button: 'SIGN IN',
     copyHint: 'Button not working? Open this address:',
     note: 'Not expecting this email? You don’t need to do anything: nobody can sign in without the link.',
@@ -15,10 +15,10 @@ const texts = {
     subject: 'Вход в HackSofia',
     label: 'ЛИНК ЗА ВХОД',
     heading: 'ВХОД В HACKSOFIA',
-    text: 'Натисни бутона, за да влезеш. Линкът работи веднъж, през следващите 15 минути.',
+    text: 'Натисни бутона, за да влезеш. Линкът работи само веднъж и е валиден 15 минути.',
     button: 'ВЛЕЗ',
     copyHint: 'Бутонът не работи? Отвори този адрес:',
-    note: 'Този имейл не е за теб? Не прави нищо: без линка никой не може да влезе.',
+    note: 'Не очакваш този имейл? Не прави нищо: без линка никой не може да влезе.',
   },
 };
 

@@ -138,6 +138,6 @@ it('explains a refused sign-in and stays on the page', async () => {
 
   await userEvent.click(await confirmButton());
 
-  expect(await screen.findByRole('alert')).toHaveTextContent('Registration is closed.');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Sign-ups are closed, so you can’t create a new account. If you already have one, sign in with the email you used for it.');
   expect(getMe).toHaveBeenCalledTimes(1);
 });

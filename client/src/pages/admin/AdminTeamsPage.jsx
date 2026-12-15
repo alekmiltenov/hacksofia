@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createTeam, deleteTeam, getIncompleteTeams, listTeams, listTracks, listUsers, mentorsApi, updateTeam } from '../../api/adminApi.js';
 import { useApi } from '../../hooks/useApi.js';
-import { errorMessage, localized, personName } from '../../i18n/format.js';
+import { localized, personErrorMessage, personName } from '../../i18n/format.js';
 import Badge from '../../ui/Badge.jsx';
 import Button from '../../ui/Button.jsx';
 import AdminResource from './AdminResource.jsx';
@@ -80,7 +80,7 @@ export default function AdminTeamsPage() {
         Fields={TeamFields}
         save={(values, team) => saveTeam(values, team).then(reloadAll, reloadIfNotFound)}
         remove={(team) => deleteTeam(team.id).then(reloadAll, reloadIfNotFound)}
-        errorText={(error) => (error.code === 'mentor_full' ? t('admin.teams.fix.mentor_full') : errorMessage(error.code))}
+        errorText={(error) => (error.code === 'mentor_full' ? t('admin.teams.fix.mentor_full') : personErrorMessage(error.code))}
       />
       {!choices && <ChoicesPending />}
       {choices && (

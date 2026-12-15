@@ -1,5 +1,5 @@
 import { useSession } from '../../hooks/useSession.jsx';
-import { errorMessage } from '../../i18n/format.js';
+import { personErrorMessage } from '../../i18n/format.js';
 import { useToast } from '../../ui/Toast.jsx';
 
 // How every team tool changes something. `send` runs the request only if the account the page shows is still signed in,
@@ -18,7 +18,7 @@ export function useTeamAction(reload) {
   }
 
   async function reloadAfterError(error) {
-    showToast(errorMessage(error.code), { tone: 'error' });
+    showToast(personErrorMessage(error.code), { tone: 'error' });
     await reload();
   }
 

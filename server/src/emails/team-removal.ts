@@ -15,7 +15,7 @@ export function getTeamRemovalEmail(teamName: string, locale: Locale) {
       subject: 'Промяна в отбора ти в HackSofia',
       label: 'ОТБОР',
       heading: 'ВЕЧЕ НЕ СИ В ОТБОРА',
-      text: `Вече не си част от отбора „${teamName}“. Можеш да създадеш отбор или да се присъединиш към друг.`,
+      text: `Премахнаха те от отбора „${teamName}“. Можеш да създадеш свой отбор или да се присъединиш към друг.`,
       button: 'КЪМ ОТБОРИТЕ',
     },
   }[locale];

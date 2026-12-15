@@ -171,7 +171,7 @@ it('keeps the delete confirmation open on an error, but closes it and reloads wh
   expect(listTracks).toHaveBeenCalledTimes(1);
 
   await user.click(within(confirm).getByRole('button', { name: 'DELETE' }));
-  expect(await screen.findByText(/couldn’t find/)).toBeInTheDocument();
+  expect(await screen.findByText(/This no longer exists/)).toBeInTheDocument();
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   expect(names()).toEqual(['Образование']);
 });
@@ -190,7 +190,7 @@ it('keeps the form open on an error, but closes it and reloads when the track is
   expect(listTracks).toHaveBeenCalledTimes(1);
 
   await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
-  expect(await screen.findByText(/couldn’t find/)).toBeInTheDocument();
+  expect(await screen.findByText(/This no longer exists/)).toBeInTheDocument();
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(names()).toEqual(['Образование']);
 });

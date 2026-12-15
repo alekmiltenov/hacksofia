@@ -162,7 +162,7 @@ it('explains a failed load and tries again', async () => {
   const user = userEvent.setup();
   render(<AdminLogPage />);
 
-  expect(await screen.findByRole('alert')).toHaveTextContent('You don’t have permission to do this.');
+  expect(await screen.findByRole('alert')).toHaveTextContent('You don’t have permission to do this. Reload the page. If you think this is a mistake, write to the organizers.');
   await user.click(screen.getByRole('button', { name: 'TRY AGAIN' }));
   expect(await screen.findByRole('list')).toBeInTheDocument();
 });

@@ -212,7 +212,7 @@ it('keeps focus on the button when the answer fails and the item stays', async (
 
 it.each([
   ['team_full', 'This team is already full.'],
-  ['already_in_team', 'Already in a team. Each participant can only be in one.'],
+  ['already_in_team', 'You’re already in a team. To join another one, leave it first.'],
 ])('explains %s and keeps the invitation that is still pending', async (code, message) => {
   vi.mocked(acceptInvitation).mockRejectedValue({ code });
   await openInbox();
@@ -232,7 +232,7 @@ it('drops an invitation that is gone and says why', async () => {
 
   await userEvent.click(button('DECLINE the invitation from Rakia'));
 
-  expect(await screen.findByRole('alert')).toHaveTextContent('We couldn’t find what you asked for.');
+  expect(await screen.findByRole('alert')).toHaveTextContent('This no longer exists. Reload the page and try again.');
   expect(await screen.findByText('Nothing pending')).toBeInTheDocument();
 });
 

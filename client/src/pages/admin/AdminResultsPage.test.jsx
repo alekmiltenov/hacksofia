@@ -129,7 +129,7 @@ it('shows the server’s field errors next to their inputs', async () => {
   await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
 
   expect(await within(dialog).findByRole('alert')).toHaveTextContent('Some of the details are not valid');
-  expect(within(dialog).getByRole('combobox', { name: /Team/ })).toHaveAccessibleDescription('Not a valid value.');
+  expect(within(dialog).getByRole('combobox', { name: /Team/ })).toHaveAccessibleDescription('This isn’t filled in correctly. Check it.');
   expect(within(dialog).getByRole('textbox', { name: /Order/ })).toHaveAccessibleDescription(/Too high\./);
 });
 
@@ -209,7 +209,7 @@ it('explains a failed move and shows what is saved', async () => {
 
   await user.click(button('Move up: Bytes'));
 
-  expect(await screen.findByText('We couldn’t find what you asked for.')).toBeInTheDocument();
+  expect(await screen.findByText('This no longer exists. Reload the page and try again.')).toBeInTheDocument();
   expect(resultsApi.list).toHaveBeenCalledTimes(2);
   expect(teamCells()).toEqual(['Arrays', 'Bytes', 'Cache']);
 });

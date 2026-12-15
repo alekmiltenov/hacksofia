@@ -44,8 +44,8 @@ it('links a team with open seats and both ways in', async () => {
   vi.mocked(listTeams).mockResolvedValue([team('t1', 'Null Pointers', 2)]);
   renderHall();
 
-  expect(await screen.findByRole('link', { name: 'ASK →' })).toHaveAttribute('href', '/teams/t1');
-  expect(screen.getByRole('link', { name: 'ALL 1 TEAM →' })).toHaveAttribute('href', '/teams');
+  expect(await screen.findByRole('link', { name: 'VIEW →' })).toHaveAttribute('href', '/teams/t1');
+  expect(screen.getByRole('link', { name: 'SEE 1 TEAM →' })).toHaveAttribute('href', '/teams');
   expect(screen.getByRole('link', { name: 'SIGN UP TO JOIN' })).toHaveAttribute('href', '/#register');
 });
 
@@ -54,5 +54,5 @@ it('says so when every team is full', async () => {
   renderHall();
 
   expect(await screen.findByText('Every team is full right now. Start your own.')).toBeInTheDocument();
-  expect(screen.queryByRole('link', { name: 'ASK →' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'VIEW →' })).not.toBeInTheDocument();
 });

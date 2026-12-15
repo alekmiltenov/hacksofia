@@ -172,7 +172,7 @@ it('returns public team data and gives authority to the new leader', async () =>
 it.each([
   [
     'bg',
-    `Вече не си част от отбора „${teamName}“. Можеш да създадеш отбор или да се присъединиш към друг.\n\n${authOrigin}/teams\n\nПолучаваш този имейл, защото имаш профил в HackSofia.`,
+    `Премахнаха те от отбора „${teamName}“. Можеш да създадеш свой отбор или да се присъединиш към друг.\n\n${authOrigin}/teams\n\nПолучаваш този имейл, защото имаш профил в HackSofia.`,
     200,
   ],
   [

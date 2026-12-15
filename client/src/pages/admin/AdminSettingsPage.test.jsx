@@ -175,9 +175,9 @@ it('shows the server’s field errors next to their inputs and keeps the edits',
   await user.type(field('Discord link'), 'http://discord.gg/x');
   await user.click(saveButton());
 
-  expect(await screen.findByRole('link', { name: 'Discord link: Not a valid value.' })).toBeInTheDocument();
+  expect(await screen.findByRole('link', { name: 'Discord link: This isn’t filled in correctly. Check it.' })).toBeInTheDocument();
   expect(field('Discord link')).toHaveAttribute('aria-invalid', 'true');
-  expect(field('Discord link')).toHaveAccessibleDescription(/Not a valid value\./);
+  expect(field('Discord link')).toHaveAccessibleDescription(/This isn’t filled in correctly\./);
   expect(field('Discord link')).toHaveValue('http://discord.gg/x');
 
   await user.clear(field('Discord link'));

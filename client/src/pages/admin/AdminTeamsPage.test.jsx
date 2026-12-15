@@ -188,7 +188,7 @@ it('shows the server’s field errors next to their inputs, a list item’s on i
   await view.click(within(dialog).getByRole('button', { name: 'SAVE' }));
 
   expect(await within(dialog).findByRole('alert')).toHaveTextContent('Some of the details are not valid');
-  expect(within(dialog).getByRole('textbox', { name: 'GitHub repo' })).toHaveAccessibleDescription(/Not a valid value/);
+  expect(within(dialog).getByRole('textbox', { name: 'GitHub repo' })).toHaveAccessibleDescription(/This isn’t filled in correctly/);
   expect(within(dialog).getByRole('textbox', { name: 'Stack' })).toHaveAccessibleDescription(/Too long/);
 });
 
@@ -203,7 +203,7 @@ it('explains a full mentor and a taken name', async () => {
   expect(await within(dialog).findByRole('alert')).toHaveTextContent('This mentor has no free spots. Pick another one, or raise their limit under Mentors.');
 
   await view.click(within(dialog).getByRole('button', { name: 'SAVE' }));
-  expect(await within(dialog).findByText('Another team already uses this name.')).toBeInTheDocument();
+  expect(await within(dialog).findByText('Another team already uses this name. Choose a different one.')).toBeInTheDocument();
 });
 
 it('deletes a team after confirming', async () => {
@@ -231,7 +231,7 @@ it.each([
   if (call === updateTeam) await view.type(within(dialog).getByRole('textbox', { name: /Name/ }), 's');
   await view.click(within(dialog).getByRole('button', { name: confirm }));
 
-  expect(await screen.findByText(/couldn’t find/)).toBeInTheDocument();
+  expect(await screen.findByText(/This no longer exists/)).toBeInTheDocument();
   expect(screen.queryByRole(role)).not.toBeInTheDocument();
   expect(await screen.findByText('No team has gaps')).toBeInTheDocument();
   expect(screen.queryByRole('cell', { name: 'Solo' })).not.toBeInTheDocument();
@@ -261,7 +261,7 @@ it('moves someone into a team, asking first when that deletes their solo team', 
 it.each([
   ['team_full', 'This team is already full.', 'A team has at most 5 members.'],
   ['leader_must_transfer', 'The leader has to hand the team over', 'This person leads a team with other members.'],
-  ['already_in_team', 'Already in a team.', 'This person is already in this team.'],
+  ['already_in_team', 'This person is already in a team.', 'This person is already in this team.'],
 ])('explains %s when adding a member', async (code, title, fix) => {
   vi.mocked(addTeamMember).mockRejectedValue(conflict(code));
   const view = await renderPage();
@@ -288,7 +288,7 @@ it('closes the members dialog and reloads when the team was deleted meanwhile, f
   await view.selectOptions(within(dialog).getByRole('combobox', { name: /Add a person/ }), 'tina');
   await view.click(within(dialog).getByRole('button', { name: 'ADD' }));
 
-  expect(await screen.findByText(/couldn’t find/)).toBeInTheDocument();
+  expect(await screen.findByText(/This no longer exists/)).toBeInTheDocument();
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   expect(screen.queryByRole('cell', { name: 'Solo' })).not.toBeInTheDocument();
   expect(screen.getByText('No team has gaps')).toBeInTheDocument();
@@ -320,7 +320,7 @@ it.each([
     await view.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'REMOVE' }));
   }
 
-  expect(await screen.findByText(/couldn’t find/)).toBeInTheDocument();
+  expect(await screen.findByText(/This no longer exists/)).toBeInTheDocument();
   const select = within(dialog).getByRole('combobox', { name: /Add a person/ });
   await waitFor(() => expect(within(dialog).getAllByRole('listitem')).toHaveLength(1));
   expect(within(select).queryByRole('option', { name: /Tina/ })).not.toBeInTheDocument();
@@ -385,7 +385,7 @@ it('reloads the matching view when the person or the team was deleted meanwhile,
 
   vi.mocked(getIncompleteTeams).mockResolvedValue({ ...INCOMPLETE, teamlessParticipants: [] });
   await view.click(within(tina).getByRole('button', { name: 'ADD' }));
-  expect(await screen.findByText(/couldn’t find/)).toBeInTheDocument();
+  expect(await screen.findByText(/This no longer exists/)).toBeInTheDocument();
   expect(await screen.findByText('Everyone is in a team')).toBeInTheDocument();
   expect(tina).not.toBeInTheDocument();
 });

@@ -103,9 +103,9 @@ it('filters by no team, incomplete profile, role, grade, skill and T-shirt size,
   await user.selectOptions(screen.getByRole('combobox', { name: 'Role' }), 'admin');
   expect(names()).toEqual(['Boris Admin']);
   await user.selectOptions(screen.getByRole('combobox', { name: 'Role' }), '');
-  await user.selectOptions(screen.getByRole('combobox', { name: 'Grade' }), 'uni2');
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Grade or year' }), 'uni2');
   expect(names()).toEqual(['Boris Admin']);
-  await user.selectOptions(screen.getByRole('combobox', { name: 'Grade' }), '');
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Grade or year' }), '');
   await user.selectOptions(screen.getByRole('combobox', { name: 'Skill' }), 'design');
   expect(names()).toEqual(['Ana Petrova', 'Master']);
   await user.selectOptions(screen.getByRole('combobox', { name: 'T-shirt size' }), 'XL');
@@ -146,8 +146,8 @@ it('shows the server’s field errors next to their inputs', async () => {
   await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
 
   expect(await within(dialog).findByText('Some of the details are not valid', { exact: false })).toBeInTheDocument();
-  expect(within(dialog).getByRole('textbox', { name: /^Phone/ })).toHaveAccessibleDescription(expect.stringContaining('Not a valid value.'));
-  expect(within(dialog).getByRole('group', { name: /^Skills/ })).toHaveAccessibleDescription(expect.stringContaining('Not a valid value.'));
+  expect(within(dialog).getByRole('textbox', { name: /^Phone/ })).toHaveAccessibleDescription(expect.stringContaining('This isn’t filled in correctly. Check it.'));
+  expect(within(dialog).getByRole('group', { name: /^Skills/ })).toHaveAccessibleDescription(expect.stringContaining('This isn’t filled in correctly. Check it.'));
 });
 
 it('explains what an email change does before saving, and shows email_taken at the email', async () => {

@@ -119,7 +119,7 @@ it('shows the server’s refusal', async () => {
   await user.click(within(rowOf('Bilyana')).getByRole('button', { name: 'REVOKE' }));
   await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'REVOKE' }));
 
-  expect(await screen.findByText('You don’t have permission to do this.')).toBeInTheDocument();
+  expect(await screen.findByText('You don’t have permission to do this. Reload the page. If you think this is a mistake, write to the organizers.')).toBeInTheDocument();
   expect(screen.getByRole('alertdialog')).toBeInTheDocument();
   expect(listAdmins).toHaveBeenCalledTimes(1);
 });
@@ -133,7 +133,7 @@ it('closes the question and reloads when the account to revoke was deleted meanw
   await user.click(within(rowOf('Bilyana')).getByRole('button', { name: 'REVOKE' }));
   await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'REVOKE' }));
 
-  expect(await screen.findByText(/couldn’t find/)).toBeInTheDocument();
+  expect(await screen.findByText(/This no longer exists/)).toBeInTheDocument();
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   await waitFor(() => expect(screen.queryByRole('cell', { name: 'Bilyana' })).not.toBeInTheDocument());
 });
@@ -150,7 +150,7 @@ it('reloads when the account to make an admin was deleted meanwhile, but not on 
 
   vi.mocked(listUsers).mockResolvedValue(USERS.filter((person) => person.id !== 'u1'));
   await user.click(within(rowOf('Vesela')).getByRole('button', { name: 'MAKE ADMIN' }));
-  expect(await screen.findByText(/couldn’t find/)).toBeInTheDocument();
+  expect(await screen.findByText(/This no longer exists/)).toBeInTheDocument();
   expect(await screen.findByText('Nobody matches the search')).toBeInTheDocument();
 });
 
@@ -159,7 +159,7 @@ it('explains a failed load and tries again', async () => {
   const user = userEvent.setup();
   render(<ToastProvider><AdminAdminsPage /></ToastProvider>);
 
-  expect(await screen.findByRole('alert')).toHaveTextContent('You don’t have permission to do this.');
+  expect(await screen.findByRole('alert')).toHaveTextContent('You don’t have permission to do this. Reload the page. If you think this is a mistake, write to the organizers.');
   await user.click(screen.getByRole('button', { name: 'TRY AGAIN' }));
   expect(await screen.findByRole('cell', { name: 'Bilyana' })).toBeInTheDocument();
 });
