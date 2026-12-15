@@ -1,18 +1,13 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { grantAdmin, listAdmins, listUsers, revokeAdmin } from '../../api/adminApi.js';
+import { grantAdmin, listUsers, revokeAdmin } from '../../api/adminApi.js';
 import i18n from '../../i18n/i18n.js';
 import { ToastProvider } from '../../ui/Toast.jsx';
 import AdminAdminsPage from './AdminAdminsPage.jsx';
 
-vi.mock('../../api/adminApi.js', () => ({ grantAdmin: vi.fn(), listAdmins: vi.fn(), listUsers: vi.fn(), revokeAdmin: vi.fn() }));
-vi.mock('../../hooks/useSession.jsx', () => ({ useSession: () => ({ user: { id: 'm1', role: 'master_admin' } }) }));
+vi.mock('../../api/adminApi.js', () => ({ grantAdmin: vi.fn(), listUsers: vi.fn(), revokeAdmin: vi.fn() }));
 
-const ADMINS = [
-  { id: 'm1', name: 'Alek', email: 'master@example.test' },
-  { id: 'a1', name: 'Bilyana', email: 'bilyana@example.test' },
-];
 const USERS = [
   { id: 'm1', name: 'Alek', email: 'master@example.test', role: 'master_admin' },
   { id: 'a1', name: 'Bilyana', email: 'bilyana@example.test', role: 'admin' },
@@ -30,7 +25,6 @@ async function renderPage() {
 beforeAll(() => i18n.changeLanguage('en'));
 
 beforeEach(() => {
-  vi.mocked(listAdmins).mockReset().mockResolvedValue(ADMINS);
   vi.mocked(listUsers).mockReset().mockResolvedValue(USERS);
   vi.mocked(grantAdmin).mockReset().mockResolvedValue(undefined);
   vi.mocked(revokeAdmin).mockReset().mockResolvedValue(undefined);
@@ -39,6 +33,8 @@ beforeEach(() => {
 it('lists the admins, with the master admin protected', async () => {
   await renderPage();
 
+  expect(listUsers).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole('cell', { name: 'Vesela' })).not.toBeInTheDocument(); // a participant isn't an admin
   expect(within(rowOf('Alek')).getByText('MASTER · PROTECTED')).toBeInTheDocument();
   expect(within(rowOf('Alek')).queryByRole('button')).not.toBeInTheDocument();
   expect(within(rowOf('Bilyana')).getByRole('button', { name: 'REVOKE' })).toBeInTheDocument();
@@ -64,7 +60,7 @@ it('finds participants by name or email and makes one an admin', async () => {
 
   expect(grantAdmin).toHaveBeenCalledWith('u1');
   expect(await screen.findByText('Vesela is now an admin.')).toBeInTheDocument();
-  expect(listAdmins).toHaveBeenCalledTimes(2);
+  expect(listUsers).toHaveBeenCalledTimes(2);
 });
 
 it('doesn’t match the search “null” against people without a name', async () => {
@@ -108,7 +104,7 @@ it('revokes only after confirming', async () => {
   expect(revokeAdmin).toHaveBeenCalledWith('a1');
   expect(await screen.findByText('Bilyana is no longer an admin.')).toBeInTheDocument();
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-  expect(listAdmins).toHaveBeenCalledTimes(2);
+  expect(listUsers).toHaveBeenCalledTimes(2);
 });
 
 it('shows the server’s refusal', async () => {
@@ -121,14 +117,14 @@ it('shows the server’s refusal', async () => {
 
   expect(await screen.findByText('You don’t have permission to do this. Reload the page. If you think this is a mistake, write to the organizers.')).toBeInTheDocument();
   expect(screen.getByRole('alertdialog')).toBeInTheDocument();
-  expect(listAdmins).toHaveBeenCalledTimes(1);
+  expect(listUsers).toHaveBeenCalledTimes(1);
 });
 
 it('closes the question and reloads when the account to revoke was deleted meanwhile', async () => {
   vi.mocked(revokeAdmin).mockRejectedValue({ code: 'not_found' });
   const user = userEvent.setup();
   await renderPage();
-  vi.mocked(listAdmins).mockResolvedValue([ADMINS[0]]);
+  vi.mocked(listUsers).mockResolvedValue(USERS.filter((person) => person.id !== 'a1'));
 
   await user.click(within(rowOf('Bilyana')).getByRole('button', { name: 'REVOKE' }));
   await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'REVOKE' }));
@@ -155,7 +151,7 @@ it('reloads when the account to make an admin was deleted meanwhile, but not on 
 });
 
 it('explains a failed load and tries again', async () => {
-  vi.mocked(listAdmins).mockRejectedValueOnce({ code: 'forbidden' });
+  vi.mocked(listUsers).mockRejectedValueOnce({ code: 'forbidden' });
   const user = userEvent.setup();
   render(<ToastProvider><AdminAdminsPage /></ToastProvider>);
 

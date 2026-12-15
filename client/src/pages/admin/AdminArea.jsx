@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { useSession } from '../../hooks/useSession.jsx';
-import Badge from '../../ui/Badge.jsx';
 import Button from '../../ui/Button.jsx';
 import NotFoundPage from '../NotFoundPage.jsx';
 import AdminAdminsPage from './AdminAdminsPage.jsx';
@@ -18,8 +17,7 @@ import AdminTeamsPage from './AdminTeamsPage.jsx';
 import AdminTracksPage from './AdminTracksPage.jsx';
 import './Admin.css';
 
-// The admin sections, in menu order. One without `to` isn't built yet and shows as "soon":
-// its issue adds the page, a <Route> below and a `to` here.
+// The admin sections, in menu order. A new one needs its <Route> below too.
 const SECTIONS = [
   { key: 'dashboard', to: '/admin', end: true },
   { key: 'settings', to: '/admin/settings' },
@@ -85,16 +83,9 @@ function AdminMenu({ sections }) {
       <ul id="admin-sections" className="admin__sections">
         {sections.map((section) => (
           <li key={section.key}>
-            {section.to ? (
-              <NavLink to={section.to} end={section.end} className="admin__section">
-                {t(`admin.sections.${section.key}`)}
-              </NavLink>
-            ) : (
-              <span className="admin__section admin__section--soon" aria-disabled="true">
-                {t(`admin.sections.${section.key}`)}
-                <Badge tone="outline">{t('admin.soon')}</Badge>
-              </span>
-            )}
+            <NavLink to={section.to} end={section.end} className="admin__section">
+              {t(`admin.sections.${section.key}`)}
+            </NavLink>
           </li>
         ))}
       </ul>

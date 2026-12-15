@@ -7,10 +7,10 @@ import {
   deleteTeam,
   getIncompleteTeams,
   listTeams,
-  listTracks,
   listUsers,
   mentorsApi,
   removeTeamMember,
+  tracksApi,
   updateTeam,
 } from '../../api/adminApi.js';
 import i18n from '../../i18n/i18n.js';
@@ -20,7 +20,7 @@ import AdminTeamsPage from './AdminTeamsPage.jsx';
 vi.mock('../../api/adminApi.js', () => ({
   listTeams: vi.fn(),
   listUsers: vi.fn(),
-  listTracks: vi.fn(),
+  tracksApi: { list: vi.fn() },
   mentorsApi: { list: vi.fn() },
   getIncompleteTeams: vi.fn(),
   createTeam: vi.fn(),
@@ -92,7 +92,7 @@ beforeAll(() => i18n.changeLanguage('en'));
 beforeEach(() => {
   vi.mocked(listTeams).mockReset().mockResolvedValue(TEAMS);
   vi.mocked(listUsers).mockReset().mockResolvedValue(USERS);
-  vi.mocked(listTracks).mockReset().mockResolvedValue([{ id: 'health', nameBg: 'Здраве', nameEn: 'Health' }]);
+  vi.mocked(tracksApi.list).mockReset().mockResolvedValue([{ id: 'health', nameBg: 'Здраве', nameEn: 'Health' }]);
   vi.mocked(mentorsApi.list).mockReset().mockResolvedValue(MENTORS);
   vi.mocked(getIncompleteTeams).mockReset().mockResolvedValue(INCOMPLETE);
   for (const call of [createTeam, updateTeam, deleteTeam, addTeamMember, removeTeamMember]) vi.mocked(call).mockReset().mockResolvedValue({});

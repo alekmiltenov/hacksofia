@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { createTeam, deleteTeam, getIncompleteTeams, listTeams, listTracks, listUsers, mentorsApi, updateTeam } from '../../api/adminApi.js';
+import { createTeam, deleteTeam, getIncompleteTeams, listTeams, listUsers, mentorsApi, tracksApi, updateTeam } from '../../api/adminApi.js';
 import { useApi } from '../../hooks/useApi.js';
 import { localized, personErrorMessage, personName } from '../../i18n/format.js';
 import Badge from '../../ui/Badge.jsx';
@@ -38,17 +38,6 @@ export default function AdminTeamsPage() {
     throw error;
   };
 
-  const texts = {
-    title: t('admin.teams.title'),
-    description: t('admin.teams.description'),
-    caption: t('admin.teams.caption'),
-    add: t('admin.teams.new'),
-    addTitle: t('admin.teams.addTitle'),
-    editTitle: t('admin.teams.editTitle'),
-    deleteTitle: t('admin.teams.deleteTitle'),
-    deleteText: (team) => t('admin.teams.deleteText', { name: team.name, count: team.members.length }),
-    empty: t('admin.teams.empty'),
-  };
   const columns = [
     { key: 'name', label: t('admin.teams.name'), sortable: true },
     { key: 'leader', label: t('admin.teams.leader'), sortable: true, sortValue: leaderName, render: leaderName },
@@ -72,7 +61,8 @@ export default function AdminTeamsPage() {
   return (
     <TeamChoices.Provider value={{ choices, error: choicesError, isLoading, retry: reloadAll }}>
       <AdminResource
-        texts={texts}
+        section="teams"
+        deleteText={(team) => t('admin.teams.deleteText', { name: team.name, count: team.members.length })}
         load={loadTeams}
         columns={columns}
         searchText={(team) => [team.name, ...team.members.map((member) => member.name)].join(' ')}
@@ -105,7 +95,7 @@ function ProjectBadge({ team }) {
 
 // Everything the forms, the members dialog and the matching view choose from
 async function loadChoices() {
-  const [teams, users, tracks, mentors, incomplete] = await Promise.all([listTeams(), listUsers(), listTracks(), mentorsApi.list(), getIncompleteTeams()]);
+  const [teams, users, tracks, mentors, incomplete] = await Promise.all([listTeams(), listUsers(), tracksApi.list(), mentorsApi.list(), getIncompleteTeams()]);
   return { teams, users, tracks, mentors, incomplete };
 }
 

@@ -156,6 +156,9 @@ it('previews the photo in the form, and says when there is nothing to show', asy
   expect(within(dialog).queryByText('No preview')).not.toBeInTheDocument();
   await user.type(url, 'http://example.com/a.png');
   expect(within(dialog).getByText('No preview')).toBeInTheDocument();
+  await user.clear(url);
+  await user.type(url, 'HTTPS://example.com/a.png');
+  expect(preview()).toHaveAttribute('src', 'HTTPS://example.com/a.png');
 });
 
 it('deletes after confirming, saying how many teams lose their mentor', async () => {
