@@ -247,7 +247,7 @@ it.each([
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Pick Vera as the mentor' })).toBeDisabled();
   expect(screen.getByText(/0 free spots/)).toBeInTheDocument();
-  expectFocusNear(screen.getByText(message)); // the opener is disabled now
+  await vi.waitFor(() => expectFocusNear(screen.getByText(message))); // the opener is disabled now
 });
 
 it('shows the hidden mentor’s 404 and leaves focus with the result when the mentor leaves the list', async () => {
