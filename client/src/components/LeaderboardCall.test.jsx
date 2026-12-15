@@ -13,7 +13,7 @@ vi.mock('../hooks/useEventContent.jsx', () => ({ useEventContent: vi.fn() }));
 vi.mock('../hooks/useSession.jsx', () => ({ useSession: () => ({ user: null, team: null }) }));
 
 const renderLinks = (leaderboardPublished) => {
-  vi.mocked(useEventContent).mockReturnValue({ leaderboardPublished });
+  vi.mocked(useEventContent).mockReturnValue({ leaderboardPublished, signUp: { isOpen: true } });
   render(<MemoryRouter><ToastProvider><Nav /><LeaderboardCall /></ToastProvider></MemoryRouter>);
 };
 

@@ -4,6 +4,7 @@ import { getTracks } from '../../api/hackathonApi.js';
 import { updateTeam } from '../../api/teamApi.js';
 import { useApi } from '../../hooks/useApi.js';
 import { errorMessage, localized } from '../../i18n/format.js';
+import { keepTyped } from '../../utils/keepTyped.js';
 import Alert from '../../ui/Alert.jsx';
 import Button from '../../ui/Button.jsx';
 import Field from '../../ui/Field.jsx';
@@ -44,10 +45,11 @@ export default function TeamSettings({ team, onSaved }) {
       return;
     }
     setIsSaving(true);
+    const submitted = form;
     try {
       const next = toForm(await send(() => updateTeam(team.id, toBody(changes))));
       setSaved(next);
-      setForm(next);
+      setForm((current) => keepTyped(current, submitted, next));
       showToast(t('teamTools.settings.saved'), { tone: 'success' });
       await onSaved();
     } catch (caught) {

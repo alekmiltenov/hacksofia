@@ -95,6 +95,18 @@ it('asks a visitor to sign in and remembers the link once they go to sign in', a
   expect(takeAfterSignIn()).toBe('/join/tok-1');
 });
 
+it('asks before joining when someone signs in in another tab while the page shows "Sign in first"', async () => {
+  vi.mocked(getMe).mockResolvedValue(SIGNED_OUT);
+  renderPage();
+  await screen.findByRole('heading', { level: 1, name: 'Sign in first' });
+
+  vi.mocked(getMe).mockResolvedValue(signedIn());
+  await act(async () => document.dispatchEvent(new Event('visibilitychange')));
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'Join this team?' })).toBeInTheDocument();
+  expect(joinWithInviteLink).not.toHaveBeenCalled();
+});
+
 it('back from signing in, asks before joining: the person signed in may not be who opened the link', async () => {
   vi.mocked(joinWithInviteLink).mockResolvedValue({ id: 't5', name: 'Rakia' });
   renderPage(AFTER_SIGN_IN);

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { updateMe } from '../../api/hackathonApi.js';
 import { useSession } from '../../hooks/useSession.jsx';
+import { errorMessage } from '../../i18n/format.js';
+import { useToast } from '../../ui/Toast.jsx';
 import { decodeDoodle } from '../../utils/doodle.js';
 
 const HISTORY_LIMIT = 100;
@@ -10,7 +12,8 @@ const NO_AVATAR = 'none'; // the draft when the unsaved change is "no avatar"
 // above its tabs, so switching tabs keeps both. Until it's saved, it's also kept in this browser's localStorage,
 // so a reload or a closed tab doesn't lose it.
 export function useAvatarDraft(user) {
-  const { refresh } = useSession();
+  const { refresh, checkSignedInAs } = useSession();
+  const showToast = useToast();
   const storageKey = draftKey(user.id);
   const sessionAvatar = user.avatar ?? null;
   const [sessionSeen, setSessionSeen] = useState(sessionAvatar);
@@ -54,12 +57,15 @@ export function useAvatarDraft(user) {
     setStatus('saving');
     setError(null);
     try {
+      await checkSignedInAs(user.id); // another tab may have switched accounts
       const me = await updateMe({ avatar });
       setSaved(me.user.avatar ?? null);
       if (avatar === null) change(null);
       setStatus('idle');
       setIsRestored(false);
     } catch (caught) {
+      // The page now shows the other account, so an error shown here would be lost
+      if (caught.code === 'account_changed') showToast(errorMessage(caught.code), { tone: 'error' });
       setError(caught);
       setStatus('error');
       return false;

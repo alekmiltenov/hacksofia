@@ -409,7 +409,7 @@
       "text": "Deletes the team and its project. Every member is left without a team.",
       "button": "DELETE TEAM",
       "confirmTitle": "Delete {{name}}?",
-      "confirmText": "This can’t be undone. The project, join requests and invitations are deleted too, and every member is left without a team.",
+      "confirmText": "This can’t be undone. The project, the join requests and invitations, and any result on the leaderboard are deleted too, and every member is left without a team.",
       "confirm": "DELETE",
       "done": "The team {{name}} was deleted."
     }
@@ -540,7 +540,7 @@
       "githubHint": "Optional. Just the username, like ana-petrova.",
       "skillsHint": "Pick at least one.",
       "emailHint": "You sign in with it. Only the organizers can change it.",
-      "phoneHint": "7–15 digits with no spaces, like +359888123456.",
+      "phoneHint": "7–15 digits, like +359 88 812 3456. Spaces and dashes are fine.",
       "fixFields_one": "Fix {{count}} field to save",
       "fixFields_other": "Fix {{count}} fields to save",
       "errorLine": "{{field}}: {{message}}",
@@ -1001,8 +1001,8 @@
       "addTitle": "New team",
       "editTitle": "Edit team",
       "deleteTitle": "Delete this team?",
-      "deleteText_one": "“{{name}}” and its project are deleted. Its {{count}} member stays, without a team.",
-      "deleteText_other": "“{{name}}” and its project are deleted. Its {{count}} members stay, without a team.",
+      "deleteText_one": "“{{name}}”, its project and its leaderboard result are deleted. Its {{count}} member stays, without a team.",
+      "deleteText_other": "“{{name}}”, its project and its leaderboard result are deleted. Its {{count}} members stay, without a team.",
       "empty": "No teams yet",
       "name": "Name",
       "leader": "Leader",
