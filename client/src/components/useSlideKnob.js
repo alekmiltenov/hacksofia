@@ -77,7 +77,7 @@ export function useSlideKnob({ armed, booting, onSlideComplete }) {
       s.raf = 0;
       stopWatching();
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   // the status text sits in the free space right of the knob, so it needs the knob's width
   useLayoutEffect(() => {
@@ -94,7 +94,7 @@ export function useSlideKnob({ armed, booting, onSlideComplete }) {
   // when the form becomes unfilled again, or a send failed (the rail is armed again then), the knob slides home
   useEffect(() => {
     if (!booting && sim.current.x > 0) { sim.current.target = 0; run(); }
-  }, [armed, booting]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [armed, booting]);
 
   const onPointerDown = (e) => {
     if (!armed || booting || e.button > 0) return;

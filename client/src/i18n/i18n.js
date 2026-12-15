@@ -24,7 +24,8 @@ i18n.use(initReactI18next).init({
 export default i18n;
 
 export function setLanguage(language) {
-  i18n.changeLanguage(language);
+  // Not when it's on already: languageChanged would put the site's own title over the page's
+  if (language !== i18n.language) i18n.changeLanguage(language);
   try {
     localStorage.setItem(STORAGE_KEY, language);
   } catch {

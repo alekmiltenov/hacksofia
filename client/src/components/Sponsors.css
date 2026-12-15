@@ -92,7 +92,7 @@
 .sponsors__partner { flex: none; padding: 0 28px; font-size: 14px; font-weight: 700; letter-spacing: 0.1em; line-height: 56px; color: var(--text-4); }
 .sponsors__partner-logo { vertical-align: middle; max-width: 140px; max-height: 40px; object-fit: contain; }
 .sponsors a.sponsors__partner { text-decoration: none; }
-.sponsors a.sponsors__partner:hover { color: var(--text); }
+.sponsors a.sponsors__partner:hover { color: var(--white); }
 .sponsors__partner i { font-style: normal; color: var(--accent); }
 
 /* Without motion the strip stands still: let it scroll so every link can be reached, and drop the second copy. */

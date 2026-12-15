@@ -435,10 +435,6 @@ async function inviteFea(user) {
   await user.selectOptions(screen.getByLabelText('Participant without a team'), 'free');
   await click(user, 'INVITE');
 }
-async function clickAndConfirm(user, name, confirmName) {
-  await click(user, name);
-  await user.click(await screen.findByRole('button', { name: confirmName }));
-}
 
 it.each([
   ['accepting a join request', 403, answerJoinRequest, (user) => click(user, 'ACCEPT')],

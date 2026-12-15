@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
-import i18n from '../i18n/i18n.js';
+import i18n, { setLanguage } from '../i18n/i18n.js';
 import PageHeader from '../ui/PageHeader.jsx';
 import { usePageTitle } from './usePageTitle.js';
 
@@ -59,5 +59,12 @@ describe('usePageTitle', () => {
     expect(document.title).toBe('Alpha · HackSofia');
     act(() => go('/'));
     expect(document.title).toBe(i18n.t('meta.title'));
+  });
+
+  it('keeps the title when the language that is already on is picked', () => {
+    renderSite();
+    act(() => go('/teams'));
+    act(() => setLanguage('en'));
+    expect(document.title).toBe('Teams · HackSofia');
   });
 });
