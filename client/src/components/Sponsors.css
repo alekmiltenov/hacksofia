@@ -19,7 +19,7 @@
 }
 .headline-sponsor__text { position: relative; flex: 1 1 320px; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; padding: clamp(24px, 4vw, 44px); }
 .headline-sponsor__badge { align-self: flex-start; }
-.headline-sponsor__name { display: block; font-size: clamp(30px, 3.6vw, 52px); line-height: 0.94; }
+.headline-sponsor__name { display: block; font-size: clamp(30px, 3.6vw, 52px); line-height: 0.94; overflow-wrap: anywhere; }
 .headline-sponsor__stage {
   --turn-y: 14deg; /* lean at full tilt; phones get less (below) */
   --turn-x: 10deg;
