@@ -1,6 +1,5 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { getEventSettings, getMe, getMentors, getTeam, getTracks, listPeopleLookingForTeam } from '../../api/hackathonApi.js';
@@ -70,9 +69,8 @@ const HANDED_OVER = { ...TEAM, members: [{ ...TEAM.members[0], isLeader: false }
 
 // Like the team page: the tools' onChange loads the team again
 function Page() {
-  const [version, setVersion] = useState(0);
-  const { data: team } = useApi(() => getTeam('t1'), [version]);
-  return team && <TeamTools team={team} onChange={() => setVersion((v) => v + 1)} />;
+  const { data: team, reload } = useApi(() => getTeam('t1'), []);
+  return team && <TeamTools team={team} onChange={reload} />;
 }
 
 function SessionTeam() {
