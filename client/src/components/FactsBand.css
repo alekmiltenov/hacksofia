@@ -22,7 +22,7 @@
   padding: 18px 18px 4px 0;
   opacity: 0;
   transform: translateY(26px);
-  transition: opacity 0.5s, transform 0.6s cubic-bezier(0.2, 1.4, 0.4, 1);
+  transition: opacity 0.5s, transform 0.6s var(--ease-pop);
 }
 .facts__item + .facts__item { padding-left: 18px; border-left: var(--border-3) solid var(--black); }
 .facts__grid--visible .facts__item { opacity: 1; transform: none; }
@@ -39,7 +39,7 @@
   padding: 0 0 clamp(30px, 4vw, 44px);
   opacity: 0;
   transform: translateY(26px);
-  transition: opacity 0.5s, transform 0.6s cubic-bezier(0.2, 1.4, 0.4, 1);
+  transition: opacity 0.5s, transform 0.6s var(--ease-pop);
 }
 .facts__hero--visible { opacity: 1; transform: none; }
 

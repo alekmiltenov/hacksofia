@@ -34,8 +34,8 @@
   transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 .hall__seats { display: flex; gap: 5px; min-height: 13px; }
-.hall__seat { display: block; width: 13px; height: 13px; box-sizing: border-box; border: 2px solid var(--accent); border-radius: 50% 50% var(--radius-s) var(--radius-s); }
-.hall__seat--flip { border-radius: var(--radius-s) var(--radius-s) 50% 50%; }
+.hall__seat { display: block; width: 13px; height: 13px; box-sizing: border-box; border: 2px solid var(--accent); border-radius: 50% 50% 3px 3px; }
+.hall__seat--flip { border-radius: 3px 3px 50% 50%; }
 .hall__seat--in { background: var(--accent); }
 .hall__slab {
   display: block;
