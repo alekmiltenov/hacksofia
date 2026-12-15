@@ -24,6 +24,7 @@ describe('API middleware', () => {
       .send('{"name":');
 
     expect(response.status).toBe(400);
+    expect(response.get('Cache-Control')).toBe('no-store');
     expect(response.body).toEqual({
       error: 'validation_failed',
       message: 'The request body is malformed or cannot be read.',
