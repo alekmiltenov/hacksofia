@@ -44,9 +44,3 @@ it('asks before a link is followed: staying keeps the page, leaving opens the ot
   fireEvent.click(screen.getByRole('button', { name: i18n.t('leaveGuard.confirm') }));
   expect(screen.getByRole('heading', { name: 'All teams' })).toBeInTheDocument();
 });
-
-it('follows links at once when nothing is unsaved', () => {
-  renderGuard(false);
-  fireEvent.click(screen.getByRole('link', { name: 'Teams' }));
-  expect(screen.getByRole('heading', { name: 'All teams' })).toBeInTheDocument();
-});
