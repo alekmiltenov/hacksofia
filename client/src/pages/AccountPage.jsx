@@ -93,7 +93,8 @@ function Account({ user, hasTeam }) {
           <Section key={part.id} id={`account-${part.id}`} title={part.label} onFocus={() => setTab(part.id)}>{part.content}</Section>
         ))
       ) : (
-        <Tabs label={t('account.tabs.label')} tabs={parts} value={tab} onChange={setTab} />
+        // A tab's panel has no heading of its own, so its sections would jump from the title to the third level
+        <Tabs label={t('account.tabs.label')} tabs={parts.map((part) => ({ ...part, content: <><h2 className="visually-hidden">{part.label}</h2>{part.content}</> }))} value={tab} onChange={setTab} />
       )}
       <LeaveGuard isBlocking={avatarDraft.isDirty}>{t('account.leave.avatar')}</LeaveGuard>
     </section>

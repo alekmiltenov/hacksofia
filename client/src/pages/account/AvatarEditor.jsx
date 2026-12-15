@@ -74,7 +74,8 @@ export default function AvatarEditor({ user, draft }) {
             onDraw={(drawn) => draft.change(encodeDoodle(drawn))}
             role="img"
             tabIndex={0}
-            aria-label={t('account.avatar.board', { count: dotCount })}
+            // With no avatar the board shows the plain figure, whose dots aren't a drawing
+            aria-label={draft.avatar === null ? t('account.avatar.boardEmpty') : t('account.avatar.board', { count: dotCount })}
             aria-describedby={hintId}
           />
           <p id={hintId} className="avatar-editor__hint">{t('account.avatar.hint')}</p>

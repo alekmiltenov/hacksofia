@@ -49,6 +49,8 @@ it('shows places, awards and notes in order, with team names linking to their pa
   expect(first).toHaveTextContent('92 points');
   expect(within(second).getByRole('link', { name: 'Bytes' })).toHaveAttribute('href', '/teams/b');
   expect(second).toHaveTextContent('Дизайн');
+  expect(within(second).getByText('Дизайн')).toHaveAttribute('lang', 'bg'); // no English award: the Bulgarian one is marked
+  expect(within(first).getByText('Grand prize')).not.toHaveAttribute('lang');
   expect(second).not.toHaveTextContent('Place');
 });
 

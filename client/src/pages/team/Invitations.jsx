@@ -64,7 +64,7 @@ export default function Invitations({ teamId, memberCount, onChange }) {
     <div className="team-tools__stack">
       <form className="team-tools__inline" onSubmit={(event) => sendInvitation(event, selected)}>
         <Field id="team-invitee" label={t('teamTools.invitations.who')} hint={options.length === 0 ? t('teamTools.invitations.nobody') : undefined}>
-          <Select options={options} placeholder={t('teamTools.invitations.pick')} value={selected} onChange={(event) => setUserId(event.target.value)} />
+          <Select options={options} disabled={options.length === 0} placeholder={t('teamTools.invitations.pick')} value={selected} onChange={(event) => setUserId(event.target.value)} />
         </Field>
         <Button type="submit" disabled={!selected} loading={busyId === selected && selected !== ''}>{t('teamTools.invitations.invite')}</Button>
       </form>

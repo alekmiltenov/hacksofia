@@ -29,9 +29,9 @@
   --grey-line: color-mix(in srgb, var(--white) 8%, var(--black));
   --grey-border: color-mix(in srgb, var(--white) 15%, var(--black));
   --grey-text: color-mix(in srgb, var(--white) 62%, var(--black));
-  --text-2: color-mix(in srgb, var(--white) 80%, var(--black)); /* secondary text */
-  --text-3: color-mix(in srgb, var(--white) 60%, var(--black)); /* labels, meta */
-  --text-4: color-mix(in srgb, var(--white) 50%, var(--black)); /* dim labels */
+  --text-2: color-mix(in srgb, var(--white) 84%, var(--black)); /* secondary text */
+  --text-3: color-mix(in srgb, var(--white) 74%, var(--black)); /* labels, meta */
+  --text-4: color-mix(in srgb, var(--white) 65%, var(--black)); /* dim labels. 65% and up is what keeps 4.5:1 on a light page and its panels; text-3 and text-2 stay above it */
   --line-1: color-mix(in srgb, var(--white) 13%, var(--black));
   --line-2: color-mix(in srgb, var(--white) 20%, var(--black));
   --surface: color-mix(in srgb, var(--white) 4%, var(--black)); /* panels a step off the page */

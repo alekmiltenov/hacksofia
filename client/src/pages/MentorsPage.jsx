@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getEventSettings, getJudges, getMentors } from '../api/hackathonApi.js';
 import { useApi } from '../hooks/useApi.js';
-import { errorMessage, formatDate, localized } from '../i18n/format.js';
+import { errorMessage, fallbackLang, formatDate, localized } from '../i18n/format.js';
 import Alert from '../ui/Alert.jsx';
 import Badge from '../ui/Badge.jsx';
 import EmptyState from '../ui/EmptyState.jsx';
@@ -97,7 +97,7 @@ function MentorCard({ mentor }) {
     >
       <dl className="mentors__facts">
         <dt>{t('mentors.expertise')}</dt>
-        <dd>{localized(mentor, 'expertise')}</dd>
+        <dd lang={fallbackLang(mentor, 'expertise')}>{localized(mentor, 'expertise')}</dd>
         {mentor.contact && (
           <>
             <dt>{t('mentors.contact')}</dt>

@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { getLeaderboard } from '../api/hackathonApi.js';
 import { useApi } from '../hooks/useApi.js';
-import { errorMessage, localized } from '../i18n/format.js';
+import { errorMessage, fallbackLang, localized } from '../i18n/format.js';
 import Card from '../ui/Card.jsx';
 import EmptyState from '../ui/EmptyState.jsx';
 import PageHeader from '../ui/PageHeader.jsx';
@@ -53,7 +53,7 @@ function Entry({ result }) {
           <p className="leaderboard__place font-display" aria-hidden="true">★</p>
         )}
         <div>
-          {award && <p className="leaderboard__award font-mono">{award}</p>}
+          {award && <p className="leaderboard__award font-mono" lang={fallbackLang(result, 'award')}>{award}</p>}
           <h2 className="leaderboard__team font-display">
             <Link to={`/teams/${result.teamId}`}>{result.teamName}</Link>
           </h2>

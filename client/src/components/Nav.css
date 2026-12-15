@@ -105,3 +105,11 @@
   .nav__menu-button { flex-shrink: 0; }
   .nav--open .nav__sheet { display: block; }
 }
+
+/* On a 320 px phone MY ACCOUNT only fits when the logo, the gaps, the padding and the type are all a little smaller */
+@media (max-width: 360px) {
+  .nav__bar { column-gap: var(--space-2); }
+  .nav__logo { min-width: 96px; }
+  .nav .nav__register { padding-inline: var(--space-2); font-size: 12px; }
+  .nav__register-label { max-width: 10em; letter-spacing: 0; }
+}

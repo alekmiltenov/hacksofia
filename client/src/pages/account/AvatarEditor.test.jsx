@@ -84,6 +84,7 @@ it('starts from the plain figure and saves a drawing with Save', async () => {
   await open();
   expect(screen.getByText('No avatar yet. Your team’s page shows the plain figure.')).toBeInTheDocument();
   expect(button('SAVE AVATAR')).toHaveAttribute('aria-disabled', 'true');
+  expect(board()).toHaveAccessibleName(expect.stringContaining('nothing drawn yet'));
 
   await userEvent.click(button('CLEAR'));
   drawLine([1, 1], [11, 1]); // the top row, cells 0 to 4

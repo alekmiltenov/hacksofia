@@ -15,7 +15,7 @@ async function renderPage(kind, language) {
 it.each([
   ['privacy', 'en', 'Privacy policy', /still writing/],
   ['rules', 'en', 'Event rules', /still writing/],
-  ['privacy', 'bg', 'Политика за поверителност', /Още пишем/],
+  ['privacy', 'bg', 'Политика за пове\u00adрител\u00adност', /Още пишем/],
   ['rules', 'bg', 'Правила на събитието', /Още пишем/],
 ])('shows the %s page in %s with a way to ask questions', async (kind, language, title, text) => {
   await renderPage(kind, language);

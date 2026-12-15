@@ -2,7 +2,8 @@
 .leaderboard__list { display: grid; gap: var(--space-5); max-width: 900px; margin: 0; padding: 0; list-style: none; }
 .leaderboard__entry { display: grid; grid-template-columns: 2.2em minmax(0, 1fr); align-items: start; gap: var(--space-4); overflow-wrap: anywhere; }
 .leaderboard__place { margin: 0; font-size: var(--type-display-l); line-height: var(--leading-display); color: var(--accent); }
-.leaderboard__award { margin: 0 0 var(--space-2); font-size: var(--type-label); font-weight: 700; letter-spacing: var(--tracking-mono); text-transform: uppercase; color: var(--accent); }
+/* a little toward the text colour: the plain accent of the Blue theme is 4.3:1 on the card */
+.leaderboard__award { margin: 0 0 var(--space-2); font-size: var(--type-label); font-weight: 700; letter-spacing: var(--tracking-mono); text-transform: uppercase; color: color-mix(in srgb, var(--accent) 90%, var(--white)); }
 .leaderboard__team { margin: 0; font-size: var(--type-display-m); line-height: var(--leading-tight); text-transform: uppercase; }
 .leaderboard__team a { text-decoration: none; }
 .leaderboard__team a:hover { text-decoration: underline; text-underline-offset: 5px; }
