@@ -41,10 +41,13 @@ export default function RegisterTicket() {
   });
   useProfileStepAfterGoogle(session);
 
-  // The form's button is replaced by the notice, and the notice by the form again: focus follows, not falling to the page
+  // The form's button is replaced by the notice, and the notice by the form again: focus follows, but only if it fell to
+  // the page. Someone who moved on meanwhile stays where they are, and a sign-in from another tab leaves no notice.
   useEffect(() => {
-    if (status === 'sent') doneRef.current.focus();
-    else if (wasSent.current) emailRef.current.focus();
+    if (document.activeElement === document.body) {
+      if (status === 'sent') doneRef.current?.focus();
+      else if (wasSent.current) emailRef.current.focus();
+    }
     wasSent.current = status === 'sent';
   }, [status]);
 

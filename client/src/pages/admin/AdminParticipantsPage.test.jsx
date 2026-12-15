@@ -44,14 +44,14 @@ const names = () => screen.getAllByRole('row').slice(1).map((row) => within(row)
 const rowOf = (name) => screen.getByRole('cell', { name: new RegExp(`^${name}(@|$)`) }).closest('tr');
 
 async function openEdit(user, name) {
-  await user.click(within(rowOf(name)).getByRole('button', { name: 'EDIT' }));
+  await user.click(within(rowOf(name)).getByRole('button', { name: /^EDIT/ }));
   return screen.getByRole('dialog', { name: 'Edit participant' });
 }
 
 async function renderPage(role = 'master_admin') {
   vi.mocked(useSession).mockReturnValue({ user: { role } });
   render(<ToastProvider><AdminParticipantsPage /></ToastProvider>);
-  await screen.findByRole('cell', { name: /^Ana Petrova(@|$)/ });
+  await screen.findByRole('cell', { name: /^Ana Petrova/ });
 }
 
 beforeAll(() => i18n.changeLanguage('en'));
@@ -87,6 +87,13 @@ it('lists everyone with their private details, team, role and profile state', as
   expect(within(rowOf('Unnamed hacker')).getByText('INCOMPLETE')).toBeInTheDocument();
   expect(within(rowOf('Master')).getByText('Master admin')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /NEW/ })).not.toBeInTheDocument();
+});
+
+it('names EDIT and DELETE after the person, or after the email when the profile has no name', async () => {
+  await renderPage();
+
+  expect(screen.getByRole('button', { name: 'EDIT Ana Petrova' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'DELETE new@example.test' })).toBeInTheDocument();
 });
 
 it('filters by no team, incomplete profile, role, grade, skill and T-shirt size, together with the search', async () => {
@@ -207,7 +214,7 @@ it('keeps the master admin’s email read-only and explains a refused delete', a
   expect(email).toHaveAccessibleDescription(expect.stringContaining('set on the server'));
   await user.click(within(dialog).getByRole('button', { name: 'CANCEL' }));
 
-  await user.click(within(rowOf('Master')).getByRole('button', { name: 'DELETE' }));
+  await user.click(within(rowOf('Master')).getByRole('button', { name: /^DELETE/ }));
   const confirm = screen.getByRole('alertdialog', { name: 'Delete this account?' });
   expect(confirm).toHaveTextContent('is the master admin. That account is protected');
   await user.click(within(confirm).getByRole('button', { name: 'DELETE' }));
@@ -229,7 +236,7 @@ it('explains why a leader with other members can’t be deleted yet', async () =
   const user = userEvent.setup();
   await renderPage();
 
-  await user.click(within(rowOf('Ana Petrova')).getByRole('button', { name: 'DELETE' }));
+  await user.click(within(rowOf('Ana Petrova')).getByRole('button', { name: /^DELETE/ }));
   const confirm = screen.getByRole('alertdialog', { name: 'Delete this account?' });
   expect(confirm).toHaveTextContent('Ana Petrova (ana@example.test) loses the account');
   await user.click(within(confirm).getByRole('button', { name: 'DELETE' }));
@@ -242,7 +249,7 @@ it('deletes an account after confirming', async () => {
   const user = userEvent.setup();
   await renderPage();
 
-  await user.click(within(rowOf('Boris Admin')).getByRole('button', { name: 'DELETE' }));
+  await user.click(within(rowOf('Boris Admin')).getByRole('button', { name: /^DELETE/ }));
   await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'DELETE' }));
 
   expect(deleteUser).toHaveBeenCalledWith('u3');

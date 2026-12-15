@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFocusAfterRemoval } from '../../hooks/useFocusAfterRemoval.js';
 import { errorMessage } from '../../i18n/format.js';
@@ -52,7 +52,6 @@ export default function AdminResource({
   const isMoving = useRef(false);
   const latestReload = useRef(0);
   const movedBy = useRef(null); // the move button to focus again once the list reloads
-  const baseId = useId();
   const tableRef = useRef(null);
   const markRemoving = useFocusAfterRemoval(tableRef, 'tbody tr');
 
@@ -136,29 +135,29 @@ export default function AdminResource({
     key: 'actions',
     label: t('admin.resource.actions'),
     align: 'end',
-    render: (item) => {
-      const nameId = `${baseId}-${item.id}`;
-      return (
-        <span className="admin__row-actions">
-          {reorder && [-1, 1].map((step) => (
-            <IconButton
-              key={step}
-              size="s"
-              variant="outline"
-              label={(step < 0 ? moveUp : moveDown)(item)}
-              // among search matches "up" wouldn't say which place the item moves to
-              disabled={needle !== '' || !items[items.indexOf(item) + step]}
-              onClick={(event) => move(item, step, event.currentTarget)}
-            >
-              {step < 0 ? '↑' : '↓'}
-            </IconButton>
-          ))}
-          <Button size="s" variant="outline" aria-describedby={nameId} onClick={() => setEditing({ item })}>{t('admin.resource.edit')}</Button>
-          <Button size="s" variant="danger" aria-describedby={nameId} onClick={(event) => askDelete(item, event.currentTarget)}>{t('admin.resource.delete')}</Button>
-          <span id={nameId} className="visually-hidden">{itemName(item)}</span>
-        </span>
-      );
-    },
+    render: (item) => (
+      <span className="admin__row-actions">
+        {reorder && [-1, 1].map((step) => (
+          <IconButton
+            key={step}
+            size="s"
+            variant="outline"
+            label={(step < 0 ? moveUp : moveDown)(item)}
+            // among search matches "up" wouldn't say which place the item moves to
+            disabled={needle !== '' || !items[items.indexOf(item) + step]}
+            onClick={(event) => move(item, step, event.currentTarget)}
+          >
+            {step < 0 ? '↑' : '↓'}
+          </IconButton>
+        ))}
+        <Button size="s" variant="outline" aria-label={t('admin.resource.editFor', { name: itemName(item) })} onClick={() => setEditing({ item })}>
+          {t('admin.resource.edit')}
+        </Button>
+        <Button size="s" variant="danger" aria-label={t('admin.resource.deleteFor', { name: itemName(item) })} onClick={(event) => askDelete(item, event.currentTarget)}>
+          {t('admin.resource.delete')}
+        </Button>
+      </span>
+    ),
   };
 
   return (

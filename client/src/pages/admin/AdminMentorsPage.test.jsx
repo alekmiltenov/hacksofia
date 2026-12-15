@@ -24,17 +24,16 @@ const IVA = {
 };
 const PETAR = { ...IVA, id: 'm2', name: 'Petar', company: null, expertiseEn: null, photoUrl: null, isVisible: false, teamCount: 0 };
 
-// the first match is the name cell: the actions cell repeats the name for screen readers
-const rowOf = (name) => screen.getAllByText(name)[0].closest('tr');
+const rowOf = (name) => screen.getByText(name).closest('tr');
 const writes = () => vi.mocked(request).mock.calls.filter(([, options]) => options);
 
 async function renderPage() {
   render(<ToastProvider><AdminMentorsPage /></ToastProvider>);
-  await screen.findAllByText('Iva');
+  await screen.findByText('Iva');
 }
 
 async function openEdit(user, name) {
-  await user.click(within(rowOf(name)).getByRole('button', { name: 'EDIT' }));
+  await user.click(within(rowOf(name)).getByRole('button', { name: /^EDIT/ }));
   return screen.getByRole('dialog', { name: 'Edit mentor' });
 }
 
@@ -166,7 +165,7 @@ it('deletes after confirming, saying how many teams lose their mentor', async ()
   const user = userEvent.setup();
   await renderPage();
 
-  await user.click(within(rowOf('Iva')).getByRole('button', { name: 'DELETE' }));
+  await user.click(within(rowOf('Iva')).getByRole('button', { name: /^DELETE/ }));
   const confirm = screen.getByRole('alertdialog', { name: 'Delete this mentor?' });
   expect(confirm).toHaveTextContent('2 teams that picked this mentor are left without one');
   await user.click(within(confirm).getByRole('button', { name: 'DELETE' }));

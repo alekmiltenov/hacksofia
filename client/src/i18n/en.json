@@ -929,6 +929,8 @@
       "actions": "Actions",
       "edit": "EDIT",
       "delete": "DELETE",
+      "editFor": "EDIT {{name}}",
+      "deleteFor": "DELETE {{name}}",
       "save": "SAVE",
       "noMatches": "Nothing matches the search",
       "loadFailed": "We couldn’t load the list",

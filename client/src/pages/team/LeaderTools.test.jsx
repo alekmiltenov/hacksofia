@@ -208,6 +208,27 @@ it('asks before removing a member or handing the team over', async () => {
   expect(await screen.findByText('This no longer exists. Reload the page to see what changed.')).toBeInTheDocument();
 });
 
+it('moves focus to the next member after a removal, and to the list when none is left', async () => {
+  const user = userEvent.setup();
+  const [lea, mo, ia, lu] = [{ ...TEAM.members[0] }, ...['Mo', 'Ia', 'Lu'].map((name) => ({ ...person(name, name), isLeader: false }))];
+  renderTools(signedIn('leader'), { ...TEAM, members: [lea, mo, ia, lu] });
+  const handOverButton = (name) => screen.getByRole('button', { name: `Make ${name} the leader` });
+  async function remove(name, teamAfter) {
+    await user.click(await screen.findByRole('button', { name: `Remove ${name} from the team` }));
+    vi.mocked(getTeam).mockResolvedValue({ ...TEAM, members: teamAfter });
+    await user.click(confirm('REMOVE'));
+  }
+
+  await remove('Mo', [lea, ia, lu]);
+  await vi.waitFor(() => expect(handOverButton('Ia')).toHaveFocus());
+
+  await remove('Lu', [lea, ia]);
+  await vi.waitFor(() => expect(handOverButton('Ia')).toHaveFocus());
+
+  await remove('Ia', [lea]);
+  await vi.waitFor(() => expect(screen.getByText('You’re the only member so far.').closest('.team-tools__stack')).toHaveFocus());
+});
+
 it('keeps the remove dialog open while the request runs', async () => {
   const user = userEvent.setup();
   vi.mocked(removeMember).mockReturnValue(new Promise(() => {}));

@@ -17,14 +17,13 @@ export default function Dialog({
   size = 'm',
   role = 'dialog',
   initialFocusRef,
-  fallbackFocusRef,
 }) {
   const { t } = useTranslation();
   const backdropRef = useRef(null);
   const panelRef = useRef(null);
   const titleId = useId();
   const bodyId = useId();
-  useModal(open, backdropRef, panelRef, initialFocusRef, fallbackFocusRef);
+  useModal(open, backdropRef, panelRef, initialFocusRef);
   if (!open) return null;
 
   function onKeyDown(event) {
@@ -69,14 +68,12 @@ export default function Dialog({
 
 /**
  * While open: everything else on the page is inert (no focus, no clicks, hidden from screen readers),
- * the page doesn't scroll, and focus starts inside. On close all of it is undone and focus goes back to the opener, or,
- * if the opener is gone by then (a menu that closed), to the nearest control before it that is still there.
+ * the page doesn't scroll, and focus starts inside. On close all of it is undone and focus goes back to the opener.
  */
-function useModal(open, backdropRef, panelRef, initialFocusRef, fallbackFocusRef) {
+function useModal(open, backdropRef, panelRef, initialFocusRef) {
   useEffect(() => {
     if (!open) return undefined;
     const opener = document.activeElement;
-    const controlsBefore = getControlsBefore(opener, backdropRef.current);
     const { overflow } = document.body.style;
     document.body.style.overflow = 'hidden';
     // Only touch what isn't inert yet, so a nested dialog leaves the outer dialog's work alone on close.
@@ -92,17 +89,9 @@ function useModal(open, backdropRef, panelRef, initialFocusRef, fallbackFocusRef
     return () => {
       madeInert.forEach((el) => el.removeAttribute('inert'));
       document.body.style.overflow = overflow;
-      if (opener.isConnected) {
-        opener.focus?.();
-        return;
-      }
-      // Whatever removed the opener may place focus itself, in an effect of the same update: only if nobody did,
-      // move to fallbackFocusRef's element, or the nearest control before the opener
-      queueMicrotask(() => {
-        if (document.activeElement === document.body) (fallbackFocusRef?.current ?? controlsBefore.find((el) => el.isConnected))?.focus();
-      });
+      opener?.focus?.();
     };
-  }, [open, backdropRef, panelRef, initialFocusRef, fallbackFocusRef]);
+  }, [open, backdropRef, panelRef, initialFocusRef]);
 }
 
 /** Tab from the last control goes to the first, Shift+Tab from the first goes to the last. */
@@ -117,12 +106,6 @@ function keepTabInside(event, panel) {
   if (!next) return; // the browser moves between the controls in between
   event.preventDefault();
   next.focus();
-}
-
-/** The page's controls that come before `opener` in Tab order, nearest first. */
-function getControlsBefore(opener, backdrop) {
-  const controls = tabbables(document.body).filter((el) => !backdrop.contains(el));
-  return controls.slice(0, Math.max(controls.indexOf(opener), 0)).reverse();
 }
 
 /** The controls inside the panel that Tab can reach, in page order. */

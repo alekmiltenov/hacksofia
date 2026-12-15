@@ -22,7 +22,7 @@ export default function AdminParticipantsPage() {
   return (
     <AdminResource
       section="participants"
-      itemName={personName}
+      itemName={(user) => user.name || user.email}
       deleteText={(user) => t(`admin.participants.deleteText.${user.role}`, { name: personName(user), email: user.email })}
       canAdd={false}
       noMatches={t('admin.participants.noMatches')}
