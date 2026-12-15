@@ -16,24 +16,19 @@ export const SINGLE_TARGETS = ['settings', 'leaderboard'];
 /** A change the server made by itself (the timed repo snapshot), with no account behind it. */
 export const isAutomatic = ({ adminId }) => adminId === 'system';
 
-/** The before and after snapshots side by side. Nested objects (a team's project) become "project.title". */
-export function diffFields(before, after) {
+/** The fields that changed, before and after, and the erased ones. Nested objects (a team's project) become "project.title". */
+export function changedFields(before, after) {
   const from = flatten(before);
   const to = flatten(after);
   const fields = [...new Set([...Object.keys(from), ...Object.keys(to)])].sort();
-  return fields.map((field) => ({
-    field,
-    before: from[field],
-    after: to[field],
+  return fields
+    .map((field) => ({ field, before: from[field], after: to[field] }))
     // A missing field and a null one are both "not set"
-    isChanged: JSON.stringify(from[field] ?? null) !== JSON.stringify(to[field] ?? null),
-  }));
+    .filter((row) => isErased(row) || JSON.stringify(row.before ?? null) !== JSON.stringify(row.after ?? null));
 }
 
 /** An erased value reads the same before and after, so whether it changed can't be told. */
-export function hasErasedValues(rows) {
-  return rows.some((row) => row.before === DELETED || row.after === DELETED);
-}
+export const isErased = (row) => row.before === DELETED || row.after === DELETED;
 
 /** id → name: the accounts and teams that exist now, then what snapshots call everything else. */
 export function namesById(entries, users) {

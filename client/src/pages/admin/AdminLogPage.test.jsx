@@ -41,7 +41,7 @@ const ENTRIES = [
     targetType: 'team',
     targetId: 'tm2',
     before: null,
-    after: { name: 'Banitsa' },
+    after: { id: 'tm2', name: 'Banitsa', leaderId: 'u1' },
     createdAt: '2027-01-30T12:00:00.000Z',
   },
 ];
@@ -73,7 +73,7 @@ it('shows an admin whose profile has no name yet as unnamed', async () => {
   expect(entries()[0]).toHaveTextContent('by Unnamed hacker · 1 Feb 2027, 14:00');
 });
 
-it('shows the before/after only when asked, and marks the changed fields', async () => {
+it('shows the before/after only when asked, and only of what changed', async () => {
   const user = userEvent.setup();
   render(<AdminLogPage />);
   await screen.findByRole('list');
@@ -82,14 +82,8 @@ it('shows the before/after only when asked, and marks the changed fields', async
   const toggle = within(entries()[0]).getByRole('button', { name: 'SHOW CHANGES' });
   await user.click(toggle);
   const rows = within(screen.getByRole('table', { name: 'Account edited: Account · Ana' })).getAllByRole('row').slice(1);
-  const cells = (row) => within(row).getAllByRole('cell').map((cell) => cell.textContent);
-
-  expect(rows.map(cells)).toEqual([
-    ['phoneCHANGED', '+359888000001', '+359888000002'],
-    ['school', 'SMG', 'SMG'],
-  ]);
-  expect(rows[0].querySelector('.admin-log__changed')).not.toBeNull();
-  expect(rows[1].querySelector('.admin-log__changed')).toBeNull();
+  expect(rows).toHaveLength(1);
+  expect(within(rows[0]).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['phone', '+359888000001', '+359888000002']);
   expect(toggle).toHaveAttribute('aria-expanded', 'true');
 
   await user.click(toggle);
@@ -100,10 +94,10 @@ it('names the ids a snapshot refers to, but keeps its own id', async () => {
   const user = userEvent.setup();
   render(<AdminLogPage />);
   await screen.findByRole('list');
-  await user.click(within(entries()[1]).getByRole('button', { name: 'SHOW CHANGES' }));
+  await user.click(within(entries()[2]).getByRole('button', { name: 'SHOW CHANGES' }));
 
   const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1);
-  expect(rows.map((row) => within(row).getAllByRole('cell')[2].textContent)).toEqual(['tm1', 'Ana', 'Rakia']);
+  expect(rows.map((row) => within(row).getAllByRole('cell')[2].textContent)).toEqual(['tm2', 'Ana', 'Banitsa']);
 });
 
 it('explains an erased edit and a deleted account in Bulgarian', async () => {
