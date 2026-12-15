@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { getGoogleSignInUrl, getMe, joinWithInviteLink, requestSignInLink } from '../api/hackathonApi.js';
+import { getEventSettings, getGoogleSignInUrl, getMe, getSponsors, getTracks, joinWithInviteLink, requestSignInLink } from '../api/hackathonApi.js';
+import { EventContentProvider } from '../hooks/useEventContent.jsx';
 import { SessionProvider } from '../hooks/useSession.jsx';
 import i18n from '../i18n/i18n.js';
 import JoinPage from '../pages/JoinPage.jsx';
@@ -12,8 +13,11 @@ import RegisterTicket from './RegisterTicket.jsx';
 
 vi.mock('../api/client.js', () => ({ USE_MOCK_DATA: false }));
 vi.mock('../api/hackathonApi.js', () => ({
+  getEventSettings: vi.fn(),
   getGoogleSignInUrl: vi.fn(),
   getMe: vi.fn(),
+  getSponsors: vi.fn(),
+  getTracks: vi.fn(),
   joinWithInviteLink: vi.fn(),
   requestSignInLink: vi.fn(),
   signOut: vi.fn(),
@@ -26,13 +30,15 @@ const SIGNED_OUT = { user: null, team: null, joinRequests: [], invitations: [] }
 
 function renderTicket() {
   render(
-    <SessionProvider>
-      <MemoryRouter>
-        <ToastProvider>
-          <RegisterTicket />
-        </ToastProvider>
-      </MemoryRouter>
-    </SessionProvider>,
+    <EventContentProvider>
+      <SessionProvider>
+        <MemoryRouter>
+          <ToastProvider>
+            <RegisterTicket />
+          </ToastProvider>
+        </MemoryRouter>
+      </SessionProvider>
+    </EventContentProvider>,
   );
 }
 
@@ -44,6 +50,9 @@ beforeAll(() => i18n.changeLanguage('en'));
 
 beforeEach(() => {
   vi.mocked(getMe).mockReset().mockResolvedValue(SIGNED_OUT);
+  vi.mocked(getEventSettings).mockReset().mockResolvedValue({});
+  vi.mocked(getSponsors).mockReset().mockResolvedValue([]);
+  vi.mocked(getTracks).mockReset().mockResolvedValue([]);
   vi.mocked(requestSignInLink).mockReset().mockResolvedValue(undefined);
   vi.mocked(joinWithInviteLink).mockReset();
 });
@@ -89,6 +98,28 @@ it.each([
   expect(screen.queryByText('CHECK YOUR INBOX.')).not.toBeInTheDocument();
 });
 
+const CLOSED_NOTICE = /Registration is closed: no new accounts can be created\. If you already have an account/;
+
+it('says registration is closed, and keeps the sign-in form, once the deadline has passed', async () => {
+  vi.mocked(getEventSettings).mockResolvedValue({ registrationDeadline: '2020-01-01T00:00:00.000Z' });
+  renderTicket();
+
+  expect(await screen.findByText(CLOSED_NOTICE)).toBeInTheDocument();
+  expect(screen.getByRole('textbox', { name: 'Email address' })).toBeInTheDocument();
+});
+
+it.each([
+  ['is in the future', '2099-01-01T00:00:00.000Z'],
+  ['is not set', null],
+])('shows no closed notice while the deadline %s', async (_, registrationDeadline) => {
+  vi.mocked(getEventSettings).mockResolvedValue({ registrationDeadline });
+  renderTicket();
+
+  await act(async () => {}); // let the settings arrive
+  expect(screen.getByRole('textbox', { name: 'Email address' })).toBeInTheDocument();
+  expect(screen.queryByText(CLOSED_NOTICE)).not.toBeInTheDocument();
+});
+
 it('shows who is signed in and sends an incomplete profile on to the profile step', async () => {
   vi.mocked(getMe).mockResolvedValue({
     ...SIGNED_OUT,
@@ -131,17 +162,19 @@ function Landed() {
 function renderHomeAfterGoogle() {
   sessionStorage.setItem('hacksofia-google-sign-in', '1');
   render(
-    <SessionProvider>
-      <MemoryRouter>
-        <ToastProvider>
-          <Routes>
-            <Route path="/" element={<RegisterTicket />} />
-            <Route path="/join/:token" element={<JoinPage />} />
-            <Route path="*" element={<Landed />} />
-          </Routes>
-        </ToastProvider>
-      </MemoryRouter>
-    </SessionProvider>,
+    <EventContentProvider>
+      <SessionProvider>
+        <MemoryRouter>
+          <ToastProvider>
+            <Routes>
+              <Route path="/" element={<RegisterTicket />} />
+              <Route path="/join/:token" element={<JoinPage />} />
+              <Route path="*" element={<Landed />} />
+            </Routes>
+          </ToastProvider>
+        </MemoryRouter>
+      </SessionProvider>
+    </EventContentProvider>,
   );
 }
 

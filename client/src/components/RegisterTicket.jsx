@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { USE_MOCK_DATA } from '../api/client.js';
 import { getGoogleSignInUrl, requestSignInLink } from '../api/hackathonApi.js';
+import { useEventContent } from '../hooks/useEventContent.jsx';
 import { useSession } from '../hooks/useSession.jsx';
 import { useTurnstile } from '../hooks/useTurnstile.js';
 import { errorMessage } from '../i18n/format.js';
@@ -35,6 +36,7 @@ function stageKey(progress) {
 export default function RegisterTicket() {
   const { t, i18n } = useTranslation();
   const session = useSession();
+  const isRegistrationClosed = !useEventContent().signUp.isOpen;
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState('idle'); // idle | sending | sent
   const [sentTo, setSentTo] = useState(''); // '' after a Google preview (no email)
@@ -141,6 +143,7 @@ export default function RegisterTicket() {
             </div>
           ) : (
             <form className="manifesto__form" onSubmit={submit} noValidate>
+              {isRegistrationClosed && <Alert tone="warning">{t('signUp.closedNotice')}</Alert>}
               <p className="manifesto__sentence font-display">
                 <span>{t('signUp.sentence')} </span>
                 <input

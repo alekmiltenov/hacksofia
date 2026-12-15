@@ -153,6 +153,7 @@
       "sent": "03 LINK SENT",
       "signedIn": "04 SIGNED IN"
     },
+    "closedNotice": "Registration is closed: no new accounts can be created. If you already have an account, you can still sign in below.",
     "sentence": "HI, I’M IN. SEND MY SIGN-IN LINK TO",
     "networkError": "We couldn’t reach the server. Check your connection and try again.",
     "googleUnavailable": "Google sign-in isn’t available right now. Use an email link instead.",
