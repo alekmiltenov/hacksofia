@@ -257,6 +257,22 @@ it('keeps what was typed while the project was being saved', async () => {
   expect(updateTeam).toHaveBeenLastCalledWith('t1', { projectDescription: 'Typed while saving' });
 });
 
+it('keeps what was typed while the team name was being saved', async () => {
+  const user = userEvent.setup();
+  let finish;
+  vi.mocked(updateTeam).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+  renderTools(signedIn('leader', TEAM));
+  const name = await screen.findByLabelText('Team name');
+  await user.clear(name);
+  await user.type(name, 'Rakia 2');
+  await user.click(screen.getByRole('button', { name: 'SAVE SETTINGS' }));
+  await user.type(name, '0');
+  finish({ ...TEAM, name: 'Rakia 2' });
+
+  expect(await screen.findByText('Team settings saved.')).toBeInTheDocument();
+  expect(name).toHaveValue('Rakia 20');
+});
+
 it('keeps what was typed in the project and team settings when the tab is shown again', async () => {
   const user = userEvent.setup();
   renderTools(signedIn('leader', TEAM));

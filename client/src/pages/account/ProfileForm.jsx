@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { updateMe } from '../../api/hackathonApi.js';
 import { useSession } from '../../hooks/useSession.jsx';
 import { errorMessage, skillName } from '../../i18n/format.js';
+import { keepTyped } from '../../utils/keepTyped.js';
 import Alert from '../../ui/Alert.jsx';
 import Badge from '../../ui/Badge.jsx';
 import Button from '../../ui/Button.jsx';
@@ -35,7 +36,7 @@ export default function ProfileForm({ user, form, onChange }) {
   // An error goes away as soon as its field is changed
   function change(field, value) {
     setErrors((current) => Object.fromEntries(Object.entries(current).filter(([name]) => name !== field)));
-    onChange({ ...form, [field]: value });
+    onChange((current) => ({ ...current, [field]: value }));
   }
   const update = (field) => (event) => change(field, event.target.value);
   const props = (field) => ({ id: fieldId(field), label: label(field), error: fieldError(field) });
@@ -66,12 +67,13 @@ export default function ProfileForm({ user, form, onChange }) {
       return;
     }
     setIsSaving(true);
+    const submitted = form;
     try {
       // The first save takes the site's language as the account's; after that the language setting owns it.
       const body = toProfileBody(form);
       await checkSignedInAs(user.id); // another tab may have switched accounts; the page then shows the one signed in now
       const saved = await updateMe(user.isProfileComplete ? body : { ...body, locale: i18n.language });
-      onChange(toForm(saved.user)); // the server's trimmed values
+      onChange((current) => keepTyped(current, submitted, toForm(saved.user))); // the server's trimmed values, but not over text typed meanwhile
       await refresh();
       showToast(t('account.profile.saved'), { tone: 'success' });
     } catch (caught) {
@@ -79,8 +81,9 @@ export default function ProfileForm({ user, form, onChange }) {
         showToast(errorMessage(caught.code), { tone: 'error' });
       } else {
         hasNewErrors.current = true;
-        setErrors(toFieldErrors(caught));
-        setSaveError(caught);
+        const fields = toFieldErrors(caught);
+        setErrors(fields);
+        if (Object.keys(fields).length === 0) setSaveError(caught); // else the list names the fields
       }
     } finally {
       setIsSaving(false);
@@ -90,7 +93,7 @@ export default function ProfileForm({ user, form, onChange }) {
   return (
     <form ref={formRef} className="account-profile" noValidate onSubmit={save} aria-label={t('account.profile.label')}>
       {errorList.length > 0 && <FormError tabIndex={-1} role={hasInvalidField ? undefined : null} title={t('account.profile.fixFields', { count: errorList.length })} errors={errorList} />}
-      {saveError && errorList.length === 0 && <Alert tone="error" tabIndex={-1} role={null}>{errorMessage(saveError.code)}</Alert>}
+      {saveError && <Alert tone="error" tabIndex={-1} role={null}>{errorMessage(saveError.code)}</Alert>}
 
       <div className="account-profile__group">
         <h3 className="account-profile__title">{t('account.profile.publicTitle')}</h3>

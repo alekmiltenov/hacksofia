@@ -133,6 +133,35 @@ it('shows the backend’s validation_failed fields next to the right inputs', as
   expect(screen.getByText('Fix 3 fields to save').closest('.ui-alert')).toHaveAttribute('role', 'alert');
 });
 
+it('drops the "check them" message once the field the server refused is corrected', async () => {
+  vi.mocked(getMe).mockResolvedValue(signedIn(COMPLETE_USER));
+  vi.mocked(updateMe).mockRejectedValue({ code: 'validation_failed', fields: { name: 'invalid' } });
+  renderPage();
+  await userEvent.click(await saveButton());
+  await screen.findByText('Fix 1 field to save');
+
+  await userEvent.type(field('Name'), 'x');
+
+  expect(screen.queryByText('Fix 1 field to save')).not.toBeInTheDocument();
+  expect(screen.queryByText(/not valid/)).not.toBeInTheDocument();
+});
+
+it('keeps text typed while the profile is saving', async () => {
+  vi.mocked(getMe).mockResolvedValue(signedIn(COMPLETE_USER));
+  let finishSave;
+  vi.mocked(updateMe).mockReturnValue(new Promise((resolve) => { finishSave = resolve; }));
+  renderPage();
+  await userEvent.type(await screen.findByLabelText('About you'), 'first');
+  await userEvent.click(await saveButton());
+  await waitFor(() => expect(updateMe).toHaveBeenCalled());
+
+  await userEvent.type(field('About you'), ' typed while saving');
+  await act(async () => finishSave(signedIn({ ...COMPLETE_USER, bio: 'first' })));
+
+  expect(await screen.findByText('Profile saved.')).toBeInTheDocument();
+  expect(field('About you')).toHaveValue('first typed while saving');
+});
+
 it('moves focus to the summary when the backend’s field errors aren’t on this form', async () => {
   vi.mocked(getMe).mockResolvedValue(signedIn(COMPLETE_USER));
   vi.mocked(updateMe).mockRejectedValue({ code: 'validation_failed', fields: { locale: 'invalid' } });
@@ -275,6 +304,20 @@ describe('when another tab switched to another account', () => {
 
     expect(updateMe).not.toHaveBeenCalled();
     expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+
+  it('keeps the confirm step open when CANCEL is pressed during the check', async () => {
+    let answerCheck;
+    vi.mocked(getMe).mockResolvedValueOnce(signedIn(COMPLETE_USER)).mockReturnValue(new Promise((resolve) => { answerCheck = resolve; }));
+    renderPage();
+    await userEvent.click(await screen.findByRole('tab', { name: 'Danger zone' }));
+    await userEvent.click(screen.getByRole('button', { name: 'DELETE MY ACCOUNT' }));
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'DELETE' }));
+
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'CANCEL' }));
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    await act(async () => answerCheck(signedIn(COMPLETE_USER)));
+    expect(deleteMe).toHaveBeenCalledOnce();
   });
 
   it('deletes nothing', async () => {

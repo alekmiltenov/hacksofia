@@ -3,7 +3,8 @@ import { ApiError } from '../api/client.js';
 import { getMe, signOut as requestSignOut } from '../api/hackathonApi.js';
 import { forgetAfterSignIn } from '../utils/afterSignIn.js';
 
-// Who is signed in, read once from GET /api/me and shared by the whole site (see client/README.md).
+// Who is signed in, read from GET /api/me and shared by the whole site (see client/README.md). It is read again
+// whenever the tab is shown, so every page must cope with it changing while open.
 // Call refresh() after anything that changes it: signing in, saving the profile, joining or leaving a team.
 
 const SIGNED_OUT = { user: null, team: null, joinRequests: [], invitations: [] };

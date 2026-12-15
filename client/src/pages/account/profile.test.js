@@ -35,6 +35,7 @@ it('removes spaces, dashes, dots and brackets from a phone before checking and s
 
   expect(validateProfile(typed)).toEqual({});
   expect(toProfileBody(typed).phone).toBe('+359888123456');
+  expect(toProfileBody({ ...VALID, phone: '+359 (0)88 812 3456' }).phone).toBe('+359888123456');
   expect(validateProfile({ ...VALID, phone: '+359 88 abc 3456' })).toEqual({ phone: 'invalid' });
 });
 
