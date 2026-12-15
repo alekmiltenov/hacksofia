@@ -22,16 +22,22 @@ const fieldId = (field) => `account-${field}`;
 // Every profile field from AGENTS.md §6. `form` lives in the page, so a draft survives switching tabs.
 export default function ProfileForm({ user, form, onChange }) {
   const { t, i18n } = useTranslation();
-  const { refresh } = useSession();
+  const { refresh, checkSignedInAs } = useSession();
   const showToast = useToast();
   const formRef = useRef(null);
+  const hasNewErrors = useRef(false); // only a save moves focus to its errors, not an error going away
   const [errors, setErrors] = useState({}); // { field: code }
   const [saveError, setSaveError] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
 
   const label = (field) => t(`account.profile.fields.${field}`);
   const fieldError = (field) => errors[field] && errorMessage(errors[field]);
-  const update = (field) => (event) => onChange({ ...form, [field]: event.target.value });
+  // An error goes away as soon as its field is changed
+  function change(field, value) {
+    setErrors((current) => Object.fromEntries(Object.entries(current).filter(([name]) => name !== field)));
+    onChange({ ...form, [field]: value });
+  }
+  const update = (field) => (event) => change(field, event.target.value);
   const props = (field) => ({ id: fieldId(field), label: label(field), error: fieldError(field) });
   const errorList = Object.entries(errors).map(([field, code]) => ({
     fieldId: field in form ? fieldId(field) : undefined,
@@ -43,7 +49,8 @@ export default function ProfileForm({ user, form, onChange }) {
 
   // Save sits far below the summary, so bring what went wrong into view and move focus there
   useEffect(() => {
-    if (Object.keys(errors).length === 0 && !saveError) return;
+    if (!hasNewErrors.current) return;
+    hasNewErrors.current = false;
     const problem = formRef.current.querySelector('[aria-invalid="true"]') ?? formRef.current.firstElementChild;
     problem.scrollIntoView?.({ block: 'center' }); // jsdom has no scrolling
     problem.focus({ preventScroll: true });
@@ -54,18 +61,27 @@ export default function ProfileForm({ user, form, onChange }) {
     const found = validateProfile(form);
     setErrors(found);
     setSaveError(null);
-    if (Object.keys(found).length > 0) return;
+    if (Object.keys(found).length > 0) {
+      hasNewErrors.current = true;
+      return;
+    }
     setIsSaving(true);
     try {
       // The first save takes the site's language as the account's; after that the language setting owns it.
       const body = toProfileBody(form);
+      await checkSignedInAs(user.id); // another tab may have switched accounts; the page then shows the one signed in now
       const saved = await updateMe(user.isProfileComplete ? body : { ...body, locale: i18n.language });
       onChange(toForm(saved.user)); // the server's trimmed values
       await refresh();
       showToast(t('account.profile.saved'), { tone: 'success' });
     } catch (caught) {
-      setErrors(toFieldErrors(caught));
-      setSaveError(caught);
+      if (caught.code === 'account_changed') {
+        showToast(errorMessage(caught.code), { tone: 'error' });
+      } else {
+        hasNewErrors.current = true;
+        setErrors(toFieldErrors(caught));
+        setSaveError(caught);
+      }
     } finally {
       setIsSaving(false);
     }
@@ -98,7 +114,7 @@ export default function ProfileForm({ user, form, onChange }) {
             name="skills"
             options={SKILLS.map((skill) => ({ value: skill, label: skillName(skill) }))}
             value={form.skills}
-            onChange={(skills) => onChange({ ...form, skills })}
+            onChange={(skills) => change('skills', skills)}
           />
         </Field>
         <Field {...props('bio')} hint={t('account.profile.countHint', { count: countCharacters(form.bio), max: LIMITS.bio[1] })}>
@@ -125,7 +141,7 @@ export default function ProfileForm({ user, form, onChange }) {
             name="tshirtSize"
             options={TSHIRT_SIZES.map((size) => ({ value: size, label: size }))}
             value={form.tshirtSize}
-            onChange={(tshirtSize) => onChange({ ...form, tshirtSize })}
+            onChange={(tshirtSize) => change('tshirtSize', tshirtSize)}
           />
         </Field>
         <Field {...props('allergies')} hint={t('account.profile.countHint', { count: countCharacters(form.allergies), max: LIMITS.allergies[1] })}>
