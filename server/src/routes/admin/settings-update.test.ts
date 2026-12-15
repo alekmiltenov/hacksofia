@@ -251,7 +251,9 @@ it('trims text fields and turns a whitespace-only banner into null publicly', as
   }).expect(200, { settings });
   await request(app)
     .get('/api/settings')
-    .expect(200, { settings: { ...settings, bannerBg: null } });
+    .expect(200, {
+      settings: { ...settings, bannerBg: null, isGoogleSignInEnabled: true },
+    });
 });
 
 it('keeps log entries after the actor account is deleted', async () => {
