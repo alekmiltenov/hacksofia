@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { getAdminSettings, listTeams, resultsApi, updateAdminSettings } from '../../api/adminApi.js';
+import { getAdminSettings, listTeams, reorderResults, resultsApi, updateAdminSettings } from '../../api/adminApi.js';
 import i18n from '../../i18n/i18n.js';
 import { ToastProvider } from '../../ui/Toast.jsx';
 import AdminResultsPage from './AdminResultsPage.jsx';
@@ -10,6 +10,7 @@ import AdminResultsPage from './AdminResultsPage.jsx';
 vi.mock('../../hooks/useEventContent.jsx', () => ({ useEventContent: () => ({ refreshSettings: vi.fn() }) }));
 vi.mock('../../api/adminApi.js', () => ({
   resultsApi: { list: vi.fn(), save: vi.fn(), remove: vi.fn() },
+  reorderResults: vi.fn(),
   listTeams: vi.fn(),
   getAdminSettings: vi.fn(),
   updateAdminSettings: vi.fn(),
@@ -38,6 +39,7 @@ beforeEach(() => {
   vi.mocked(resultsApi.list).mockReset().mockResolvedValue(RESULTS);
   vi.mocked(listTeams).mockReset().mockResolvedValue(TEAMS);
   vi.mocked(resultsApi.save).mockReset().mockResolvedValue({});
+  vi.mocked(reorderResults).mockReset().mockResolvedValue(null);
   vi.mocked(resultsApi.remove).mockReset().mockResolvedValue(null);
   vi.mocked(getAdminSettings).mockReset().mockResolvedValue({ leaderboardPublished: false });
   vi.mocked(updateAdminSettings).mockReset()
@@ -166,7 +168,7 @@ it('deletes a result after confirming', async () => {
   expect(resultsApi.remove).toHaveBeenCalledWith(RESULTS_WITH_NAMES[1]);
 });
 
-it('moves a result down and saves the new numbering, also where two shared an order', async () => {
+it('moves a result down and saves the whole new order in one request', async () => {
   const user = userEvent.setup();
   renderPage();
   await loaded();
@@ -179,8 +181,9 @@ it('moves a result down and saves the new numbering, also where two shared an or
   await user.click(button('Move down: Bytes'));
 
   await waitFor(() => expect(teamCells()).toEqual(['Arrays', 'Cache', 'Bytes']));
-  // Arrays already is number 1
-  expect(vi.mocked(resultsApi.save).mock.calls.map(([result, body]) => [result.id, body])).toEqual([['r3', { order: 2 }], ['r2', { order: 3 }]]);
+  expect(reorderResults).toHaveBeenCalledTimes(1);
+  expect(vi.mocked(reorderResults).mock.lastCall[0].map((result) => result.id)).toEqual(['r1', 'r3', 'r2']);
+  expect(resultsApi.save).not.toHaveBeenCalled();
 });
 
 it('keeps the focus on the button that moved a result', async () => {
@@ -202,14 +205,14 @@ it('keeps the focus on the button that moved a result', async () => {
 });
 
 it('explains a failed move and shows what is saved', async () => {
-  vi.mocked(resultsApi.save).mockRejectedValue({ code: 'not_found' });
+  vi.mocked(reorderResults).mockRejectedValue({ code: 'results_changed' });
   const user = userEvent.setup();
   renderPage();
   await loaded();
 
   await user.click(button('Move up: Bytes'));
 
-  expect(await screen.findByText('We couldn’t find what you asked for.')).toBeInTheDocument();
+  expect(await screen.findByText(/changed by someone else, so the move wasn’t saved/)).toBeInTheDocument();
   expect(resultsApi.list).toHaveBeenCalledTimes(2);
   expect(teamCells()).toEqual(['Arrays', 'Bytes', 'Cache']);
 });

@@ -545,13 +545,14 @@ All endpoints require an admin or master admin session cookie and reject query p
 - Each entry has `id`, `teamId`, `place`, `awardBg`, `awardEn`, `note`, `order`, and `team`. The nested team has only `id`, `name`, `projectTitle`, and `repoUrl`. Unset optional fields are `null`.
 - Publish or unpublish with `leaderboardPublished` on `PATCH /api/admin/settings`. Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `413 payload_too_large`, and `500 internal_error`.
 
-### `GET /api/admin/results`, `POST /api/admin/results`, `PATCH /api/admin/results/:id`, `DELETE /api/admin/results/:id`
+### `GET /api/admin/results`, `POST /api/admin/results`, `PATCH /api/admin/results/:id`, `DELETE /api/admin/results/:id`, `PUT /api/admin/results/order`
 
 - Requires an admin or master admin session cookie and the configured site origin in the `Origin` header for writes. No query parameters are accepted. Send no body on GET or DELETE.
 - GET returns `200 OK` with `{"results":[...]}` even when publication is off, sorted by ascending `order`, then `id`. Entries have `id`, `teamId`, `place`, `awardBg`, `awardEn`, `note`, and `order`.
 - POST requires an existing `teamId` and an integer `order`. Optional fields are integer `place` (at least 1), `awardBg` and `awardEn` (1–100 characters after trimming each), and `note` (1–300 characters after trimming). Integers must fit in a signed 32-bit value. Use `null` to clear an optional field. POST returns `201 Created` with `{"result":{...}}`.
 - PATCH accepts one or more of the same fields, keeps omitted values, and returns `200 OK` with `{"result":{...}}`. DELETE returns `204 No Content`. Deleting a team also deletes its results.
-- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed` (with `fields.teamId: "invalid"` for a nonexistent team), `401 not_logged_in`, `403 forbidden`, `404 not_found` for a nonexistent result, `413 payload_too_large`, and `500 internal_error`.
+- PUT `/api/admin/results/order` takes `{"resultIds":["…"]}`: every current result's `id` exactly once, in the new order. It numbers them `order` 1, 2, 3… and records one `leaderboard.reorder` entry (`targetType` `leaderboard`, `targetId` `results`) with `{"teamIds":[…]}` before and after, in leaderboard order, all in one transaction that blocks other result writes. Returns `204 No Content`. A list with a missing, extra, unknown or repeated id fails: a repeated id with `400 validation_failed`, the others with `409 results_changed` (a result was added or deleted since the page loaded; load the list again). Nothing changes on any error.
+- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed` (with `fields.teamId: "invalid"` for a nonexistent team), `401 not_logged_in`, `403 forbidden`, `404 not_found` for a nonexistent result, `409 results_changed` (PUT order only), `413 payload_too_large`, and `500 internal_error`.
 
 ## Admin sponsors
 
