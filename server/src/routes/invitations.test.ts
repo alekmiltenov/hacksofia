@@ -404,22 +404,6 @@ it('rate-limits invitation creation per user without affecting another user on t
     .expect(201);
 });
 
-it('rate-limits invitation writes per IP', async () => {
-  const initial = await request(app).post(invitePath).expect(401);
-  const remaining = Number(
-    initial.get('RateLimit')?.match(/remaining=(\d+)/)?.[1],
-  );
-  expect(remaining).toBeGreaterThan(0);
-  for (let count = 0; count < remaining; count++) {
-    await request(app).post(invitePath).expect(401);
-  }
-  await request(app)
-    .post(`/api/invitations/${randomUUID()}/accept`)
-    .expect(429)
-    .expect('Retry-After', /^\d+$/)
-    .expect(hasError('too_many_requests'));
-}, 30_000);
-
 async function login(userId: string) {
   const { test } = await testAuth.$context;
   const {

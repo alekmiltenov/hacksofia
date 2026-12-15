@@ -1,6 +1,7 @@
-import { Router, type RequestHandler, type Response } from 'express';
+import { Router, type Request, type Response } from 'express';
 import type { Locale } from '../generated/prisma/client.js';
 import { getSession } from '../lib/auth.js';
+import { authenticateUser, type UserLocals } from '../lib/authenticate-user.js';
 import { db } from '../lib/db.js';
 import {
   sendInvitationAnsweredEmail,
@@ -13,13 +14,8 @@ import {
   serializePublicProfile,
 } from '../lib/public-profile.js';
 import { publicTeamSelect, serializePublicTeam } from '../lib/public-team.js';
-import { createRateLimiter, createUserRateLimiter } from '../lib/rate-limit.js';
+import { limitUserChanges, createUserRateLimiter } from '../lib/rate-limit.js';
 import { requireNoBody } from '../lib/require-no-body.js';
-import {
-  authenticateTeamUser,
-  requireTeamUser,
-  type TeamUserLocals,
-} from '../lib/require-team-user.js';
 import { idParams, noInput, userIdInput } from '../schemas/fields.js';
 import { lockPendingInvitation } from '../services/invitations.js';
 import {
@@ -30,15 +26,14 @@ import {
 
 export const invitations = Router();
 
-const limitInvitations = createRateLimiter();
 const limitInvitationsPerUser = createUserRateLimiter();
 
 invitations.post(
   '/teams/:id/invitations',
-  limitInvitations,
-  authenticateTeamUser,
+  authenticateUser,
+  limitUserChanges,
   limitInvitationsPerUser,
-  async (req, res: Response<unknown, TeamUserLocals>) => {
+  async (req, res: Response<unknown, UserLocals>) => {
     const { id } = idParams.parse(req.params);
     noInput.parse(req.query);
     const { userId: leaderId } = res.locals;
@@ -134,12 +129,11 @@ invitations.get('/teams/:id/invitations', requireNoBody, async (req, res) => {
 });
 
 const answerInvitation =
-  (isAccepted: boolean): RequestHandler =>
-  async (req, res) => {
-    res.set('Cache-Control', 'no-store');
+  (isAccepted: boolean) =>
+  async (req: Request, res: Response<unknown, UserLocals>) => {
     const { id } = idParams.parse(req.params);
     noInput.parse(req.query);
-    const userId = await requireTeamUser(req);
+    const { userId } = res.locals;
 
     const { team, joinedTeam, leader, name } = await db.$transaction(
       async (tx) => {
@@ -191,26 +185,28 @@ const answerInvitation =
 
 invitations.post(
   '/invitations/:id/accept',
-  limitInvitations,
+  authenticateUser,
+  limitUserChanges,
   requireNoBody,
   answerInvitation(true),
 );
 invitations.post(
   '/invitations/:id/decline',
-  limitInvitations,
+  authenticateUser,
+  limitUserChanges,
   requireNoBody,
   answerInvitation(false),
 );
 
 invitations.post(
   '/invitations/:id/cancel',
-  limitInvitations,
+  authenticateUser,
+  limitUserChanges,
   requireNoBody,
-  async (req, res) => {
-    res.set('Cache-Control', 'no-store');
+  async (req, res: Response<unknown, UserLocals>) => {
     const { id } = idParams.parse(req.params);
     noInput.parse(req.query);
-    const leaderId = await requireTeamUser(req);
+    const { userId: leaderId } = res.locals;
 
     await db.$transaction(async (tx) => {
       await lockPendingInvitation(tx, id, leaderId, 'leader');

@@ -15,16 +15,16 @@ export function useHeroAnimation({ heroRef, canvasRef, fallbackRef, titleRef, ti
     const els = { hero, canvas: canvasRef.current, fallback: fallbackRef.current, titleEl: titleRef.current, titleCanvas: titleCanvasRef.current, tagline };
     const loop = createHeroLoop(els, { tilt, live });
     let isDisposed = false;
-    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(loop.invalidate) : null;
-    ro?.observe(hero);
-    if (tagline) ro?.observe(tagline); // the dates in it can arrive after the first draw
+    const ro = new ResizeObserver(loop.invalidate);
+    ro.observe(hero);
+    if (tagline) ro.observe(tagline); // the dates in it can arrive after the first draw
     window.addEventListener('resize', loop.invalidate);
     document.fonts?.ready.then(() => { if (!isDisposed) loop.invalidate(); });
     loop.setVisible(isVisible.current);
     loopRef.current = loop;
     return () => {
       isDisposed = true;
-      ro?.disconnect();
+      ro.disconnect();
       window.removeEventListener('resize', loop.invalidate);
       loop.destroy();
       loopRef.current = null;

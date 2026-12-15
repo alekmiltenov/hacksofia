@@ -19,8 +19,6 @@ vi.mock('../../hooks/useSession.jsx', () => ({ useSession: () => ({ user: null, 
 
 beforeAll(() => {
   i18n.changeLanguage('en');
-  // jsdom has no layout: the nav watches its size for the sliding block
-  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
 });
 
 it('shows the leaderboard links on publish and takes them away on unpublish', async () => {

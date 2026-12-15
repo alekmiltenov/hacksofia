@@ -173,25 +173,16 @@ describe('built frontend', () => {
     await request(site).get('/assets').set('Accept', 'text/html').expect(200);
   });
 
-  it('rate-limits the index.html fallback per IP, not static files', async () => {
-    const limited = createApp(dist);
-    const initial = await request(limited).get('/teams/abc').expect(200);
-    const remaining = Number(
-      initial.get('RateLimit')?.match(/remaining=(\d+)/)?.[1],
-    );
-    expect(remaining).toBeGreaterThan(0);
-    for (let count = 0; count < remaining; count++) {
-      await request(limited).get('/teams/abc').expect(200);
-    }
+  it('limits pages, not files, and high enough for 500 people behind one address', async () => {
+    const page = await request(site).get('/teams/abc').expect(200);
+    const limit = Number(page.get('RateLimit')?.match(/limit=(\d+)/)?.[1]);
+    expect(limit).toBeGreaterThanOrEqual(500 * 10);
 
-    const response = await request(limited)
-      .get('/teams/abc')
-      .expect(429)
-      .expect('Retry-After', /^\d+$/);
-
-    expect(response.body).toMatchObject({ error: 'too_many_requests' });
-    await request(limited).get('/assets/index-abc123.js').expect(200);
-  }, 30_000);
+    const asset = await request(site)
+      .get('/assets/index-abc123.js')
+      .expect(200);
+    expect(asset.get('RateLimit')).toBeUndefined();
+  });
 
   it('keeps the JSON 404 for unknown API routes', async () => {
     const response = await request(site)

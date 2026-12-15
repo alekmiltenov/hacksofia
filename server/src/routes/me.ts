@@ -1,11 +1,12 @@
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import type { Prisma } from '../generated/prisma/client.js';
 import { auth, getRole, getSession } from '../lib/auth.js';
+import { authenticateUser, type UserLocals } from '../lib/authenticate-user.js';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import { publicTeamSelect, serializePublicTeam } from '../lib/public-team.js';
 import { requireNoBody } from '../lib/require-no-body.js';
-import { requireSiteOrigin } from '../lib/require-site-origin.js';
+import { limitUserChanges } from '../lib/rate-limit.js';
 import { noInput } from '../schemas/fields.js';
 import { isProfileComplete, profilePatch } from '../schemas/profile.js';
 import { deleteAccount } from '../services/delete-account.js';
@@ -72,56 +73,47 @@ me.get('/me', async (req, res) => {
   return res.json(user ? serializeMe(user) : { user: null });
 });
 
-me.patch('/me', async (req, res) => {
-  res.set('Cache-Control', 'no-store');
-  const session = await getSession(req.headers.cookie);
-  if (!session) {
-    throw new AppError(401, 'not_logged_in', 'Sign in to update your profile.');
-  }
-  requireSiteOrigin(req, 'Update your profile from the site origin.');
-
-  noInput.parse(req.query);
-  const profile = profilePatch.parse(req.body);
-  const userQuery = {
-    where: { id: session.user.id },
-    select: privateUserSelect,
-  };
-  // Prisma's updateManyAndReturn cannot select the pending requests relation.
-  const user =
-    Object.keys(profile).length === 0
-      ? await db.user.findUnique(userQuery)
-      : (
-          await db.$transaction([
-            db.user.updateMany({ where: userQuery.where, data: profile }),
-            db.user.findUnique(userQuery),
-          ])
-        )[1];
-  if (!user) {
-    throw new AppError(401, 'not_logged_in', 'Sign in to update your profile.');
-  }
-  return res.json(serializeMe(user));
-});
-
-me.delete(
+me.patch(
   '/me',
-  (_req, res, next) => {
-    res.set('Cache-Control', 'no-store');
-    next();
-  },
-  requireNoBody,
-  async (req, res) => {
+  authenticateUser,
+  limitUserChanges,
+  async (req, res: Response<unknown, UserLocals>) => {
     noInput.parse(req.query);
-
-    const session = await getSession(req.headers.cookie);
-    if (!session) {
+    const profile = profilePatch.parse(req.body);
+    const userQuery = {
+      where: { id: res.locals.userId },
+      select: privateUserSelect,
+    };
+    // Prisma's updateManyAndReturn cannot select the pending requests relation.
+    const user =
+      Object.keys(profile).length === 0
+        ? await db.user.findUnique(userQuery)
+        : (
+            await db.$transaction([
+              db.user.updateMany({ where: userQuery.where, data: profile }),
+              db.user.findUnique(userQuery),
+            ])
+          )[1];
+    if (!user) {
       throw new AppError(
         401,
         'not_logged_in',
-        'Sign in to delete your account.',
+        'Sign in to update your profile.',
       );
     }
-    requireSiteOrigin(req, 'Delete your account from the site origin.');
+    return res.json(serializeMe(user));
+  },
+);
 
+me.delete(
+  '/me',
+  authenticateUser,
+  limitUserChanges,
+  requireNoBody,
+  async (req, res: Response<unknown, UserLocals>) => {
+    noInput.parse(req.query);
+
+    const { session } = res.locals;
     const { name, attributes } = (await auth.$context).authCookies.sessionToken;
     await deleteAccount({
       userId: session.user.id,
