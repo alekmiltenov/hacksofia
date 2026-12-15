@@ -199,7 +199,8 @@
     "backHome": "BACK HOME",
     "unnamed": "Unnamed hacker",
     "track": "TRACK · {{name}}",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "retry": "TRY AGAIN"
   },
   "leaveGuard": {
     "title": "Leave without saving?",
@@ -291,7 +292,6 @@
     "cancel": "CANCEL",
     "loading": "Loading…",
     "loadFailed": "Couldn’t load this list",
-    "retry": "TRY AGAIN",
     "project": {
       "title": "Project",
       "save": "SAVE PROJECT",
@@ -483,8 +483,7 @@
     "brokenTitle": "This link doesn’t work any more",
     "brokenText": "Sign-in links work once and expire after 15 minutes. Request a new one.",
     "newLink": "REQUEST A NEW LINK",
-    "loadFailed": "We couldn’t check the link",
-    "retry": "TRY AGAIN"
+    "loadFailed": "We couldn’t check the link"
   },
   "account": {
     "loading": "Loading your account…",
@@ -656,7 +655,6 @@
     "eyebrow": "ADMIN",
     "checking": "Checking your access…",
     "loading": "Loading…",
-    "retry": "TRY AGAIN",
     "loadFailedTitle": "Couldn’t load the admin area",
     "loadFailedText": "The site may have just been updated. Try again to open the new version.",
     "signInTitle": "Sign in first",
@@ -1207,7 +1205,6 @@
     "you": "YOU",
     "loading": "Loading people…",
     "loadFailed": "Couldn’t load the people.",
-    "retry": "TRY AGAIN",
     "emptyTitle": "Everyone has a team",
     "emptyText": "Nobody is looking for a team right now.",
     "noMatchesTitle": "No matches",
@@ -1238,7 +1235,6 @@
     "completeProfile": "COMPLETE YOUR PROFILE",
     "myTeam": "OPEN MY TEAM",
     "allTeams": "ALL TEAMS",
-    "retry": "TRY AGAIN",
     "confirmTitle": "Join this team?",
     "confirm": "JOIN THE TEAM",
     "confirmAs": "Join the team as {{email}}?"
@@ -1249,7 +1245,6 @@
     "description": "Every team picks one mentor. Meet the mentors and the judges.",
     "loading": "Loading mentors and judges…",
     "loadFailed": "Couldn’t load the mentors and judges",
-    "retry": "TRY AGAIN",
     "mentorsTitle": "Mentors",
     "judgesTitle": "Judges",
     "noMentors": "No mentors announced yet.",
@@ -1265,7 +1260,6 @@
     "photo": "Photo of {{name}}"
   },
   "session": {
-    "loadFailedTitle": "Couldn’t check your account",
-    "retry": "TRY AGAIN"
+    "loadFailedTitle": "Couldn’t check your account"
   }
 }
