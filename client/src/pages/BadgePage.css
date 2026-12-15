@@ -2,7 +2,7 @@
 /* The longest names, bios and team names wrap inside their boxes, even without spaces */
 .badge-page__inner { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 48px; padding-block: 28px 88px; overflow-wrap: anywhere; }
 
-.badge-page__left { flex: 1 1 320px; max-width: 420px; display: flex; flex-direction: column; gap: 22px; }
+.badge-page__left { flex: 1 1 420px; max-width: 420px; display: flex; flex-direction: column; gap: 22px; }
 .badge-page__back { align-self: flex-start; }
 
 .badge__strap { width: 14px; height: 70px; margin: 0 auto; background: linear-gradient(90deg, #2A2A2A, #444, #2A2A2A); }
