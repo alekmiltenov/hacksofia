@@ -7,6 +7,7 @@ import {
   resultCreate,
   resultParams,
   resultPatch,
+  resultsOrder,
   resultsQuery,
 } from '../../schemas/results.js';
 import { writeAdminLog } from '../../services/admin-log.js';
@@ -40,6 +41,47 @@ adminResults.post(
       return created;
     });
     return res.status(201).json({ result });
+  },
+);
+
+adminResults.put(
+  '/order',
+  async (req, res: Response<unknown, { adminId: string }>) => {
+    resultsQuery.parse(req.query);
+    const { resultIds } = resultsOrder.parse(req.body);
+    await db.$transaction(async (tx) => {
+      // Blocks other result writes, so the list below is the one being replaced.
+      // EXCLUSIVE also waits for the row lock an edit takes first: no deadlock.
+      await tx.$executeRaw`LOCK TABLE "Result" IN EXCLUSIVE MODE`;
+      const results = await tx.result.findMany({
+        orderBy: [{ order: 'asc' }, { id: 'asc' }],
+      });
+      const isSameList =
+        results.length === resultIds.length &&
+        results.every((result) => resultIds.includes(result.id));
+      if (!isSameList) {
+        throw new AppError(
+          409,
+          'results_changed',
+          'The results changed. Load them again.',
+        );
+      }
+      const moved: Result[] = [];
+      for (const [index, id] of resultIds.entries()) {
+        moved.push(
+          await tx.result.update({ where: { id }, data: { order: index + 1 } }),
+        );
+      }
+      await writeAdminLog(tx, {
+        adminId: res.locals.adminId,
+        action: 'leaderboard.reorder',
+        targetType: 'leaderboard',
+        targetId: 'results',
+        before: { teamIds: results.map((result) => result.teamId) },
+        after: { teamIds: moved.map((result) => result.teamId) },
+      });
+    });
+    return res.status(204).end();
   },
 );
 

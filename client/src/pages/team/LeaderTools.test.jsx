@@ -5,7 +5,22 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { getEventSettings, getMe, getTeam, getTracks } from '../../api/hackathonApi.js';
 import { ApiError } from '../../api/client.js';
-import { deleteTeam, handOver, listMentors, pickMentor, removeMember, resetInviteLink, updateTeam } from '../../api/teamApi.js';
+import {
+  answerJoinRequest,
+  cancelInvitation,
+  deleteTeam,
+  handOver,
+  invite,
+  leaveTeam,
+  listInvitations,
+  listJoinRequests,
+  listMentors,
+  listTeamlessPeople,
+  pickMentor,
+  removeMember,
+  resetInviteLink,
+  updateTeam,
+} from '../../api/teamApi.js';
 import { useApi } from '../../hooks/useApi.js';
 import { SessionProvider, useSession } from '../../hooks/useSession.jsx';
 import { errorMessage } from '../../i18n/format.js';
@@ -15,12 +30,16 @@ import TeamTools from './TeamTools.jsx';
 
 vi.mock('../../api/hackathonApi.js', () => ({ getEventSettings: vi.fn(), getMe: vi.fn(), getTeam: vi.fn(), getTracks: vi.fn() }));
 vi.mock('../../api/teamApi.js', () => ({
+  answerJoinRequest: vi.fn(),
+  cancelInvitation: vi.fn(),
   deleteTeam: vi.fn(),
   handOver: vi.fn(),
-  listInvitations: vi.fn().mockResolvedValue([]),
-  listJoinRequests: vi.fn().mockResolvedValue([]),
+  invite: vi.fn(),
+  leaveTeam: vi.fn(),
+  listInvitations: vi.fn(),
+  listJoinRequests: vi.fn(),
   listMentors: vi.fn(),
-  listTeamlessPeople: vi.fn().mockResolvedValue([]),
+  listTeamlessPeople: vi.fn(),
   pickMentor: vi.fn(),
   removeMember: vi.fn(),
   resetInviteLink: vi.fn(),
@@ -90,7 +109,10 @@ beforeEach(() => {
   vi.mocked(getTeam).mockReset();
   vi.mocked(getEventSettings).mockReset().mockResolvedValue({ mentorSelectionOpensAt: PAST });
   vi.mocked(listMentors).mockReset().mockResolvedValue([MENTOR]);
-  for (const call of [deleteTeam, handOver, pickMentor, removeMember, resetInviteLink]) vi.mocked(call).mockReset().mockResolvedValue(undefined);
+  for (const list of [listInvitations, listJoinRequests, listTeamlessPeople]) vi.mocked(list).mockReset().mockResolvedValue([]);
+  for (const call of [answerJoinRequest, cancelInvitation, deleteTeam, handOver, invite, leaveTeam, pickMentor, removeMember, resetInviteLink]) {
+    vi.mocked(call).mockReset().mockResolvedValue(undefined);
+  }
   vi.mocked(updateTeam).mockReset().mockResolvedValue(TEAM);
 });
 
@@ -158,7 +180,7 @@ it('reloads the team when a settings save is forbidden, so the leader tools can 
 it.each([
   ['a server error', new ApiError(500, 'internal_error', 'oops')],
   ['a dropped connection', new TypeError('Failed to fetch')],
-])('keeps the page and the typed settings after %s', async (label, failure) => {
+])('keeps the typed settings after %s', async (_, failure) => {
   const user = userEvent.setup();
   vi.mocked(updateTeam).mockRejectedValueOnce(failure);
   renderTools(signedIn('leader'));
@@ -166,7 +188,7 @@ it.each([
   await user.type(name, 'X');
   await user.click(screen.getByRole('button', { name: 'SAVE SETTINGS' }));
   expect(await screen.findByText(errorMessage(failure.code))).toBeInTheDocument();
-  expect(getTeam).toHaveBeenCalledTimes(1); // the first load only
+  await vi.waitFor(() => expect(getTeam).toHaveBeenCalledTimes(2)); // the team has loaded again
   expect(name).toHaveValue('RakiaX');
 });
 
@@ -201,7 +223,7 @@ it('resets the invite link after asking, and loads the new one', async () => {
   await user.click(await screen.findByRole('button', { name: 'RESET LINK' }));
   await user.click(confirm('RESET'));
   expect(resetInviteLink).toHaveBeenCalledWith('t1');
-  await vi.waitFor(() => expect(getMe).toHaveBeenCalledTimes(2));
+  await vi.waitFor(() => expect(getMe).toHaveBeenCalledTimes(3)); // on load, before the reset, and again for the new link
 });
 
 it('keeps the mentors unpickable until selection opens', async () => {
@@ -322,13 +344,15 @@ it('deletes the team after asking, and drops it from the session even when the r
   const user = userEvent.setup();
   renderTools(signedIn('leader'));
   await user.click(await screen.findByRole('button', { name: 'DELETE TEAM' }));
-  vi.mocked(getMe).mockRejectedValue(new ApiError(500, 'internal_error', 'down'));
+  vi.mocked(deleteTeam).mockImplementation(async () => {
+    vi.mocked(getMe).mockRejectedValue(new ApiError(500, 'internal_error', 'down'));
+  });
   await user.click(confirm('DELETE'));
 
   expect(deleteTeam).toHaveBeenCalledWith('t1');
   await waitFor(() => expect(screen.getByRole('heading', { name: 'All teams' })).toHaveFocus());
   expect(screen.getByText('My team: none')).toBeInTheDocument();
-  await vi.waitFor(() => expect(getMe).toHaveBeenCalledTimes(2));
+  await vi.waitFor(() => expect(getMe).toHaveBeenCalledTimes(3));
   expect(screen.getByText('My team: none')).toBeInTheDocument();
 });
 
@@ -373,4 +397,110 @@ it('copies the invite link', async () => {
   await user.click(await screen.findByRole('button', { name: 'COPY LINK' }));
   expect(await screen.findByText('Link copied.')).toBeInTheDocument();
   expect(await navigator.clipboard.readText()).toBe(`${window.location.origin}/join/tok123`);
+});
+
+// Shows a join request from Nia, an invitation to Ina and Fea without a team, as the leader
+async function renderWithPeople() {
+  vi.mocked(listJoinRequests).mockResolvedValue([{ id: 'r1', user: person('new', 'Nia') }]);
+  vi.mocked(listInvitations).mockResolvedValue([{ id: 'i1', user: person('inv', 'Ina') }]);
+  vi.mocked(listTeamlessPeople).mockResolvedValue([person('free', 'Fea')]);
+  renderTools(signedIn('leader'));
+  for (const name of ['Nia', 'Ina', 'Vera, Acme']) await screen.findByText(name); // every list has loaded
+}
+
+const click = (user, name) => user.click(screen.getByRole('button', { name }));
+async function inviteFea(user) {
+  await user.selectOptions(screen.getByLabelText('Participant without a team'), 'free');
+  await click(user, 'INVITE');
+}
+async function clickAndConfirm(user, name, confirmName) {
+  await click(user, name);
+  await user.click(await screen.findByRole('button', { name: confirmName }));
+}
+
+it.each([
+  ['accepting a join request', 403, answerJoinRequest, (user) => click(user, 'ACCEPT')],
+  ['declining a join request', 404, answerJoinRequest, (user) => click(user, 'DECLINE')],
+  ['inviting someone', 403, invite, inviteFea],
+  ['cancelling an invitation', 404, cancelInvitation, (user) => click(user, 'CANCEL INVITATION')],
+])('hides the leader tools from a former leader after %s fails with a %i', async (_, status, call, act) => {
+  const user = userEvent.setup();
+  const code = status === 403 ? 'forbidden' : 'not_found';
+  vi.mocked(call).mockRejectedValueOnce(new ApiError(status, code, 'no'));
+  await renderWithPeople();
+  vi.mocked(getMe).mockResolvedValue(signedIn('leader', HANDED_OVER));
+  vi.mocked(getTeam).mockResolvedValue(HANDED_OVER);
+  await act(user);
+
+  await vi.waitFor(() => expect(heading('Join requests')).not.toBeInTheDocument());
+  expect(heading('Invite people')).not.toBeInTheDocument();
+  expect(screen.getByText(errorMessage(code))).toBeInTheDocument();
+});
+
+it.each([
+  ['save the project', updateTeam, async (user) => {
+    await user.type(screen.getByLabelText('Project title'), 'Bus tracker');
+    await click(user, 'SAVE PROJECT');
+  }],
+  ['save the settings', updateTeam, async (user) => {
+    await user.type(screen.getByLabelText('Team name'), 'X');
+    await click(user, 'SAVE SETTINGS');
+  }],
+  ['remove a member', removeMember, (user) => clickAndConfirm(user, 'Remove Mo from the team', 'REMOVE')],
+  ['reset the invite link', resetInviteLink, (user) => clickAndConfirm(user, 'RESET LINK', 'RESET')],
+  ['accept a join request', answerJoinRequest, (user) => click(user, 'ACCEPT')],
+  ['invite someone', invite, inviteFea],
+  ['cancel an invitation', cancelInvitation, (user) => click(user, 'CANCEL INVITATION')],
+  ['pick a mentor', pickMentor, (user) => clickAndConfirm(user, 'Pick Vera as the mentor', 'PICK')],
+  ['leave', leaveTeam, (user) => clickAndConfirm(user, 'LEAVE TEAM', 'LEAVE')],
+  ['delete the team', deleteTeam, (user) => clickAndConfirm(user, 'DELETE TEAM', 'DELETE')],
+])('doesn’t %s for an account that signed in from another tab, and says so', async (_, call, act) => {
+  const user = userEvent.setup();
+  await renderWithPeople();
+  vi.mocked(getMe).mockResolvedValue({ ...signedIn('someone'), team: null });
+  await act(user);
+
+  expect(await screen.findByText(i18n.t('errors.account_changed'))).toBeInTheDocument();
+  expect(call).not.toHaveBeenCalled();
+  expect(heading('Project')).not.toBeInTheDocument();
+});
+
+it('gives a teammate who signs in from another tab an empty project form, not what the first one typed', async () => {
+  const user = userEvent.setup();
+  renderTools(signedIn('leader'));
+  await user.type(await screen.findByLabelText('Project title'), 'Bus tracker');
+  vi.mocked(getMe).mockResolvedValue(signedIn('member'));
+  await click(user, 'SAVE PROJECT');
+  expect(await screen.findByText(i18n.t('errors.account_changed'))).toBeInTheDocument();
+
+  expect(screen.getByLabelText('Project title')).toHaveValue('');
+  await click(user, 'SAVE PROJECT');
+  expect(await screen.findByText('Nothing changed, so there was nothing to save.')).toBeInTheDocument();
+  expect(updateTeam).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['DECLINE', answerJoinRequest, listJoinRequests],
+  ['CANCEL INVITATION', cancelInvitation, listInvitations],
+])('sends %s once, also when it’s pressed again while the list reloads', async (name, call, list) => {
+  const user = userEvent.setup();
+  await renderWithPeople();
+  vi.mocked(list).mockReturnValue(new Promise(() => {})); // the answered row is still there
+  await click(user, name);
+  await vi.waitFor(() => expect(screen.getByRole('button', { name })).not.toHaveAttribute('aria-busy'));
+  await click(user, name);
+  expect(call).toHaveBeenCalledTimes(1);
+});
+
+it('shows the hand-over tool to a member who became the leader before they confirmed leaving', async () => {
+  const user = userEvent.setup();
+  vi.mocked(leaveTeam).mockRejectedValueOnce(new ApiError(409, 'leader_must_transfer', 'transfer'));
+  renderTools(signedIn('member'));
+  await user.click(await screen.findByRole('button', { name: 'LEAVE TEAM' }));
+  vi.mocked(getMe).mockResolvedValue(signedIn('member', HANDED_OVER));
+  vi.mocked(getTeam).mockResolvedValue(HANDED_OVER);
+  await user.click(await screen.findByRole('button', { name: 'LEAVE' }));
+
+  expect(await screen.findByRole('button', { name: 'Make Lea the leader' })).toBeInTheDocument();
+  expect(screen.getByText('Hand over the team first')).toBeInTheDocument();
 });

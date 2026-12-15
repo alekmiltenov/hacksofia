@@ -18,10 +18,10 @@ export default function PeopleView({ data: people, error, loading, onRetry }) {
   const [search, setSearch] = useState('');
   const [skill, setSkill] = useState('');
 
-  if (loading) return <p className="people__status font-mono"><Spinner label={null} size="s" /> {t('people.loading')}</p>;
+  if (loading) return <p className="people__status font-mono" role="status"><Spinner label={null} size="s" /> {t('people.loading')}</p>;
   if (error) {
     return (
-      <ErrorState title={t('people.loadFailed')} onRetry={onRetry} retryLabel={t('people.retry')}>
+      <ErrorState title={t('people.loadFailed')} onRetry={onRetry} retryLabel={t('common.retry')}>
         {errorMessage(error.code)}
       </ErrorState>
     );

@@ -21,16 +21,21 @@ import { sponsors } from './routes/sponsors.js';
 import { teams } from './routes/teams.js';
 import { tracks } from './routes/tracks.js';
 
+// Case-insensitive, like the router that serves them.
+const PARTICIPANT_PATHS = /^\/(api|hackers|teams|account|admin)(\/|$)/i;
+
 export function createApp(clientDist: string) {
   const app = express();
 
-  if (process.env.NOINDEX) {
-    // Staging must stay out of search results; a robots.txt would not do that.
-    app.use((_req, res, next) => {
+  // Staging must stay out of search results; a robots.txt would not do that.
+  // On every site, pages with participants (many are under 18) stay out too.
+  const isStaging = Boolean(process.env.NOINDEX);
+  app.use((req, res, next) => {
+    if (isStaging || PARTICIPANT_PATHS.test(req.path)) {
       res.set('X-Robots-Tag', 'noindex');
-      next();
-    });
-  }
+    }
+    next();
+  });
 
   app.use(
     // The built frontend's code and fonts are same-origin apart from Google Fonts

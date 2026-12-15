@@ -35,6 +35,12 @@ export const publicTeamSelect = {
   members: { select: publicProfileSelect, orderBy: { id: 'asc' } },
 } as const satisfies Prisma.TeamSelect;
 
+// Visitors must not see a mentor the organizers hid. Members and admins use publicTeamSelect, which keeps it.
+export const visitorTeamSelect = {
+  ...publicTeamSelect,
+  mentor: { ...publicTeamSelect.mentor, where: { isVisible: true } },
+} as const satisfies Prisma.TeamSelect;
+
 export function serializePublicTeam(team: PublicTeam) {
   // A snapshot belongs to the repo it was taken from.
   const hasSnapshot = team.snapshotRepoUrl === team.repoUrl;

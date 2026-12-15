@@ -294,7 +294,7 @@ Exact auth paths follow the auth library; document them in `API.md`.
 - `POST /api/invitations/:id/accept` and `/decline`: the invitee. `/cancel`: the leader.
 
 **Admin** (admin only; every change written to the admin log)
-- `GET`/`PATCH /api/admin/settings`: event info, dates, location, Discord link, registration deadline, mentor selection date, submission deadline, theme (bg/en), `themeRevealed`, banner (bg/en; empty = no banner), `leaderboardPublished`.
+- `GET`/`PATCH /api/admin/settings`: event info, dates, location, Discord link, registration deadline, mentor selection date, submission deadline, theme (bg/en), `themeRevealed`, banner (bg/en; empty = no banner), `leaderboardPublished`, `prizeEuros` (whole euros, starts at 1000; empty = no prize).
 - `GET /api/admin/users`, `PATCH`/`DELETE /api/admin/users/:id`: all fields, including private ones and email.
 - `POST`/`PATCH`/`DELETE /api/admin/teams[/:id]`, plus `POST /api/admin/teams/:id/members` (`{ userId }`, moves the user from any current team), `DELETE /api/admin/teams/:id/members/:userId`, leader and mentor changes through `PATCH`.
 - `GET /api/admin/teams/incomplete`: teams with 1 member or missing project fields, and teamless participants.
