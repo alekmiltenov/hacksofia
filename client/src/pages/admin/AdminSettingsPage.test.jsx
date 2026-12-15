@@ -114,7 +114,7 @@ it('changes the prize, and clears it with null', async () => {
   const user = await renderPage();
 
   expect(field('Prize in euros')).toHaveValue('1000');
-  expect(field('Prize in euros')).toHaveAccessibleDescription(/“1000\+”.*hide the prize/);
+  expect(field('Prize in euros')).toHaveAccessibleDescription(/“€1,000\+”.*hide the prize/);
   await user.clear(field('Prize in euros'));
   await user.type(field('Prize in euros'), ' 2500 ');
   await user.click(saveButton());
