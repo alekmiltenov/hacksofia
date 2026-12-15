@@ -19,14 +19,14 @@ const DEAD_LINK_CODES = ['not_found', 'validation_failed'];
 // /join/:token, a team's invite link. A signed-in teamless participant with a complete profile who opens it joins at
 // once and lands on the team page. Signed-out visitors sign in first and are brought back here (utils/afterSignIn.js),
 // and then press Join: whoever signs in next in this browser may not be the person who opened the link.
-// Only the first visit to a history entry joins by itself: Back to it later (after signing in, or from the team) asks.
+// Only the first try joins by itself. Once it failed, or on coming Back to this history entry later, it takes a press.
 export default function JoinPage() {
   const { t } = useTranslation();
   const { token } = useParams();
   const navigate = useNavigate();
   const { pathname, state } = useLocation();
   const { user, isLoading, error } = useSession();
-  const [askFirst] = useState(Boolean(state?.askFirst)); // how this entry was when the page opened
+  const [askFirst, setAskFirst] = useState(Boolean(state?.askFirst)); // how this entry was when the page opened
   const [joined, setJoined] = useState(null);
 
   useEffect(() => {
@@ -45,13 +45,13 @@ export default function JoinPage() {
       </section>
     );
   }
-  return <JoinTeam key={token} token={token} askFirst={askFirst} onJoined={setJoined} />;
+  return <JoinTeam key={token} token={token} askFirst={askFirst} onJoined={setJoined} onFailed={() => setAskFirst(true)} />;
 }
 
-function JoinTeam({ token, askFirst, onJoined }) {
+function JoinTeam({ token, askFirst, onJoined, onFailed }) {
   const { t } = useTranslation();
   const { user, team, refresh, checkSignedInAs } = useSession();
-  const [isJoining, setJoining] = useState(!askFirst);
+  const [isJoining, setJoining] = useState(false);
   const [hasAccountChanged, setAccountChanged] = useState(false);
   const [error, setError] = useState(null);
   const hasStarted = useRef(false);
@@ -80,6 +80,7 @@ function JoinTeam({ token, askFirst, onJoined }) {
         await refresh(); // a lapsed session turns this page into "Sign in first"; already_in_team needs the current team
         setError(caught);
       }
+      onFailed();
       setJoining(false);
     }
   }
@@ -103,7 +104,7 @@ function JoinTeam({ token, askFirst, onJoined }) {
       </section>
     );
   }
-  if (!askFirst && !hasAccountChanged) return <PageMessage>{t('join.joining')}</PageMessage>;
+  if (!askFirst) return <PageMessage>{t('join.joining')}</PageMessage>;
   return (
     <section className="container section">
       <PageHeader
