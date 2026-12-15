@@ -1,7 +1,7 @@
 // The profile rules from AGENTS.md §6, checked here the way the backend checks them (server/src/schemas/profile.ts),
 // so most mistakes show before saving. The backend stays the judge: its `fields` codes use the same names.
 
-export const GRADES = ['8', '9', '10', '11', '12', 'uni1', 'uni2', 'uni3', 'uni4', 'uni5', 'uni6'];
+const GRADES = ['8', '9', '10', '11', '12', 'uni1', 'uni2', 'uni3', 'uni4', 'uni5', 'uni6'];
 export const SKILLS = ['frontend', 'backend', 'mobile', 'ai_ml', 'data', 'design', 'hardware', 'devops', 'gamedev', 'security', 'business'];
 export const TSHIRT_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 

@@ -4,7 +4,7 @@ import { THEMES } from '../config.js';
 import { useTheme } from '../hooks/useTheme.jsx';
 import Button from '../ui/Button.jsx';
 import Card from '../ui/Card.jsx';
-import { gradientCss, isAnimated, themeConfigLine, isLightPage, WHITE, BLACK } from '../utils/theme.js';
+import { gradientCss, themeConfigLine, isLightPage, WHITE, BLACK } from '../utils/theme.js';
 import './ThemePicker.css';
 
 // Floating "COLOUR" button in the corner, for trying out colour themes.
@@ -12,19 +12,15 @@ import './ThemePicker.css';
 
 const GROUPS = [
   { key: 'solid', themes: THEMES.filter((t) => t.style === 'solid') },
-  { key: 'gradient', themes: THEMES.filter((t) => t.style === 'gradient' && !t.animated) },
+  { key: 'gradient', themes: THEMES.filter((t) => t.style === 'gradient') },
   { key: 'mono', themes: THEMES.filter((t) => t.style === 'mono') },
 ];
 
-const CUSTOM_STYLES = [
-  { style: 'solid', animated: false },
-  { style: 'gradient', animated: false },
-];
+const CUSTOM_STYLES = ['solid', 'gradient'];
 
 /** How a theme looks as a round swatch. */
 function swatchBackground(theme) {
-  const [first, second = first] = theme.colors;
-  if (theme.style === 'duo') return `linear-gradient(135deg, ${first} 50%, ${second} 50%)`;
+  const [first] = theme.colors;
   if (theme.style === 'gradient') return gradientCss(theme.colors, '135deg');
   if (theme.style === 'mono') {
     const paper = isLightPage(theme) ? WHITE : BLACK;
@@ -86,7 +82,7 @@ export default function ThemePicker() {
         onClick={() => setOpen(!open)}
       >
         <span
-          className={`theme-picker__dot${isAnimated(theme) ? ' theme-picker__flow' : ''}`}
+          className="theme-picker__dot"
           style={{ background: swatchBackground(theme) }}
           aria-hidden="true"
         />
@@ -102,7 +98,7 @@ function Swatch({ theme, selected, onPick }) {
   return (
     <button
       type="button"
-      className={`theme-picker__swatch${theme.animated ? ' theme-picker__flow' : ''}`}
+      className="theme-picker__swatch"
       style={{ background: swatchBackground(theme) }}
       title={name}
       aria-label={name}
@@ -149,14 +145,13 @@ function BannerPicker({ banner, onChange }) {
 function CustomTheme({ theme, onChange }) {
   const { t } = useTranslation();
   const [colorA, colorB] = [theme.colors[0], theme.colors[1] ?? theme.colors[0]];
-  const activeStyle = CUSTOM_STYLES.find((s) => s.style === theme.style && s.animated === Boolean(theme.animated)) ?? CUSTOM_STYLES[0];
+  const activeStyle = theme.style === 'gradient' ? 'gradient' : 'solid';
 
   const update = ({ a = colorA, b = colorB, style = activeStyle }) =>
     onChange({
       name: 'Custom',
-      style: style.style,
-      ...(style.animated && { animated: true }),
-      colors: style.style === 'solid' ? [a] : [a, b],
+      style,
+      colors: style === 'solid' ? [a] : [a, b],
     });
 
   return (
@@ -168,13 +163,13 @@ function CustomTheme({ theme, onChange }) {
         <div className="theme-picker__styles">
           {CUSTOM_STYLES.map((style) => (
             <Button
-              key={style.style}
+              key={style}
               variant="chip"
               size="s"
               aria-pressed={theme.name === 'Custom' && style === activeStyle}
               onClick={() => update({ style })}
             >
-              {t(`themePicker.styles.${style.style}`)}
+              {t(`themePicker.styles.${style}`)}
             </Button>
           ))}
         </div>

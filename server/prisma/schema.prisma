@@ -45,7 +45,7 @@ model User {
   tshirtSize    String?
   allergies     String?
   phone         String?
-  locale        Locale        @default(bg)
+  locale        Locale        @default(en)
   role          Role          @default(participant)
   teamId        String?
   team          Team?         @relation("TeamMembers", fields: [teamId], references: [id], onDelete: SetNull)

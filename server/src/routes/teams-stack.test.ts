@@ -161,8 +161,8 @@ it.each([
     { openRoles: ['σ', 'ς'] },
     { openRoles: 'invalid' },
   ],
-  ['target size 1', { targetSize: 1 }, { targetSize: 'too_short' }],
-  ['target size 6', { targetSize: 6 }, { targetSize: 'too_long' }],
+  ['target size 1', { targetSize: 1 }, { targetSize: 'too_low' }],
+  ['target size 6', { targetSize: 6 }, { targetSize: 'too_high' }],
   ['fractional target size', { targetSize: 2.5 }, { targetSize: 'invalid' }],
   ['text target size', { targetSize: '3' }, { targetSize: 'invalid' }],
   [

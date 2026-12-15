@@ -51,7 +51,7 @@ it('lets link scanners open the link without redeeming it, then signs in on conf
     .expect('Referrer-Policy', 'no-referrer');
   const cookie = sessionCookie(response, 204);
   const user = await db.user.findUniqueOrThrow({ where: { email } });
-  expect(user).toMatchObject({ emailVerified: true, locale: 'bg' });
+  expect(user).toMatchObject({ emailVerified: true, locale: 'en' });
   expect(await db.session.count({ where: { userId: user.id } })).toBe(1);
   await expectUser(cookie, { id: user.id, email });
 

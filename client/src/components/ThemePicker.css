@@ -1,4 +1,4 @@
-.theme-picker { position: fixed; right: 14px; bottom: 14px; z-index: 40; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.theme-picker { position: fixed; right: 14px; bottom: 14px; z-index: var(--z-picker); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 
 .theme-picker .theme-picker__panel {
   display: flex;
@@ -21,11 +21,8 @@
 .theme-picker__group { display: flex; flex-direction: column; gap: 8px; }
 
 .theme-picker__swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.theme-picker__swatch { width: 100%; aspect-ratio: 1; padding: 0; border-radius: 50%; border: 3px solid var(--surface); outline: 1px solid var(--line-2); }
+.theme-picker__swatch { width: 100%; aspect-ratio: 1; padding: 0; border-radius: 50%; border: var(--border-3) solid var(--surface); outline: 1px solid var(--line-2); }
 .theme-picker__swatch[aria-pressed='true'] { border-color: var(--white); outline-color: var(--white); }
-
-/* Animated swatches flow the same way the page does */
-.theme-picker__flow { background-size: 300% 300% !important; animation: accent-flow 3s ease-in-out infinite alternate; }
 
 .theme-picker__banner { display: grid; grid-template-columns: 1fr 34px 34px 34px; align-items: center; gap: 8px; }
 

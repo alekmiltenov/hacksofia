@@ -2,18 +2,16 @@
 @import './tokens.css'; /* sizes, type scale, motion, layers and status colours for src/ui */
 
 :root {
-  color-scheme: dark;
-  /* Theme colours: these defaults are replaced at runtime from THEMES in config.js (see utils/theme.js) */
-  --accent: #F5C518;
-  --accent-2: #F5C518;
-  --accent-fill: #F5C518;
-  --accent-fill-2: #F5C518;
-  --accent-size: 100% 100%;
-  --accent-anim: none;
-  --accent-on-dark: #F5C518; /* the accent inside always-dark parts (white when the accent itself is black) */
-  --accent-fill-on-dark: #F5C518;
-  --black: #0B0B0B;
-  --white: #F2F2F2;
+  color-scheme: light;
+  /* Theme colours: the default theme until the scripts run, then replaced from THEMES in config.js (see utils/theme.js) */
+  --accent: #0B0B0B;
+  --accent-2: #0B0B0B;
+  --accent-fill: #0B0B0B;
+  --accent-fill-2: #0B0B0B;
+  --accent-on-dark: #F2F2F2; /* the accent inside always-dark parts (white when the accent itself is black) */
+  --accent-fill-on-dark: #F2F2F2;
+  --black: #F2F2F2; /* the page, and --white the text: a light theme swaps the two */
+  --white: #0B0B0B;
   --font-display: 'Roboto Flex', Impact, sans-serif;
   --font-display-stretch: 151%; /* the display font's widest and heaviest cut: change these with the font, */
   --font-display-weight: 1000; /* and the ranges requested in index.html */
@@ -21,8 +19,8 @@
   --font-body: 'Inter', system-ui, sans-serif;
 }
 
-/* Greys mixed from --black and --white, so they flip with the black-on-white theme. In the default dark
-   page they come out as the old fixed greys. Declared again on .always-dark so they recompute inside it. */
+/* Greys mixed from --black and --white, so they flip with the black-on-white theme.
+   Declared again on .always-dark so they recompute inside it. */
 :root,
 .always-dark,
 .ink-block,
@@ -77,7 +75,7 @@ body {
   margin: 0;
   background: var(--black);
   color: var(--white);
-  font: 16px/1.55 var(--font-body);
+  font: 16px/var(--leading-body) var(--font-body);
   overflow-x: clip;
 }
 button { font: inherit; color: inherit; cursor: pointer; }
@@ -92,12 +90,9 @@ a { color: inherit; }
 .font-mono { font-family: var(--font-mono); }
 
 /* Layout helpers */
-.container { max-width: 1280px; margin: 0 auto; padding-inline: clamp(16px, 3vw, 32px); }
+.container { max-width: 1280px; margin: 0 auto; padding-inline: var(--space-gutter); }
 .section { padding-block: clamp(56px, 7vw, 88px); }
 .label { font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.14em; color: var(--text-3); }
-
-/* Big accent areas use var(--accent-fill) with this flow, so animated gradient themes move (see utils/theme.js) */
-@keyframes accent-flow { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
 
 /* Halftone dot texture used on several surfaces */
 .dots { background: radial-gradient(circle, var(--dot-colour, var(--grey-line)) 1.4px, transparent 1.7px) 0 0 / 10px 10px; }

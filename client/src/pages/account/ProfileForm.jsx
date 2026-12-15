@@ -21,7 +21,7 @@ const fieldId = (field) => `account-${field}`;
 
 // Every profile field from AGENTS.md §6. `form` lives in the page, so a draft survives switching tabs.
 export default function ProfileForm({ user, form, onChange }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { refresh } = useSession();
   const showToast = useToast();
   const formRef = useRef(null);
@@ -57,7 +57,9 @@ export default function ProfileForm({ user, form, onChange }) {
     if (Object.keys(found).length > 0) return;
     setIsSaving(true);
     try {
-      const saved = await updateMe(toProfileBody(form));
+      // The first save takes the site's language as the account's; after that the language setting owns it.
+      const body = toProfileBody(form);
+      const saved = await updateMe(user.isProfileComplete ? body : { ...body, locale: i18n.language });
       onChange(toForm(saved.user)); // the server's trimmed values
       await refresh();
       showToast(t('account.profile.saved'), { tone: 'success' });

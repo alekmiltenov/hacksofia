@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PARTICIPANTS_CSV_URL, TEAMS_CSV_URL, getIncompleteTeams, listTeams, listUsers } from '../../api/adminApi.js';
+import { PARTICIPANTS_CSV_URL, TEAMS_CSV_URL, getIncompleteTeams, listTeams, listUsers, runSnapshot } from '../../api/adminApi.js';
 import { useApi } from '../../hooks/useApi.js';
 import { errorMessage, formatNumber } from '../../i18n/format.js';
+import Alert from '../../ui/Alert.jsx';
 import Button from '../../ui/Button.jsx';
 import Card from '../../ui/Card.jsx';
+import ConfirmDialog from '../../ui/ConfirmDialog.jsx';
 import ErrorState from '../../ui/ErrorState.jsx';
 import PageHeader from '../../ui/PageHeader.jsx';
 import Section from '../../ui/Section.jsx';
@@ -45,7 +47,81 @@ export default function AdminDashboard() {
           <Button href={TEAMS_CSV_URL} download variant="outline">{t('admin.dashboard.teamsCsv')}</Button>
         </div>
       </Section>
+      <SnapshotSection />
     </>
+  );
+}
+
+function SnapshotSection() {
+  const { t } = useTranslation();
+  const [isConfirming, setIsConfirming] = useState(false);
+  const [isRunning, setIsRunning] = useState(false);
+  const [snapshot, setSnapshot] = useState(null);
+  const [error, setError] = useState(null);
+
+  async function takeSnapshot() {
+    setIsRunning(true);
+    setError(null);
+    try {
+      setSnapshot(await runSnapshot());
+    } catch (caught) {
+      setSnapshot(null);
+      setError(caught);
+    }
+    setIsConfirming(false);
+    setIsRunning(false);
+  }
+
+  return (
+    <Section title={t('admin.dashboard.snapshotTitle')}>
+      <p className="admin__note">{t('admin.dashboard.snapshotText')}</p>
+      <div className="admin__buttons">
+        <Button onClick={() => setIsConfirming(true)}>
+          {t('admin.dashboard.runSnapshot')}
+        </Button>
+      </div>
+      {error && (
+        <Alert tone="error" className="admin__snapshot-result">
+          {errorMessage(error.code)}
+        </Alert>
+      )}
+      {snapshot && <SnapshotResult snapshot={snapshot} />}
+      <ConfirmDialog
+        open={isConfirming}
+        title={t('admin.dashboard.snapshotConfirmTitle')}
+        confirmLabel={t('admin.dashboard.runSnapshot')}
+        cancelLabel={t('admin.resource.cancel')}
+        loading={isRunning}
+        onConfirm={takeSnapshot}
+        onCancel={() => !isRunning && setIsConfirming(false)}
+      >
+        <p>{t('admin.dashboard.snapshotConfirmText')}</p>
+      </ConfirmDialog>
+    </Section>
+  );
+}
+
+function SnapshotResult({ snapshot }) {
+  const { t } = useTranslation();
+  return (
+    <Card className="admin__snapshot-result admin__card" role="status">
+      <p className="admin__card-title">
+        {t('admin.dashboard.snapshotRecorded', { count: snapshot.recorded })} ·{' '}
+        {t('admin.dashboard.snapshotWithoutRepo', { count: snapshot.withoutRepo })}
+      </p>
+      {snapshot.failed.length > 0 && (
+        <>
+          <h3 className="admin__subtitle">{t('admin.dashboard.snapshotFailed', { count: snapshot.failed.length })}</h3>
+          <ul className="admin__cards">
+            {snapshot.failed.map((team) => (
+              <li key={team.teamId} className="admin__card-text">
+                {team.name}: {t(`admin.log.reasons.${team.reason}`)}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Card>
   );
 }
 

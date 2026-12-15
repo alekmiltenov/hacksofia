@@ -6,7 +6,6 @@
 //   width, height, dpr, layout,        canvas size in CSS px and pixel ratio
 //   time,                      seconds, drives the gentle sway
 //   ink,                       1–3 '#rrggbb' dot colours; several = a gradient from left to right
-//   inkFlow,                   null, or 0..1 to slide the gradient (animated themes, matches the CSS flow)
 //   pointer: { x, y, strength },  swollen spot (mouse, finger, tilt or auto-wander)
 //   shift: { x, y },           small parallax shift (phone tilt)
 //   motion,                    1 = animate, 0 = still (reduced motion)

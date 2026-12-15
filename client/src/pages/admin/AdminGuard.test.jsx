@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeAll, expect, it, vi } from 'vitest';
+import { ApiError } from '../../api/client.js';
 import { getMe } from '../../api/hackathonApi.js';
 import { SessionProvider } from '../../hooks/useSession.jsx';
 import i18n from '../../i18n/i18n.js';
@@ -30,6 +32,17 @@ it('asks a signed-out visitor to sign in', async () => {
   expect(await screen.findByRole('heading', { name: 'Sign in first' })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'SIGN IN' })).toHaveAttribute('href', '/#register');
   expect(screen.queryByText('admin area')).not.toBeInTheDocument();
+});
+
+it('offers a retry when the session can’t be read, instead of asking an admin to sign in', async () => {
+  vi.mocked(getMe).mockRejectedValue(new ApiError(502, 'internal_error', 'down'));
+  renderGuard();
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.internal_error'));
+  expect(screen.queryByRole('link', { name: 'SIGN IN' })).not.toBeInTheDocument();
+  vi.mocked(getMe).mockResolvedValue(signedInAs('admin'));
+  await userEvent.click(screen.getByRole('button', { name: 'TRY AGAIN' }));
+  expect(await screen.findByText('admin area')).toBeInTheDocument();
 });
 
 it('tells a participant they are not allowed', async () => {

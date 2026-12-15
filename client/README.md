@@ -47,10 +47,11 @@ Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `
 - **Sign in** happens in the register section on the home page (`components/RegisterTicket.jsx`): an email link or
   Google, both behind Cloudflare Turnstile (`hooks/useTurnstile.js`). The email link opens `/sign-in/confirm?token=…`
   (`pages/SignInConfirmPage.jsx`), which shows the address and signs in only when the person presses the button.
+  A failed return from Google lands on `/?signInError=<code>#register`; the section shows the message and drops the code.
 - **Who is signed in:** `useSession()` from `hooks/useSession.jsx`, shared by the whole site:
 
   ```jsx
-  const { user, team, joinRequests, invitations, isLoading, refresh, signOut, checkSignedInAs } = useSession();
+  const { user, team, joinRequests, invitations, isLoading, error, refresh, signOut, checkSignedInAs } = useSession();
   ```
 
   `user` is `null` when signed out, otherwise the `GET /api/me` user (`name`, `email`, `role`, `isProfileComplete`, …;
@@ -58,12 +59,13 @@ Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `
   anything that changes them (saving the profile, joining or leaving a team); it returns the new values. `signOut()`
   signs out on the server and refreshes. A button that acts for the signed-in person first awaits
   `checkSignedInAs(user.id)`: another tab may have switched accounts, and then it throws `account_changed` instead.
-  Without a backend nobody is ever signed in.
+  When `error` is set and `user` is `null`, the session couldn't be read: show `components/SessionLoadError.jsx` instead
+  of asking to sign in. Without a backend nobody is ever signed in.
 - **After sign-in** people with an incomplete profile go to `/account` (`pages/AccountPage.jsx`), which says why: no team
   until the profile is complete. Its parts (`pages/account/`) are tabs on wider screens and stacked on phones: the
   profile form (rules in `profile.js`, matching `server/src/schemas/profile.ts`), the avatar editor, the inbox (pending
   invitations and join requests, counted on its tab and the nav's account link), the language (saved as `locale` for
-  emails, and switches the site) and deleting the account.
+  emails, and switches the site; the first profile save sends the site's language) and deleting the account.
 - **Avatar doodles:** a person's `avatar` is a 40 × 64 grid of dots on the team page's figure (`server/API.md`,
   "Avatar doodle"). `utils/doodle.js` encodes and decodes it with the server's exact rules, `utils/figure.js` has the
   figure's outline and its plain dotted look, and `<Doodle cells={…} head? />` (`components/Doodle.jsx`) draws it as SVG
@@ -98,7 +100,7 @@ itself; the screens only follow it.
   A section without `to` shows as "soon".
 - **Calls:** `api/adminApi.js`, through the same `request` as the public calls, so errors are `ApiError`s with `code` and
   `fields` for `errorMessage()`. The CSV exports are plain links (`PARTICIPANTS_CSV_URL`, `TEAMS_CSV_URL`).
-- **Dashboard:** `AdminDashboard.jsx`, the counts and the CSV downloads.
+- **Dashboard:** `AdminDashboard.jsx`, the counts, the CSV downloads and the repo snapshot.
 - **Settings:** `AdminSettingsPage.jsx` loads them; `SettingsForm.jsx` saves only what changed (`settingsForm.js`) and asks
   before revealing the theme or publishing the leaderboard. Dates are typed in Sofia time and sent with its offset
   (`sofiaTime.js`).
@@ -184,7 +186,7 @@ src/
     mockApi.js           ← example data used when VITE_API_URL is empty
   pages/                 ← HomePage, TeamsPage, TeamPage, CreateTeamPage, JoinPage, MentorsPage, BadgePage, LeaderboardPage, SignInConfirmPage, AccountPage, NotFoundPage
     admin/               ← the admin area (see "Admin area" above)
-    team/                ← the team tools under a team page, for its members (TeamTools.jsx shows them by role)
+    team/                ← the team tools under a team page, for its members (TeamTools.jsx shows them by role), and its public project and mentor
   components/            ← one component per file, CSS next to it
     Logo/                ← the Dissolve logo as inline SVG (takes the text colour)
       Logo.jsx             <Logo variant="line" | "lineSmall" | "stack" | "mark" />
@@ -193,6 +195,12 @@ src/
       WhenCalendar.jsx     tear-off calendar: Dec and Jan flip away to the event month (EVENT.calendar in config.js)
       WhereMap.jsx         Earth → Bulgaria → Sofia → Capital Fort zoom with pins, ends on a dot drawing of the Capital Fort tower
                            (Canvas2D + d3-geo; loops while on screen: zooms in, rests on the photo, zooms back out; follows the theme)
+      whereFrame.js        draws one frame: map buffer, zoom blur, pins, venue photo
+      whereMapLayer.js     draws the map layer: globe, land, Bulgaria, then Sofia's dots, roads and streets
+      whereTimeline.js     camera keyframes, captions, pin and photo timing
+      wherePin.js          draws one pin: fall, ripple, label
+      fortPhoto.js         the closing dot drawing of the Capital Fort tower
+      clamp.js             clamp a number into a range (shared by the files above)
       sofiaLayers.js       unpacks Sofia (building-density dots, main roads, streets, buildings) into shapes, once
       mapData.js           land, Bulgaria, Sofia, the streets round the venue and the photo dots (generated — don't hand-edit)
     TeamsHall.jsx        ← TEAMS on the home page: one chunky table per team, as long as the team is big;
@@ -233,7 +241,7 @@ public/                  ← static files served as-is: favicon.svg, favicon-32.
 - **Paysafe logo:** `src/assets/sponsors/paysafe.webp` (imported in `config.js`). To swap it, replace that file; `logoFills` says whether it fills the plate or sits on white.
 - **Logo:** the nav uses `lineSmall` (bigger dots, made for ~20 px), the hero title `stack`, the footer `line`; the favicon is the HS `mark`.
   The `<h1>` keeps the real name as hidden text for screen readers and search engines.
-- **Colours:** `THEMES` in `config.js`. Each is `solid`, `gradient` or `mono` (the code still supports `duo` and `animated: true` if you ever add them back), and the **first one is the default**.
+- **Colours:** `THEMES` in `config.js`. Each is `solid`, `gradient` or `mono`, and the **first one is the default**.
   `mono` is black and white only: *White on black* keeps the dark page; *Black on white* turns the whole page light. Neither flashes the hero.
   Light mode works by swapping `--black` and `--white`; every grey (`--text-2`, `--line-1`, `--surface`, …) is mixed from those two in `styles/global.css`,
   so new styles should use those variables instead of fixed hex greys. Parts that must stay dark in every theme (like the sign-up sheet) get the `always-dark` class.

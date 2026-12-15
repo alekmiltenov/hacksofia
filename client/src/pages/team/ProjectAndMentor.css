@@ -1,0 +1,5 @@
+.team-about { max-width: 880px; margin-top: var(--space-section); } /* as wide as the team tools below */
+.team-about__description { margin: 0; color: var(--text-2); white-space: pre-line; overflow-wrap: anywhere; }
+.team-about__links { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.team-about__description + .team-about__links { margin-top: var(--space-5); }
+.team-about__expertise { margin: var(--space-4) 0 0; overflow-wrap: anywhere; }

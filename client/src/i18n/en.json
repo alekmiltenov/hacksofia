@@ -153,6 +153,7 @@
       "sent": "03 LINK SENT",
       "signedIn": "04 SIGNED IN"
     },
+    "closedNotice": "Registration is closed: no new accounts can be created. If you already have an account, you can still sign in here.",
     "sentence": "HI, I’M IN. SEND MY SIGN-IN LINK TO",
     "networkError": "We couldn’t reach the server. Check your connection and try again.",
     "googleUnavailable": "Google sign-in isn’t available right now. Use an email link instead.",
@@ -245,6 +246,11 @@
     "leader": "LEADER",
     "anyRole": "ANY ROLE",
     "stack": "STACK",
+    "openRoles": "OPEN ROLES",
+    "project": "Project",
+    "repo": "GITHUB REPO →",
+    "website": "WEBSITE →",
+    "mentor": "Mentor",
     "join": {
       "request": "REQUEST TO JOIN →",
       "signIn": "SIGN IN TO JOIN →",
@@ -834,7 +840,18 @@
       "exports": "Export",
       "exportsText": "Spreadsheets of every participant and team, private details included. Keep them among the organizers.",
       "participantsCsv": "PARTICIPANTS · CSV",
-      "teamsCsv": "TEAMS · CSV"
+      "teamsCsv": "TEAMS · CSV",
+      "snapshotTitle": "Repo snapshot",
+      "snapshotText": "Record the last commit before the submission deadline for every team with a GitHub repo.",
+      "runSnapshot": "RUN SNAPSHOT",
+      "snapshotConfirmTitle": "Run the repo snapshot now?",
+      "snapshotConfirmText": "A new run overwrites the saved commits. A team that can’t be recorded keeps its earlier one.",
+      "snapshotRecorded_one": "{{count}} team recorded",
+      "snapshotRecorded_other": "{{count}} teams recorded",
+      "snapshotWithoutRepo_one": "{{count}} team without a repo",
+      "snapshotWithoutRepo_other": "{{count}} teams without a repo",
+      "snapshotFailed_one": "{{count}} team not recorded",
+      "snapshotFailed_other": "{{count}} teams not recorded"
     },
     "settings": {
       "title": "Settings",
@@ -1148,6 +1165,9 @@
     "registration_closed": "Registration is closed.",
     "request_already_pending": "You already have a pending request to this team.",
     "request_not_pending": "This request has already been answered or cancelled.",
+    "submission_deadline_not_set": "Set a submission deadline in Settings first.",
+    "submission_deadline_not_passed": "The submission deadline hasn’t passed yet.",
+    "submission_deadline_changed": "The submission deadline changed while the snapshot was running, so nothing was saved. Try again.",
     "team_full": "This team is already full.",
     "team_name_taken": "Another team already uses this name.",
     "payload_too_large": "That’s too much data to send. Make it shorter and try again.",
@@ -1155,9 +1175,12 @@
     "internal_error": "Something went wrong on our side. Please try again in a moment.",
     "database_unavailable": "The site is temporarily unavailable. Please try again in a moment.",
     "email_delivery_failed": "We couldn’t send the email. Please try again in a moment.",
+    "google_sign_in_failed": "Google sign-in didn’t finish. Try again or use an email link.",
     "turnstile_unavailable": "The bot check is unavailable right now. Please try again in a moment.",
     "too_short": "Too short.",
     "too_long": "Too long.",
+    "too_low": "Too low.",
+    "too_high": "Too high.",
     "unknown_field": "This field isn’t accepted.",
     "invalid": "Not a valid value.",
     "required": "Fill this in.",
@@ -1209,7 +1232,6 @@
     "retry": "TRY AGAIN",
     "confirmTitle": "Join this team?",
     "confirm": "JOIN THE TEAM",
-    "sessionFailedTitle": "Couldn’t check your account",
     "confirmAs": "Join the team as {{email}}?"
   },
   "mentors": {
@@ -1232,5 +1254,9 @@
     "expertise": "Expertise",
     "contact": "Contact",
     "photo": "Photo of {{name}}"
+  },
+  "session": {
+    "loadFailedTitle": "Couldn’t check your account",
+    "retry": "TRY AGAIN"
   }
 }

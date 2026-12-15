@@ -1,7 +1,6 @@
 // The hero's draw loop. It runs only while the hero is on screen and the tab is visible,
 // and with reduced motion it draws one still frame per wake-up.
 import { prefersReducedMotion } from '../../utils/seeded.js';
-import { flowPhase } from '../../utils/theme.js';
 import { setRenderer, syncLayout, syncSize } from './heroCanvas.js';
 import { listenPointer, steerPointer } from './heroPointer.js';
 import { createQuality } from './heroQuality.js';
@@ -94,7 +93,6 @@ function updateFrame(loop, now) {
   const { f, live, reduced } = loop;
   f.time = now / 1000;
   f.ink = live.current.dots;
-  f.inkFlow = live.current.flow && !reduced && f.ink.length > 1 ? flowPhase(f.time) : null;
   const sinceFlash = now - (live.current.flashedAt ?? -Infinity);
   f.glitch = !reduced && sinceFlash < 260;
   f.glitchSeed = f.glitch ? Math.floor(sinceFlash / 40) : 0;

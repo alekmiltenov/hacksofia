@@ -147,7 +147,7 @@ it('removes a member, records the change, and sends a removal email', async () =
   expect(send).toHaveBeenCalledExactlyOnceWith(
     `${memberId}@example.com`,
     teamName,
-    'bg',
+    'en',
   );
 });
 

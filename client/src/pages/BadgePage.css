@@ -6,7 +6,7 @@
 .badge-page__back { align-self: flex-start; }
 
 .badge__strap { width: 14px; height: 70px; margin: 0 auto; background: linear-gradient(90deg, #2A2A2A, #444, #2A2A2A); }
-.badge { overflow: hidden; border-radius: 14px; background: var(--white); color: var(--black); box-shadow: 10px 12px 0 var(--accent-2); rotate: -2deg; }
+.badge { overflow: hidden; border-radius: var(--radius-l); background: var(--white); color: var(--black); box-shadow: 10px 12px 0 var(--accent-2); rotate: -2deg; }
 .badge__head { position: relative; display: flex; justify-content: space-between; align-items: flex-start; padding: 26px 22px 18px; background: var(--accent); font-size: 12px; font-weight: 700; }
 .badge__head span:first-child { font-size: 16px; }
 .badge__head::before { content: ''; position: absolute; top: 9px; left: 50%; width: 46px; height: 9px; margin-left: -23px; border-radius: 5px; background: var(--black); } /* lanyard slot */

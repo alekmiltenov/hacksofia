@@ -1,19 +1,23 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { getGoogleSignInUrl, getMe, joinWithInviteLink, requestSignInLink } from '../api/hackathonApi.js';
+import { getEventSettings, getGoogleSignInUrl, getMe, getSponsors, getTracks, joinWithInviteLink, requestSignInLink } from '../api/hackathonApi.js';
+import { EventContentProvider } from '../hooks/useEventContent.jsx';
 import { SessionProvider } from '../hooks/useSession.jsx';
 import i18n from '../i18n/i18n.js';
 import JoinPage from '../pages/JoinPage.jsx';
 import { ToastProvider } from '../ui/Toast.jsx';
-import { rememberAfterSignIn } from '../utils/afterSignIn.js';
+import { rememberAfterSignIn, takeAfterSignIn } from '../utils/afterSignIn.js';
 import RegisterTicket from './RegisterTicket.jsx';
 
 vi.mock('../api/client.js', () => ({ USE_MOCK_DATA: false }));
 vi.mock('../api/hackathonApi.js', () => ({
+  getEventSettings: vi.fn(),
   getGoogleSignInUrl: vi.fn(),
   getMe: vi.fn(),
+  getSponsors: vi.fn(),
+  getTracks: vi.fn(),
   joinWithInviteLink: vi.fn(),
   requestSignInLink: vi.fn(),
   signOut: vi.fn(),
@@ -24,15 +28,23 @@ vi.mock('../hooks/useTurnstile.js', () => ({
 
 const SIGNED_OUT = { user: null, team: null, joinRequests: [], invitations: [] };
 
-function renderTicket() {
+function Address() {
+  const { pathname, search, hash } = useLocation();
+  return <p data-testid="address">{pathname + search + hash}</p>;
+}
+
+function renderTicket(address = '/') {
   render(
-    <SessionProvider>
-      <MemoryRouter>
-        <ToastProvider>
-          <RegisterTicket />
-        </ToastProvider>
-      </MemoryRouter>
-    </SessionProvider>,
+    <EventContentProvider>
+      <SessionProvider>
+        <MemoryRouter initialEntries={[address]}>
+          <ToastProvider>
+            <RegisterTicket />
+            <Address />
+          </ToastProvider>
+        </MemoryRouter>
+      </SessionProvider>
+    </EventContentProvider>,
   );
 }
 
@@ -44,6 +56,9 @@ beforeAll(() => i18n.changeLanguage('en'));
 
 beforeEach(() => {
   vi.mocked(getMe).mockReset().mockResolvedValue(SIGNED_OUT);
+  vi.mocked(getEventSettings).mockReset().mockResolvedValue({});
+  vi.mocked(getSponsors).mockReset().mockResolvedValue([]);
+  vi.mocked(getTracks).mockReset().mockResolvedValue([]);
   vi.mocked(requestSignInLink).mockReset().mockResolvedValue(undefined);
   vi.mocked(joinWithInviteLink).mockReset();
 });
@@ -89,6 +104,28 @@ it.each([
   expect(screen.queryByText('CHECK YOUR INBOX.')).not.toBeInTheDocument();
 });
 
+const CLOSED_NOTICE = /Registration is closed: no new accounts can be created\. If you already have an account/;
+
+it('says registration is closed, and keeps the sign-in form, once the deadline has passed', async () => {
+  vi.mocked(getEventSettings).mockResolvedValue({ registrationDeadline: '2020-01-01T00:00:00.000Z' });
+  renderTicket();
+
+  expect(await screen.findByText(CLOSED_NOTICE)).toBeInTheDocument();
+  expect(screen.getByRole('textbox', { name: 'Email address' })).toBeInTheDocument();
+});
+
+it.each([
+  ['is in the future', '2099-01-01T00:00:00.000Z'],
+  ['is not set', null],
+])('shows no closed notice while the deadline %s', async (_, registrationDeadline) => {
+  vi.mocked(getEventSettings).mockResolvedValue({ registrationDeadline });
+  renderTicket();
+
+  await act(async () => {}); // let the settings arrive
+  expect(screen.getByRole('textbox', { name: 'Email address' })).toBeInTheDocument();
+  expect(screen.queryByText(CLOSED_NOTICE)).not.toBeInTheDocument();
+});
+
 it('shows who is signed in and sends an incomplete profile on to the profile step', async () => {
   vi.mocked(getMe).mockResolvedValue({
     ...SIGNED_OUT,
@@ -122,26 +159,46 @@ it('turns the Google button off while the email link is being sent', async () =>
   expect(screen.getByRole('button', { name: /CONTINUE WITH GOOGLE/ })).toBeDisabled();
 });
 
+it.each([
+  ['registration_closed', 'Registration is closed.'],
+  ['google_sign_in_failed', 'Google sign-in didn’t finish. Try again or use an email link.'],
+])('explains a failed return from Google (%s) and drops the code from the address', async (code, message) => {
+  renderTicket(`/?signInError=${code}#register`);
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(message);
+  expect(screen.getByTestId('address')).toHaveTextContent(/^\/#register$/);
+});
+
+it('shows nothing for a code it does not know, and drops it from the address', async () => {
+  renderTicket('/?signInError=Call+this+number#register');
+
+  await act(async () => {}); // let the session arrive
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(screen.getByTestId('address')).toHaveTextContent(/^\/#register$/);
+});
+
 function Landed() {
   const { pathname } = useLocation();
   return <p>landed on {pathname}</p>;
 }
 
 // Back from Google on the home page, as in main.jsx
-function renderHomeAfterGoogle() {
+function renderHomeAfterGoogle(address = '/') {
   sessionStorage.setItem('hacksofia-google-sign-in', '1');
   render(
-    <SessionProvider>
-      <MemoryRouter>
-        <ToastProvider>
-          <Routes>
-            <Route path="/" element={<RegisterTicket />} />
-            <Route path="/join/:token" element={<JoinPage />} />
-            <Route path="*" element={<Landed />} />
-          </Routes>
-        </ToastProvider>
-      </MemoryRouter>
-    </SessionProvider>,
+    <EventContentProvider>
+      <SessionProvider>
+        <MemoryRouter initialEntries={[address]}>
+          <ToastProvider>
+            <Routes>
+              <Route path="/" element={<RegisterTicket />} />
+              <Route path="/join/:token" element={<JoinPage />} />
+              <Route path="*" element={<Landed />} />
+            </Routes>
+          </ToastProvider>
+        </MemoryRouter>
+      </SessionProvider>
+    </EventContentProvider>,
   );
 }
 
@@ -156,6 +213,15 @@ it('after Google, goes back to an invite link opened before, and asks before joi
   expect(screen.getByText(/as ana@example.com\?/)).toBeInTheDocument();
   expect(joinWithInviteLink).not.toHaveBeenCalled();
   expect(localStorage.getItem('hacksofia-after-sign-in')).toBeNull();
+});
+
+it('keeps the invite link for the next try when Google sign-in fails', async () => {
+  rememberAfterSignIn('/join/tok-1');
+  renderHomeAfterGoogle('/?signInError=google_sign_in_failed#register');
+
+  expect(await screen.findByRole('alert')).toBeInTheDocument();
+  await waitFor(() => expect(sessionStorage.getItem('hacksofia-google-sign-in')).toBeNull());
+  expect(takeAfterSignIn()).toBe('/join/tok-1');
 });
 
 it('after Google with no invite link, sends an incomplete profile on to the profile step', async () => {

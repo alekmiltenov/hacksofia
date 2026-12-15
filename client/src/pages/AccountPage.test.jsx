@@ -1,7 +1,8 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../api/client.js';
 import { deleteMe, getMe, signOut, updateMe } from '../api/hackathonApi.js';
 import { SessionProvider } from '../hooks/useSession.jsx';
 import i18n from '../i18n/i18n.js';
@@ -67,14 +68,24 @@ function renderPage() {
 const field = (label) => screen.getByLabelText(new RegExp(`^${label}`));
 const saveButton = () => screen.findByRole('button', { name: 'SAVE PROFILE' });
 
-beforeAll(() => i18n.changeLanguage('en'));
-
-beforeEach(() => {
+beforeEach(async () => {
+  await i18n.changeLanguage('en');
   Element.prototype.scrollIntoView = vi.fn(); // jsdom has no scrolling
   vi.mocked(getMe).mockReset().mockResolvedValue(signedIn(NEW_USER));
   vi.mocked(updateMe).mockReset();
   vi.mocked(deleteMe).mockReset().mockResolvedValue(undefined);
   vi.mocked(signOut).mockReset().mockResolvedValue(undefined);
+});
+
+it('offers a retry when the session can’t be read, instead of asking a signed-in person to sign in', async () => {
+  vi.mocked(getMe).mockRejectedValue(new ApiError(502, 'internal_error', 'down'));
+  renderPage();
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.internal_error'));
+  expect(screen.queryByRole('link', { name: 'SIGN IN' })).not.toBeInTheDocument();
+  vi.mocked(getMe).mockResolvedValue(signedIn(COMPLETE_USER));
+  await userEvent.click(screen.getByRole('button', { name: 'TRY AGAIN' }));
+  expect(await screen.findByRole('heading', { name: /Ana Petrova/ })).toBeInTheDocument();
 });
 
 it('explains why a new account has to finish its profile', async () => {
@@ -116,7 +127,7 @@ it('shows the backend’s validation_failed fields next to the right inputs', as
   expect(field('GitHub username')).toHaveAccessibleDescription(expect.stringContaining('Too long.'));
   expect(screen.getByRole('group', { name: /Skills/ })).toHaveAccessibleDescription(expect.stringContaining('Not a valid value.'));
   expect(field('Name')).not.toHaveAccessibleDescription(expect.stringContaining('Not a valid value.'));
-  expect(field('GitHub username')).toHaveFocus();
+  await waitFor(() => expect(field('GitHub username')).toHaveFocus());
   expect(field('GitHub username').scrollIntoView).toHaveBeenCalled();
   // Focus is on a field, so the summary is announced as an alert
   expect(screen.getByText('Fix 3 fields to save').closest('.ui-alert')).toHaveAttribute('role', 'alert');
@@ -130,7 +141,7 @@ it('moves focus to the summary when the backend’s field errors aren’t on thi
   await userEvent.click(await saveButton());
 
   const summary = (await screen.findByText('Fix 1 field to save')).closest('.ui-alert');
-  expect(summary).toHaveFocus();
+  await waitFor(() => expect(summary).toHaveFocus());
   expect(summary).not.toHaveAttribute('role'); // focus reads it out; as an alert too it would be read twice
 });
 
@@ -142,12 +153,12 @@ it('moves focus to the message when saving the profile fails without field error
   await userEvent.click(await saveButton());
 
   const box = (await screen.findByText('Something went wrong on our side. Please try again in a moment.')).closest('.ui-alert');
-  expect(box).toHaveFocus();
+  await waitFor(() => expect(box).toHaveFocus());
   expect(box).not.toHaveAttribute('role'); // focus reads it out; as an alert too it would be read twice
 });
 
 it('saves trimmed values, clears emptied optional fields and refreshes the session', async () => {
-  vi.mocked(getMe).mockResolvedValueOnce(signedIn({ ...NEW_USER, bio: 'Old bio' })).mockResolvedValue(signedIn(COMPLETE_USER));
+  vi.mocked(getMe).mockResolvedValueOnce(signedIn({ ...NEW_USER, bio: 'Old bio' })).mockResolvedValue(signedIn({ ...COMPLETE_USER, locale: 'en' }));
   vi.mocked(updateMe).mockResolvedValue(signedIn(COMPLETE_USER));
   renderPage();
   await saveButton();
@@ -171,10 +182,37 @@ it('saves trimmed values, clears emptied optional fields and refreshes the sessi
     tshirtSize: 'M',
     allergies: null,
     phone: '+359888123456',
+    locale: 'en', // the first save takes the site's language
   });
   expect(await screen.findByText('Profile saved.')).toBeInTheDocument();
   expect(getMe).toHaveBeenCalledTimes(2);
   expect(screen.queryByText('Finish your profile')).not.toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('tab', { name: 'Language' }));
+  expect(screen.getByRole('radio', { name: 'English' })).toBeChecked();
+});
+
+it('stores Bulgarian when the first save happens on the Bulgarian site', async () => {
+  vi.mocked(getMe).mockResolvedValue(signedIn({ ...COMPLETE_USER, locale: 'en', isProfileComplete: false }));
+  vi.mocked(updateMe).mockResolvedValue(signedIn(COMPLETE_USER));
+  await i18n.changeLanguage('bg');
+  renderPage();
+
+  await userEvent.click(await screen.findByRole('button', { name: 'ЗАПАЗИ ПРОФИЛА' }));
+  expect(updateMe).toHaveBeenCalledWith(expect.objectContaining({ locale: 'bg' }));
+});
+
+it('leaves the language alone when a complete profile is saved again', async () => {
+  vi.mocked(getMe).mockResolvedValue(signedIn(COMPLETE_USER));
+  vi.mocked(updateMe).mockResolvedValue(signedIn(COMPLETE_USER));
+  renderPage();
+  await saveButton();
+
+  await userEvent.type(field('About you'), 'Hi');
+  await userEvent.click(await saveButton());
+
+  expect(await screen.findByText('Profile saved.')).toBeInTheDocument();
+  expect(updateMe.mock.calls[0][0]).not.toHaveProperty('locale');
 });
 
 it('keeps unsaved profile edits when switching tabs', async () => {
@@ -186,6 +224,76 @@ it('keeps unsaved profile edits when switching tabs', async () => {
   await userEvent.click(screen.getByRole('tab', { name: 'Profile' }));
 
   expect(field('Name')).toHaveValue('Ana');
+});
+
+describe('when the window crosses the phone width', () => {
+  // jsdom has no layout: the test says which side of 640px the window is on
+  const phone = Object.assign(new EventTarget(), { matches: false });
+
+  function cross(isPhone) {
+    phone.matches = isPhone;
+    act(() => phone.dispatchEvent(new Event('change')));
+  }
+
+  beforeEach(() => {
+    phone.matches = false;
+    vi.stubGlobal('matchMedia', () => phone);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('moves focus from a field to its part’s heading, and from there back to the tab', async () => {
+    renderPage();
+    await saveButton();
+    await userEvent.type(field('Name'), 'Ana');
+
+    cross(true);
+    expect(screen.getByRole('heading', { name: 'Profile' })).toHaveFocus();
+    expect(field('Name')).toHaveValue('Ana');
+
+    cross(false);
+    expect(screen.getByRole('tab', { name: 'Profile' })).toHaveFocus();
+    expect(field('Name')).toHaveValue('Ana');
+  });
+
+  it('opens the tab of the part that had the focus', async () => {
+    phone.matches = true;
+    renderPage();
+    await saveButton();
+    screen.getByRole('radio', { name: 'English' }).focus();
+
+    cross(false);
+    expect(screen.getByRole('tab', { name: 'Language' })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: 'Language' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it.each([
+    ['tabs to headings', false, 'heading'],
+    ['headings to tabs', true, 'tab'],
+  ])('moves focus out of a part’s open dialog, which closes: %s', async (_, isPhone, role) => {
+    phone.matches = isPhone;
+    renderPage();
+    await saveButton();
+    if (!isPhone) await userEvent.click(screen.getByRole('tab', { name: 'Danger zone' }));
+    await userEvent.click(screen.getByRole('button', { name: 'DELETE MY ACCOUNT' }));
+    expect(screen.getByRole('button', { name: 'CANCEL' })).toHaveFocus();
+
+    cross(!isPhone);
+    expect(screen.getByRole(role, { name: 'Danger zone' })).toHaveFocus();
+  });
+
+  it('leaves focus outside the parts alone', async () => {
+    vi.mocked(getMe).mockResolvedValue(signedIn(COMPLETE_USER));
+    renderPage();
+    const createTeam = await screen.findByRole('link', { name: i18n.t('account.createTeam') });
+
+    createTeam.focus();
+    cross(true);
+    expect(createTeam).toHaveFocus();
+
+    createTeam.blur();
+    cross(false);
+    expect(document.body).toHaveFocus();
+  });
 });
 
 it('deletes the account after the confirm step, signs out and goes home', async () => {
@@ -230,7 +338,6 @@ it('saves the language for emails and switches the site to it', async () => {
   expect(updateMe).toHaveBeenCalledWith({ locale: 'bg' });
   expect(i18n.language).toBe('bg');
   expect(await screen.findByText('Езикът е запазен.')).toBeInTheDocument();
-  await i18n.changeLanguage('en');
 });
 
 it('keeps the site language when saving the language fails', async () => {

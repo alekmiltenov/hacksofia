@@ -26,7 +26,7 @@ The backend (`server/`) and the frontend (`client/`) are both tracked and in sco
 - Every team picks one mentor from a list. Mentors have no accounts.
 - Judging, sponsor awards and mentoring sessions happen outside the site. The site shows results that organizers enter.
 - Organizers: Alek Miltenov (master admin) and Bilyana Ivanova, plus volunteer admins.
-- Site languages: Bulgarian (default) and English.
+- Site languages: English (default) and Bulgarian.
 
 **Never invent event facts** (dates, prizes, sponsors, theme, room). Use admin-editable settings or clear placeholders.
 
@@ -164,7 +164,7 @@ Mentors, judges and sponsors have **no accounts**: they're lists admins manage.
 | T-shirt size | yes | no | XS, S, M, L, XL, XXL |
 | Food allergies | no | no | Max 200 characters |
 | Phone | yes | no | Valid phone number |
-| Language | - | no | `bg` (default) or `en`; used for emails |
+| Language | - | no | `bg` or `en`, `en` for new accounts; the first profile save sets it to the site's language. Used for emails |
 
 - **Private fields** (email, phone, T-shirt, allergies) are visible only to the user and admins. Public endpoints must never return them. Use separate public and private serializers, and test that public responses don't contain them.
 - **Skills** (fixed list in code, as keys the frontend translates): `frontend`, `backend`, `mobile`, `ai_ml`, `data`, `design`, `hardware`, `devops`, `gamedev`, `security`, `business`.
@@ -327,7 +327,7 @@ Permissions are always checked on the server. Hiding something in a UI is never 
 
 ## 10. Emails
 
-In the user's language (`bg`/`en`), templates in `server/src/emails/`.
+In the user's language (`bg`/`en`), templates in `server/src/emails/`. The sign-in email to an address without an account has both.
 
 | When | To |
 | --- | --- |

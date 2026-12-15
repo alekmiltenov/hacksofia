@@ -1,7 +1,7 @@
 .nav {
   position: sticky;
   top: 0;
-  z-index: 30;
+  z-index: var(--z-nav);
   background-color: var(--black);
   border-bottom: 1px solid var(--grey-line);
   transition: background-color 0.22s ease, border-bottom-color 0.22s ease;
@@ -42,8 +42,6 @@
   color: var(--black);
   font-weight: 700;
   background: var(--accent-fill);
-  background-size: var(--accent-size);
-  animation: var(--accent-anim);
   clip-path: inset(4px var(--r) 4px var(--l));
   transition:
     --l var(--t-left, 0s) cubic-bezier(0.65, 0, 0.2, 1.2),
@@ -54,7 +52,6 @@
 .nav__indicator--shadow {
   z-index: 0;
   background: var(--white);
-  animation: none;
   clip-path: inset(7px calc(var(--r) - 3px) 1px calc(var(--l) + 3px));
 }
 .nav__link--copy { color: inherit; }

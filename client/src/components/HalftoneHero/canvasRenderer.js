@@ -5,7 +5,7 @@ import { CELL, COLS, MAX_RADIUS, PUSH_PX, ROWS, SWAY_PX, SWELL_ADD_PX, SWELL_GRO
 export function createCanvasRenderer(canvas, grid) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
-  let lastInk, lastFlow, lastWidth, lastDpr, fill;
+  let lastInk, lastWidth, lastDpr, fill;
   return {
     kind: 'canvas2d',
     draw(f) {
@@ -16,10 +16,9 @@ export function createCanvasRenderer(canvas, grid) {
         return;
       }
       ctx.clearRect(0, 0, f.width, f.height);
-      if (f.ink !== lastInk || f.inkFlow !== lastFlow || f.width !== lastWidth || f.dpr !== lastDpr) {
+      if (f.ink !== lastInk || f.width !== lastWidth || f.dpr !== lastDpr) {
         fill = inkStyle(ctx, f);
         lastInk = f.ink;
-        lastFlow = f.inkFlow;
         lastWidth = f.width;
         lastDpr = f.dpr;
       }
@@ -67,12 +66,10 @@ function traceRow(ctx, f, values, row, step) {
   }
 }
 
-/** 2D canvas fill: one colour, or a left-to-right gradient (slid along for animated themes, like the GL version). */
+/** 2D canvas fill: one colour, or a left-to-right gradient. */
 function inkStyle(ctx, f) {
   if (f.ink.length === 1) return f.ink[0];
-  const start = f.inkFlow == null ? 0 : -2 * f.inkFlow * f.width;
-  const end = f.inkFlow == null ? f.width : (3 - 2 * f.inkFlow) * f.width;
-  const gradient = ctx.createLinearGradient(start, 0, end, 0);
+  const gradient = ctx.createLinearGradient(0, 0, f.width, 0);
   for (let i = 0; i < f.ink.length; i++) gradient.addColorStop(i / (f.ink.length - 1), f.ink[i]);
   return gradient;
 }

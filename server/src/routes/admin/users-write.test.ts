@@ -86,7 +86,7 @@ it('edits private profile fields and audits only saved values that changed', asy
     tshirtSize: 'M',
     allergies: null,
     phone: '+359888123456',
-    locale: 'en',
+    locale: 'bg',
   };
   await write('patch', user.id)
     .send({ ...patch, skills: ['backend'], email: ` ${email.toUpperCase()} ` })
@@ -113,7 +113,7 @@ it('edits private profile fields and audits only saved values that changed', asy
     tshirtSize: null,
     allergies: 'Peanuts',
     phone: null,
-    locale: 'bg',
+    locale: 'en',
   });
   expect(log.after).toEqual(patch);
 });
