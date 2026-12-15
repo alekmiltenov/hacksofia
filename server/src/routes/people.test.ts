@@ -137,17 +137,6 @@ describe('people', () => {
       .expect(200, { person: newParticipant });
   });
 
-  it('lists every profile without the filter', async () => {
-    const all = await request(app).get('/api/people').expect(200);
-    const { people } = all.body as { people: unknown[] };
-    expect(people).toContainEqual({ ...teamless, lookingForTeam: true });
-    expect(people).toContainEqual({ ...member, lookingForTeam: false });
-    expect(people).toContainEqual(newParticipant);
-    for (const id of [participant.id, masterId]) {
-      expect(people).toContainEqual(expect.objectContaining({ id }));
-    }
-  });
-
   it('lists only participants who can join a team when filtered', async () => {
     const response = await request(app)
       .get('/api/people?lookingForTeam=true')
@@ -163,7 +152,8 @@ describe('people', () => {
   });
 
   it.each([
-    ['/api/people?extra=true', 'extra', 'unknown_field'],
+    ['/api/people', 'lookingForTeam', 'invalid'],
+    ['/api/people?lookingForTeam=true&extra=true', 'extra', 'unknown_field'],
     ['/api/people?lookingForTeam=false', 'lookingForTeam', 'invalid'],
     [
       '/api/people?lookingForTeam=true&lookingForTeam=true',

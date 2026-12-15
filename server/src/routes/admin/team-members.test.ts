@@ -115,6 +115,7 @@ it('deletes the previous team and cleans up its pending items when moving a solo
             snapshotSha: null,
             snapshotAt: null,
           },
+          results: [],
         },
         after: null,
       }),
