@@ -22,7 +22,8 @@ export default function AdminAdminsPage() {
   const showToast = useToast();
   const { data, error, reload } = useApi(listUsers, []);
   const [query, setQuery] = useState('');
-  const [grantingIds, setGrantingIds] = useState([]);
+  const [granting, setGranting] = useState(null);
+  const [isGrantBusy, setIsGrantBusy] = useState(false);
   const [revoking, setRevoking] = useState(null);
   const [isRevokeBusy, setIsRevokeBusy] = useState(false);
   const adminsRef = useRef(null);
@@ -30,18 +31,22 @@ export default function AdminAdminsPage() {
   const markRevoking = useFocusAfterRemoval(adminsRef, 'tbody tr');
   const markGranting = useFocusAfterRemoval(candidatesRef, 'tbody tr');
 
-  async function grant(person, button) {
-    markGranting(button);
-    setGrantingIds((ids) => [...ids, person.id]);
+  async function confirmGrant() {
+    setIsGrantBusy(true);
     try {
-      await grantAdmin(person.id);
-      showToast(t('admin.admins.granted', { name: personName(person) }), { tone: 'success' });
+      await grantAdmin(granting.id);
+      showToast(t('admin.admins.granted', { name: personName(granting) }), { tone: 'success' });
+      setGranting(null);
       reload();
     } catch (caught) {
       showToast(errorMessage(caught.code), { tone: 'error' });
-      if (caught.code === 'not_found') reload(); // another admin deleted the account
+      // Another admin deleted the account: the question can only fail again
+      if (caught.code === 'not_found') {
+        setGranting(null);
+        reload();
+      }
     } finally {
-      setGrantingIds((ids) => ids.filter((id) => id !== person.id));
+      setIsGrantBusy(false);
     }
   }
 
@@ -95,7 +100,7 @@ export default function AdminAdminsPage() {
       label: t('admin.admins.access'),
       align: 'end',
       render: (person) => (
-        <Button size="s" variant="outline" loading={grantingIds.includes(person.id)} onClick={(event) => grant(person, event.currentTarget)}>
+        <Button size="s" variant="outline" onClick={(event) => { markGranting(event.currentTarget); setGranting(person); }}>
           {t('admin.admins.grant')}
         </Button>
       ),
@@ -145,6 +150,16 @@ export default function AdminAdminsPage() {
         onCancel={() => setRevoking(null)}
       >
         <p>{revoking && t('admin.admins.revokeText', { name: personName(revoking) })}</p>
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={granting !== null}
+        title={t('admin.admins.grantQuestion')}
+        confirmLabel={t('admin.admins.grant')}
+        loading={isGrantBusy}
+        onConfirm={confirmGrant}
+        onCancel={() => setGranting(null)}
+      >
+        <p>{granting && t('admin.admins.grantText', { name: personName(granting), email: granting.email })}</p>
       </ConfirmDialog>
     </>
   );

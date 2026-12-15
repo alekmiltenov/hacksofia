@@ -17,6 +17,9 @@ const USERS = [
 
 const rowOf = (name) => screen.getByRole('cell', { name }).closest('tr');
 
+const askToGrant = (user, name) => user.click(within(rowOf(name)).getByRole('button', { name: 'MAKE ADMIN' }));
+const confirmGrant = (user) => user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'MAKE ADMIN' }));
+
 async function renderPage() {
   render(<ToastProvider><AdminAdminsPage /></ToastProvider>);
   await screen.findByRole('cell', { name: 'Bilyana' });
@@ -57,9 +60,17 @@ it('finds participants by name or email and makes one an admin', async () => {
 
   await user.clear(search);
   await user.type(search, 'vese');
-  await user.click(within(rowOf('Vesela')).getByRole('button', { name: 'MAKE ADMIN' }));
+  await askToGrant(user, 'Vesela');
+  const confirm = screen.getByRole('alertdialog', { name: 'Make this person an admin?' });
+  expect(confirm).toHaveTextContent('Vesela (vesela@example.test) will see everyone’s private details');
+  await user.click(within(confirm).getByRole('button', { name: 'CANCEL' }));
+  expect(grantAdmin).not.toHaveBeenCalled();
+
+  await askToGrant(user, 'Vesela');
+  await confirmGrant(user);
 
   expect(grantAdmin).toHaveBeenCalledWith('u1');
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   expect(await screen.findByText('Vesela is now an admin.')).toBeInTheDocument();
   expect(listUsers).toHaveBeenCalledTimes(2);
 });
@@ -72,22 +83,19 @@ it('doesn’t match the search “null” against people without a name', async 
   expect(screen.getByText('Nobody matches the search')).toBeInTheDocument();
 });
 
-it('keeps each person’s spinner while several grants run', async () => {
-  const finish = {};
-  vi.mocked(grantAdmin).mockImplementation((id) => new Promise((resolve) => (finish[id] = resolve)));
+it('keeps the question open and busy while the grant runs', async () => {
+  let finish;
+  vi.mocked(grantAdmin).mockReturnValue(new Promise((resolve) => (finish = resolve)));
   const user = userEvent.setup();
   await renderPage();
-  await user.type(screen.getByRole('searchbox', { name: 'Find a person' }), 'example');
-  const grantButton = (name) => within(rowOf(name)).getByRole('button', { name: /MAKE ADMIN/ });
+  await user.type(screen.getByRole('searchbox', { name: 'Find a person' }), 'vese');
 
-  await user.click(grantButton('Vesela'));
-  await user.click(grantButton('new@example.test'));
-  expect(grantButton('Vesela')).toHaveAttribute('aria-busy', 'true');
-  expect(grantButton('new@example.test')).toHaveAttribute('aria-busy', 'true');
+  await askToGrant(user, 'Vesela');
+  await confirmGrant(user);
+  expect(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'MAKE ADMIN' })).toHaveAttribute('aria-busy', 'true');
 
-  await act(async () => finish.u2());
-  expect(grantButton('Vesela')).toHaveAttribute('aria-busy', 'true');
-  expect(grantButton('new@example.test')).not.toHaveAttribute('aria-busy');
+  await act(async () => finish());
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
 });
 
 it('revokes only after confirming', async () => {
@@ -136,11 +144,13 @@ it('moves focus to the next person after making an admin, and to the table when 
   await user.type(screen.getByRole('searchbox', { name: 'Find a person' }), 've');
 
   vi.mocked(listUsers).mockResolvedValue([alek, bilyana, { ...vesela, role: 'admin' }, velin]);
-  await user.click(within(rowOf('Vesela')).getByRole('button', { name: 'MAKE ADMIN' }));
+  await askToGrant(user, 'Vesela');
+  await confirmGrant(user);
   await waitFor(() => expect(within(rowOf('Velin')).getByRole('button', { name: 'MAKE ADMIN' })).toHaveFocus());
 
   vi.mocked(listUsers).mockResolvedValue([alek, bilyana, { ...vesela, role: 'admin' }, { ...velin, role: 'admin' }]);
-  await user.click(within(rowOf('Velin')).getByRole('button', { name: 'MAKE ADMIN' }));
+  await askToGrant(user, 'Velin');
+  await confirmGrant(user);
   await waitFor(() => expect(screen.getByRole('table', { name: 'People found' }).parentElement).toHaveFocus());
 });
 
@@ -177,13 +187,16 @@ it('reloads when the account to make an admin was deleted meanwhile, but not on 
   await renderPage();
   await user.type(screen.getByRole('searchbox', { name: 'Find a person' }), 'vese');
 
-  await user.click(within(rowOf('Vesela')).getByRole('button', { name: 'MAKE ADMIN' }));
+  await askToGrant(user, 'Vesela');
+  await confirmGrant(user);
   expect(await screen.findByText(/Something went wrong/)).toBeInTheDocument();
+  expect(screen.getByRole('alertdialog')).toBeInTheDocument();
   expect(listUsers).toHaveBeenCalledTimes(1);
 
   vi.mocked(listUsers).mockResolvedValue(USERS.filter((person) => person.id !== 'u1'));
-  await user.click(within(rowOf('Vesela')).getByRole('button', { name: 'MAKE ADMIN' }));
+  await confirmGrant(user);
   expect(await screen.findByText(/This no longer exists/)).toBeInTheDocument();
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   expect(await screen.findByText('Nobody matches the search')).toBeInTheDocument();
 });
 

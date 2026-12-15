@@ -128,7 +128,7 @@ messages ignore the site's language), delete after a `ConfirmDialog`, toasts, re
 each change. Moving a row up or down (`reorder`) lives in `useMoveItem.js` beside it. A `not_found` from save or delete (another admin removed it) also closes the dialog and reloads. `AdminTracksPage.jsx` is the shortest example to copy; judges, sponsors and mentors are built the same way, with the
 shared pieces below.
 
-1. If the API is `/admin/<name>` with the usual GET, POST, PATCH and DELETE, add `export const mentorsApi = contentList('mentors');` to `api/adminApi.js`.
+1. If the API is `/admin/<name>` with the usual GET, POST, PATCH and DELETE, add `export const mentorsApi = contentList('mentors');` to `api/adminApi.js`. Its `save(item, body)` sends an edit with only the fields that differ from `item`, and nothing when none do, so the page's `save` passes the whole body.
 2. Create `pages/admin/AdminMentorsPage.jsx` that renders `<AdminResource … />` with:
    - `section`: the name under `admin.<section>` in both `i18n/*.json`, which holds `title`, `description`, `caption`,
      `add`, `addTitle`, `editTitle`, `deleteTitle` and `empty`; `itemName(item)`: the name in each row's button labels

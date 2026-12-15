@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { ApiError, request } from '../../api/client.js';
@@ -114,6 +114,23 @@ it('explains mentor_full when max teams goes below the teams that picked them', 
   expect(screen.getByRole('dialog')).toBeInTheDocument();
 });
 
+it('sends only the changed fields, and nothing for a space at the end', async () => {
+  const user = userEvent.setup();
+  await renderPage();
+
+  let dialog = await openEdit(user, 'Iva');
+  await user.type(within(dialog).getByRole('textbox', { name: /Name/ }), ' ');
+  await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
+  await screen.findByText('Saved.');
+  expect(writes()).toEqual([]);
+
+  dialog = await openEdit(user, 'Iva');
+  await user.type(within(dialog).getByRole('textbox', { name: /Contact/ }), 'Discord: @iva');
+  await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
+
+  await waitFor(() => expect(writes()).toEqual([['/admin/mentors/m1', { method: 'PATCH', body: { contact: 'Discord: @iva' } }]]));
+});
+
 it('sends an empty max teams as null, not 0', async () => {
   const user = userEvent.setup();
   await renderPage();
@@ -134,6 +151,7 @@ it('shows the server’s field errors next to their inputs, in Bulgarian too', a
   await renderPage();
 
   const dialog = await openEdit(user, 'Iva');
+  await user.type(within(dialog).getByRole('textbox', { name: /Contact/ }), 'Discord');
   await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
 
   expect(await within(dialog).findByRole('alert')).toHaveTextContent('Some of the details are not valid');

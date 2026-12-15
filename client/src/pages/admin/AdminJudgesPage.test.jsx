@@ -16,7 +16,7 @@ beforeEach(() => {
   vi.mocked(request).mockReset().mockImplementation(async (path, options) => (options ? null : { judges: [JUDGE] }));
 });
 
-it('edits a judge from their current details, clearing a field with null', async () => {
+it('edits a judge from their current details, sending only what changed and clearing a field with null', async () => {
   const user = userEvent.setup();
   render(<ToastProvider><AdminJudgesPage /></ToastProvider>);
   const row = (await screen.findByText('Ana')).closest('tr');
@@ -31,7 +31,7 @@ it('edits a judge from their current details, clearing a field with null', async
 
   expect(request).toHaveBeenCalledWith('/admin/judges/j1', {
     method: 'PATCH',
-    body: { name: 'Ana', company: null, bioBg: 'Жури', bioEn: null, photoUrl: null, isVisible: true },
+    body: { company: null, isVisible: true },
   });
   expect(await screen.findByText('Saved.')).toBeInTheDocument();
 });

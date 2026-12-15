@@ -859,6 +859,8 @@
       "searchCaption": "People found",
       "noMatches": "Nobody matches the search",
       "grant": "MAKE ADMIN",
+      "grantQuestion": "Make this person an admin?",
+      "grantText": "{{name}} ({{email}}) will see everyone’s private details, such as phone numbers and allergies, and can export them.",
       "granted": "{{name}} is now an admin."
     },
     "dashboard": {
@@ -1010,7 +1012,6 @@
       "noTerms": "Hasn’t accepted the event rules yet.",
       "locale": "Language for emails",
       "localeHint": "The language of the emails we send them.",
-      "forbidden": "Not allowed. Only the master admin can delete an admin or change an admin’s email, and the master admin’s address can’t be given to another account.",
       "leaderMustTransfer": "{{name}} leads “{{team}}”, which has other members. Make another member the leader first, then delete the account."
     },
     "teams": {

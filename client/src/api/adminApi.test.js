@@ -45,6 +45,23 @@ test('listParticipants leaves out the admins and the master admin', async () => 
   expect(await api.listUsers()).toEqual(users);
 });
 
+// A form can be older than the saved item (another admin saved, or a move was still saving), so only its own changes go out
+test('a content item is updated with only the fields that differ, and not at all without any', async () => {
+  const fetch = vi.fn().mockImplementation(() => Promise.resolve(new Response('{}')));
+  vi.stubGlobal('fetch', fetch);
+  const mentor = { id: 'm1', name: 'Iva', company: null, contact: null, maxTeams: 3, isVisible: true, teamCount: 2 };
+
+  await api.mentorsApi.save(mentor, { name: 'Iva', company: null, contact: null, maxTeams: 3, isVisible: true });
+  expect(fetch).not.toHaveBeenCalled();
+
+  await api.mentorsApi.save(mentor, { name: 'Iva', company: 'Acme', contact: 'Discord', maxTeams: 3, isVisible: false });
+  await api.tracksApi.save(null, { nameBg: 'Уеб', nameEn: null });
+  expect(fetch.mock.calls).toEqual([
+    ['/api/admin/mentors/m1', json('PATCH', { company: 'Acme', contact: 'Discord', isVisible: false })],
+    ['/api/admin/tracks', json('POST', { nameBg: 'Уеб', nameEn: null })],
+  ]);
+});
+
 test('runSnapshot posts to /api/admin/snapshot and returns the snapshot summary', async () => {
   const snapshot = { deadline: '2027-02-08T12:00:00.000Z', recorded: 2, withoutRepo: 1, failed: [] };
   const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ snapshot })));

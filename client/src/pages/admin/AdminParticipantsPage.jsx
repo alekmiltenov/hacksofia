@@ -77,7 +77,7 @@ function useColumns() {
       key: 'teamName',
       label: t('admin.participants.columns.team'),
       sortable: true,
-      render: (user) => user.teamName ?? <span className="admin-participants__muted">{t('admin.participants.noTeam')}</span>,
+      render: (user) => <Lines main={user.teamName ?? <span className="admin-participants__muted">{t('admin.participants.noTeam')}</span>} />,
     },
     {
       key: 'isProfileComplete',
@@ -115,9 +115,8 @@ async function saveParticipant(values) {
   }
 }
 
-// The rules behind a 403 or 409 on someone's account, in words (server/API.md, admin users).
+// The rule behind a 409 on someone's account, in words (server/API.md, admin users).
 function explainError(t, error, user) {
-  if (error.code === 'forbidden') return t('admin.participants.forbidden');
   if (error.code === 'leader_must_transfer') return t('admin.participants.leaderMustTransfer', { name: personName(user), team: user.teamName });
   return errorMessage(error.code);
 }

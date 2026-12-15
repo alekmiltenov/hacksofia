@@ -38,8 +38,8 @@ export const isErased = (row) => row.before === DELETED || row.after === DELETED
 export function namesById(entries, users) {
   const names = new Map();
   for (const user of users) {
-    // Unfinished profiles too (name null): an account that isn't in the map is a deleted one
-    names.set(user.id, user.name);
+    // No name until the profile is filled in. An account that isn't in the map is a deleted one
+    names.set(user.id, user.name || user.email);
     if (user.teamId) names.set(user.teamId, user.teamName);
   }
   // Entries are newest first, so the first name found is the latest one
