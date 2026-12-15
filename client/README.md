@@ -122,7 +122,7 @@ itself; the screens only follow it.
 `pages/admin/AdminResource.jsx` is the whole list page: search box, sortable `Table` with EDIT and DELETE on each row,
 add/edit in a `Dialog` form that shows the server's field errors (the browser's own checks are off, since their
 messages ignore the site's language), delete after a `ConfirmDialog`, toasts, reload after
-each change. A `not_found` from save or delete (another admin removed it) also closes the dialog and reloads. `AdminTracksPage.jsx` is the shortest example to copy; judges, sponsors and mentors are built the same way, with the
+each change. Moving a row up or down (`reorder`) lives in `useMoveItem.js` beside it. A `not_found` from save or delete (another admin removed it) also closes the dialog and reloads. `AdminTracksPage.jsx` is the shortest example to copy; judges, sponsors and mentors are built the same way, with the
 shared pieces below.
 
 1. If the API is `/admin/<name>` with the usual GET, POST, PATCH and DELETE, add `export const mentorsApi = contentList('mentors');` to `api/adminApi.js`.
@@ -200,7 +200,7 @@ src/
       mapData.js           land, Bulgaria, Sofia, the streets round the venue and the photo dots (generated — don't hand-edit)
     TeamsHall.jsx        ← TEAMS on the home page: one chunky table per team, as long as the team is big;
                            filled seat = confirmed, hollow = open; full team = solid table. Hover a table for the team.
-    RegisterTicket.jsx   ← the sign-up section on the home page: the email form and the Google button
+    RegisterTicket.jsx   ← the sign-up section on the home page: the email form and the Google button (the form and the "check your inbox" notice are two small components in the file)
     ExecuteRail.jsx      ← its slide-to-sign-up control (the text and the markup)
     useSlideKnob.js      ← the knob's dragging, spring, vibration and measuring
     SignedIn.jsx         ← its card for someone already signed in

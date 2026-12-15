@@ -128,55 +128,80 @@ export default function RegisterTicket() {
           {isSignedIn ? (
             <SignedIn session={session} />
           ) : status === 'sent' ? (
-            <div ref={doneRef} tabIndex={-1} className="manifesto__done" role="status">
-              <Badge className="manifesto__stamp">{t('signUp.sentStamp')}</Badge>
-              <p className="manifesto__done-title font-display">{t('signUp.sentTitle')}</p>
-              <p className="manifesto__done-copy">{t('signUp.sentCopy', { email: sentTo })}</p>
-              <div className="manifesto__done-actions">
-                <Button variant="outline" size="s" onClick={reset}>{t('signUp.otherEmail')}</Button>
-                <Button size="s" to="/teams">{t('signUp.explore')}</Button>
-              </div>
-            </div>
+            <SentNotice ref={doneRef} email={sentTo} onReset={reset} />
           ) : (
-            <form className="manifesto__form" onSubmit={submit} noValidate>
-              {isRegistrationClosed ? (
-                <Alert tone="warning" role={null}>{t('signUp.closedNotice')}</Alert>
-              ) : (
-                <p className="manifesto__have-account">{t('signUp.haveAccount')}</p>
-              )}
-              <p className="manifesto__sentence font-display">
-                <span>{t('signUp.sentence')} </span>
-                <input
-                  ref={emailRef}
-                  className="manifesto__blank manifesto__blank--mono"
-                  style={{ '--chars': Math.max(18, email.length + 2) }}
-                  type="email"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    setError(null);
-                  }}
-                  placeholder={t('signUp.emailPlaceholder')}
-                  aria-label={t('signUp.emailLabel')}
-                  aria-invalid={error?.code === 'validation_failed' || undefined}
-                  autoComplete="email"
-                  maxLength={254}
-                  required
-                />
-              </p>
-
-              {error && <Alert tone="error">{signInErrorText(error, t)}</Alert>}
-
-              <ExecuteRail armed={isArmed} booting={isSending} onSlideComplete={() => submit(null)} />
-              {/* In a new tab, so the typed email stays */}
-              <p className="manifesto__legal font-mono">
-                <Link to="/privacy" target="_blank">{t('legal.privacyTitle')}</Link> · <Link to="/rules" target="_blank">{t('legal.rulesTitle')}</Link>
-              </p>
-            </form>
+            <SignInForm
+              emailRef={emailRef}
+              email={email}
+              setEmail={setEmail}
+              error={error}
+              setError={setError}
+              isRegistrationClosed={isRegistrationClosed}
+              isArmed={isArmed}
+              isSending={isSending}
+              onSubmit={submit}
+            />
           )}
         </Card>
       </div>
     </section>
+  );
+}
+
+// The "check your inbox" notice; the page puts focus on it (`ref`) when it replaces the form.
+function SentNotice({ ref, email, onReset }) {
+  const { t } = useTranslation();
+  return (
+    <div ref={ref} tabIndex={-1} className="manifesto__done" role="status">
+      <Badge className="manifesto__stamp">{t('signUp.sentStamp')}</Badge>
+      <p className="manifesto__done-title font-display">{t('signUp.sentTitle')}</p>
+      <p className="manifesto__done-copy">{t('signUp.sentCopy', { email })}</p>
+      <div className="manifesto__done-actions">
+        <Button variant="outline" size="s" onClick={onReset}>{t('signUp.otherEmail')}</Button>
+        <Button size="s" to="/teams">{t('signUp.explore')}</Button>
+      </div>
+    </div>
+  );
+}
+
+function SignInForm({ emailRef, email, setEmail, error, setError, isRegistrationClosed, isArmed, isSending, onSubmit }) {
+  const { t } = useTranslation();
+  return (
+    <form className="manifesto__form" onSubmit={onSubmit} noValidate>
+      {isRegistrationClosed ? (
+        <Alert tone="warning" role={null}>{t('signUp.closedNotice')}</Alert>
+      ) : (
+        <p className="manifesto__have-account">{t('signUp.haveAccount')}</p>
+      )}
+      <p className="manifesto__sentence font-display">
+        <span>{t('signUp.sentence')} </span>
+        <input
+          ref={emailRef}
+          className="manifesto__blank manifesto__blank--mono"
+          style={{ '--chars': Math.max(18, email.length + 2) }}
+          type="email"
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            setError(null);
+          }}
+          placeholder={t('signUp.emailPlaceholder')}
+          aria-label={t('signUp.emailLabel')}
+          aria-invalid={error?.code === 'validation_failed' || undefined}
+          autoComplete="email"
+          maxLength={254}
+          required
+        />
+      </p>
+
+      {error && <Alert tone="error">{signInErrorText(error, t)}</Alert>}
+
+      <ExecuteRail armed={isArmed} booting={isSending} onSlideComplete={() => onSubmit(null)} />
+      {/* In a new tab, so the typed email stays */}
+      <p className="manifesto__legal font-mono">
+        <Link to="/privacy" target="_blank">{t('legal.privacyTitle')}</Link> · <Link to="/rules" target="_blank">{t('legal.rulesTitle')}</Link>
+      </p>
+    </form>
   );
 }
 
