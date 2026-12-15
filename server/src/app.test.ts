@@ -24,6 +24,7 @@ describe('API middleware', () => {
       .send('{"name":');
 
     expect(response.status).toBe(400);
+    expect(response.get('Cache-Control')).toBe('no-store');
     expect(response.body).toEqual({
       error: 'validation_failed',
       message: 'The request body is malformed or cannot be read.',
@@ -184,6 +185,18 @@ describe('built frontend', () => {
 
     expect(response.get('Cache-Control')).toBe('no-store');
   });
+
+  it.each([{ 'If-Match': '"other"' }, { Range: 'bytes=99999999-' }])(
+    'keeps an error for an asset out of every cache (%o)',
+    async (headers) => {
+      const response = await request(site)
+        .get('/assets/index-abc123.js')
+        .set(headers);
+
+      expect(response.ok).toBe(false);
+      expect(response.get('Cache-Control')).toBe('no-store');
+    },
+  );
 
   it('answers HEAD for a frontend route', async () => {
     const response = await request(site)

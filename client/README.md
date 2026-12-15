@@ -79,10 +79,10 @@ A read without an answer ends after 20 seconds as a `TypeError`, like a lost con
   without a team. It checks the name like the backend (3–40 characters), then refreshes the session and opens the team.
 - **Join request:** on the team page, `hooks/useJoinRequest.js` sends the request and cancels it; the pending one comes
   from `joinRequests` in `useSession()`. The panel is `pages/team/JoinRequestPanel.jsx`.
-- **Invite link:** `/join/:token` (`pages/JoinPage.jsx`) joins at once and opens the team page. Signed-out visitors are
+- **Invite link:** `/join/:token` (`pages/JoinPage.jsx`) needs no approval by the leader, but opening it sends nothing: the page
+  asks "Join the team as {email}?" and joins, then opens the team page, only on the button. Signed-out visitors are
   asked to sign in, and new people to complete their profile; `utils/afterSignIn.js` remembers the link, and the sign-in
-  confirm page, the return from Google and the save that completes the profile go back to it. There the page asks "Join the team as {email}?" and joins only on the button: the next person to sign in
-  in that browser may be someone else. Back to an invite page that was already shown also asks instead of joining.
+  confirm page, the return from Google and the save that completes the profile go back to it.
 - **Team tools:** `pages/team/TeamTools.jsx`, under a team page for its own people. After an error, a tool
   loads the team again (`useReloadAfterError.js`).
 
@@ -128,7 +128,7 @@ messages ignore the site's language), delete after a `ConfirmDialog`, toasts, re
 each change. Moving a row up or down (`reorder`) lives in `useMoveItem.js` beside it. A `not_found` from save or delete (another admin removed it) also closes the dialog and reloads. `AdminTracksPage.jsx` is the shortest example to copy; judges, sponsors and mentors are built the same way, with the
 shared pieces below.
 
-1. If the API is `/admin/<name>` with the usual GET, POST, PATCH and DELETE, add `export const mentorsApi = contentList('mentors');` to `api/adminApi.js`.
+1. If the API is `/admin/<name>` with the usual GET, POST, PATCH and DELETE, add `export const mentorsApi = contentList('mentors');` to `api/adminApi.js`. Its `save(item, body)` sends an edit with only the fields that differ from `item`, and nothing when none do, so the page's `save` passes the whole body.
 2. Create `pages/admin/AdminMentorsPage.jsx` that renders `<AdminResource … />` with:
    - `section`: the name under `admin.<section>` in both `i18n/*.json`, which holds `title`, `description`, `caption`,
      `add`, `addTitle`, `editTitle`, `deleteTitle` and `empty`; `itemName(item)`: the name in each row's button labels

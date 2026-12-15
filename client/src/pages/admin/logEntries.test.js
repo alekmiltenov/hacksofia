@@ -18,6 +18,12 @@ it('keeps the person and the team an entry is about, also when they didn’t cha
   expect(changed({ id: 'r1', teamId: 'tm1', place: 2 }, { id: 'r1', teamId: 'tm1', place: 1 })).toEqual(['place', 'teamId']);
 });
 
+it('names an account without a name by its email', () => {
+  const users = [{ id: 'u1', name: '', email: 'a@example.test', teamId: null }];
+
+  expect(namesById([], users).get('u1')).toBe('a@example.test');
+});
+
 it('compares a nested object field by field', () => {
   const before = { project: { title: 'Old', repoUrl: null } };
   const after = { project: { title: 'New', repoUrl: null } };
@@ -44,6 +50,7 @@ it('writes values as text: names for known ids, Sofia time for dates, a dash for
   const result = { id: 'r1', place: 1, awardBg: 'Първо място', awardEn: null };
   expect(formatValue([result], names)).toBe('1 · Първо място');
   expect(formatValue([{ id: 'r2', place: null, awardBg: null, awardEn: null }], names)).toBe('—');
+  expect(formatValue([{ ...result, order: 2 }], names)).toBe('1 · Първо място · order 2');
   expect(formatValue('', names)).toBe('""');
   expect(formatValue(null, names)).toBe('—');
   expect(formatValue(false, names)).toBe('false');

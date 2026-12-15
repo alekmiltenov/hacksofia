@@ -213,7 +213,7 @@ it('removes a drawing (moderation) and can take that back before saving', async 
   expect(updateUser).toHaveBeenCalledWith('u1', { avatar: null });
 });
 
-it('explains a refused delete, for example of someone who became an admin meanwhile', async () => {
+it('shows the general text about missing access when a delete is refused, as for an admin whose rights were taken away', async () => {
   vi.mocked(deleteUser).mockRejectedValue({ code: 'forbidden' });
   const user = userEvent.setup();
   await renderPage();
@@ -221,7 +221,7 @@ it('explains a refused delete, for example of someone who became an admin meanwh
   await user.click(within(rowOf('Boris Dimov')).getByRole('button', { name: /^DELETE/ }));
   await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'DELETE' }));
 
-  expect(await screen.findByText(/Only the master admin can delete an admin/)).toBeInTheDocument();
+  expect(await screen.findByText(/You don’t have permission to do this/)).toBeInTheDocument();
 });
 
 it('explains why a leader with other members can’t be deleted yet', async () => {

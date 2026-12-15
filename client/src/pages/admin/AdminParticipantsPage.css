@@ -6,6 +6,9 @@
 /* Eight columns: less space between them lets the table fit on a 1280px screen */
 @media (min-width: 641px) {
   .ui-table:has(.admin-participants__main) :is(th, td) { padding-inline: var(--space-2); }
+  /* Long names without spaces break here instead of widening the table */
+  .admin-participants__main,
+  .admin-participants__sub { max-width: 140px; }
 }
 
 /* A cell with a second, quieter line (email + phone, school + grade, T-shirt + allergies) */

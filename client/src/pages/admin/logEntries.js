@@ -38,8 +38,8 @@ export const isErased = (row) => row.before === DELETED || row.after === DELETED
 export function namesById(entries, users) {
   const names = new Map();
   for (const user of users) {
-    // Unfinished profiles too (name null): an account that isn't in the map is a deleted one
-    names.set(user.id, user.name);
+    // No name until the profile is filled in. An account that isn't in the map is a deleted one
+    names.set(user.id, user.name || user.email);
     if (user.teamId) names.set(user.teamId, user.teamName);
   }
   // Entries are newest first, so the first name found is the latest one
@@ -72,9 +72,12 @@ export function formatValue(value, names) {
   return names.get(value) ?? String(value);
 }
 
-// A result a deleted team had: "1 · Първо място · First place", not [object Object]
-function formatResult({ place, awardBg, awardEn }) {
-  return [place, awardBg, awardEn].filter((part) => part !== null).join(' · ') || '—';
+// A result a deleted team had: "1 · Първо място · First place · order 2", not [object Object]
+function formatResult({ place, awardBg, awardEn, order }) {
+  const parts = [place, awardBg, awardEn].filter((part) => part !== null);
+  // Entries from before the order was kept have none
+  if (order !== undefined) parts.push(i18n.t('admin.log.order', { order }));
+  return parts.join(' · ') || '—';
 }
 
 function flatten(snapshot, prefix = '') {
