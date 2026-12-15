@@ -51,10 +51,11 @@ export const handleError: ErrorRequestHandler = (
 
   const type =
     error instanceof Error && 'type' in error ? error.type : undefined;
-  if (type === 'entity.parse.failed') {
+  // The body parser answers every body it can't read with status 400.
+  if (error instanceof Error && 'status' in error && error.status === 400) {
     return res.status(400).json({
       error: 'validation_failed',
-      message: 'The JSON body is malformed.',
+      message: 'The request body is malformed or cannot be read.',
     });
   }
 
