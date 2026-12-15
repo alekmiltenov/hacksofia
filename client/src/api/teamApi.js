@@ -46,3 +46,30 @@ export async function cancelInvitation(invitationId) {
 export async function listTeamlessPeople() {
   return (await request('/people?lookingForTeam=true')).people.map(toPerson);
 }
+
+// The leader's tools (server/API.md, "Team writes"; mentors from "Public mentors")
+
+export async function deleteTeam(teamId) {
+  await request(team(teamId), { method: 'DELETE' });
+}
+
+export async function removeMember(teamId, userId) {
+  await request(`${team(teamId)}/members/${encodeURIComponent(userId)}`, { method: 'DELETE' });
+}
+
+export async function handOver(teamId, userId) {
+  await request(`${team(teamId)}/leader`, { method: 'POST', body: { userId } });
+}
+
+export async function resetInviteLink(teamId) {
+  await request(`${team(teamId)}/invite-link/reset`, { method: 'POST' });
+}
+
+export async function pickMentor(teamId, mentorId) {
+  await request(`${team(teamId)}/mentor`, { method: 'POST', body: { mentorId } });
+}
+
+/** Visible mentors by name, as the API sends them: { id, name, company, expertiseBg, expertiseEn, contact, freeSpots, … } */
+export async function listMentors() {
+  return (await request('/mentors')).mentors;
+}

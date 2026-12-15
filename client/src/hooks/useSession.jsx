@@ -31,18 +31,21 @@ export function SessionProvider({ children }) {
     await refresh();
   }, [refresh]);
 
+  // After the team is deleted: drop it at once, so a failed refresh can't keep pointing at it
+  const forgetTeam = useCallback(() => setMe((current) => current && { ...current, team: null }), []);
+
   useEffect(() => {
     refresh();
   }, [refresh]);
 
   const value = useMemo(
-    () => ({ ...(me ?? SIGNED_OUT), isLoading: me === null, error, refresh, signOut }),
-    [me, error, refresh, signOut],
+    () => ({ ...(me ?? SIGNED_OUT), isLoading: me === null, error, refresh, signOut, forgetTeam }),
+    [me, error, refresh, signOut, forgetTeam],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 
-/** { user, team, joinRequests, invitations, isLoading, error, refresh, signOut }. `user` is null when signed out. */
+/** { user, team, joinRequests, invitations, isLoading, error, refresh, signOut, forgetTeam }. `user` is null when signed out. */
 export function useSession() {
   return useContext(SessionContext);
 }
