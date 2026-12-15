@@ -67,20 +67,10 @@ export default function Nav() {
     menuButtonRef.current.focus();
   };
 
-  // Closes the menu on a click in it before LeaveGuard can stop the click: if the visitor stays, the menu must not
-  // be left open over the page.
-  useEffect(() => {
-    if (!menuOpen) return undefined;
-    const closeOnLink = (e) => {
-      if (e.target.closest?.('.nav__sheet a')) close();
-    };
-    document.addEventListener('click', closeOnLink, true);
-    return () => document.removeEventListener('click', closeOnLink, true);
-  }, [menuOpen]);
-
   // Clicking the page you're on changes nothing in the URL, so the router does nothing: scroll to the top ourselves.
   // Links to a section do get a new location.key, and Layout scrolls to the section on that.
   const sameSpot = (to) => (e) => {
+    close();
     if (to !== location.pathname || location.hash) return;
     e.preventDefault();
     window.scrollTo({ top: 0, behavior: scrollBehavior() });

@@ -5,6 +5,7 @@ import { useEventContent } from '../hooks/useEventContent.jsx';
 import { useSession } from '../hooks/useSession.jsx';
 import i18n from '../i18n/i18n.js';
 import { ToastProvider } from '../ui/Toast.jsx';
+import LeaveGuard from './LeaveGuard.jsx';
 import Nav from './Nav.jsx';
 
 vi.mock('../hooks/useEventContent.jsx', () => ({ useEventContent: vi.fn() }));
@@ -96,15 +97,13 @@ describe('Nav', () => {
     expect(screen.queryByRole('link', { name: i18n.t('nav.register') })).toBeNull();
   });
 
-  it('closes the menu on a link even when LeaveGuard stops the click before the nav gets it', () => {
-    const stopClick = (e) => { e.preventDefault(); e.stopPropagation(); };
-    renderNav();
+  it('closes the menu when the visitor is asked about unsaved changes first', () => {
+    render(<ToastProvider><MemoryRouter><Nav /><LeaveGuard isBlocking>Unsaved</LeaveGuard></MemoryRouter></ToastProvider>);
     fireEvent.click(menuButton());
-    document.addEventListener('click', stopClick, true);
 
     fireEvent.click(within(screen.getByRole('navigation', { name: i18n.t('nav.mobile') })).getByRole('link', { name: i18n.t('nav.mentors') }));
-    document.removeEventListener('click', stopClick, true);
 
+    expect(screen.getByText('Unsaved')).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: i18n.t('nav.mobile') })).not.toBeInTheDocument();
   });
 
