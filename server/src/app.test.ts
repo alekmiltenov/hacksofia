@@ -230,7 +230,7 @@ describe('built frontend', () => {
     const production = createApp(dist);
     const noindexPaths = [
       '/api/health',
-      '/api/people',
+      '/api/people?lookingForTeam=true',
       '/hackers/abc',
       '/teams',
       '/teams/abc',
