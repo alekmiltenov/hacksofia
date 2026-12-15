@@ -58,6 +58,9 @@ export async function recordSnapshots(
     }
     let recorded = 0;
     const snapshotAt = new Date();
+    // Locks teams by id, like every other change that locks several, so two
+    // of them can't wait for each other.
+    commits.sort((a, b) => (a.teamId < b.teamId ? -1 : 1));
     for (const { teamId, repoUrl, sha } of commits) {
       // A failed team keeps its earlier snapshot. A team whose repo changed
       // during the run, or that was deleted, gets nothing.

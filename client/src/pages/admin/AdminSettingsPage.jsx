@@ -17,7 +17,7 @@ export default function AdminSettingsPage() {
     <>
       <PageHeader eyebrow={t('admin.eyebrow')} title={t('admin.settings.title')} description={t('admin.settings.description')} />
       {error && (
-        <ErrorState title={t('admin.settings.loadFailed')} retryLabel={t('admin.retry')} onRetry={() => setAttempt(attempt + 1)}>
+        <ErrorState title={t('admin.settings.loadFailed')} retryLabel={t('common.retry')} onRetry={() => setAttempt(attempt + 1)}>
           {errorMessage(error.code)}
         </ErrorState>
       )}

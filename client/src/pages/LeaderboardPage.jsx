@@ -40,7 +40,7 @@ export default function LeaderboardPage() {
 // An entry without a place is an award on its own: a star stands where the number would.
 function Entry({ result }) {
   const { t } = useTranslation();
-  const award = localized(result, 'award') || result.awardEn;
+  const award = localized(result, 'award');
   return (
     <li>
       <Card shadow={result.place === 1} className="leaderboard__entry">

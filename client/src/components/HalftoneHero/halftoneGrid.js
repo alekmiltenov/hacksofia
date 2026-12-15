@@ -1,6 +1,6 @@
 // The dot grid shared by both halftone renderers (webglRenderer.js and canvasRenderer.js).
 // Each renderer draws the dots on a transparent canvas (the hero's CSS background shows through).
-// The hero owns the canvas and calls renderer.draw(frame) and renderer.destroy(). `grid` is a dot picture made by scripts/make-dot-grid.py (dotGrid.js is the default).
+// The hero owns the canvas and calls renderer.draw(frame) and renderer.destroy(). The dot picture, dotGrid.js, is made by scripts/make-dot-grid.py.
 //
 // frame = {
 //   width, height, dpr, layout,        canvas size in CSS px and pixel ratio
@@ -17,10 +17,9 @@
 
 import { DOT_GRID } from './dotGrid.js';
 
-// Every grid made by the script has the same shape, so the shape is shared; only the dot values differ.
 export const { cols: COLS, rows: ROWS, cell: CELL } = DOT_GRID;
 export const DOT_COUNT = COLS * ROWS;
-const DEFAULT_FOCUS_X = 640; // design-space x kept in view on narrow screens (a grid can set its own focusX)
+const FOCUS_X = DOT_GRID.focusX ?? 640; // design-space x kept in view on narrow screens
 
 export const SWAY_PX = 2.4; // how far rows drift sideways
 export const SWELL_RADIUS = 130; // size of the swollen spot, px
@@ -39,9 +38,9 @@ for (let i = 0; i < DOT_COUNT; i++) {
 }
 
 /** Fits the 1200x480 design over the hero like CSS "cover", keeping the picture's focus point in view. */
-export function coverLayout(width, height, focusX = DEFAULT_FOCUS_X) {
+export function coverLayout(width, height) {
   const scale = Math.max(width / DOT_GRID.width, height / DOT_GRID.height) * 1.03;
-  const x = Math.min(0, Math.max(width - DOT_GRID.width * scale, width * 0.6 - focusX * scale));
+  const x = Math.min(0, Math.max(width - DOT_GRID.width * scale, width * 0.6 - FOCUS_X * scale));
   const y = Math.min(0, Math.max(height - DOT_GRID.height * scale, (height - DOT_GRID.height * scale) / 2));
   return { scale, x, y };
 }
