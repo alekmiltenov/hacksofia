@@ -319,6 +319,54 @@ it('serializes concurrent first writes into one singleton and a linked log chain
   expect(logs.at(-1)?.after).toEqual(final);
 });
 
+it.each([
+  [
+    'both dates together',
+    {},
+    { startsAt: '2027-02-03T09:00:00Z', endsAt: '2027-02-01T09:00:00Z' },
+  ],
+  [
+    'only the end, before the stored start',
+    { startsAt: new Date('2027-02-03T09:00:00Z') },
+    { endsAt: '2027-02-01T09:00:00Z' },
+  ],
+  [
+    'only the start, after the stored end',
+    { endsAt: new Date('2027-02-01T09:00:00Z') },
+    { startsAt: '2027-02-03T09:00:00Z' },
+  ],
+])('rejects an end before the start: %s', async (_name, stored, body) => {
+  const { cookie } = await signIn();
+  const before = await db.settings.create({ data: stored });
+  await patchSettings(cookie, body)
+    .expect(400)
+    .expect(hasError('validation_failed'))
+    .expect(({ body: error }: { body: { fields: unknown } }) => {
+      expect(error.fields).toEqual({ endsAt: 'before_start' });
+    });
+  expect(await db.settings.findUniqueOrThrow({ where: { id: 1 } })).toEqual(
+    before,
+  );
+  expect(await db.adminLog.count()).toBe(0);
+});
+
+it('rejects an end before the start when no settings exist yet', async () => {
+  const { cookie } = await signIn();
+  await patchSettings(cookie, {
+    startsAt: '2027-02-03T09:00:00Z',
+    endsAt: '2027-02-01T09:00:00Z',
+  }).expect(400);
+  await expectUntouched();
+});
+
+it('allows the same moment, and a lone date when the other is not set', async () => {
+  const { cookie } = await signIn();
+  const moment = '2027-02-01T09:00:00Z';
+  await patchSettings(cookie, { startsAt: moment, endsAt: moment }).expect(200);
+  await patchSettings(cookie, { startsAt: null }).expect(200);
+  await patchSettings(cookie, { endsAt: '2027-01-01T09:00:00Z' }).expect(200);
+});
+
 function patchSettings(cookie: string, body: unknown, query = '') {
   return request(app)
     .patch(`${path}${query}`)
