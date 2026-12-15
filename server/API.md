@@ -54,6 +54,10 @@ All text fields are trimmed of surrounding whitespace, must be well-formed Unico
 
 Limits per IP count the visitor's address from Cloudflare's `CF-Connecting-IP` header, an IPv6 address by its /56 network. Without that header (local development), they count the connection's address.
 
+Changes by a signed-in person share one limit of 60 requests per minute per person, counted after the session check: `PATCH /api/me`, `DELETE /api/me`, and every `POST`, `PATCH` and `DELETE` route for teams, join requests, invitations and invite links below. Requests without a session get `401 not_logged_in` and count towards nobody. Many people behind one address don't use up each other's limit. Past it the answer is `429 too_many_requests` with `Retry-After` in seconds and `Cache-Control: no-store`. A few routes also have a limit of 20 requests per hour per person, named where it applies.
+
+Opening a page of the site (not the files under `/assets/`) is limited to 6000 requests per minute per IP, so that everyone at the venue can open pages through one address.
+
 ## `GET /api/health`
 
 - Access is public. Send no request body or query parameters.
@@ -96,7 +100,7 @@ A public team contains `id`, `name`, `leaderId`, `members`, `mentor`, `track`, `
 
 All team writes require a valid session cookie and the configured site origin in the `Origin` header. Send no query parameters. The `id` parameter uses ASCII letters, digits, hyphens, and underscores.
 
-These routes can return `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for a missing or different origin or insufficient permissions, `413 payload_too_large`, or `500 internal_error`. Routes with an `id` can also return `404 not_found` for an unknown team.
+These routes can return `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for a missing or different origin or insufficient permissions, `413 payload_too_large`, `429 too_many_requests`, or `500 internal_error`. Routes with an `id` can also return `404 not_found` for an unknown team.
 
 For creation, send JSON `{"name":"Team name"}`. The name must contain 3–40 Unicode code points after trimming. Creation and rename return `409 team_name_taken` when another team already has the name, ignoring case.
 
@@ -145,7 +149,7 @@ For creation, send JSON `{"name":"Team name"}`. The name must contain 3–40 Uni
 - Returns `204 No Content` after making the member teamless. Their account and sessions stay active.
 - Returns `404 not_found` if `userId` identifies no current member of this team, or `409 leader_must_transfer` if it identifies the current leader.
 - After the removal commits, the server attempts to email the removed member in their saved language. Delivery failure is logged and the response remains `204 No Content`. Delivery is attempted once per successful removal.
-- Rate limited to 600 requests per minute per IP and 20 requests per hour per authenticated user. A `429 too_many_requests` response includes `Retry-After` in seconds and `Cache-Control: no-store`.
+- In addition to the shared limit per person, this route is limited to 20 requests per hour per person.
 
 ### `POST /api/teams/:id/mentor`
 
@@ -157,27 +161,25 @@ For creation, send JSON `{"name":"Team name"}`. The name must contain 3–40 Uni
 
 - Only the team leader can reset their team's invite link. Send no request body.
 - Returns `200 OK` with `{"inviteToken":"..."}`. The previous token is invalid immediately after the reset commits.
-- This route shares a limit of 600 requests per minute per IP with `POST /api/join/:token`. A `429 too_many_requests` response includes `Retry-After` in seconds.
 
 ### `POST /api/join/:token`
 
 - A teamless user with a complete profile can join using the current invite token. Send no request body. The token can contain up to 128 ASCII letters, digits, hyphens, and underscores.
 - Returns `200 OK` with `{"team":{...}}` in the public team format. Joining cancels all of the caller's pending join requests and invitations in the same transaction.
 - Returns `404 not_found` for an unknown or replaced token. Conflicts return `409 profile_incomplete`, `409 already_in_team`, or `409 team_full`.
-- This route shares the invite-link reset rate limit.
 
 ## Invitations
 
-All invitation routes require a session. The four POST routes also require the site origin and share a limit of 600 requests per minute per IP. A `429 too_many_requests` response includes `Retry-After` in seconds. IDs use ASCII letters, digits, hyphens, and underscores. Emails are sent in the recipient's saved language after the change commits; a delivery failure is logged and does not change the response.
+All invitation routes require a session. The four POST routes also require the site origin. IDs use ASCII letters, digits, hyphens, and underscores. Emails are sent in the recipient's saved language after the change commits; a delivery failure is logged and does not change the response.
 
-Common errors on the four POST routes are `400 validation_failed`, `401 not_logged_in`, `403 forbidden` (the caller isn't the invitee for accept and decline, or the team leader for invite and cancel, or the `Origin` header is missing or different), `413 payload_too_large`, and `500 internal_error`.
+Common errors on the four POST routes are `400 validation_failed`, `401 not_logged_in`, `403 forbidden` (the caller isn't the invitee for accept and decline, or the team leader for invite and cancel, or the `Origin` header is missing or different), `413 payload_too_large`, `429 too_many_requests`, and `500 internal_error`.
 
 ### `POST /api/teams/:id/invitations`
 
 - Only the team leader can invite. Send JSON `{"userId":"user-id"}` with no other fields.
 - Returns `201 Created` with `{"invitation":{"id","teamId","userId","status":"pending","createdAt"}}` and emails the invitee.
 - Returns `404 not_found` for an unknown team or user, `409 already_in_team` if the user has a team, or `409 invitation_already_pending` if this team already has a pending invitation for the user.
-- In addition to the shared IP limit, this route is limited to 20 requests per hour per authenticated user (`429 too_many_requests` with `Retry-After` and `Cache-Control: no-store`).
+- In addition to the shared limit per person, this route is limited to 20 requests per hour per person.
 
 ### `GET /api/teams/:id/invitations`
 
@@ -205,16 +207,16 @@ Common errors on the four POST routes are `400 validation_failed`, `401 not_logg
 
 ## Join requests
 
-All routes require a valid session cookie. POST routes also require the configured site origin in the `Origin` header and share a limit of 600 requests per minute per IP. A `429 too_many_requests` response includes `Retry-After` in seconds.
+All routes require a valid session cookie. POST routes also require the configured site origin in the `Origin` header.
 
-Send no request body or query parameters. IDs use ASCII letters, digits, hyphens, and underscores. Common errors are `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for insufficient permissions or a missing or different origin on writes, `404 not_found` for an unknown team or request, `413 payload_too_large`, and `500 internal_error`.
+Send no request body or query parameters. IDs use ASCII letters, digits, hyphens, and underscores. Common errors are `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for insufficient permissions or a missing or different origin on writes, `404 not_found` for an unknown team or request, `413 payload_too_large`, `429 too_many_requests`, and `500 internal_error`.
 
 ### `POST /api/teams/:id/join-requests`
 
 - A teamless user with a complete profile can request to join. Returns `201 Created` with `{"joinRequest":{"id":"...","teamId":"...","status":"pending","createdAt":"..."}}`. Timestamps use ISO 8601.
 - Returns `409 profile_incomplete`, `409 already_in_team`, or `409 request_already_pending`.
 - Once the request commits, the server attempts to email the leader in their saved language. Delivery failure is logged and the response remains `201 Created`.
-- In addition to the shared IP limit, this route is limited to 20 requests per hour per authenticated user (`429 too_many_requests` with `Retry-After` and `Cache-Control: no-store`).
+- In addition to the shared limit per person, this route is limited to 20 requests per hour per person.
 
 ### `GET /api/teams/:id/join-requests`
 
@@ -414,7 +416,7 @@ Tokens are 32 ASCII letters. Links expire 15 minutes after they are requested, a
 - Requires a valid session cookie and the configured site origin in the `Origin` header. Send a JSON object with the fields to update. No query parameters are accepted.
 - Omitted fields keep their saved values. `{}` returns the current profile. Use `null` to clear `github`, `bio`, `allergies`, or `avatar`. Unknown fields and changes to identity, role, or team membership return `400 validation_failed`.
 - Returns `200 OK` with the same response shape as authenticated `GET /api/me`, including `user.isProfileComplete` computed from the saved profile.
-- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for a missing or different origin, `413 payload_too_large`, and `500 internal_error`.
+- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for a missing or different origin, `413 payload_too_large`, `429 too_many_requests`, and `500 internal_error`.
 
 | Field        | Accepted values                                                                                                                                                                |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -442,7 +444,7 @@ The string is `v1.` followed by the base64url encoding of those 640 bytes withou
 - Returns `204 No Content` and expires the session cookie. One transaction deletes your profile, linked provider accounts, all sessions, and outstanding email sign-in links for your address. Previously issued cookies and links cannot sign in again.
 - If you are a lone leader, the same transaction also deletes your team. If you are a nonleader member, your account is removed and the team remains. A leader with other members gets `409 leader_must_transfer` and keeps their account and session.
 - A fresh sign-in after deletion can create a new account while registration is open. At or after the deadline, it returns `409 registration_closed`.
-- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in` for a missing, invalid, expired, or revoked session, `403 forbidden` for a missing or different origin or the configured master admin account, `413 payload_too_large`, and `500 internal_error` if deletion fails and rolls back.
+- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in` for a missing, invalid, expired, or revoked session, `403 forbidden` for a missing or different origin or the configured master admin account, `413 payload_too_large`, `429 too_many_requests`, and `500 internal_error` if deletion fails and rolls back.
 
 ### `POST /api/auth/sign-out`
 
