@@ -47,7 +47,10 @@ export function serveClient(dist: string) {
       res.set('Cache-Control', 'no-store');
       return next();
     }
-    res.set('Cache-Control', 'no-cache').sendFile('index.html', { root: dist });
+    // A page is always sent whole: an impossible Range would be an error here.
+    res
+      .set('Cache-Control', 'no-cache')
+      .sendFile('index.html', { root: dist, acceptRanges: false });
   });
   return router;
 }

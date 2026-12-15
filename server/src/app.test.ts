@@ -195,6 +195,15 @@ describe('built frontend', () => {
     expect(response.get('Cache-Control')).toBe('no-cache');
   });
 
+  it('sends the whole page when asked for a part that does not exist', async () => {
+    const response = await request(site)
+      .get('/teams/abc')
+      .set({ Accept: 'text/html', Range: 'bytes=99999999-' })
+      .expect(200);
+
+    expect(response.text).toBe('<!doctype html>the app');
+  });
+
   it('does not redirect a directory to a trailing slash', async () => {
     await request(site).get('/assets').set('Accept', 'text/html').expect(200);
   });
