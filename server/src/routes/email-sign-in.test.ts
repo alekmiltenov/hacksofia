@@ -124,6 +124,12 @@ it.each([
   [200, { success: true, hostname: 'evil.example' }, 403, 'turnstile_failed'],
   [
     200,
+    { success: true, hostname: 'evil.example', metadata: {} },
+    403,
+    'turnstile_failed',
+  ],
+  [
+    200,
     { success: false, 'error-codes': ['invalid-input-secret'] },
     503,
     'turnstile_unavailable',
@@ -148,6 +154,16 @@ it.each([
     expect(
       await db.verification.count({ where: { value: { contains: email } } }),
     ).toBe(0);
+  },
+);
+
+it.each([{}, { interactive: true, ephemeral_id: 'x:visitor' }])(
+  'accepts the metadata that real keys send: %j',
+  async (metadata) => {
+    fetchProvider.mockResolvedValueOnce(
+      Response.json({ success: true, hostname: expectedHostname, metadata }),
+    );
+    await requestLink();
   },
 );
 
