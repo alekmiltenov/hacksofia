@@ -39,6 +39,7 @@ it('shows a partner’s logo, and its name when there is none or the logo fails'
   render(<Sponsors />);
 
   const logo = screen.getByRole('img', { name: 'Example Partner logo' });
+  expect(logo).toHaveAttribute('loading', 'lazy');
   expect(screen.getAllByText('[Example Plain Partner]')).toHaveLength(2); // the strip draws everything twice
   fireEvent.error(logo);
   expect(screen.getAllByText('[Example Partner]')).toHaveLength(1); // the copy keeps its own, still loading logo

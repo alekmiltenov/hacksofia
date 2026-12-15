@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EVENT } from '../../config.js';
-import { useEventContent } from '../../hooks/useEventContent.jsx';
 import { useTheme } from '../../hooks/useTheme.jsx';
 import { localized } from '../../i18n/format.js';
 import { prefersReducedMotion } from '../../utils/motion.js';
@@ -10,7 +9,6 @@ import { buildPhotoCache } from './fortPhoto.js';
 import { drawFrame } from './whereFrame.js';
 import { dotPattern } from './whereMapLayer.js';
 import { CAPTIONS, LOOP_END, STILL_TIME, captionAt, photoHoldEnd } from './whereTimeline.js';
-import './WhereMap.css';
 
 function readColours(el) {
   const css = getComputedStyle(el);
@@ -18,10 +16,9 @@ function readColours(el) {
   return { paper: v('--black', '#0B0B0B'), ink: v('--white', '#F2F2F2'), accent: v('--accent', '#F5C518'), labelFont: v('--font-mono', 'monospace') };
 }
 
-export default function WhereMap({ play }) {
+export default function WhereMap() {
   const { t, i18n } = useTranslation();
   const { theme } = useTheme();
-  const { venue } = useEventContent();
   const wrapRef = useRef(null);
   const canvasRef = useRef(null);
   const state = useRef({ time: 0, running: false, raf: 0, start: 0, timer: 0, w: 0, h: 0, dpr: 1, caption: CAPTIONS[0].key });
@@ -123,7 +120,7 @@ export default function WhereMap({ play }) {
     const sync = () => {
       if (!s.isVisible || !syncMetrics()) { pause(); return; }
       if (!s.running) render(s.time);
-      if (play) run();
+      run();
     };
     const stopWatching = watchVisible(wrapRef.current, (isVisible) => {
       s.isVisible = isVisible;
@@ -138,7 +135,7 @@ export default function WhereMap({ play }) {
       window.removeEventListener('resize', sync);
       pause();
     };
-  }, [play, render, run, pause, syncMetrics]);
+  }, [render, run, pause, syncMetrics]);
 
   useEffect(() => {
     const s = state.current;
@@ -146,16 +143,9 @@ export default function WhereMap({ play }) {
   }, [theme, i18n.language, render, syncMetrics]);
 
   return (
-    <figure className="where">
-      <span className="facts__label font-mono">{t('where.label')}</span>
-      <div ref={wrapRef} className="where__map">
-        <canvas ref={canvasRef} aria-hidden="true" />
-        <p className="where__caption font-mono" aria-live="off">{labels[caption]}</p>
-      </div>
-      <figcaption className="where__text">
-        <strong className="font-display">{(venue.name ?? t('event.venueTba')).toUpperCase()}</strong>
-        <span className="font-mono">{[venue.address, venue.coordinates].filter(Boolean).join(' · ')}</span>
-      </figcaption>
-    </figure>
+    <div ref={wrapRef} className="where__map">
+      <canvas ref={canvasRef} aria-hidden="true" />
+      <p className="where__caption font-mono" aria-live="off">{labels[caption]}</p>
+    </div>
   );
 }
