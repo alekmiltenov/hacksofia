@@ -15,5 +15,6 @@ test('a join request is a POST with no body', async () => {
     headers: {},
     body: undefined,
     credentials: 'include',
+    signal: expect.any(AbortSignal),
   });
 });

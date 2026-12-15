@@ -211,6 +211,10 @@
     "confirm": "LEAVE",
     "cancel": "STAY"
   },
+  "crash": {
+    "title": "Something went wrong",
+    "text": "This page couldn’t be shown. Load it again, and if it keeps happening, come back in a few minutes."
+  },
   "notFound": {
     "message": "This page doesn’t exist."
   },

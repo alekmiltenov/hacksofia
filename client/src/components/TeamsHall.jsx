@@ -30,7 +30,7 @@ function seatRows(team) {
 export default function TeamsHall() {
   const { t } = useTranslation();
   const { signUp } = useEventContent();
-  const { data: teams, error, loading } = useApi(listTeams, []);
+  const { data: teams, error, loading, reload } = useApi(listTeams, []);
   const [floorRef, inView] = useInView({ threshold: 0.15 });
   const list = teams ?? [];
   const hackers = list.reduce((sum, team) => sum + team.members.length, 0);
@@ -57,7 +57,7 @@ export default function TeamsHall() {
           <div className="hall__main">
             <div ref={floorRef} className={`hall__floor${inView ? ' hall__floor--in' : ''}`}>
               {loading && <p className="hall__message font-mono"><Spinner label={null} size="s" /> {t('hall.loading')}</p>}
-              {error && <ErrorState title={t('hall.error')} className="hall__error" />}
+              {error && <ErrorState title={t('hall.error')} className="hall__error" onRetry={reload} />}
               {list.map((team, i) => <Table key={team.id} team={team} index={i} />)}
               {!loading && !error && Array.from({ length: freeTables }, (_, i) => (
                 <span key={`free${i}`} className="hall__free" aria-hidden="true" style={{ '--i': list.length + i }} />
