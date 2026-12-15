@@ -15,9 +15,11 @@ function Probe() {
   return (
     <>
       <p>{session.user ? `signed in as ${session.user.email}` : 'signed out'}</p>
+      {session.team && <p>in {session.team.name}</p>}
       {session.error && <p>error {session.error.code}</p>}
       <button type="button" onClick={session.refresh}>refresh</button>
       <button type="button" onClick={session.signOut}>sign out</button>
+      <button type="button" onClick={session.forgetTeam}>forget team</button>
     </>
   );
 }
@@ -74,6 +76,101 @@ it('keeps the last known user when a later read fails', async () => {
 
   expect(screen.getByText('signed in as ana@example.com')).toBeInTheDocument();
   expect(screen.getByText('error internal_error')).toBeInTheDocument();
+});
+
+describe('reads that finish out of order', () => {
+  const BO = { ...SIGNED_OUT, user: { id: 'u2', name: 'Bo', email: 'bo@example.com', isProfileComplete: true } };
+  const comeBack = () => act(async () => document.dispatchEvent(new Event('visibilitychange')));
+  const answerLater = () => {
+    const answer = {};
+    vi.mocked(getMe).mockReturnValueOnce(new Promise((resolve, reject) => Object.assign(answer, { resolve, reject })));
+    return answer;
+  };
+
+  it('drops an answer that arrives after signing out', async () => {
+    vi.mocked(getMe).mockResolvedValueOnce(ANA);
+    render(<SessionProvider><Probe /></SessionProvider>);
+    await screen.findByText('signed in as ana@example.com');
+    const late = answerLater();
+    await comeBack();
+    vi.mocked(getMe).mockResolvedValueOnce(SIGNED_OUT);
+
+    await userEvent.click(screen.getByRole('button', { name: 'sign out' }));
+    await act(async () => late.resolve(ANA));
+
+    expect(screen.getByText('signed out')).toBeInTheDocument();
+  });
+
+  it('drops an answer from before the team was deleted', async () => {
+    const inTeam = { ...ANA, team: { id: 't1', name: 'Rakia' } };
+    vi.mocked(getMe).mockResolvedValueOnce(inTeam);
+    render(<SessionProvider><Probe /></SessionProvider>);
+    await screen.findByText('in Rakia');
+    const late = answerLater();
+    await comeBack();
+
+    await userEvent.click(screen.getByRole('button', { name: 'forget team' }));
+    await act(async () => late.resolve(inTeam));
+
+    expect(screen.queryByText('in Rakia')).not.toBeInTheDocument();
+  });
+
+  it('keeps the newer answer when an older one arrives later', async () => {
+    vi.mocked(getMe).mockResolvedValueOnce(ANA);
+    render(<SessionProvider><Probe /></SessionProvider>);
+    await screen.findByText('signed in as ana@example.com');
+    const late = answerLater();
+    await comeBack();
+    vi.mocked(getMe).mockResolvedValueOnce(BO);
+    await userEvent.click(screen.getByRole('button', { name: 'refresh' }));
+    await screen.findByText('signed in as bo@example.com');
+
+    await act(async () => late.resolve(ANA));
+
+    expect(screen.getByText('signed in as bo@example.com')).toBeInTheDocument();
+  });
+
+  it('shows no error for an older read that fails after a newer one answered', async () => {
+    vi.mocked(getMe).mockResolvedValueOnce(ANA);
+    render(<SessionProvider><Probe /></SessionProvider>);
+    await screen.findByText('signed in as ana@example.com');
+    const late = answerLater();
+    await userEvent.click(screen.getByRole('button', { name: 'refresh' }));
+    vi.mocked(getMe).mockResolvedValueOnce(BO);
+    await userEvent.click(screen.getByRole('button', { name: 'refresh' }));
+    await screen.findByText('signed in as bo@example.com');
+
+    await act(async () => late.reject({ code: 'internal_error' }));
+
+    expect(screen.queryByText(/^error/)).not.toBeInTheDocument();
+  });
+
+  it('uses an older answer that arrives after a newer read failed', async () => {
+    vi.mocked(getMe).mockResolvedValueOnce(SIGNED_OUT);
+    render(<SessionProvider><Probe /></SessionProvider>);
+    await screen.findByText('signed out');
+    const late = answerLater();
+    await userEvent.click(screen.getByRole('button', { name: 'refresh' }));
+    vi.mocked(getMe).mockRejectedValueOnce({ code: 'internal_error' });
+    await userEvent.click(screen.getByRole('button', { name: 'refresh' }));
+    await screen.findByText('error internal_error');
+
+    await act(async () => late.resolve(ANA));
+
+    expect(screen.getByText('signed in as ana@example.com')).toBeInTheDocument();
+    expect(screen.queryByText(/^error/)).not.toBeInTheDocument();
+  });
+
+  it('stops loading when the first read fails after a quiet one failed too', async () => {
+    const first = answerLater();
+    render(<SessionProvider><Probe /></SessionProvider>);
+    vi.mocked(getMe).mockRejectedValueOnce({ code: 'internal_error' });
+    await comeBack();
+
+    await act(async () => first.reject({ code: 'internal_error' }));
+
+    expect(screen.getByText('signed out')).toBeInTheDocument();
+  });
 });
 
 describe('coming back to the tab', () => {

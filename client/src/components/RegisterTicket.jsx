@@ -46,7 +46,7 @@ export default function RegisterTicket() {
   useEffect(() => {
     if (document.activeElement === document.body) {
       if (status === 'sent') doneRef.current?.focus();
-      else if (wasSent.current) emailRef.current.focus();
+      else if (wasSent.current) emailRef.current?.focus();
     }
     wasSent.current = status === 'sent';
   }, [status]);
@@ -90,6 +90,8 @@ export default function RegisterTicket() {
     try {
       const url = await getGoogleSignInUrl(await getToken());
       setGooglePending(true);
+      // The browser keeps this page, and its state, for the Back button
+      window.addEventListener('pagehide', () => setGoogleBusy(false), { once: true });
       window.location.assign(url);
     } catch (caught) {
       setError(caught);
@@ -102,6 +104,11 @@ export default function RegisterTicket() {
     setError(null);
     setStatus('idle');
   }
+
+  // The next person at this computer gets an empty form after a sign-out, also when a request answers after the sign-in
+  useEffect(() => {
+    if (isSignedIn) reset();
+  }, [isSignedIn, status, error]);
 
   return (
     <section id="register" tabIndex={-1} className="section manifesto dots" aria-label={t('signUp.label')}>
