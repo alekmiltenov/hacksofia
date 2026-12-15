@@ -94,7 +94,7 @@ async function updateUser(
   if (patch.email && (!current || previous.email !== current.email)) return;
 
   const isNewEmail = patch.email
-    ? await changeEmail(tx, previous, patch.email, adminId)
+    ? await prepareEmailChange(tx, previous, patch.email, adminId)
     : false;
   const updated = await tx.user.update({
     where,
@@ -145,8 +145,9 @@ async function lockEmails(
   return current;
 }
 
+// Checks the rules and removes the old sign-ins; updateUser saves the address.
 // Returns true when the address is a new one.
-async function changeEmail(
+async function prepareEmailChange(
   tx: Prisma.TransactionClient,
   user: AdminUser,
   email: string,

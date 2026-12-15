@@ -80,8 +80,9 @@ async function deleteAccountInTransaction(
       'Only the master admin can delete an admin account.',
     );
   }
-  if (team?.leaderId === where.id) await deleteLeaderTeam(tx, target, team.id);
   const soloTeamId = team?.leaderId === where.id ? team.id : null;
+  if (soloTeamId) await deleteLeaderTeam(tx, target, soloTeamId);
+  // After the team.delete entry, so its snapshot is scrubbed too.
   await deleteUserRows(tx, target, email, soloTeamId);
   return true;
 }
@@ -120,9 +121,7 @@ async function deleteUserRows(
 ) {
   const isAdmin = 'adminId' in target;
   const where = { id: target.userId };
-  // After the team.delete entry, so its snapshot is scrubbed too.
   await scrubTeamLog(tx, where.id, soloTeamId);
-
   await deleteMagicLinks(tx, [normalizeEmail(email)]);
   // Foreign keys cascade to all provider accounts and sessions.
   await tx.user.delete({ where });

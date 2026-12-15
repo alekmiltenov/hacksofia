@@ -12,7 +12,7 @@ export async function updateTeam(
   patch: z.infer<typeof teamPatch>,
 ) {
   return db.$transaction(async (tx) => {
-    // Lock the track before the team, matching the order of a track deletion.
+    // Track before team, see lockTeam.
     const track =
       typeof patch.trackId === 'string'
         ? await lockTrack(tx, patch.trackId)
