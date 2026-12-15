@@ -16,11 +16,15 @@ export const db = new PrismaClient({
   adapter: new PrismaPg(
     { ...poolOptions, max: 20 },
     {
-      // Reusing named statements saves database CPU. IN (...) lists are left
-      // unnamed: every list length is a new statement that each connection
-      // would keep, and the small database has little memory for them.
+      // Reusing named statements saves database CPU. Only SELECTs without an
+      // IN (...) list: the text of an update or a list changes with the request,
+      // and each connection would keep every version in the small database's
+      // memory. Raw queries must list their columns, because a kept SELECT *
+      // fails once a migration adds one.
       statementNameGenerator: ({ sql }) =>
-        / IN \(\$\d/.test(sql) ? '' : hash('sha1', sql),
+        /^\s*SELECT/.test(sql) && !/ IN \(\$\d/.test(sql)
+          ? hash('sha1', sql)
+          : '',
     },
   ),
   transactionOptions,

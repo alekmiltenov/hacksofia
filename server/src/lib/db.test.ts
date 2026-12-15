@@ -35,4 +35,12 @@ describe('db prepared statements', () => {
       expect(await readPrepared(tx, 'Track')).toEqual([]);
     });
   });
+
+  it('does not keep an update', async () => {
+    await db.$transaction(async (tx) => {
+      await tx.track.updateMany({ where: { id: 'a' }, data: { nameBg: 'A' } });
+
+      expect(await readPrepared(tx, 'Track')).toEqual([]);
+    });
+  });
 });
