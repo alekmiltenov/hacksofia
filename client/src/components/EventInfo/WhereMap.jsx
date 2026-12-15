@@ -5,6 +5,7 @@ import { useEventContent } from '../../hooks/useEventContent.jsx';
 import { useTheme } from '../../hooks/useTheme.jsx';
 import { localized } from '../../i18n/format.js';
 import { prefersReducedMotion } from '../../utils/motion.js';
+import { watchVisible } from '../../utils/watchVisible.js';
 import { buildPhotoCache } from './fortPhoto.js';
 import { drawFrame } from './whereFrame.js';
 import { dotPattern } from './whereMapLayer.js';
@@ -97,7 +98,7 @@ export default function WhereMap({ play }) {
     s.running = true;
     s.start = performance.now() - s.time * 1000;
     const frame = (now) => {
-      if (!s.running || !s.inView || document.hidden) return;
+      if (!s.running || !s.isVisible) return;
       s.time = Math.max(0, (now - s.start) / 1000) % LOOP_END;
       render(s.time);
       const key = captionAt(s.time);
@@ -119,47 +120,29 @@ export default function WhereMap({ play }) {
 
   useEffect(() => {
     const s = state.current;
-    const el = wrapRef.current;
     const sync = () => {
-      if (!s.inView || document.hidden || !syncMetrics()) { pause(); return; }
+      if (!s.isVisible || !syncMetrics()) { pause(); return; }
       if (!s.running) render(s.time);
       if (play) run();
     };
-    const checkView = () => {
-      const rect = el.getBoundingClientRect();
-      s.inView = rect.bottom > 0 && rect.top < window.innerHeight;
+    const stopWatching = watchVisible(wrapRef.current, (isVisible) => {
+      s.isVisible = isVisible;
       sync();
-    };
-    const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver(([entry]) => {
-      s.inView = entry.isIntersecting;
-      sync();
-    }) : null;
-    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(sync) : null;
-    io?.observe(el);
-    ro?.observe(el);
-    if (!io) {
-      window.addEventListener('scroll', checkView, { passive: true });
-      window.addEventListener('resize', checkView);
-      checkView();
-    } else {
-      window.addEventListener('resize', sync);
-      sync();
-    }
-    document.addEventListener('visibilitychange', sync);
+    });
+    const ro = new ResizeObserver(sync);
+    ro.observe(wrapRef.current);
+    window.addEventListener('resize', sync);
     return () => {
-      io?.disconnect();
-      ro?.disconnect();
-      window.removeEventListener('scroll', checkView);
-      window.removeEventListener('resize', checkView);
+      stopWatching();
+      ro.disconnect();
       window.removeEventListener('resize', sync);
-      document.removeEventListener('visibilitychange', sync);
       pause();
     };
   }, [play, render, run, pause, syncMetrics]);
 
   useEffect(() => {
     const s = state.current;
-    if (s.inView && !document.hidden && syncMetrics()) render(s.time);
+    if (s.isVisible && syncMetrics()) render(s.time);
   }, [theme, i18n.language, render, syncMetrics]);
 
   return (
