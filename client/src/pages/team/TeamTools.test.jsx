@@ -2,15 +2,15 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { getMe, getTeam, getTracks } from '../../api/hackathonApi.js';
+import { getEventSettings, getMe, getTeam, getTracks } from '../../api/hackathonApi.js';
 import { ApiError } from '../../api/client.js';
-import { answerJoinRequest, cancelInvitation, invite, leaveTeam, listInvitations, listJoinRequests, listTeamlessPeople, updateTeam } from '../../api/teamApi.js';
+import { answerJoinRequest, cancelInvitation, invite, leaveTeam, listInvitations, listJoinRequests, listMentors, listTeamlessPeople, updateTeam } from '../../api/teamApi.js';
 import { SessionProvider, useSession } from '../../hooks/useSession.jsx';
 import i18n from '../../i18n/i18n.js';
 import { ToastProvider } from '../../ui/Toast.jsx';
 import TeamTools from './TeamTools.jsx';
 
-vi.mock('../../api/hackathonApi.js', () => ({ getMe: vi.fn(), getTeam: vi.fn(), getTracks: vi.fn() }));
+vi.mock('../../api/hackathonApi.js', () => ({ getEventSettings: vi.fn(), getMe: vi.fn(), getTeam: vi.fn(), getTracks: vi.fn() }));
 vi.mock('../../api/teamApi.js', () => ({
   answerJoinRequest: vi.fn(),
   cancelInvitation: vi.fn(),
@@ -18,6 +18,7 @@ vi.mock('../../api/teamApi.js', () => ({
   leaveTeam: vi.fn(),
   listInvitations: vi.fn(),
   listJoinRequests: vi.fn(),
+  listMentors: vi.fn(),
   listTeamlessPeople: vi.fn(),
   updateTeam: vi.fn(),
 }));
@@ -65,6 +66,8 @@ beforeEach(() => {
   vi.mocked(getTeam).mockReset().mockResolvedValue(TEAM);
   vi.mocked(cancelInvitation).mockReset().mockResolvedValue(undefined);
   vi.mocked(getTracks).mockReset().mockResolvedValue([]);
+  vi.mocked(getEventSettings).mockReset().mockResolvedValue({ mentorSelectionOpensAt: null });
+  vi.mocked(listMentors).mockReset().mockResolvedValue([]);
   vi.mocked(listJoinRequests).mockReset().mockResolvedValue([]);
   vi.mocked(listInvitations).mockReset().mockResolvedValue([]);
   vi.mocked(listTeamlessPeople).mockReset().mockResolvedValue([]);

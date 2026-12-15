@@ -364,6 +364,31 @@
       "resetText": "The current link stops working at once, and you get a new one to share.",
       "resetConfirm": "RESET",
       "resetDone": "The invite link was reset."
+    },
+    "mentor": {
+      "title": "Mentor",
+      "eyebrow": "THE LEADER PICKS ONCE",
+      "fixed": "Only an organizer can change the team’s mentor.",
+      "leaderPicks": "No mentor yet. Your leader picks one once mentor selection opens.",
+      "opensOn": "Mentor selection opens on {{date}}.",
+      "notOpen": "Mentor selection isn’t open yet. The organizers will announce when it opens.",
+      "none": "No mentors yet.",
+      "spots_one": "{{count}} free spot",
+      "spots_other": "{{count}} free spots",
+      "pick": "PICK",
+      "pickFor": "Pick {{name}} as the mentor",
+      "picked": "{{name}} is your team’s mentor.",
+      "confirmTitle": "Pick {{name}}?",
+      "confirmText": "You can’t change the mentor afterwards: only an organizer can."
+    },
+    "delete": {
+      "title": "Delete the team",
+      "text": "Deletes the team and its project. Every member becomes teamless.",
+      "button": "DELETE TEAM",
+      "confirmTitle": "Delete {{name}}?",
+      "confirmText": "This can’t be undone. The project, join requests and invitations are deleted too, and every member becomes teamless.",
+      "confirm": "DELETE",
+      "done": "The team {{name}} was deleted."
     }
   },
   "themePicker": {
