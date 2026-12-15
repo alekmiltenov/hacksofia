@@ -24,6 +24,14 @@ import { tracks } from './routes/tracks.js';
 export function createApp(clientDist: string) {
   const app = express();
 
+  if (process.env.NOINDEX) {
+    // Staging must stay out of search results; a robots.txt would not do that.
+    app.use((_req, res, next) => {
+      res.set('X-Robots-Tag', 'noindex');
+      next();
+    });
+  }
+
   app.use(
     // The built frontend's code and fonts are same-origin apart from Google Fonts
     // (client/index.html) and Cloudflare Turnstile on sign-in (its script and iframe).
