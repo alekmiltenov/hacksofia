@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
@@ -129,4 +129,43 @@ it("stands each member who drew a doodle in the lineup as it, and the others as 
   expect(ana.querySelector('.lineup__figure').style.maskImage).toBe(doodleMask(avatar));
   expect(boris.querySelector('.lineup__figure')).not.toHaveClass('lineup__figure--doodle');
   expect(boris.querySelector('.lineup__figure').style.maskImage).toMatch(/^url\("data:image\/svg\+xml,/);
+});
+
+it('shows everyone the project’s description and links, and the mentor', async () => {
+  vi.mocked(getMe).mockResolvedValue(SIGNED_OUT);
+  vi.mocked(getTeam).mockResolvedValue({
+    ...TEAM,
+    project: { title: 'Bus map', description: 'Live buses.\nSee https://example.test', repoUrl: 'https://github.com/rakia/bus', websiteUrl: 'https://bus.example.test' },
+    mentor: { id: 'm1', name: 'Mila Petrova', company: 'Example Ltd', expertiseBg: 'Карти', expertiseEn: 'Maps', contact: null, photoUrl: null },
+  });
+  renderPage();
+
+  const project = within(await screen.findByRole('region', { name: 'Project' }));
+  expect(project.getByText(/Live buses/).textContent).toBe('Live buses.\nSee https://example.test');
+  expect(project.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['https://github.com/rakia/bus', 'https://bus.example.test']);
+  const mentor = within(screen.getByRole('region', { name: 'Mentor' }));
+  expect(mentor.getByRole('heading', { name: 'Mila Petrova' })).toBeInTheDocument();
+  expect(mentor.getByText('Example Ltd')).toBeInTheDocument();
+  expect(mentor.getByText('Maps')).toBeInTheDocument();
+});
+
+it('leaves out the project and mentor that aren’t set', async () => {
+  vi.mocked(getTeam).mockResolvedValue({ ...TEAM, project: { title: 'Bus map', description: null, repoUrl: null, websiteUrl: null }, mentor: null });
+  renderPage();
+  await screen.findByRole('heading', { level: 1, name: 'Rakia' });
+
+  expect(screen.queryByRole('region')).not.toBeInTheDocument();
+});
+
+it('lists every open role in full, even with fewer spots than roles, until the team is full', async () => {
+  const openRoles = ['Machine learning engineer vision', 'Designer', 'Pitcher'];
+  vi.mocked(getTeam).mockResolvedValue({ ...TEAM, openRoles });
+  renderPage();
+  const list = await screen.findByRole('list', { name: 'OPEN ROLES' });
+  expect(within(list).getAllByRole('listitem').map((item) => item.textContent)).toEqual(openRoles);
+
+  vi.mocked(getTeam).mockResolvedValue({ ...TEAM, id: 't2', name: 'Night Owls', openRoles, size: 1 });
+  await userEvent.click(screen.getByRole('link', { name: 'next team' }));
+  await screen.findByRole('heading', { level: 1, name: 'Night Owls' });
+  expect(screen.queryByRole('list', { name: 'OPEN ROLES' })).not.toBeInTheDocument();
 });

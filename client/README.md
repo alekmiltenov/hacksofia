@@ -182,7 +182,7 @@ src/
     mockApi.js           ← example data used when VITE_API_URL is empty
   pages/                 ← HomePage, TeamsPage, TeamPage, CreateTeamPage, JoinPage, MentorsPage, BadgePage, LeaderboardPage, SignInConfirmPage, AccountPage, NotFoundPage
     admin/               ← the admin area (see "Admin area" above)
-    team/                ← the team tools under a team page, for its members (TeamTools.jsx shows them by role)
+    team/                ← the team tools under a team page, for its members (TeamTools.jsx shows them by role), and its public project and mentor
   components/            ← one component per file, CSS next to it
     Logo/                ← the Dissolve logo as inline SVG (takes the text colour)
       Logo.jsx             <Logo variant="line" | "lineSmall" | "stack" | "mark" />

@@ -16,6 +16,7 @@ import ErrorState from '../ui/ErrorState.jsx';
 import TagList from '../ui/TagList.jsx';
 import PageMessage from './PageMessage.jsx';
 import JoinRequestPanel from './team/JoinRequestPanel.jsx';
+import ProjectAndMentor from './team/ProjectAndMentor.jsx';
 import TeamTools from './team/TeamTools.jsx';
 import './TeamPage.css';
 
@@ -90,6 +91,13 @@ function Lineup({ teamId }) {
           </ol>
         </Card>
 
+        {/* A placard is too narrow for a long role, so here they are in full */}
+        {!isFull && team.openRoles.length > 0 && (
+          <div className="team-page__roles team-page__stack font-mono">
+            <b>{t('team.openRoles')}</b>
+            <TagList items={team.openRoles} label={t('team.openRoles')} />
+          </div>
+        )}
         <div className="team-page__bottom">
           {team.stack.length > 0 && (
             <div className="team-page__stack font-mono">
@@ -100,6 +108,7 @@ function Lineup({ teamId }) {
           <JoinRequestPanel join={join} isFull={isFull} />
         </div>
 
+        <ProjectAndMentor project={team.project} mentor={team.mentor} />
         <TeamTools team={team} onChange={() => setVersion((v) => v + 1)} />
       </div>
     </section>
