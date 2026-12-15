@@ -10,6 +10,8 @@ type AdminLogEntry = {
 };
 
 const DELETED = JSON.stringify('[deleted]');
+const TEXT = '[text]';
+const CHANGED_TEXT = '[changed text]';
 
 export async function writeAdminLog(
   tx: Prisma.TransactionClient,
@@ -22,6 +24,19 @@ export async function writeAdminLog(
       after: after ?? Prisma.JsonNull,
     },
   });
+}
+
+// Free text (allergies, a result's note) can name people, so the log only says
+// that it was set, changed (the markers differ although both sides have text)
+// or emptied (null).
+export function hideText(
+  before: string | null,
+  after: string | null,
+): { before: string | null; after: string | null } {
+  return {
+    before: before ? TEXT : null,
+    after: !after ? null : before && after !== before ? CHANGED_TEXT : TEXT,
+  };
 }
 
 // A deleted account's profile values must go, but the audit trail stays. Only

@@ -86,6 +86,18 @@ it('says an erased value was erased, in the page’s language', () => {
   expect(hasErasedValues(diffFields({ phone: '1' }, { phone: '2' }))).toBe(false);
 });
 
+it('tells a set, changed, emptied and unchanged text apart without showing it', () => {
+  const noNames = new Map();
+  const row = (before, after) => diffFields({ note: before }, { note: after })[0];
+
+  expect(row(null, '[text]')).toMatchObject({ isChanged: true });
+  expect(row('[text]', '[changed text]')).toMatchObject({ isChanged: true });
+  expect(row('[text]', null)).toMatchObject({ isChanged: true });
+  expect(row('[text]', '[text]')).toMatchObject({ isChanged: false });
+  expect(formatValue('[text]', noNames)).toBe('a text (not kept here)');
+  expect(formatValue('[changed text]', noNames)).toBe('a different text (not kept here)');
+});
+
 it('finds erased values inside a team’s project', () => {
   const snapshot = { name: 'Solo', project: { repoUrl: '[deleted]' } };
 

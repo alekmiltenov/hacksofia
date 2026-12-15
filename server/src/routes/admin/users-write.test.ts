@@ -114,11 +114,30 @@ it('edits private profile fields and audits only saved values that changed', asy
     github: null,
     bio: null,
     tshirtSize: null,
-    allergies: 'Peanuts',
+    allergies: '[text]',
     phone: null,
     locale: 'en',
   });
   expect(log.after).toEqual(patch);
+});
+
+it('logs that allergies were set, changed or emptied, never what they say', async () => {
+  await signInByEmail(email);
+  const user = await db.user.findUniqueOrThrow({ where: { email } });
+  for (const text of ['Peanuts', 'Gluten', null]) {
+    await write('patch', user.id).send({ allergies: text }).expect(200);
+  }
+
+  const logs = await db.adminLog.findMany({
+    where: { adminId, targetId: user.id },
+    orderBy: { createdAt: 'asc' },
+  });
+  expect(logs.map(({ before, after }) => [before, after])).toEqual([
+    [{ allergies: null }, { allergies: '[text]' }],
+    [{ allergies: '[text]' }, { allergies: '[changed text]' }],
+    [{ allergies: '[text]' }, { allergies: null }],
+  ]);
+  expect(JSON.stringify(logs)).not.toMatch(/Peanuts|Gluten/);
 });
 
 it('rejects a normalized duplicate address and protects the master identity', async () => {
