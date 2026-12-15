@@ -97,7 +97,7 @@ itself; the screens only follow it.
   A section without `to` shows as "soon".
 - **Calls:** `api/adminApi.js`, through the same `request` as the public calls, so errors are `ApiError`s with `code` and
   `fields` for `errorMessage()`. The CSV exports are plain links (`PARTICIPANTS_CSV_URL`, `TEAMS_CSV_URL`).
-- **Dashboard:** `AdminDashboard.jsx`, the counts and the CSV downloads.
+- **Dashboard:** `AdminDashboard.jsx`, the counts, the CSV downloads and the repo snapshot.
 - **Settings:** `AdminSettingsPage.jsx` loads them; `SettingsForm.jsx` saves only what changed (`settingsForm.js`) and asks
   before revealing the theme or publishing the leaderboard. Dates are typed in Sofia time and sent with its offset
   (`sofiaTime.js`).

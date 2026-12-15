@@ -51,7 +51,7 @@ const TOTAL_FLIPS = FLIPS.length;
 export default function WhenCalendar({ play }) {
   const { t } = useTranslation();
   const [flipped, setFlipped] = useState(0);
-  const { calendar } = useEventContent();
+  const { calendar, datesText } = useEventContent();
 
   useEffect(() => {
     if (!play) return undefined;
@@ -80,7 +80,7 @@ export default function WhenCalendar({ play }) {
     <div className={`cal${done ? ' cal--done' : ''}`}>
       <span className="facts__label font-mono">{t('when.label')}</span>
       <ScrambleText key={top.year} as="strong" className="cal__year font-display" text={String(top.year)} play={play} />
-      <div className="cal__pad" aria-label={`${monthName(calendar.month - 1)} ${calendar.year}`}>
+      <div className="cal__pad" role="group" aria-label={datesText}>
         {/* last in the DOM = on top */}
         {[...sheets].reverse().map((sheet) => {
           const gone = sheet.index < flipped;
@@ -99,11 +99,14 @@ export default function WhenCalendar({ play }) {
               </div>
               <div className="cal__week font-mono" aria-hidden="true">{week.map((d, k) => <span key={k}>{d}</span>)}</div>
               <div className="cal__days font-display">
-                {sheet.cells.map((day, k) => (
-                  <span key={k} className={day ? (k % 7 > 4 ? 'cal__day cal__day--weekend' : 'cal__day') : 'cal__blank'} style={{ '--i': k }}>
-                    {day ?? ''}
-                  </span>
-                ))}
+                {sheet.cells.map((day, k) => {
+                  const isEventDay = isEvent && day >= calendar.firstDay && day <= calendar.lastDay;
+                  return (
+                    <span key={k} className={day ? `cal__day${k % 7 > 4 ? ' cal__day--weekend' : ''}${isEventDay ? ' cal__day--event' : ''}` : 'cal__blank'} style={{ '--i': k }}>
+                      {day ?? ''}
+                    </span>
+                  );
+                })}
               </div>
               {isEvent && <div className="cal__foot font-mono">{EVENT.name} · {t('event.hoursShort', { count: EVENT.durationHours })}</div>}
             </div>

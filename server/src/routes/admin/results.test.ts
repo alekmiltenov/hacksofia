@@ -88,9 +88,9 @@ it('requires an admin session and the site origin on writes', async () => {
 
 it.each([
   ['teamId', randomUUID(), 'invalid'],
-  ['place', 0, 'too_short'],
+  ['place', 0, 'too_low'],
   ['order', 1.5, 'invalid'],
-  ['order', 2147483648, 'too_long'],
+  ['order', 2147483648, 'too_high'],
   ['awardBg', '', 'too_short'],
   ['awardBg', '   ', 'too_short'],
   ['awardBg', 'a'.repeat(101), 'too_long'],
