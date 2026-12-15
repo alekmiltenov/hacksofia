@@ -73,6 +73,16 @@ it('joins once and lands on the team page with a fresh session', async () => {
   expect(vi.mocked(getMe).mock.calls.length).toBeGreaterThan(1); // refreshed after joining
 });
 
+it('lands on the joined team even when the session ended right after joining', async () => {
+  vi.mocked(joinWithInviteLink).mockImplementation(async () => {
+    vi.mocked(getMe).mockResolvedValue(SIGNED_OUT);
+    return { id: 't5', name: 'Rakia' };
+  });
+  renderPage();
+
+  expect(await screen.findByText('landed on /teams/t5')).toBeInTheDocument();
+});
+
 it('asks a visitor to sign in and remembers the link once they go to sign in', async () => {
   vi.mocked(getMe).mockResolvedValue(SIGNED_OUT);
   renderPage();

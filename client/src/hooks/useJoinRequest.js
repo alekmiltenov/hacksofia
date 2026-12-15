@@ -3,21 +3,24 @@ import { cancelJoinRequest, requestToJoin } from '../api/hackathonApi.js';
 import { useSession } from './useSession.jsx';
 
 // The signed-in person's join request to one team: send it, see that it's pending (GET /api/me lists it), cancel it.
-// `busy` is 'send' or 'cancel' while a call runs. `error` is the last call's ApiError, or why the session couldn't be read
-// again after it: the request shown may then be out of date.
+// `busy` is 'send' or 'cancel' while a call runs. `error` is the last call's ApiError.
 export function useJoinRequest(teamId) {
-  const { user, joinRequests, isLoading, error: sessionError, refresh, checkSignedInAs } = useSession();
-  const pending = joinRequests.find((request) => request.team.id === teamId) ?? null;
+  const { user, joinRequests, isLoading, refresh, checkSignedInAs } = useSession();
+  const findPending = (requests) => requests.find((request) => request.team.id === teamId) ?? null;
+  const pending = findPending(joinRequests);
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
 
-  async function run(action, call) {
+  async function run(action) {
     if (busy) return;
     setBusy(action);
     setError(null);
     try {
-      await checkSignedInAs(user.id); // another tab may have switched accounts since this page showed the request
-      await call();
+      // What this page shows may be out of date: another tab switched accounts, or the last read of the session failed
+      const session = await checkSignedInAs(user.id);
+      const request = findPending(session.joinRequests);
+      if (action === 'send' && !request) await requestToJoin(teamId);
+      if (action === 'cancel' && request) await cancelJoinRequest(request.id);
     } catch (caught) {
       setError(caught);
     }
@@ -28,8 +31,8 @@ export function useJoinRequest(teamId) {
   function send() {
     if (isLoading) return; // not known yet whether anyone is signed in
     if (!user) setError({ code: 'not_logged_in' });
-    else if (!pending) run('send', () => requestToJoin(teamId));
+    else if (!pending) run('send');
   }
 
-  return { pending, busy, error: error ?? sessionError, send, cancel: () => run('cancel', () => cancelJoinRequest(pending.id)) };
+  return { pending, busy, error, send, cancel: () => run('cancel') };
 }

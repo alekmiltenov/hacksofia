@@ -35,12 +35,13 @@ export function SessionProvider({ children }) {
   }, [refresh]);
 
   // Right before a button acts for the person a page shows: another tab may have switched accounts since.
-  // Reads the session again, so the page shows who is signed in now, and throws account_changed for anyone else.
+  // Reads the session again, so the page shows who is signed in now. Returns it, or throws account_changed for anyone else.
   const checkSignedInAs = useCallback(async (userId) => {
     const next = await getMe(); // a failure is thrown, as the action's own request would have failed
     setMe(next);
     setError(null);
     if (next.user?.id !== userId) throw new ApiError(null, 'account_changed', 'Signed in as someone else');
+    return next;
   }, []);
 
   // After the team is deleted: drop it at once, so a failed refresh can't keep pointing at it

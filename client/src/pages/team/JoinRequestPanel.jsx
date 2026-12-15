@@ -11,7 +11,7 @@ import './JoinRequestPanel.css';
 // `join` is useJoinRequest(teamId), shared with the open spots in the lineup.
 export default function JoinRequestPanel({ join, isFull }) {
   const { t } = useTranslation();
-  const { user, team, isLoading } = useSession();
+  const { user, team, isLoading, error: sessionError } = useSession();
   const panelRef = useRef(null);
   const isPending = Boolean(join.pending);
   const wasPending = useRef(isPending);
@@ -26,15 +26,17 @@ export default function JoinRequestPanel({ join, isFull }) {
 
   if (isLoading) return null;
   const action = joinAction({ join, isFull, user, hasTeam: Boolean(team), t });
-  if (!action && !join.error) return null;
+  // A failed session read matters only where there's something to press: that may be out of date
+  const error = join.error ?? (action && sessionError);
+  if (!action && !error) return null;
 
   return (
     <div className="join-request" ref={panelRef}>
       {action}
-      {join.error && (
+      {error && (
         <Alert tone="error" className="join-request__error">
-          {errorMessage(join.error.code)}
-          {errorWay(join.error.code, team, t)}
+          {errorMessage(error.code)}
+          {errorWay(error.code, team, t)}
         </Alert>
       )}
     </div>

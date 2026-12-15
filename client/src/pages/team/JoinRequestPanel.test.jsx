@@ -47,8 +47,10 @@ beforeEach(() => {
 });
 
 it('sends a request and then shows it as pending, from the refreshed session', async () => {
+  vi.mocked(requestToJoin).mockImplementation(async () => {
+    vi.mocked(getMe).mockResolvedValue(signedIn([PENDING]));
+  });
   renderPanel();
-  vi.mocked(getMe).mockResolvedValue(signedIn([PENDING]));
 
   await userEvent.click(await screen.findByRole('button', { name: 'REQUEST TO JOIN →' }));
 
@@ -59,22 +61,51 @@ it('sends a request and then shows it as pending, from the refreshed session', a
   expect(screen.getByText(i18n.t('team.join.pendingText')).parentElement).toHaveFocus();
 });
 
-it('says so when a request was sent but the session can’t be read again', async () => {
+it('says so when a request was sent but the session can’t be read again, and doesn’t send it twice', async () => {
   vi.mocked(requestToJoin).mockImplementation(async () => {
     vi.mocked(getMe).mockRejectedValue(new ApiError(500, 'internal_error', 'boom'));
   });
   renderPanel();
-
   await userEvent.click(await screen.findByRole('button', { name: 'REQUEST TO JOIN →' }));
-
   expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.internal_error'));
+  vi.mocked(getMe).mockResolvedValue(signedIn([PENDING]));
+
+  await userEvent.click(screen.getByRole('button', { name: 'REQUEST TO JOIN →' }));
+
+  expect(await screen.findByText('REQUEST PENDING')).toBeInTheDocument();
+  expect(requestToJoin).toHaveBeenCalledTimes(1);
+});
+
+it('doesn’t cancel twice when the session couldn’t be read after the first time', async () => {
+  vi.mocked(getMe).mockResolvedValue(signedIn([PENDING]));
+  vi.mocked(cancelJoinRequest).mockImplementation(async () => {
+    vi.mocked(getMe).mockRejectedValue(new ApiError(500, 'internal_error', 'boom'));
+  });
+  renderPanel();
+  await userEvent.click(await screen.findByRole('button', { name: 'CANCEL REQUEST' }));
+  await screen.findByRole('alert');
+  vi.mocked(getMe).mockResolvedValue(signedIn());
+
+  await userEvent.click(screen.getByRole('button', { name: 'CANCEL REQUEST' }));
+
+  expect(await screen.findByRole('button', { name: 'REQUEST TO JOIN →' })).toBeInTheDocument();
+  expect(cancelJoinRequest).toHaveBeenCalledTimes(1);
+});
+
+it('says nothing about a failed session read where there is nothing to press', async () => {
+  vi.mocked(getMe).mockRejectedValue(new ApiError(500, 'internal_error', 'boom'));
+  renderPanel({ isFull: true });
+  await act(() => vi.mocked(getMe).mock.results[0].value.catch(() => {})); // the session read has failed
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
 it('cancels the pending request with its id from GET /api/me', async () => {
   vi.mocked(getMe).mockResolvedValue(signedIn([PENDING]));
+  vi.mocked(cancelJoinRequest).mockImplementation(async () => {
+    vi.mocked(getMe).mockResolvedValue(signedIn());
+  });
   renderPanel();
   expect(await screen.findByText(i18n.t('team.join.pendingText'))).toBeInTheDocument();
-  vi.mocked(getMe).mockResolvedValue(signedIn());
 
   await userEvent.click(screen.getByRole('button', { name: 'CANCEL REQUEST' }));
 
@@ -90,12 +121,13 @@ it('still shows a pending request on a team that filled up, so it can be cancell
 
 it('shows a failed cancel and refreshes, since the leader may have answered meanwhile', async () => {
   vi.mocked(getMe).mockResolvedValue(signedIn([PENDING]));
-  vi.mocked(cancelJoinRequest).mockRejectedValue(new ApiError(409, 'request_not_pending', 'answered'));
+  vi.mocked(cancelJoinRequest).mockImplementation(async () => {
+    vi.mocked(getMe).mockResolvedValue(signedIn());
+    throw new ApiError(409, 'request_not_pending', 'answered');
+  });
   renderPanel();
-  await screen.findByRole('button', { name: 'CANCEL REQUEST' });
-  vi.mocked(getMe).mockResolvedValue(signedIn());
 
-  await userEvent.click(screen.getByRole('button', { name: 'CANCEL REQUEST' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'CANCEL REQUEST' }));
 
   expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.request_not_pending'));
   expect(screen.getByRole('button', { name: 'REQUEST TO JOIN →' })).toBeInTheDocument();

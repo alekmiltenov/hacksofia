@@ -26,11 +26,14 @@ export default function JoinPage() {
   const { pathname, state } = useLocation();
   const { user, isLoading, error, refresh } = useSession();
   const [askFirst] = useState(Boolean(state?.askFirst)); // how this entry was when the page opened
+  const [joined, setJoined] = useState(null);
 
   useEffect(() => {
     if (!state?.askFirst) navigate(pathname, { replace: true, state: { askFirst: true } });
   }, [state, pathname, navigate]);
 
+  // Rendered instead of calling navigate(), so someone who left while it was joining stays where they went
+  if (joined) return <Navigate to={`/teams/${joined.id}`} replace />;
   if (isLoading) return <PageMessage>{t('join.joining')}</PageMessage>;
   if (!user && error) {
     return (
@@ -49,14 +52,13 @@ export default function JoinPage() {
       </section>
     );
   }
-  return <JoinTeam key={token} token={token} askFirst={askFirst} />;
+  return <JoinTeam key={token} token={token} askFirst={askFirst} onJoined={setJoined} />;
 }
 
-function JoinTeam({ token, askFirst }) {
+function JoinTeam({ token, askFirst, onJoined }) {
   const { t } = useTranslation();
   const { user, team, refresh, checkSignedInAs } = useSession();
   const [isJoining, setJoining] = useState(!askFirst);
-  const [joined, setJoined] = useState(null);
   const [hasAccountChanged, setAccountChanged] = useState(false);
   const [error, setError] = useState(null);
   const hasStarted = useRef(false);
@@ -75,9 +77,9 @@ function JoinTeam({ token, askFirst }) {
     setError(null);
     try {
       if (shownUserId) await checkSignedInAs(shownUserId);
-      const joinedTeam = await joinWithInviteLink(token);
+      const joined = await joinWithInviteLink(token);
       await refresh();
-      setJoined(joinedTeam);
+      onJoined(joined);
     } catch (caught) {
       if (caught.code === 'account_changed') {
         setAccountChanged(true);
@@ -89,8 +91,6 @@ function JoinTeam({ token, askFirst }) {
     }
   }
 
-  // Rendered instead of calling navigate(), so someone who left while it was joining stays where they went
-  if (joined) return <Navigate to={`/teams/${joined.id}`} replace />;
   if (error) {
     const isDeadLink = DEAD_LINK_CODES.includes(error.code);
     const way = errorWay(error.code, team, t);
