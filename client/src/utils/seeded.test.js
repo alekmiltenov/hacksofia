@@ -2,11 +2,12 @@ import { expect, it } from 'vitest';
 import { initials } from './seeded.js';
 
 it.each([
-  ['Ана Петрова', 'АП'],
   ['ана мария петрова', 'АМ'],
-  ['Ана', 'А'],
-  ['Ана 🎉', 'А🎉'],
+  ['Ана  Петрова', 'АП'],
+  ['Вики 😀 Петрова', 'ВП'],
+  ['🇧🇬 Ана', 'А'],
+  ['𝓐𝓷𝓪', '𝓐'], // each of these letters is two units long
   ['', ''],
-])('takes the first character of the first two words of "%s"', (name, expected) => {
+])('gives "%s" the initials "%s"', (name, expected) => {
   expect(initials(name)).toBe(expected);
 });

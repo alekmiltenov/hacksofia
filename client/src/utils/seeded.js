@@ -21,7 +21,8 @@ export function seededRandom(seedText) {
   };
 }
 
+/** "Вики 😀 Петрова" → "ВП": a word that starts with an emoji has no initial. */
 export function initials(name = '') {
-  // An emoji is two units long, so word[0] would cut it in half
-  return name.split(' ').flatMap((word) => [...word].slice(0, 1)).slice(0, 2).join('').toUpperCase();
+  const words = name.split(' ').filter((word) => /^[\p{L}\p{N}]/u.test(word));
+  return words.slice(0, 2).map((word) => [...word][0]).join('').toUpperCase();
 }
