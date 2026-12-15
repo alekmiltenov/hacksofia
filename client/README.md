@@ -212,7 +212,7 @@ src/
   utils/theme.js         ← colour theme → CSS variables + hero colours
   utils/watchVisible.js  ← tells you when an element is on screen in a visible tab (hero, map, strips, tilt, slide button)
 scripts/make-dot-grid.py ← turns any photo into dotGrid.js
-public/                  ← static files served as-is: favicons, apple-touch-icon.png, email-logo.png (used by the emails)
+public/                  ← static files served as-is: favicons, apple-touch-icon.png, email-logo.png (used by the emails), og-image.png (link previews), robots.txt
 ```
 
 ## Common changes
@@ -222,6 +222,7 @@ public/                  ← static files served as-is: favicons, apple-touch-ic
 - **Event length, team size, contact email, the map's venue:** edit `EVENT` in `src/config.js`.
 - **Logo:** the nav uses `lineSmall` (bigger dots, made for ~20 px), the hero title `stack`, the footer `line`; the favicon is the HS mark.
   The `<h1>` keeps the real name as hidden text for screen readers and search engines.
+- **Link preview** (title, sentence and picture shown when the site is shared): the tags are in `index.html` with the production address `https://hacksofia.com`, because previews don't run the script and need absolute addresses (on staging they show the production picture once it is live). `public/og-image.png` is 1200 × 630: a small HTML page with the stacked logo (`LOGOS.stack`), the dot photo (`DOT_GRID` at 1.2×, tower at x 780, dots fading out between x 560 and 860 to keep the text clear), "2027" and the two lines in Roboto Flex and JetBrains Mono, ink #0b0b0b on #f4f4f4, screenshotted in headless Chrome. Remake it if the logo or the wording changes.
 - **Colours:** `THEMES` in `config.js`. Each is `solid`, `gradient` or `mono`, and the **first one is the default**.
   `mono` is black and white only: *White on black* keeps the dark page; *Black on white* turns the whole page light. Neither flashes the hero.
   Light mode works by swapping `--black` and `--white`; every grey (`--text-2`, `--line-1`, `--surface`, …) is mixed from those two in `styles/global.css`,
