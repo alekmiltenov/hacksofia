@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { createTeam } from '../api/hackathonApi.js';
 import { useSession } from '../hooks/useSession.jsx';
 import { errorMessage } from '../i18n/format.js';
@@ -21,18 +21,21 @@ const NAME_MAX = 40;
 export default function CreateTeamPage() {
   const { t } = useTranslation();
   const { isLoading } = useSession();
+  const [created, setCreated] = useState(null);
 
   if (isLoading) return <PageMessage>{t('createTeam.loading')}</PageMessage>;
+  // Rendered instead of calling navigate(), so someone who left while it was saving stays where they went
+  if (created) return <Navigate to={`/teams/${created.id}`} replace />;
   return (
     <section className="container section create-team">
       <PageHeader eyebrow={t('createTeam.eyebrow')} title={t('createTeam.title')} description={t('createTeam.description')} />
-      <CreateTeamGate />
+      <CreateTeamGate onCreated={setCreated} />
     </section>
   );
 }
 
 // The form, or why this person can't create a team and where to go instead
-function CreateTeamGate() {
+function CreateTeamGate({ onCreated }) {
   const { t } = useTranslation();
   const { user, team } = useSession();
 
@@ -52,12 +55,11 @@ function CreateTeamGate() {
       </Alert>
     );
   }
-  return <CreateTeamForm />;
+  return <CreateTeamForm onCreated={onCreated} />;
 }
 
-function CreateTeamForm() {
+function CreateTeamForm({ onCreated }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const { user, refresh, checkSignedInAs } = useSession();
   const [name, setName] = useState('');
   const [error, setError] = useState(null); // an ApiError, or { fields } from the check below
@@ -77,7 +79,7 @@ function CreateTeamForm() {
       await checkSignedInAs(user.id); // another tab may have switched accounts since this form was shown
       const created = await createTeam(name.trim());
       await refresh();
-      navigate(`/teams/${created.id}`);
+      onCreated(created);
     } catch (caught) {
       // A lapsed session, another account, an incomplete profile or a team joined meanwhile: the gate then shows the way
       await refresh();

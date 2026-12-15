@@ -28,9 +28,14 @@ const FIGURE_MASK = `url("data:image/svg+xml,${encodeURIComponent(
 )}")`;
 const CHART_MARKS = [190, 180, 170, 160, 150];
 
+// Keyed by team: a request to one team that's still running, and its error, must not reach the next team's page.
 export default function TeamPage() {
-  const { t } = useTranslation();
   const { teamId } = useParams();
+  return <Lineup key={teamId} teamId={teamId} />;
+}
+
+function Lineup({ teamId }) {
+  const { t } = useTranslation();
   const [version, setVersion] = useState(0); // bumped to load the team again
   const { data: team, error, loading } = useApi(() => getTeam(teamId), [teamId, version]);
   const join = useJoinRequest(teamId);
@@ -43,7 +48,7 @@ export default function TeamPage() {
   }, [join.error]);
 
   // Reloading the same team keeps it on screen, so the tools don't lose their place
-  if (loading && team?.id !== teamId) return <PageMessage>{t('team.loading')}</PageMessage>;
+  if (loading && !team) return <PageMessage>{t('team.loading')}</PageMessage>;
   if (error?.status === 404) {
     // Also where a team deleted after this page opened ends up (see above): the way on is another team
     return (

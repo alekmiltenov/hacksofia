@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/client.js';
 import { createTeam, getMe } from '../api/hackathonApi.js';
@@ -23,6 +23,7 @@ function renderPage() {
   render(
     <SessionProvider>
       <MemoryRouter initialEntries={['/teams/new']}>
+        <Link to="/account">account</Link>
         <Routes>
           <Route path="/teams/new" element={<CreateTeamPage />} />
           <Route path="*" element={<Landed />} />
@@ -52,6 +53,19 @@ it('creates the team with the trimmed name, refreshes the session and opens the 
   expect(createTeam).toHaveBeenCalledWith('Rakia');
   expect(await screen.findByText('landed on /teams/t9')).toBeInTheDocument();
   expect(getMe).toHaveBeenCalledTimes(3); // the first load, the check before creating, the refresh after
+});
+
+it('stays on the page someone went to while the team was still being created', async () => {
+  let finishCreating;
+  vi.mocked(createTeam).mockReturnValue(new Promise((resolve) => (finishCreating = resolve)));
+  renderPage();
+  await userEvent.type(await nameInput(), 'Rakia');
+  await submit();
+  await userEvent.click(screen.getByRole('link', { name: 'account' }));
+
+  await act(async () => finishCreating({ id: 't9', name: 'Rakia' }));
+
+  expect(screen.getByText('landed on /account')).toBeInTheDocument();
 });
 
 it('checks the name length before sending, counting characters like the backend', async () => {

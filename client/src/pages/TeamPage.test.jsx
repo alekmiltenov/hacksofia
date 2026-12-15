@@ -1,6 +1,6 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { toTeam } from '../api/adapters.js';
 import { ApiError } from '../api/client.js';
@@ -39,6 +39,7 @@ function renderPage() {
   render(
     <SessionProvider>
       <MemoryRouter initialEntries={['/teams/t1']}>
+        <Link to="/teams/t2">next team</Link>
         <ToastProvider>
           <Routes>
             <Route path="/teams/:teamId" element={<TeamPage />} />
@@ -82,6 +83,21 @@ it('drops the request error once OPEN MY TEAM has gone to the person’s own tea
 
   expect(await screen.findByRole('heading', { level: 1, name: 'Mine' })).toBeInTheDocument();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+it('keeps a late answer about one team off the next team’s page', async () => {
+  let failRequest;
+  vi.mocked(requestToJoin).mockReturnValue(new Promise((resolve, reject) => (failRequest = reject)));
+  renderPage();
+  await userEvent.click(await screen.findByRole('button', { name: 'REQUEST TO JOIN →' }));
+  vi.mocked(getTeam).mockResolvedValue({ ...TEAM, id: 't2', name: 'Night Owls' });
+  await userEvent.click(screen.getByRole('link', { name: 'next team' }));
+  await screen.findByRole('heading', { level: 1, name: 'Night Owls' });
+
+  await act(async () => failRequest(new ApiError(404, 'not_found', 'gone')));
+
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(getTeam).toHaveBeenCalledTimes(2); // once for each team
 });
 
 it('offers open spots to someone without a team', async () => {

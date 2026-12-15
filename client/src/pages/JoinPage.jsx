@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { joinWithInviteLink } from '../api/hackathonApi.js';
 import { useSession } from '../hooks/useSession.jsx';
 import { errorMessage } from '../i18n/format.js';
@@ -54,10 +54,9 @@ export default function JoinPage() {
 
 function JoinTeam({ token, askFirst }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const { user, team, refresh, checkSignedInAs } = useSession();
-  const [isAsking, setAsking] = useState(askFirst);
   const [isJoining, setJoining] = useState(!askFirst);
+  const [joined, setJoined] = useState(null);
   const [hasAccountChanged, setAccountChanged] = useState(false);
   const [error, setError] = useState(null);
   const hasStarted = useRef(false);
@@ -76,12 +75,11 @@ function JoinTeam({ token, askFirst }) {
     setError(null);
     try {
       if (shownUserId) await checkSignedInAs(shownUserId);
-      const joined = await joinWithInviteLink(token);
+      const joinedTeam = await joinWithInviteLink(token);
       await refresh();
-      navigate(`/teams/${joined.id}`, { replace: true });
+      setJoined(joinedTeam);
     } catch (caught) {
       if (caught.code === 'account_changed') {
-        setAsking(true);
         setAccountChanged(true);
       } else {
         await refresh(); // a lapsed session turns this page into "Sign in first"; already_in_team needs the current team
@@ -91,6 +89,8 @@ function JoinTeam({ token, askFirst }) {
     }
   }
 
+  // Rendered instead of calling navigate(), so someone who left while it was joining stays where they went
+  if (joined) return <Navigate to={`/teams/${joined.id}`} replace />;
   if (error) {
     const isDeadLink = DEAD_LINK_CODES.includes(error.code);
     const way = errorWay(error.code, team, t);
@@ -110,7 +110,7 @@ function JoinTeam({ token, askFirst }) {
       </section>
     );
   }
-  if (!isAsking) return <PageMessage>{t('join.joining')}</PageMessage>;
+  if (!askFirst && !hasAccountChanged) return <PageMessage>{t('join.joining')}</PageMessage>;
   return (
     <section className="container section">
       <PageHeader

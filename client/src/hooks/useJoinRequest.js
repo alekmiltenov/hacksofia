@@ -1,17 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { cancelJoinRequest, requestToJoin } from '../api/hackathonApi.js';
 import { useSession } from './useSession.jsx';
 
 // The signed-in person's join request to one team: send it, see that it's pending (GET /api/me lists it), cancel it.
-// `busy` is 'send' or 'cancel' while a call runs; `error` is the last call's ApiError.
+// `busy` is 'send' or 'cancel' while a call runs. `error` is the last call's ApiError, or why the session couldn't be read
+// again after it: the request shown may then be out of date.
 export function useJoinRequest(teamId) {
-  const { user, joinRequests, isLoading, refresh, checkSignedInAs } = useSession();
+  const { user, joinRequests, isLoading, error: sessionError, refresh, checkSignedInAs } = useSession();
   const pending = joinRequests.find((request) => request.team.id === teamId) ?? null;
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
-
-  // A link to another team (OPEN MY TEAM) keeps the page mounted, so the last request's error must not follow it there
-  useEffect(() => setError(null), [teamId]);
 
   async function run(action, call) {
     if (busy) return;
@@ -33,5 +31,5 @@ export function useJoinRequest(teamId) {
     else if (!pending) run('send', () => requestToJoin(teamId));
   }
 
-  return { pending, busy, error, send, cancel: () => run('cancel', () => cancelJoinRequest(pending.id)) };
+  return { pending, busy, error: error ?? sessionError, send, cancel: () => run('cancel', () => cancelJoinRequest(pending.id)) };
 }

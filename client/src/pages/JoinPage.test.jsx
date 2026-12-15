@@ -1,5 +1,5 @@
 import { StrictMode } from 'react';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -103,6 +103,18 @@ it('back from signing in, offers the teams list instead of joining', async () =>
   await userEvent.click(await screen.findByRole('link', { name: 'ALL TEAMS' }));
   expect(await screen.findByText('landed on /teams')).toBeInTheDocument();
   expect(joinWithInviteLink).not.toHaveBeenCalled();
+});
+
+it('stays on the page someone went to while the join was still running', async () => {
+  let finishJoining;
+  vi.mocked(joinWithInviteLink).mockReturnValue(new Promise((resolve) => (finishJoining = resolve)));
+  renderPage(AFTER_SIGN_IN);
+  await userEvent.click(await screen.findByRole('button', { name: 'JOIN THE TEAM' }));
+  await userEvent.click(screen.getByRole('link', { name: 'ALL TEAMS' }));
+
+  await act(async () => finishJoining({ id: 't5', name: 'Rakia' }));
+
+  expect(screen.getByText('landed on /teams')).toBeInTheDocument();
 });
 
 it('forgets the link when someone signs out on this page, so it never reaches the next account', async () => {

@@ -59,6 +59,17 @@ it('sends a request and then shows it as pending, from the refreshed session', a
   expect(screen.getByText(i18n.t('team.join.pendingText')).parentElement).toHaveFocus();
 });
 
+it('says so when a request was sent but the session can’t be read again', async () => {
+  vi.mocked(requestToJoin).mockImplementation(async () => {
+    vi.mocked(getMe).mockRejectedValue(new ApiError(500, 'internal_error', 'boom'));
+  });
+  renderPanel();
+
+  await userEvent.click(await screen.findByRole('button', { name: 'REQUEST TO JOIN →' }));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.internal_error'));
+});
+
 it('cancels the pending request with its id from GET /api/me', async () => {
   vi.mocked(getMe).mockResolvedValue(signedIn([PENDING]));
   renderPanel();
