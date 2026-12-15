@@ -51,6 +51,8 @@ All text fields are trimmed of surrounding whitespace, must be well-formed Unico
 | 503         | `email_delivery_failed`          | An outgoing email could not be delivered.                                                                              |
 | 503         | `turnstile_unavailable`          | The Turnstile verification service could not be reached.                                                               |
 
+Limits per IP count the visitor's address from Cloudflare's `CF-Connecting-IP` header, an IPv6 address by its /56 network. Without that header (local development), they count the connection's address.
+
 ## `GET /api/health`
 
 - Access is public. Send no request body or query parameters.
@@ -142,7 +144,7 @@ For creation, send JSON `{"name":"Team name"}`. The name must contain 3–40 Uni
 - Returns `204 No Content` after making the member teamless. Their account and sessions stay active.
 - Returns `404 not_found` if `userId` identifies no current member of this team, or `409 leader_must_transfer` if it identifies the current leader.
 - After the removal commits, the server attempts to email the removed member in their saved language. Delivery failure is logged and the response remains `204 No Content`. Delivery is attempted once per successful removal.
-- Rate limited to 600 requests per minute per IP as resolved by Express and 20 requests per hour per authenticated user. A `429 too_many_requests` response includes `Retry-After` in seconds and `Cache-Control: no-store`.
+- Rate limited to 600 requests per minute per IP and 20 requests per hour per authenticated user. A `429 too_many_requests` response includes `Retry-After` in seconds and `Cache-Control: no-store`.
 
 ### `POST /api/teams/:id/mentor`
 
@@ -154,7 +156,7 @@ For creation, send JSON `{"name":"Team name"}`. The name must contain 3–40 Uni
 
 - Only the team leader can reset their team's invite link. Send no request body.
 - Returns `200 OK` with `{"inviteToken":"..."}`. The previous token is invalid immediately after the reset commits.
-- This route shares a limit of 600 requests per minute per IP as resolved by Express with `POST /api/join/:token`. A `429 too_many_requests` response includes `Retry-After` in seconds.
+- This route shares a limit of 600 requests per minute per IP with `POST /api/join/:token`. A `429 too_many_requests` response includes `Retry-After` in seconds.
 
 ### `POST /api/join/:token`
 
@@ -165,7 +167,7 @@ For creation, send JSON `{"name":"Team name"}`. The name must contain 3–40 Uni
 
 ## Invitations
 
-All invitation routes require a session. The four POST routes also require the site origin and share a limit of 600 requests per minute per IP as resolved by Express. A `429 too_many_requests` response includes `Retry-After` in seconds. IDs use ASCII letters, digits, hyphens, and underscores. Emails are sent in the recipient's saved language after the change commits; a delivery failure is logged and does not change the response.
+All invitation routes require a session. The four POST routes also require the site origin and share a limit of 600 requests per minute per IP. A `429 too_many_requests` response includes `Retry-After` in seconds. IDs use ASCII letters, digits, hyphens, and underscores. Emails are sent in the recipient's saved language after the change commits; a delivery failure is logged and does not change the response.
 
 Common errors on the four POST routes are `400 validation_failed`, `401 not_logged_in`, `403 forbidden` (the caller isn't the invitee for accept and decline, or the team leader for invite and cancel, or the `Origin` header is missing or different), `413 payload_too_large`, and `500 internal_error`.
 
@@ -202,7 +204,7 @@ Common errors on the four POST routes are `400 validation_failed`, `401 not_logg
 
 ## Join requests
 
-All routes require a valid session cookie. POST routes also require the configured site origin in the `Origin` header and share a limit of 600 requests per minute per IP as resolved by Express. A `429 too_many_requests` response includes `Retry-After` in seconds.
+All routes require a valid session cookie. POST routes also require the configured site origin in the `Origin` header and share a limit of 600 requests per minute per IP. A `429 too_many_requests` response includes `Retry-After` in seconds.
 
 Send no request body or query parameters. IDs use ASCII letters, digits, hyphens, and underscores. Common errors are `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for insufficient permissions or a missing or different origin on writes, `404 not_found` for an unknown team or request, `413 payload_too_large`, and `500 internal_error`.
 
@@ -346,7 +348,7 @@ Turnstile checks must come from the `BETTER_AUTH_URL` hostname. Outside producti
 
 - Access is public. Send JSON with `email` and `turnstileToken` only. No query parameters are accepted. The email is trimmed and lowercased before validation and throttling. Pass the Cloudflare Turnstile widget response as `turnstileToken`.
 - Returns `200 OK` with `{"success":true}` once the sign-in email has been sent or logged in development. The response is the same for new and existing addresses. Email uses the account's stored locale. For a new address, which has no locale yet, one email has the English text first and the Bulgarian text under it.
-- Each canonicalized address gets five requests with a successful Turnstile check per one-hour window (stripping `+` subaddress tags from the local part, and for `gmail.com` / `googlemail.com`, stripping dots from the local part and normalizing the domain to `gmail.com`, while keeping the stored/delivered address as trimmed and lowercased). This endpoint also accepts 600 requests per minute per IP as resolved by Express. A `429 too_many_requests` response includes `Retry-After` in seconds.
+- Each canonicalized address gets five requests with a successful Turnstile check per one-hour window (stripping `+` subaddress tags from the local part, and for `gmail.com` / `googlemail.com`, stripping dots from the local part and normalizing the domain to `gmail.com`, while keeping the stored/delivered address as trimmed and lowercased). This endpoint also accepts 600 requests per minute per IP. A `429 too_many_requests` response includes `Retry-After` in seconds.
 - Other errors are `400 validation_failed`, `403 turnstile_failed` for a rejected challenge, `413 payload_too_large`, `503 turnstile_unavailable`, `503 email_delivery_failed`, and `500 internal_error`.
 
 ### Email sign-in links
@@ -360,7 +362,7 @@ Tokens are 32 ASCII letters. Links expire 15 minutes after they are requested, a
 - Access is public. The token must be the only query parameter. Send no request body. Does not use up the link.
 - Returns `200 OK` with `{"email":"..."}`, the trimmed, lowercased address the link signs in.
 - Errors include `400 validation_failed`, `400 invalid_sign_in_link`, `413 payload_too_large`, and `500 internal_error`.
-- Accepts 600 requests per minute per IP as resolved by Express. A `429 too_many_requests` response includes `Retry-After` in seconds.
+- Accepts 600 requests per minute per IP. A `429 too_many_requests` response includes `Retry-After` in seconds.
 
 ### `POST /api/auth/magic-link/verify`
 
@@ -373,7 +375,7 @@ Tokens are 32 ASCII letters. Links expire 15 minutes after they are requested, a
 - The address of links sent before the confirm page existed. The token must be the only query parameter. Send no request body.
 - Returns `303 See Other` to `<BETTER_AUTH_URL origin>/sign-in/confirm?token=...` with the same token, also when that token is unknown, expired, or used; the confirm page then shows the error from `GET /api/auth/magic-link/info`. It never uses up the link or sets a cookie, for `GET` and `HEAD` alike.
 - Errors (never `invalid_sign_in_link`) include `400 validation_failed` for a missing or malformed token, extra query parameters, or a body, `413 payload_too_large`, and `500 internal_error`.
-- Shares one limit of 600 requests per minute per IP, as resolved by Express, with `POST /api/auth/magic-link/verify`. A `429 too_many_requests` response includes `Retry-After` in seconds.
+- Shares one limit of 600 requests per minute per IP with `POST /api/auth/magic-link/verify`. A `429 too_many_requests` response includes `Retry-After` in seconds.
 
 ### `POST /api/auth/sign-in/google`
 
@@ -390,7 +392,7 @@ Tokens are 32 ASCII letters. Links expire 15 minutes after they are requested, a
 - Google sign-in requires a verified Gmail address or a verified Workspace address with a hosted-domain (`hd`) claim in the signed ID token. For other addresses, request and redeem a link using the email sign-in endpoints above. That proves control of the mailbox and signs the user in without linking Google. [Google's email authority rules](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)
 - A failure also returns `303 See Other`, because the browser loads this address as a page: to `/?signInError=<code>#register`, the sign-up section, which shows the message. `<code>` is `registration_closed` for a new account after registration closes, and `google_sign_in_failed` for everything else: a cancelled or rejected OAuth flow, a missing, invalid or expired state, a rejected Google identity, an invalid query, too many requests, or an unexpected error (logged). It creates no account or session and sets no cookie.
 - Errors are JSON only when the request never reaches this route: `404 not_found` when Google is disabled, and a body the shared JSON parser rejects (`400 validation_failed` or `413 payload_too_large`).
-- Both Google routes share a limit of 600 requests per minute per IP as resolved by Express. Past it, `POST /api/auth/sign-in/google` returns `429 too_many_requests` with `Retry-After` in seconds. Both routes set `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
+- Both Google routes share a limit of 600 requests per minute per IP. Past it, `POST /api/auth/sign-in/google` returns `429 too_many_requests` with `Retry-After` in seconds. Both routes set `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
 
 ### `GET /api/me`
 

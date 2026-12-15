@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/client.js';
 import { deleteMe, getMe, signOut, updateMe } from '../api/hackathonApi.js';
 import { SessionProvider } from '../hooks/useSession.jsx';
@@ -68,9 +68,8 @@ function renderPage() {
 const field = (label) => screen.getByLabelText(new RegExp(`^${label}`));
 const saveButton = () => screen.findByRole('button', { name: 'SAVE PROFILE' });
 
-beforeAll(() => i18n.changeLanguage('en'));
-
-beforeEach(() => {
+beforeEach(async () => {
+  await i18n.changeLanguage('en');
   Element.prototype.scrollIntoView = vi.fn(); // jsdom has no scrolling
   vi.mocked(getMe).mockReset().mockResolvedValue(signedIn(NEW_USER));
   vi.mocked(updateMe).mockReset();
@@ -191,6 +190,16 @@ it('saves trimmed values, clears emptied optional fields and refreshes the sessi
 
   await userEvent.click(screen.getByRole('tab', { name: 'Language' }));
   expect(screen.getByRole('radio', { name: 'English' })).toBeChecked();
+});
+
+it('stores Bulgarian when the first save happens on the Bulgarian site', async () => {
+  vi.mocked(getMe).mockResolvedValue(signedIn({ ...COMPLETE_USER, locale: 'en', isProfileComplete: false }));
+  vi.mocked(updateMe).mockResolvedValue(signedIn(COMPLETE_USER));
+  await i18n.changeLanguage('bg');
+  renderPage();
+
+  await userEvent.click(await screen.findByRole('button', { name: 'ЗАПАЗИ ПРОФИЛА' }));
+  expect(updateMe).toHaveBeenCalledWith(expect.objectContaining({ locale: 'bg' }));
 });
 
 it('leaves the language alone when a complete profile is saved again', async () => {
@@ -329,7 +338,6 @@ it('saves the language for emails and switches the site to it', async () => {
   expect(updateMe).toHaveBeenCalledWith({ locale: 'bg' });
   expect(i18n.language).toBe('bg');
   expect(await screen.findByText('Езикът е запазен.')).toBeInTheDocument();
-  await i18n.changeLanguage('en');
 });
 
 it('keeps the site language when saving the language fails', async () => {

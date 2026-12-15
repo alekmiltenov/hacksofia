@@ -327,7 +327,7 @@ Permissions are always checked on the server. Hiding something in a UI is never 
 
 ## 10. Emails
 
-In the user's language (`bg`/`en`), templates in `server/src/emails/`.
+In the user's language (`bg`/`en`), templates in `server/src/emails/`. The sign-in email to an address without an account has both.
 
 | When | To |
 | --- | --- |

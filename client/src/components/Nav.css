@@ -1,7 +1,7 @@
 .nav {
   position: sticky;
   top: 0;
-  z-index: 30;
+  z-index: var(--z-nav);
   background-color: var(--black);
   border-bottom: 1px solid var(--grey-line);
   transition: background-color 0.22s ease, border-bottom-color 0.22s ease;

@@ -17,7 +17,7 @@ export default function ScrambleText({ text, play = true, delayMs = 0, as: Tag =
 }
 
 /** The scramble effect on its own: returns the text as it should look right now (e.g. for SplitFlap tiles). */
-export function useScrambledText(text, { play = true, delayMs = 0 } = {}) {
+function useScrambledText(text, { play = true, delayMs = 0 } = {}) {
   const { i18n } = useTranslation();
   const language = useRef(i18n.language);
   const [shown, setShown] = useState(() => play && !prefersReducedMotion() ? scrambled(text, 0) : text);

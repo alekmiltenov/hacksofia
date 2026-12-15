@@ -46,7 +46,7 @@
   margin: 0 2px;
   background: transparent;
   border: 0;
-  border-bottom: 3px solid var(--accent);
+  border-bottom: var(--border-3) solid var(--accent);
   border-radius: 0;
   color: var(--accent);
   font: inherit;
@@ -178,7 +178,7 @@
 }
 .manifesto__stamp { align-self: flex-start; }
 .manifesto__done-title { margin: 0; overflow-wrap: anywhere; font-size: clamp(30px, 4.4vw, 56px); line-height: 0.95; color: var(--white); }
-.manifesto__done-copy { margin: 0; overflow-wrap: anywhere; max-width: 56ch; color: var(--text-2); font-size: 16px; line-height: 1.55; }
+.manifesto__done-copy { margin: 0; overflow-wrap: anywhere; max-width: 56ch; color: var(--text-2); font-size: 16px; line-height: var(--leading-body); }
 .manifesto__done-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
 
 @media (max-width: 640px) {

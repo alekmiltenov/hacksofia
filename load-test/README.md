@@ -65,8 +65,6 @@ All 500 virtual users come from one IP address, which real users don't. Without 
 
 **The server (`express-rate-limit`): nothing to change.** None of the reads above is limited. The limits are on sign-in, on team actions (join requests, invitations, invite links, removing a member) and on opening a page by its address (600 per minute per IP), and the script does none of these.
 
-For the real event, note that the server doesn't yet trust the proxy's forwarded address ([#28](https://github.com/alekmiltenov/hacksofia/issues/28)), so behind Cloudflare and Render many visitors may share one IP budget. This test can't show that problem, because it calls no rate-limited route.
-
 **Cloudflare: allow the test machine.** Its rules are set in the dashboard, not in this repository. If staging is behind Cloudflare Access, also add a policy with the action **Bypass** for the test machine's IP to the staging Access application, or every request gets the Access login page and the run stops at the start.
 
 1. Find the public IP of the machine that runs k6.
