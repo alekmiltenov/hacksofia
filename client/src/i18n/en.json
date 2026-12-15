@@ -633,7 +633,7 @@
     },
     "log": {
       "title": "Log",
-      "description": "Every change made by organizers, newest first. Times are Sofia time.",
+      "description": "Every change made by organizers, and the automatic repo snapshots, newest first. Times are Sofia time.",
       "loadFailed": "We couldn’t load the log",
       "empty": "Nothing has been changed yet",
       "noMatches": "No entries match the filters",

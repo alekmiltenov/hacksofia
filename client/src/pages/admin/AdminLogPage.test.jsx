@@ -190,9 +190,9 @@ const SNAPSHOT_RUN = {
   createdAt: '2027-02-01T16:01:00.000Z',
 };
 
-async function renderSnapshotRun(language) {
+async function renderSnapshotRun(language, entry = SNAPSHOT_RUN) {
   await i18n.changeLanguage(language);
-  vi.mocked(listLogEntries).mockResolvedValue([SNAPSHOT_RUN]);
+  vi.mocked(listLogEntries).mockResolvedValue([entry]);
   render(<AdminLogPage />);
   await screen.findByRole('list');
 }
@@ -215,6 +215,12 @@ it.each([
   expect(entries()[0].querySelector('.admin-log__who').textContent).toMatch(new RegExp(`^${word} · `));
   expect(entries()[0]).not.toHaveTextContent(/system|deleted account|изтрит профил/);
   expect(screen.getByRole('option', { name: word })).toHaveValue('system');
+});
+
+it('names the admin who started a run by hand', async () => {
+  await renderSnapshotRun('en', { ...SNAPSHOT_RUN, adminId: 'a1', adminName: 'Alek' });
+
+  expect(entries()[0].querySelector('.admin-log__who').textContent).toMatch(/^by Alek · /);
 });
 
 it.each([
@@ -260,4 +266,10 @@ it.each([
 
   const items = within(await afterCell('failed')).getAllByRole('listitem');
   expect(items.map((item) => item.textContent)).toEqual(lines);
+});
+
+it('shows a dash, not [], when every team was recorded', async () => {
+  await renderSnapshotRun('en', { ...SNAPSHOT_RUN, after: { ...SNAPSHOT_RUN.after, failed: [] } });
+
+  expect(await afterCell('failed')).toHaveTextContent(/^—$/);
 });

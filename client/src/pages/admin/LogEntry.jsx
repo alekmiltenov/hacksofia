@@ -52,7 +52,7 @@ function LogDiff({ entry, names, caption }) {
   const { t } = useTranslation();
   const value = (side) => (row) => (
     <div className={row.isChanged ? 'admin-log__changed' : undefined}>
-      {row.field === 'failed' && row[side]?.length ? (
+      {row.field === 'failed' ? (
         <FailedTeams teams={row[side]} />
       ) : (
         // A snapshot's own id stays an id: written as the name it would look like the name field
@@ -93,9 +93,10 @@ function LogDiff({ entry, names, caption }) {
   );
 }
 
-// The teams a snapshot run couldn't record
+// The teams a snapshot run couldn't record. Most runs record every team, and none reads better than []
 function FailedTeams({ teams }) {
   const { t } = useTranslation();
+  if (!teams?.length) return '—';
   return (
     <ul className="admin-log__failed">
       {teams.map((team) => (
