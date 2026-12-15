@@ -90,6 +90,8 @@ export default function RegisterTicket() {
     try {
       const url = await getGoogleSignInUrl(await getToken());
       setGooglePending(true);
+      // The browser keeps this page, and its state, for the Back button
+      window.addEventListener('pagehide', () => setGoogleBusy(false), { once: true });
       window.location.assign(url);
     } catch (caught) {
       setError(caught);
@@ -102,6 +104,9 @@ export default function RegisterTicket() {
     setError(null);
     setStatus('idle');
   }
+
+  // Runs on sign-out: the next person at this computer gets an empty form
+  useEffect(() => (isSignedIn ? reset : undefined), [isSignedIn]);
 
   return (
     <section id="register" tabIndex={-1} className="section manifesto dots" aria-label={t('signUp.label')}>

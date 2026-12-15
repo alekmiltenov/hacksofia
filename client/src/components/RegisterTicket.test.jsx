@@ -259,6 +259,41 @@ it('marks the Google button busy while it fetches the address, and ignores a sec
   expect(getGoogleSignInUrl).toHaveBeenCalledTimes(1);
 });
 
+it('works again after the Back button brings the page back from Google', async () => {
+  vi.stubGlobal('location', { ...window.location, assign: vi.fn() });
+  onTestFinished(() => vi.unstubAllGlobals());
+  vi.mocked(getEventSettings).mockResolvedValue({ isGoogleSignInEnabled: true });
+  vi.mocked(getGoogleSignInUrl).mockResolvedValue('https://accounts.google.test/');
+  renderTicket();
+  const google = await screen.findByRole('button', { name: /CONTINUE WITH GOOGLE/ });
+  await userEvent.click(google);
+  expect(google).toHaveAttribute('aria-busy', 'true');
+
+  await act(async () => window.dispatchEvent(new Event('pagehide')));
+
+  expect(google).not.toHaveAttribute('aria-busy');
+  await sendLink('ana@example.com');
+  expect(requestSignInLink).toHaveBeenCalledTimes(1);
+});
+
+it('shows an empty form after signing out, not the last email address', async () => {
+  renderTicket();
+  await sendLink('ana@example.com');
+  await screen.findByText('CHECK YOUR INBOX.');
+  vi.mocked(getMe).mockResolvedValue({
+    ...SIGNED_OUT,
+    user: { id: 'u1', name: 'Ana Petrova', email: 'ana@example.com', isProfileComplete: true },
+  });
+  document.dispatchEvent(new Event('visibilitychange'));
+  await screen.findByText('HI, ANA.');
+  vi.mocked(getMe).mockResolvedValue(SIGNED_OUT);
+
+  await userEvent.click(screen.getByRole('button', { name: 'SIGN OUT' }));
+
+  expect(await screen.findByRole('textbox', { name: 'Email address' })).toHaveValue('');
+  expect(screen.queryByText('CHECK YOUR INBOX.')).not.toBeInTheDocument();
+});
+
 it('turns the Google button off while the email link is being sent', async () => {
   vi.mocked(getEventSettings).mockResolvedValue({ isGoogleSignInEnabled: true });
   vi.mocked(requestSignInLink).mockReturnValue(new Promise(() => {}));
