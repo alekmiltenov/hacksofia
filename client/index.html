@@ -8,6 +8,12 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>HackSofia — 48h hackathon</title>
     <meta name="description" content="HackSofia: a 48-hour hackathon in Sofia for school and university students. Sign up with or without a team." />
+    <!-- Asked for with the script, not after it. Fonts: the Latin files every page shows above the fold; the Cyrillic ones are not
+         listed because the site opens in English and only a visitor who chose Bulgarian needs them. Settings: every page reads them. -->
+    <link rel="preload" href="/src/styles/fonts/roboto-flex-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/styles/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/styles/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/api/settings" as="fetch" crossorigin="use-credentials" />
   </head>
   <body>
     <div id="root"></div>
