@@ -1,14 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { betterAuth } from 'better-auth';
-import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { app } from '../app.js';
-import { auth, authOrigin } from '../lib/auth.js';
+import { authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { TERMS_VERSION } from '../schemas/profile.js';
+import { loginCookie } from '../../test/login.js';
 
-const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const teamId = randomUUID();
 const teamName = 'Invitation concurrency test';
 const [leaderId, inviteeId, secondId] = ['leader', 'invitee', 'second'].map(
@@ -71,7 +69,7 @@ it.each([
   'sends the invitation received email in %s',
   async (locale, subject, text) => {
     await db.user.update({ where: { id: inviteeId }, data: { locale } });
-    await post(`/api/teams/${teamId}/invitations`, await login(leaderId))
+    await post(`/api/teams/${teamId}/invitations`, await loginCookie(leaderId))
       .send({ userId: inviteeId })
       .expect(201);
     expect(sentEmails()).toEqual([
@@ -118,7 +116,7 @@ it.each([
     });
     await post(
       `/api/invitations/${invitation.id}/${action}`,
-      await login(inviteeId),
+      await loginCookie(inviteeId),
     ).expect(expectedStatus);
     expect(sentEmails()).toEqual([
       { to: [`${leaderId}@example.com`], subject, text },
@@ -145,7 +143,7 @@ it.each([
     });
     await post(
       `/api/invitations/${invitation.id}/decline`,
-      await login(inviteeId),
+      await loginCookie(inviteeId),
     ).expect(204);
     expect(sentEmails()).toEqual([
       {
@@ -176,8 +174,8 @@ it('gives the last spot to exactly one of two concurrent invitation accepts', as
     data: { teamId, userId: secondId },
   });
   const [firstCookie, secondCookie] = await Promise.all([
-    login(inviteeId),
-    login(secondId),
+    loginCookie(inviteeId),
+    loginCookie(secondId),
   ]);
   let responses: Promise<request.Response[]> | undefined;
   try {
@@ -220,7 +218,7 @@ it('gives the last spot to exactly one of two concurrent invitation accepts', as
 });
 
 it('creates only one pending invitation when two identical invitations race', async () => {
-  const leaderCookie = await login(leaderId);
+  const leaderCookie = await loginCookie(leaderId);
   let responses: Promise<request.Response[]> | undefined;
   try {
     await db.$transaction(async (tx) => {
@@ -260,14 +258,6 @@ it('creates only one pending invitation when two identical invitations race', as
   ).toBe(1);
   expect(sentEmails()).toHaveLength(1);
 });
-
-async function login(userId: string) {
-  const { test } = await testAuth.$context;
-  const {
-    cookies: [session],
-  } = await test.login({ userId });
-  return `${session.name}=${session.value}`;
-}
 
 function post(path: string, cookie: string) {
   return request(app)

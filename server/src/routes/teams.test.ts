@@ -1,14 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { betterAuth } from 'better-auth';
-import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { app } from '../app.js';
-import { auth, authOrigin } from '../lib/auth.js';
+import { authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { TERMS_VERSION } from '../schemas/profile.js';
+import { loginCookie } from '../../test/login.js';
 
-const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const prefix = randomUUID();
 const profile = {
   school: 'Example School',
@@ -151,11 +149,7 @@ it('returns 404 for an unknown team ID', async () => {
 });
 
 it('returns the saved membership on GET and PATCH /api/me', async () => {
-  const { test } = await testAuth.$context;
-  const {
-    cookies: [session],
-  } = await test.login({ userId: member.id });
-  const cookie = `${session.name}=${session.value}`;
+  const cookie = await loginCookie(member.id);
   const expected = {
     user: {
       ...member,

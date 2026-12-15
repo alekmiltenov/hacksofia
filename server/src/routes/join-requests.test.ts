@@ -9,7 +9,6 @@ import { hasError } from '../../test/has-error.js';
 import {
   decision,
   leaderId,
-  login,
   otherTeamId,
   path,
   post,
@@ -20,13 +19,14 @@ import {
   teamId,
   teamName,
 } from '../../test/join-requests.js';
+import { loginCookie } from '../../test/login.js';
 
 setupJoinRequestTests();
 
 it('creates one pending request, emails the leader, and returns only the allowed fields', async () => {
   const [requester, leader] = await Promise.all([
-    login(requesterId),
-    login(leaderId),
+    loginCookie(requesterId),
+    loginCookie(leaderId),
   ]);
   await db.joinRequest.create({
     data: { userId: requesterId, teamId, status: 'cancelled' },
@@ -123,8 +123,8 @@ it.each([
   'commits %s before attempting the requester email',
   async (action, status, deliveryStatus) => {
     const [leader, requester] = await Promise.all([
-      login(leaderId),
-      login(requesterId),
+      loginCookie(leaderId),
+      loginCookie(requesterId),
     ]);
     const row = await db.joinRequest.create({
       data: { teamId, userId: requesterId },
@@ -177,7 +177,7 @@ it.each([
 );
 
 it('lets the requester cancel silently and apply to the team again', async () => {
-  const requester = await login(requesterId);
+  const requester = await loginCookie(requesterId);
   const row = await db.joinRequest.create({
     data: { teamId, userId: requesterId },
   });
@@ -190,7 +190,7 @@ it('lets the requester cancel silently and apply to the team again', async () =>
 });
 
 it('reads leader and pending requests from one snapshot without locking', async () => {
-  const leader = await login(leaderId);
+  const leader = await loginCookie(leaderId);
   const memberId = `${teamId}-member`;
   await db.user.create({
     data: {

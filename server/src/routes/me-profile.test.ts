@@ -1,14 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { betterAuth } from 'better-auth';
-import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
 import { app } from '../app.js';
-import { auth, authOrigin } from '../lib/auth.js';
+import { authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { TERMS_VERSION } from '../schemas/profile.js';
+import { loginSession } from '../../test/login.js';
 
-const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const userId = randomUUID();
 const otherId = randomUUID();
 const email = `${userId}@example.com`;
@@ -341,12 +339,7 @@ async function signIn() {
       image: 'https://example.com/private.png',
     },
   });
-  const { test } = await testAuth.$context;
-  const {
-    cookies: [sessionCookie],
-    session,
-  } = await test.login({ userId });
-  const cookie = `${sessionCookie.name}=${sessionCookie.value}`;
+  const { cookie, session } = await loginSession(userId);
   const patch = (body: object) =>
     request(app)
       .patch('/api/me')

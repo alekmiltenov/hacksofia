@@ -1,14 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { betterAuth } from 'better-auth';
-import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { app } from '../src/app.js';
-import { auth, authOrigin } from '../src/lib/auth.js';
+import { authOrigin } from '../src/lib/auth.js';
 import { db } from '../src/lib/db.js';
 import { TERMS_VERSION } from '../src/schemas/profile.js';
 
-const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 export const teamId = randomUUID();
 export const otherTeamId = randomUUID();
 export const teamName = 'Join request test';
@@ -79,14 +76,6 @@ export function setupJoinRequestTests() {
       db.user.deleteMany({ where: { id: { startsWith: teamId } } }),
     ]);
   });
-}
-
-export async function login(userId: string) {
-  const { test } = await testAuth.$context;
-  const {
-    cookies: [session],
-  } = await test.login({ userId });
-  return `${session.name}=${session.value}`;
 }
 
 export function post(url: string, cookie: string) {

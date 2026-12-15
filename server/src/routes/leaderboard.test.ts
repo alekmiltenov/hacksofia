@@ -1,13 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { betterAuth } from 'better-auth';
-import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
 import { afterAll, expect, it } from 'vitest';
 import { app } from '../app.js';
-import { auth, authOrigin } from '../lib/auth.js';
+import { authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
+import { loginCookie } from '../../test/login.js';
 
-const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const leaderId = randomUUID();
 const team = {
   id: randomUUID(),
@@ -42,13 +40,9 @@ it('hides drafts, publishes only public team fields in display order, and honors
     .expect('Cache-Control', 'no-store')
     .expect(200, { published: false });
 
-  const { test } = await testAuth.$context;
-  const {
-    cookies: [cookie],
-  } = await test.login({ userId: leaderId });
   const admin = request
     .agent(app)
-    .set('Cookie', `${cookie.name}=${cookie.value}`)
+    .set('Cookie', await loginCookie(leaderId))
     .set('Origin', authOrigin);
   await admin
     .patch('/api/admin/settings')

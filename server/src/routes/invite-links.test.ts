@@ -1,15 +1,13 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { betterAuth } from 'better-auth';
-import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { app } from '../app.js';
-import { auth, authOrigin } from '../lib/auth.js';
+import { authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { TERMS_VERSION } from '../schemas/profile.js';
 import { hasError } from '../../test/has-error.js';
+import { loginCookie } from '../../test/login.js';
 
-const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const teamId = randomUUID();
 const otherTeamId = randomUUID();
 const inviteToken = randomBytes(32).toString('base64url');
@@ -71,7 +69,7 @@ afterEach(async () => {
 });
 
 it('requires a session and the site origin for both writes', async () => {
-  const leader = await login(leaderId);
+  const leader = await loginCookie(leaderId);
   for (const path of [joinPath(), resetPath]) {
     await post(path, leader)
       .unset('Cookie')
@@ -104,7 +102,7 @@ it('rejects unknown tokens, incomplete profiles, and existing membership', async
     [incompleteId, inviteToken, 409, 'profile_incomplete'],
     [memberId, otherToken, 409, 'already_in_team'],
   ] as const) {
-    await post(joinPath(token), await login(userId))
+    await post(joinPath(token), await loginCookie(userId))
       .expect(status)
       .expect(hasError(error));
   }
@@ -120,7 +118,7 @@ it('joins the team and cancels all pending items for the caller', async () => {
   await db.joinRequest.createMany({ data: items });
   await db.invitation.createMany({ data: items });
 
-  const first = await login(firstId);
+  const first = await loginCookie(firstId);
   await post(joinPath(), first)
     .expect(200)
     .expect(
@@ -159,7 +157,10 @@ it('gives the last spot to exactly one concurrent join', async () => {
       teamId,
     })),
   });
-  const cookies = await Promise.all([login(firstId), login(secondId)]);
+  const cookies = await Promise.all([
+    loginCookie(firstId),
+    loginCookie(secondId),
+  ]);
   const results = await Promise.all(
     cookies.map((cookie) => post(joinPath(), cookie)),
   );
@@ -172,7 +173,7 @@ it('gives the last spot to exactly one concurrent join', async () => {
 });
 
 it('gives a participant exactly one membership when they join two teams concurrently', async () => {
-  const first = await login(firstId);
+  const first = await loginCookie(firstId);
   const results = await Promise.all(
     [inviteToken, otherToken].map((token) => post(joinPath(token), first)),
   );
@@ -184,9 +185,9 @@ it('gives a participant exactly one membership when they join two teams concurre
 
 it('lets the leader replace the token and shows the new token to members', async () => {
   const [leader, member, first] = await Promise.all([
-    login(leaderId),
-    login(memberId),
-    login(firstId),
+    loginCookie(leaderId),
+    loginCookie(memberId),
+    loginCookie(firstId),
   ]);
   await post(resetPath, member).expect(403).expect(hasError('forbidden'));
   const reset = await post(resetPath, leader)
@@ -213,14 +214,6 @@ it('lets the leader replace the token and shows the new token to members', async
   await post(joinPath(), first).expect(404).expect(hasError('not_found'));
   await post(joinPath(newToken), first).expect(200);
 });
-
-async function login(userId: string) {
-  const { test } = await testAuth.$context;
-  const {
-    cookies: [session],
-  } = await test.login({ userId });
-  return `${session.name}=${session.value}`;
-}
 
 function joinPath(token = inviteToken) {
   return `/api/join/${token}`;
