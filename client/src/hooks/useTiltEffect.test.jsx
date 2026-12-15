@@ -14,6 +14,11 @@ afterEach(() => vi.unstubAllGlobals());
 
 it('follows the mouse over an element that appears after the first render', async () => {
   stubMotion(false);
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(callback) { this.callback = callback; }
+    observe() { this.callback([{ isIntersecting: true }]); }
+    disconnect() {}
+  });
   const { rerender } = render(<LateWall isLoaded={false} />);
   rerender(<LateWall isLoaded />);
 
