@@ -223,12 +223,37 @@ describe('built frontend', () => {
     vi.unstubAllEnvs();
     const production = createApp(dist);
 
-    for (const path of ['/', '/api/health', '/api/unknown']) {
+    for (const path of ['/', '/mentors', '/missing.js']) {
       const stagingResponse = await request(staging).get(path);
       const productionResponse = await request(production).get(path);
 
       expect(stagingResponse.get('X-Robots-Tag')).toBe('noindex');
       expect(productionResponse.get('X-Robots-Tag')).toBeUndefined();
+    }
+  });
+
+  it('sends X-Robots-Tag: noindex on pages with participants, also in production', async () => {
+    const production = createApp(dist);
+    const noindexPaths = [
+      '/api/health',
+      '/api/people',
+      '/hackers/abc',
+      '/teams',
+      '/teams/abc',
+      '/Teams/abc',
+      '/account',
+      '/admin/participants',
+    ];
+
+    for (const path of noindexPaths) {
+      const response = await request(production).get(path);
+
+      expect(response.get('X-Robots-Tag'), path).toBe('noindex');
+    }
+    for (const path of ['/', '/mentors', '/leaderboard', '/teamsx']) {
+      const response = await request(production).get(path);
+
+      expect(response.get('X-Robots-Tag'), path).toBeUndefined();
     }
   });
 
