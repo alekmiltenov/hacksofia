@@ -74,7 +74,7 @@ export default function RegisterTicket() {
     setError(null);
     setStatus('sending');
     try {
-      await requestSignInLink(cleanEmail, USE_MOCK_DATA ? '' : await getToken());
+      await requestSignInLink(cleanEmail, USE_MOCK_DATA ? '' : await getToken(), i18n.language);
       setSentTo(cleanEmail);
       setStatus('sent');
     } catch (caught) {

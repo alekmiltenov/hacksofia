@@ -7,7 +7,7 @@ import type { Locale } from '../generated/prisma/client.js';
 import { AppError } from './errors.js';
 import { logger } from './logger.js';
 
-export function sendSignInEmail(to: string, link: string, locale?: Locale) {
+export function sendSignInEmail(to: string, link: string, locale: Locale) {
   return sendEmail(to, getSignInEmail(link, locale), 'sign-in');
 }
 

@@ -9,13 +9,13 @@ import { magicLink } from 'better-auth/plugins/magic-link';
 import { google, verifyGoogleIdToken } from 'better-auth/social-providers';
 import { z } from 'zod';
 import type { Prisma } from '../generated/prisma/client.js';
+import { locale } from '../schemas/profile.js';
 import {
   authDatabase,
   googleSignInDatabase,
   lockEmailSignIn,
 } from './auth-database.js';
 import { authOrigin } from './auth-origin.js';
-import { db } from './db.js';
 import { sendSignInEmail } from './email.js';
 import { logger } from './logger.js';
 
@@ -104,16 +104,12 @@ export const auth = betterAuth({
     magicLink({
       expiresIn: 15 * 60,
       storeToken: 'hashed',
-      async sendMagicLink({ email, token }) {
+      async sendMagicLink({ email, token, metadata }) {
         const link = getSignInConfirmUrl(token);
         // Release the database lock before contacting the email provider.
-        await queueAfterTransactionHook(async () => {
-          const user = await db.user.findUnique({
-            where: { email },
-            select: { locale: true },
-          });
-          await sendSignInEmail(email, link, user?.locale);
-        });
+        await queueAfterTransactionHook(() =>
+          sendSignInEmail(email, link, locale.parse(metadata?.locale)),
+        );
       },
     }),
   ],

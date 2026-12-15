@@ -22,7 +22,7 @@ const texts = {
   },
 };
 
-export function getSignInEmail(link: string, locale: Locale = 'en') {
+export function getSignInEmail(link: string, locale: Locale) {
   const { subject, ...parts } = texts[locale];
   return { subject, ...renderEmail({ locale, ...parts, url: link }) };
 }
