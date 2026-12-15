@@ -116,8 +116,8 @@ itself; the screens only follow it.
 - **Results:** `AdminResultsPage.jsx`, the leaderboard's entries, with publish and unpublish under them
   (`ResultsPublishing.jsx`). Visitors see them on `/leaderboard` (`pages/LeaderboardPage.jsx`); the nav and home page
   link there only once published; publishing or unpublishing reads the public settings again, so they follow at once.
-- **Log:** `AdminLogPage.jsx`, every admin change with its before/after (`logEntries.js` reads the entries). It can hold
-  private data, so it is never stored in the browser.
+- **Log:** `AdminLogPage.jsx`, every admin change with its before/after (`logEntries.js` reads the entries), for the
+  master admin only. It can hold private data, so it is never stored in the browser.
 - **Admins:** `AdminAdminsPage.jsx` (admins and grant candidates both come from `listUsers`, which keeps the admins, by role), for the master admin only (`isMasterOnly` in `SECTIONS` hides it from others).
 
 ### Add a list section

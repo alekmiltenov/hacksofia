@@ -27,14 +27,17 @@ it('rejects a visitor', async () => {
     .expect(hasError('not_logged_in'));
 });
 
-it('rejects a participant', async () => {
-  const cookie = await signIn('participant');
-  await request(app)
-    .get(path)
-    .set('Cookie', cookie)
-    .expect(403)
-    .expect(hasError('forbidden'));
-});
+it.each(['participant', 'admin'] as const)(
+  'rejects a plain %s',
+  async (role) => {
+    const cookie = await signIn(role);
+    await request(app)
+      .get(path)
+      .set('Cookie', cookie)
+      .expect(403)
+      .expect(hasError('forbidden'));
+  },
+);
 
 it.each([undefined, 'https://other.example'])(
   'checks origin %s on a non-read method before routing',
@@ -54,7 +57,7 @@ it.each([undefined, 'https://other.example'])(
 );
 
 it('accepts HEAD without an Origin header', async () => {
-  const cookie = await signIn('admin');
+  const cookie = await signIn('master_admin');
   await request(app)
     .head(path)
     .set('Cookie', cookie)
@@ -63,7 +66,7 @@ it('accepts HEAD without an Origin header', async () => {
 });
 
 it('rejects query parameters and request bodies', async () => {
-  const cookie = await signIn('admin');
+  const cookie = await signIn('master_admin');
   await request(app)
     .get(`${path}?actor=admin`)
     .set('Cookie', cookie)
@@ -78,7 +81,7 @@ it('rejects query parameters and request bodies', async () => {
 });
 
 it('returns all log entries with snapshots and actor names, newest first', async () => {
-  const cookie = await signIn('admin');
+  const cookie = await signIn('master_admin');
   const newer = await db.adminLog.create({
     data: {
       adminId,
@@ -114,7 +117,7 @@ it('returns all log entries with snapshots and actor names, newest first', async
 });
 
 it('retains the actor id and returns a null name after account deletion', async () => {
-  const cookie = await signIn('admin');
+  const cookie = await signIn('master_admin');
   await db.user.create({
     data: {
       id: otherAdminId,
@@ -145,14 +148,16 @@ it('retains the actor id and returns a null name after account deletion', async 
     });
 });
 
-async function signIn(role: 'participant' | 'admin') {
+// The master admin is whoever has MASTER_ADMIN_EMAIL (vitest.config.ts), not a stored role.
+async function signIn(role: 'participant' | 'admin' | 'master_admin') {
+  const isMaster = role === 'master_admin';
   await db.user.create({
     data: {
       id: adminId,
       name: adminName,
-      email: `${adminId}@example.com`,
+      email: isMaster ? 'master@example.com' : `${adminId}@example.com`,
       emailVerified: true,
-      role,
+      role: isMaster ? 'participant' : role,
     },
   });
   return loginCookie(adminId);
