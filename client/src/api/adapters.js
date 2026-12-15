@@ -29,7 +29,8 @@ export function toPerson(raw) {
 }
 
 /**
- * UI shape: { id, name, track, pitch, project, stack[], members[] (each with isLeader, leader first), openRoles[], size }
+ * UI shape: { id, name, track, pitch, project, stack[], members[] (each with isLeader, leader first), openRoles[], size,
+ * targetSize }
  * size = how many people the team wants in total (its seats): targetSize if the team set one, else the event's
  * maximum, so a team stays open until it's full. Never below its member count.
  */
@@ -52,6 +53,7 @@ export function toTeam(raw) {
     members,
     openRoles,
     size: Math.min(EVENT.teamSize.max, Math.max(EVENT.teamSize.min, members.length, wanted)),
+    targetSize: raw.targetSize ?? null, // as the leader set it (2–5), or null, for the team tools
   };
 }
 
