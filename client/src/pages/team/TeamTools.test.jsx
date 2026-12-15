@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
@@ -255,6 +255,19 @@ it('keeps what was typed while the project was being saved', async () => {
   vi.mocked(updateTeam).mockResolvedValue(TEAM);
   await user.click(screen.getByRole('button', { name: 'SAVE PROJECT' }));
   expect(updateTeam).toHaveBeenLastCalledWith('t1', { projectDescription: 'Typed while saving' });
+});
+
+it('keeps what was typed in the project and team settings when the tab is shown again', async () => {
+  const user = userEvent.setup();
+  renderTools(signedIn('leader', TEAM));
+  await user.type(await screen.findByLabelText('Project title'), 'Bus tracker');
+  await user.type(screen.getByLabelText('Team name'), ' 2');
+
+  await act(async () => document.dispatchEvent(new Event('visibilitychange')));
+
+  expect(getMe).toHaveBeenCalledTimes(2);
+  expect(screen.getByLabelText('Project title')).toHaveValue('Bus tracker');
+  expect(screen.getByLabelText('Team name')).toHaveValue('Rakia 2');
 });
 
 it('declines a join request with the spinner on DECLINE, keeping focus and ignoring other clicks meanwhile', async () => {

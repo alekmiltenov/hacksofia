@@ -51,6 +51,21 @@ export function SessionProvider({ children }) {
     refresh();
   }, [refresh]);
 
+  // Coming back to a tab shows what happened meanwhile. A failed read keeps what the page shows, so nobody is signed out on screen.
+  useEffect(() => {
+    async function readAgain() {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        setMe(await getMe());
+        setError(null);
+      } catch {
+        /* the next read will do */
+      }
+    }
+    document.addEventListener('visibilitychange', readAgain);
+    return () => document.removeEventListener('visibilitychange', readAgain);
+  }, []);
+
   const value = useMemo(
     () => ({ ...(me ?? SIGNED_OUT), isLoading: me === null, error, refresh, signOut, checkSignedInAs, forgetTeam }),
     [me, error, refresh, signOut, checkSignedInAs, forgetTeam],
