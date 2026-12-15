@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { ApiError } from '../api/client.js';
 import { deleteMe, getMe, signOut, updateMe } from '../api/hackathonApi.js';
 import { SessionProvider } from '../hooks/useSession.jsx';
 import i18n from '../i18n/i18n.js';
@@ -75,6 +76,17 @@ beforeEach(() => {
   vi.mocked(updateMe).mockReset();
   vi.mocked(deleteMe).mockReset().mockResolvedValue(undefined);
   vi.mocked(signOut).mockReset().mockResolvedValue(undefined);
+});
+
+it('offers a retry when the session can’t be read, instead of asking a signed-in person to sign in', async () => {
+  vi.mocked(getMe).mockRejectedValue(new ApiError(502, 'internal_error', 'down'));
+  renderPage();
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.internal_error'));
+  expect(screen.queryByRole('link', { name: 'SIGN IN' })).not.toBeInTheDocument();
+  vi.mocked(getMe).mockResolvedValue(signedIn(COMPLETE_USER));
+  await userEvent.click(screen.getByRole('button', { name: 'TRY AGAIN' }));
+  expect(await screen.findByRole('heading', { name: /Ana Petrova/ })).toBeInTheDocument();
 });
 
 it('explains why a new account has to finish its profile', async () => {
