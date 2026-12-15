@@ -41,13 +41,13 @@ export default function Mentor({ teamId, mentor, isLeader, onPicked }) {
       )}
       {!mentor && !isLeader && <p className="team-tools__text">{t('teamTools.mentor.leaderPicks')}</p>}
       {!mentor && isLeader && (
-        <MentorPicker teamId={teamId} onPicked={onPicked} onError={setError} onSettled={() => setAttempts((n) => n + 1)} />
+        <MentorPicker teamId={teamId} resultRef={resultRef} onPicked={onPicked} onError={setError} onSettled={() => setAttempts((n) => n + 1)} />
       )}
     </div>
   );
 }
 
-function MentorPicker({ teamId, onPicked, onError, onSettled }) {
+function MentorPicker({ teamId, resultRef, onPicked, onError, onSettled }) {
   const { t } = useTranslation();
   const showToast = useToast();
   const { send } = useTeamAction();
@@ -119,6 +119,7 @@ function MentorPicker({ teamId, onPicked, onError, onSettled }) {
         onConfirm={pick}
         onCancel={() => !isPicking && setChosen(null)}
         loading={isPicking}
+        fallbackFocusRef={resultRef}
       >
         <p>{t('teamTools.mentor.confirmText')}</p>
       </ConfirmDialog>

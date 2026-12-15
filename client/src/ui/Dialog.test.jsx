@@ -48,7 +48,7 @@ function MenuWithDialog() {
 }
 
 describe('Dialog', () => {
-  it('gives focus to the first control around the opener when the opener is gone on close', async () => {
+  it('gives focus to the nearest control before the opener when the opener is gone on close', async () => {
     const user = userEvent.setup();
     render(<MenuWithDialog />);
     await user.click(screen.getByRole('button', { name: 'Mentors' }));
