@@ -28,7 +28,6 @@ import AdminFormDialog from './AdminFormDialog.jsx';
  * Fields   component ({ values, errors, onChange(field, value) }) with the form's Fields
  * save(values, item) creates (item null) or updates; remove(item) deletes
  * dialogSize: the form Dialog's size, 'l' for side by side fields
- * noValidate: skip the browser's own checks (required, min) when save() and the server check every value
  * reorder(items)   optional, for lists load() returns in a saved order: adds up and down buttons to each row and saves the
  *                  new order. Needs texts.moveUp(item) and texts.moveDown(item); leave the columns unsortable.
  */
@@ -42,7 +41,6 @@ export default function AdminResource({
   toForm,
   Fields,
   dialogSize,
-  noValidate = false,
   save,
   remove,
   errorText = (error) => errorMessage(error.code),
@@ -184,7 +182,6 @@ export default function AdminResource({
         <AdminFormDialog
           title={editing.item ? texts.editTitle : texts.addTitle}
           size={dialogSize}
-          noValidate={noValidate}
           initialValues={toForm(editing.item, items ?? [])}
           Fields={Fields}
           submit={(values) => save(values, editing.item)}

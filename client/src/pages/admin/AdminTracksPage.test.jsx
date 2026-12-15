@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { createTrack, deleteTrack, listTracks, updateTrack } from '../../api/adminApi.js';
 import i18n from '../../i18n/i18n.js';
 import { ToastProvider } from '../../ui/Toast.jsx';
@@ -83,17 +83,27 @@ it('adds a track, sending an empty English name as null, and reloads the list', 
   expect(listTracks).toHaveBeenCalledTimes(2);
 });
 
-it('leaves an empty required name to the browser’s own check, without calling the API', async () => {
+it.each([
+  ['bg', 'НОВО НАПРАВЛЕНИЕ', /Име на български/, 'ЗАПАЗИ', 'Твърде кратко.'],
+  ['en', 'NEW TRACK', /Name in Bulgarian/, 'SAVE', 'Too short.'],
+])('sends an empty required name and shows the error in the site’s language (%s), not the browser’s', async (language, add, label, save, message) => {
+  await i18n.changeLanguage(language);
+  onTestFinished(() => i18n.changeLanguage('en'));
+  vi.mocked(createTrack).mockRejectedValue({ code: 'validation_failed', fields: { nameBg: 'too_short' } });
   const user = userEvent.setup();
   renderPage();
   await screen.findByRole('cell', { name: 'Здраве' });
 
-  await user.click(screen.getByRole('button', { name: 'NEW TRACK' }));
-  const dialog = screen.getByRole('dialog', { name: 'New track' });
-  await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
+  await user.click(screen.getByRole('button', { name: add }));
+  const dialog = screen.getByRole('dialog');
+  const name = within(dialog).getByRole('textbox', { name: label });
+  expect(name).toBeRequired();
+  expect(name.closest('form')).toHaveAttribute('novalidate');
+  await user.click(within(dialog).getByRole('button', { name: save }));
 
-  expect(within(dialog).getByRole('textbox', { name: /Name in Bulgarian/ })).toBeInvalid();
-  expect(createTrack).not.toHaveBeenCalled();
+  expect(createTrack).toHaveBeenCalledWith({ nameBg: '', nameEn: null });
+  expect(await within(dialog).findByText(message)).toBeInTheDocument();
+  expect(name).toHaveAccessibleDescription(message);
 });
 
 it('shows the server’s field errors in the form and keeps it open', async () => {
