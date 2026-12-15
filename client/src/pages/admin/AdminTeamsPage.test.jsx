@@ -325,7 +325,7 @@ it.each([
   await waitFor(() => expect(within(dialog).getAllByRole('listitem')).toHaveLength(1));
   expect(within(select).queryByRole('option', { name: /Tina/ })).not.toBeInTheDocument();
   expect(select).toHaveValue('');
-  expect(select).toHaveFocus();
+  await waitFor(() => expect(select).toHaveFocus());
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
 });
 
@@ -475,7 +475,7 @@ it('keeps the members dialog open when the reload after a change fails, until TR
   expect(within(dialog).getByRole('alert')).toHaveTextContent('We couldn’t load the people, tracks and mentors');
   expect(within(dialog).queryByRole('listitem')).not.toBeInTheDocument(); // the old members would be wrong
   const retry = within(dialog).getByRole('button', { name: 'TRY AGAIN' });
-  expect(retry).toHaveFocus();
+  await waitFor(() => expect(retry).toHaveFocus());
 
   vi.mocked(listTeams).mockResolvedValue([withoutBoris, TEAMS[1], TEAMS[2]]);
   await view.click(retry);
@@ -510,7 +510,7 @@ it('drops a question asked on the old lists when the reload fails, rather than a
   failLoading(conflict('unknown_error'));
   const retry = await within(dialog).findByRole('button', { name: 'TRY AGAIN' });
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-  expect(retry).toHaveFocus();
+  await waitFor(() => expect(retry).toHaveFocus());
 
   await view.click(retry);
   const select = await within(dialog).findByRole('combobox', { name: /Add a person/ });

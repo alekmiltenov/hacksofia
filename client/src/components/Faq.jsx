@@ -5,9 +5,9 @@ import { useEventContent } from '../hooks/useEventContent.jsx';
 import Button from '../ui/Button.jsx';
 import './Faq.css';
 
-// FAQ in the footer: questions from config.js, two columns on desktop. The first one starts open.
+// FAQ in the footer: questions from config.js, two columns on desktop. All start closed.
 export default function Faq() {
-  const [open, setOpen] = useState(0);
+  const [open, setOpen] = useState(-1);
   const baseId = useId();
   const { t } = useTranslation();
   const faq = getFaq(useEventContent(), t);

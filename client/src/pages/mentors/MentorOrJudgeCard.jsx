@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import Avatar from '../../components/Avatar.jsx';
 import { localized } from '../../i18n/format.js';
 import Card from '../../ui/Card.jsx';
+import './MentorOrJudgeCard.css';
 
 /** A mentor or judge: photo (initials when there's none or it doesn't load), name, company, badge, details and bio. */
 export default function MentorOrJudgeCard({ person, badge, children }) {

@@ -2,18 +2,18 @@
 @import './tokens.css'; /* sizes, type scale, motion, layers and status colours for src/ui */
 
 :root {
-  color-scheme: dark;
-  /* Theme colours: these defaults are replaced at runtime from THEMES in config.js (see utils/theme.js) */
-  --accent: #F5C518;
-  --accent-2: #F5C518;
-  --accent-fill: #F5C518;
-  --accent-fill-2: #F5C518;
+  color-scheme: light;
+  /* Theme colours: the default theme until the scripts run, then replaced from THEMES in config.js (see utils/theme.js) */
+  --accent: #0B0B0B;
+  --accent-2: #0B0B0B;
+  --accent-fill: #0B0B0B;
+  --accent-fill-2: #0B0B0B;
   --accent-size: 100% 100%;
   --accent-anim: none;
-  --accent-on-dark: #F5C518; /* the accent inside always-dark parts (white when the accent itself is black) */
-  --accent-fill-on-dark: #F5C518;
-  --black: #0B0B0B;
-  --white: #F2F2F2;
+  --accent-on-dark: #F2F2F2; /* the accent inside always-dark parts (white when the accent itself is black) */
+  --accent-fill-on-dark: #F2F2F2;
+  --black: #F2F2F2; /* the page, and --white the text: a light theme swaps the two */
+  --white: #0B0B0B;
   --font-display: 'Roboto Flex', Impact, sans-serif;
   --font-display-stretch: 151%; /* the display font's widest and heaviest cut: change these with the font, */
   --font-display-weight: 1000; /* and the ranges requested in index.html */
@@ -21,8 +21,8 @@
   --font-body: 'Inter', system-ui, sans-serif;
 }
 
-/* Greys mixed from --black and --white, so they flip with the black-on-white theme. In the default dark
-   page they come out as the old fixed greys. Declared again on .always-dark so they recompute inside it. */
+/* Greys mixed from --black and --white, so they flip with the black-on-white theme.
+   Declared again on .always-dark so they recompute inside it. */
 :root,
 .always-dark,
 .ink-block,

@@ -39,10 +39,10 @@ const cardOf = (name) => screen.getByRole('heading', { name }).closest('article'
 describe('MentorsPage', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    return i18n.changeLanguage('bg');
   });
   afterEach(() => {
     vi.useRealTimers();
-    return act(() => i18n.changeLanguage('bg'));
   });
 
   it('lists the mentors with their details and free spots, then the judges', async () => {

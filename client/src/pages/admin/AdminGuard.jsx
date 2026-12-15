@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
+import SessionLoadError from '../../components/SessionLoadError.jsx';
 import { useSession } from '../../hooks/useSession.jsx';
 import Button from '../../ui/Button.jsx';
 import PageHeader from '../../ui/PageHeader.jsx';
@@ -11,9 +12,10 @@ const ADMIN_ROLES = ['admin', 'master_admin'];
 // This only hides the screens: the backend checks every admin request itself.
 export default function AdminGuard({ children }) {
   const { t } = useTranslation();
-  const { user, isLoading } = useSession();
+  const { user, isLoading, error } = useSession();
 
   if (isLoading) return <section className="container section"><Spinner label={t('admin.checking')} /></section>;
+  if (!user && error) return <SessionLoadError />;
   if (!user) {
     return (
       <section className="container section">

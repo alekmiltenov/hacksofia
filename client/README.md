@@ -47,10 +47,11 @@ Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `
 - **Sign in** happens in the register section on the home page (`components/RegisterTicket.jsx`): an email link or
   Google, both behind Cloudflare Turnstile (`hooks/useTurnstile.js`). The email link opens `/sign-in/confirm?token=…`
   (`pages/SignInConfirmPage.jsx`), which shows the address and signs in only when the person presses the button.
+  A failed return from Google lands on `/?signInError=<code>#register`; the section shows the message and drops the code.
 - **Who is signed in:** `useSession()` from `hooks/useSession.jsx`, shared by the whole site:
 
   ```jsx
-  const { user, team, joinRequests, invitations, isLoading, refresh, signOut, checkSignedInAs } = useSession();
+  const { user, team, joinRequests, invitations, isLoading, error, refresh, signOut, checkSignedInAs } = useSession();
   ```
 
   `user` is `null` when signed out, otherwise the `GET /api/me` user (`name`, `email`, `role`, `isProfileComplete`, …;
@@ -58,7 +59,8 @@ Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `
   anything that changes them (saving the profile, joining or leaving a team); it returns the new values. `signOut()`
   signs out on the server and refreshes. A button that acts for the signed-in person first awaits
   `checkSignedInAs(user.id)`: another tab may have switched accounts, and then it throws `account_changed` instead.
-  Without a backend nobody is ever signed in.
+  When `error` is set and `user` is `null`, the session couldn't be read: show `components/SessionLoadError.jsx` instead
+  of asking to sign in. Without a backend nobody is ever signed in.
 - **After sign-in** people with an incomplete profile go to `/account` (`pages/AccountPage.jsx`), which says why: no team
   until the profile is complete. Its parts (`pages/account/`) are tabs on wider screens and stacked on phones: the
   profile form (rules in `profile.js`, matching `server/src/schemas/profile.ts`), the avatar editor, the inbox (pending
@@ -182,7 +184,7 @@ src/
     mockApi.js           ← example data used when VITE_API_URL is empty
   pages/                 ← HomePage, TeamsPage, TeamPage, CreateTeamPage, JoinPage, MentorsPage, BadgePage, LeaderboardPage, SignInConfirmPage, AccountPage, NotFoundPage
     admin/               ← the admin area (see "Admin area" above)
-    team/                ← the team tools under a team page, for its members (TeamTools.jsx shows them by role)
+    team/                ← the team tools under a team page, for its members (TeamTools.jsx shows them by role), and its public project and mentor
   components/            ← one component per file, CSS next to it
     Logo/                ← the Dissolve logo as inline SVG (takes the text colour)
       Logo.jsx             <Logo variant="line" | "lineSmall" | "stack" | "mark" />

@@ -1,9 +1,12 @@
 import { render, screen } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
+import { beforeAll, expect, it, vi } from 'vitest';
+import i18n from '../i18n/i18n.js';
 import FactsBand from './FactsBand.jsx';
 
 vi.mock('../hooks/useEventContent.jsx', () => ({ useEventContent: () => ({ theme: 'ГРАДЪТ НА БЪДЕЩЕТО И УСТОЙЧИВОСТТА' }) }));
 vi.mock('./EventInfo/WhereMap.jsx', () => ({ default: () => null })); // draws on a canvas, which jsdom lacks
+
+beforeAll(() => i18n.changeLanguage('bg')); // its words are the long ones
 
 // jsdom has no layout: this checks the number the stylesheets size long words by
 it('tells the styles how long the longest word is', () => {

@@ -13,7 +13,7 @@ import { useToast } from '../../ui/Toast.jsx';
 import './Inbox.css';
 
 // Pending invitations to the person and their own pending join requests, both from GET /api/me.
-export default function Inbox({ onShowProfile }) {
+export default function Inbox({ onShowProfile, onLastAnswered }) {
   const { t } = useTranslation();
   const { invitations, joinRequests, refresh } = useSession();
   const navigate = useNavigate();
@@ -21,11 +21,10 @@ export default function Inbox({ onShowProfile }) {
   const [pending, setPending] = useState(null); // the action being sent: { id, run }
   const [error, setError] = useState(null);
   const rootRef = useRef(null);
-  const emptyRef = useRef(null);
   const answeredAt = useRef(null); // the answered item's place in the inbox, for moving focus on once it's gone
 
   // The answered item leaves the list once the session is read again, taking the focused button with it: focus the
-  // item now in its place (or the last one), or the empty inbox when none are left
+  // item now in its place (or the last one), or leave it to the page when none are left
   useEffect(() => {
     const index = answeredAt.current;
     const root = rootRef.current;
@@ -35,8 +34,9 @@ export default function Inbox({ onShowProfile }) {
     if (document.activeElement !== document.body) return;
     const items = root.querySelectorAll('.account-inbox__item');
     const next = items[Math.min(index, items.length - 1)];
-    (next?.querySelector('button') ?? emptyRef.current).focus();
-  }, [pending]);
+    if (next) next.querySelector('button').focus();
+    else onLastAnswered();
+  }, [pending, onLastAnswered]);
 
   // One answer at a time: accepting one invitation cancels the others, so nothing else may be sent meanwhile.
   // The session is read again after a failure too: the item may have been cancelled or answered meanwhile.
@@ -83,7 +83,7 @@ export default function Inbox({ onShowProfile }) {
         </Alert>
       )}
       {invitations.length === 0 && joinRequests.length === 0 && (
-        <EmptyState ref={emptyRef} tabIndex={-1} title={t('account.inbox.emptyTitle')}>{t('account.inbox.emptyText')}</EmptyState>
+        <EmptyState title={t('account.inbox.emptyTitle')}>{t('account.inbox.emptyText')}</EmptyState>
       )}
       <ItemList title={t('account.inbox.invitations')} items={invitations}>
         {(item) => (
