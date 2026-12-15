@@ -90,10 +90,16 @@ function getValidationFields(error: ZodError): Record<string, string> {
         }
         break;
       case 'too_small':
-        fields.set(issue.path.join('.'), 'too_short');
+        fields.set(
+          issue.path.join('.'),
+          issue.origin === 'number' ? 'too_low' : 'too_short',
+        );
         break;
       case 'too_big':
-        fields.set(issue.path.join('.'), 'too_long');
+        fields.set(
+          issue.path.join('.'),
+          issue.origin === 'number' ? 'too_high' : 'too_long',
+        );
         break;
       default:
         fields.set(issue.path.join('.'), 'invalid');

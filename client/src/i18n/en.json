@@ -1148,6 +1148,8 @@
     "turnstile_unavailable": "The bot check is unavailable right now. Please try again in a moment.",
     "too_short": "Too short.",
     "too_long": "Too long.",
+    "too_low": "Too low.",
+    "too_high": "Too high.",
     "unknown_field": "This field isn’t accepted.",
     "invalid": "Not a valid value.",
     "required": "Fill this in."

@@ -48,6 +48,30 @@ describe('handleError', () => {
     });
   });
 
+  it('names numbers outside their limits too_low and too_high', async () => {
+    const app = express();
+    const body = z.strictObject({
+      low: z.int32().min(1),
+      high: z.number().max(5),
+      name: z.string().min(2),
+    });
+
+    app.use(express.json());
+    app.post('/validate', (req, res) => {
+      body.parse(req.body);
+      res.sendStatus(204);
+    });
+    app.use(handleError);
+
+    const response = await request(app)
+      .post('/validate')
+      .send({ low: 0, high: 6, name: 'A' });
+
+    expect(response.body).toMatchObject({
+      fields: { low: 'too_low', high: 'too_high', name: 'too_short' },
+    });
+  });
+
   it('preserves the status, code, message and fields from AppError', async () => {
     const app = express();
     app.get('/failure', () => {
