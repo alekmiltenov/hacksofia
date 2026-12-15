@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { db } from '../lib/db.js';
+import { healthDb } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import { requireNoBody } from '../lib/require-no-body.js';
 
@@ -10,7 +10,7 @@ const healthQuery = z.strictObject({});
 health.get('/health', requireNoBody, async (req, res) => {
   healthQuery.parse(req.query);
   try {
-    await db.$queryRaw`SELECT 1`;
+    await healthDb.$queryRaw`SELECT 1`;
   } catch {
     throw new AppError(
       503,
