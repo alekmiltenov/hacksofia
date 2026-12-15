@@ -99,6 +99,7 @@ export function toEventSettings(raw) {
     discordUrl: raw.discordUrl || null,
     banner: text('banner') || null,
     leaderboardPublished: Boolean(raw.leaderboardPublished),
+    isGoogleSignInEnabled: Boolean(raw.isGoogleSignInEnabled),
   };
 }
 

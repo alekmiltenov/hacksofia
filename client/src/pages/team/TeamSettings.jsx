@@ -10,7 +10,7 @@ import Field from '../../ui/Field.jsx';
 import Select from '../../ui/Select.jsx';
 import TextInput from '../../ui/TextInput.jsx';
 import { useToast } from '../../ui/Toast.jsx';
-import { useReloadAfterError } from './useReloadAfterError.js';
+import { useTeamAction } from './useTeamAction.js';
 
 // targetSize is 2–5 (server/API.md, PATCH /api/teams/:id)
 const SIZES = ['2', '3', '4', '5'];
@@ -21,7 +21,7 @@ const FORM_ERRORS = ['validation_failed', 'team_name_taken'];
 export default function TeamSettings({ team, onSaved }) {
   const { t } = useTranslation();
   const showToast = useToast();
-  const reloadAfterError = useReloadAfterError(onSaved);
+  const { send, reloadAfterError } = useTeamAction(onSaved);
   const { data: tracks } = useApi(getTracks, []);
   const [saved, setSaved] = useState(() => toForm(team)); // what the server has
   const [form, setForm] = useState(saved);
@@ -45,7 +45,7 @@ export default function TeamSettings({ team, onSaved }) {
     }
     setIsSaving(true);
     try {
-      const next = toForm(await updateTeam(team.id, toBody(changes)));
+      const next = toForm(await send(() => updateTeam(team.id, toBody(changes))));
       setSaved(next);
       setForm(next);
       showToast(t('teamTools.settings.saved'), { tone: 'success' });

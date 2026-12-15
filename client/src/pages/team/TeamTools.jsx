@@ -39,8 +39,9 @@ export default function TeamTools({ team, onChange }) {
     await refresh();
   }
 
+  // Keyed by account: someone else who signs in must not save what this one typed
   return (
-    <div className="team-tools" ref={rootRef} tabIndex={-1}>
+    <div key={user.id} className="team-tools" ref={rootRef} tabIndex={-1}>
       <Section title={t('teamTools.project.title')} eyebrow={t('teamTools.publicEditable')}>
         <ProjectForm team={team} onSaved={reload} />
       </Section>
@@ -56,10 +57,10 @@ export default function TeamTools({ team, onChange }) {
             <InviteLink teamId={team.id} onChange={reload} />
           </Section>
           <Section title={t('teamTools.requests.title')} eyebrow={t('teamTools.leaderOnly')}>
-            <JoinRequests teamId={team.id} onAnswered={reload} />
+            <JoinRequests teamId={team.id} onChange={reload} />
           </Section>
           <Section title={t('teamTools.invitations.title')} eyebrow={t('teamTools.leaderOnly')}>
-            <Invitations teamId={team.id} memberCount={team.members.length} />
+            <Invitations teamId={team.id} memberCount={team.members.length} onChange={reload} />
           </Section>
         </>
       )}
@@ -68,7 +69,7 @@ export default function TeamTools({ team, onChange }) {
         <Mentor teamId={team.id} mentor={myTeam.mentor} isLeader={isLeader} onPicked={reload} />
       </Section>
       <Section title={t('teamTools.leave.title')} eyebrow={t('teamTools.membersOnly')}>
-        <LeaveTeam teamId={team.id} isLeader={isLeader} isAlone={team.members.length === 1} />
+        <LeaveTeam teamId={team.id} isLeader={isLeader} isAlone={team.members.length === 1} onFailed={reload} />
       </Section>
       {isLeader && (
         <Section title={t('teamTools.delete.title')} eyebrow={t('teamTools.leaderOnly')}>

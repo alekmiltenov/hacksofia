@@ -3,20 +3,21 @@ import { useTranslation } from 'react-i18next';
 import { cancelInvitation, invite, listInvitations, listTeamlessPeople } from '../../api/teamApi.js';
 import { useApi } from '../../hooks/useApi.js';
 import { errorMessage, personName } from '../../i18n/format.js';
-import Alert from '../../ui/Alert.jsx';
 import Button from '../../ui/Button.jsx';
 import ErrorState from '../../ui/ErrorState.jsx';
 import Field from '../../ui/Field.jsx';
 import Select from '../../ui/Select.jsx';
 import Spinner from '../../ui/Spinner.jsx';
 import PersonLine from './PersonLine.jsx';
+import { useTeamAction } from './useTeamAction.js';
 
 // The leader invites people without a team and sees or cancels the invitations still pending.
 // memberCount reloads the people list when someone joins or leaves.
-export default function Invitations({ teamId, memberCount }) {
+export default function Invitations({ teamId, memberCount, onChange }) {
   const { t } = useTranslation();
+  const { send, reloadAfterError } = useTeamAction(onChange);
   const [version, setVersion] = useState(0); // bumped to load both lists again
-  const { data, error } = useApi(
+  const { data, error, loading } = useApi(
     async () => {
       const [invitations, people] = await Promise.all([listInvitations(teamId), listTeamlessPeople()]);
       return { invitations, people };
@@ -25,16 +26,16 @@ export default function Invitations({ teamId, memberCount }) {
   );
   const [userId, setUserId] = useState('');
   const [busyId, setBusyId] = useState(null); // the invitee being invited, or the invitation being cancelled
-  const [actionError, setActionError] = useState(null);
 
   async function run(id, action) {
-    if (busyId) return; // one action at a time, so a cancel can't free INVITE while an invitation is still being sent
+    // One action at a time, so a cancel can't free INVITE while an invitation is still being sent, and none while the
+    // lists load again: a cancelled invitation is still there
+    if (busyId || loading) return;
     setBusyId(id);
-    setActionError(null);
     try {
-      await action();
+      await send(action);
     } catch (caught) {
-      setActionError(caught);
+      await reloadAfterError(caught);
     } finally {
       setBusyId(null);
       setVersion((v) => v + 1);
@@ -61,7 +62,6 @@ export default function Invitations({ teamId, memberCount }) {
 
   return (
     <div className="team-tools__stack">
-      {actionError && <Alert tone="error">{errorMessage(actionError.code)}</Alert>}
       <form className="team-tools__inline" onSubmit={(event) => sendInvitation(event, selected)}>
         <Field id="team-invitee" label={t('teamTools.invitations.who')} hint={options.length === 0 ? t('teamTools.invitations.nobody') : undefined}>
           <Select options={options} placeholder={t('teamTools.invitations.pick')} value={selected} onChange={(event) => setUserId(event.target.value)} />
