@@ -63,8 +63,8 @@ describe('toEventSettings calendar', () => {
 
 describe('toPerson', () => {
   it("keeps the person's avatar doodle, and null when there is none", () => {
-    expect(toPerson({ id: 1, avatar: 'v1.abc' }).avatar).toBe('v1.abc');
-    expect(toPerson({ id: 1 }).avatar).toBeNull();
-    expect(toTeam({ id: 't', name: 'T', members: [{ id: 1, avatar: 'v1.abc' }] }).members[0].avatar).toBe('v1.abc');
+    expect(toPerson({ id: 'a', skills: [], avatar: 'v1.abc' }).avatar).toBe('v1.abc');
+    expect(toPerson({ id: 'a', skills: [], avatar: null }).avatar).toBeNull();
+    expect(toTeam({ members: [{ id: 'a', skills: [], avatar: 'v1.abc' }], project: {} }).members[0].avatar).toBe('v1.abc');
   });
 });

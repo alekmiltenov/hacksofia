@@ -9,9 +9,9 @@ import { createWebGLRenderer } from './webglRenderer.js';
 export function setRenderer(loop, webgl) {
   const { canvas, fallback } = loop.els;
   loop.renderer?.destroy?.();
-  loop.renderer = webgl ? createWebGLRenderer(canvas, loop.grid) : null;
+  loop.renderer = webgl ? createWebGLRenderer(canvas) : null;
   loop.activeCanvas = loop.renderer ? canvas : fallback;
-  loop.renderer ??= createCanvasRenderer(fallback, loop.grid);
+  loop.renderer ??= createCanvasRenderer(fallback);
   canvas.hidden = loop.activeCanvas !== canvas;
   fallback.hidden = loop.activeCanvas !== fallback;
   if (loop.activeCanvas === canvas && fallback.width > 1) fallback.width = fallback.height = 1; // frees the 2D canvas memory
@@ -28,7 +28,7 @@ export function syncLayout(loop) {
   if (width !== f.width || height !== f.height || loop.needsLayout) {
     f.width = width;
     f.height = height;
-    f.layout = coverLayout(width, height, loop.grid.focusX);
+    f.layout = coverLayout(width, height);
     f.fade = fadeFromMask(buildTitleMask(hero, titleEl, tagline, width, height), width, height, f.layout);
     if (loop.title.dots) placeTitleCanvas(hero, titleEl, titleCanvas, loop.title.box);
     loop.needsLayout = false;

@@ -72,7 +72,7 @@ export default function ProjectForm({ team, onSaved }) {
 }
 
 function toForm(team) {
-  const project = team.project ?? {};
+  const { project } = team;
   return {
     projectTitle: project.title ?? '',
     projectDescription: project.description ?? '',

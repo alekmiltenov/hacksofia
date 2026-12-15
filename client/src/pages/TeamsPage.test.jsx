@@ -15,9 +15,9 @@ vi.mock('./teams/PeopleView.jsx', () => ({ default: () => 'people view' }));
 vi.mock('../hooks/useEventContent.jsx', () => ({ useEventContent: () => ({ trackNames: [] }) }));
 vi.mock('../hooks/useSession.jsx', () => ({ useSession: vi.fn() }));
 
-const member = (id) => ({ id, name: `Person ${id}` });
-const full = toTeam({ id: 'full', name: 'Full Table', targetSize: 2, members: [member('a'), member('b')] });
-const open = toTeam({ id: 'open', name: 'Open Table', targetSize: 3, members: [member('c')] });
+const member = (id) => ({ id, name: `Person ${id}`, skills: [] });
+const full = toTeam({ id: 'full', name: 'Full Table', targetSize: 2, members: [member('a'), member('b')], project: {} });
+const open = toTeam({ id: 'open', name: 'Open Table', targetSize: 3, members: [member('c')], project: {} });
 
 const renderPage = (url = '/teams') => render(<MemoryRouter initialEntries={[url]}><TeamsPage /></MemoryRouter>);
 const viewLink = (name) => screen.queryByRole('link', { name: i18n.t('teamCard.viewTeam', { name }) });
