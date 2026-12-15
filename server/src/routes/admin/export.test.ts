@@ -187,6 +187,49 @@ it('quotes semicolon fields and multi-member cells without commas', async () => 
   expect(teams.text).toContain(',2,"Alice; Bob",');
 });
 
+it('lists a member with no name by email', async () => {
+  const cookie = await signIn('admin');
+  await db.$transaction(async (tx) => {
+    await tx.user.createMany({
+      data: [
+        {
+          id: leaderId,
+          name: 'Alice',
+          email: `${leaderId}@example.com`,
+          emailVerified: true,
+          createdAt,
+        },
+        {
+          id: memberId,
+          name: '',
+          email: `${memberId}@example.com`,
+          emailVerified: true,
+          createdAt,
+        },
+      ],
+    });
+    await tx.team.create({
+      data: {
+        id: teamId,
+        name: 'Team Plain',
+        leaderId,
+        inviteToken: randomUUID(),
+        createdAt,
+      },
+    });
+    await tx.user.updateMany({
+      where: { id: { in: [leaderId, memberId] } },
+      data: { teamId },
+    });
+  });
+
+  const teams = await request(app)
+    .get('/api/admin/export/teams.csv')
+    .set('Cookie', cookie)
+    .expect(200);
+  expect(teams.text).toContain(`,2,"${memberId}@example.com; Alice",`);
+});
+
 async function createTeam() {
   const profile = {
     school: 'СУ\n"Св. Климент"',

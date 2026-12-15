@@ -88,6 +88,6 @@ function flatten(snapshot, prefix = '') {
 }
 
 function nameIn(snapshot) {
-  const name = snapshot?.name ?? snapshot?.nameBg ?? snapshot?.awardBg;
+  const name = snapshot?.name ?? snapshot?.nameBg ?? snapshot?.awardBg ?? snapshot?.awardEn;
   return name === DELETED ? undefined : name;
 }
