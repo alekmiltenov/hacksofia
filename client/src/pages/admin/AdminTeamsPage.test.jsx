@@ -156,7 +156,7 @@ it('waits for the track and mentor lists instead of saying the team has none, an
   const again = screen.getByRole('dialog', { name: 'Edit team' });
   vi.mocked(listUsers).mockReturnValue(new Promise(() => {})); // the retry is still loading
   await view.click(within(again).getByRole('button', { name: 'TRY AGAIN' }));
-  expect(within(again).getByRole('status')).toHaveTextContent('Loading…');
+  expect(within(again).getByRole('button', { name: 'TRY AGAIN' })).toHaveAttribute('aria-busy', 'true');
   expect(within(again).queryByRole('combobox', { name: 'Mentor' })).not.toBeInTheDocument();
 });
 
@@ -197,6 +197,26 @@ it('deletes a team after confirming', async () => {
   await view.click(within(confirm).getByRole('button', { name: 'DELETE' }));
 
   expect(deleteTeam).toHaveBeenCalledWith('solo');
+});
+
+it.each([
+  ['DELETE', 'alertdialog', 'DELETE', deleteTeam],
+  ['EDIT', 'dialog', 'SAVE', updateTeam],
+])('on %s of an already deleted team, reloads the lists under the table too', async (open, role, confirm, call) => {
+  vi.mocked(call).mockRejectedValue(conflict('not_found'));
+  const view = await renderPage();
+  vi.mocked(listTeams).mockResolvedValue(TEAMS.slice(0, 2));
+  vi.mocked(getIncompleteTeams).mockResolvedValue({ ...INCOMPLETE, teams: [] });
+
+  await view.click(within(rowOf('Solo')).getByRole('button', { name: open }));
+  const dialog = screen.getByRole(role);
+  if (call === updateTeam) await view.type(within(dialog).getByRole('textbox', { name: /Name/ }), 's');
+  await view.click(within(dialog).getByRole('button', { name: confirm }));
+
+  expect(await screen.findByText(/couldn’t find/)).toBeInTheDocument();
+  expect(screen.queryByRole(role)).not.toBeInTheDocument();
+  expect(await screen.findByText('No team has gaps')).toBeInTheDocument();
+  expect(screen.queryByRole('cell', { name: 'Solo' })).not.toBeInTheDocument();
 });
 
 it('moves someone into a team, asking first when that deletes their solo team', async () => {
@@ -301,4 +321,110 @@ it('starts a person’s choice over when the chosen team fills up meanwhile', as
   expect(within(tina).getByRole('button', { name: 'ADD' })).toBeDisabled();
   await view.selectOptions(select, 'rakia');
   expect(within(tina).getByRole('button', { name: 'ADD' })).toBeEnabled();
+});
+
+it.each([
+  ['EDIT', () => within(rowOf('Rakia')).getByRole('button', { name: 'EDIT' }), 'Edit team', 'Track'],
+  ['NEW TEAM', () => screen.getByRole('button', { name: 'NEW TEAM' }), 'New team', /Leader/],
+])('keeps focus inside the %s form through TRY AGAIN, so Esc still closes it', async (label, opener, title, firstList) => {
+  vi.mocked(listUsers).mockRejectedValueOnce(conflict('unknown_error'));
+  const view = userEvent.setup();
+  render(<ToastProvider><AdminTeamsPage /></ToastProvider>);
+  await screen.findByRole('cell', { name: 'Rakia' });
+  await screen.findByText('We couldn’t load the people, tracks and mentors');
+  await view.click(opener());
+  const dialog = screen.getByRole('dialog', { name: title });
+  let finishLoading;
+  vi.mocked(listUsers).mockReturnValue(new Promise((resolve) => (finishLoading = resolve)));
+
+  const retry = within(dialog).getByRole('button', { name: 'TRY AGAIN' });
+  await view.click(retry);
+  expect(retry).toHaveFocus();
+  expect(retry).toHaveAttribute('aria-busy', 'true');
+
+  finishLoading(USERS);
+  await waitFor(() => expect(within(dialog).getByRole('combobox', { name: firstList })).toHaveFocus());
+  await view.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+it('announces a TRY AGAIN that fails the same way again, keeping focus on the button', async () => {
+  vi.mocked(listUsers).mockRejectedValue(conflict('unknown_error'));
+  const view = userEvent.setup();
+  render(<ToastProvider><AdminTeamsPage /></ToastProvider>);
+  const alert = (await screen.findByText('We couldn’t load the people, tracks and mentors')).closest('[role="alert"]');
+  const reason = alert.querySelector('.ui-state__text');
+  const retry = within(alert).getByRole('button', { name: 'TRY AGAIN' });
+  let fail;
+  vi.mocked(listUsers).mockReturnValue(new Promise((resolve, reject) => (fail = reject)));
+
+  await view.click(retry);
+  expect(alert.querySelector('.ui-state__text')).toBeNull();
+  fail(conflict('unknown_error'));
+
+  // The reason comes back as a new element in the same alert, which screen readers announce
+  await waitFor(() => expect(alert.querySelector('.ui-state__text')).not.toBeNull());
+  expect(alert.querySelector('.ui-state__text')).not.toBe(reason);
+  expect(within(alert).getByRole('button', { name: 'TRY AGAIN' })).toBe(retry);
+  expect(retry).toHaveFocus();
+});
+
+async function removeBorisAndFailTheReload(view) {
+  await view.click(within(rowOf('Rakia')).getByRole('button', { name: 'MEMBERS' }));
+  const dialog = screen.getByRole('dialog', { name: 'Members of Rakia' });
+  vi.mocked(listUsers).mockRejectedValueOnce(conflict('unknown_error'));
+  await view.click(within(within(dialog).getAllByRole('listitem')[1]).getByRole('button', { name: 'REMOVE' }));
+  await view.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'REMOVE' }));
+  await within(dialog).findByRole('alert');
+  return dialog;
+}
+
+it('keeps the members dialog open when the reload after a change fails, until TRY AGAIN loads it', async () => {
+  const view = await renderPage();
+  const dialog = await removeBorisAndFailTheReload(view);
+
+  expect(within(dialog).getByRole('alert')).toHaveTextContent('We couldn’t load the people, tracks and mentors');
+  expect(within(dialog).queryByRole('listitem')).not.toBeInTheDocument(); // the old members would be wrong
+  const retry = within(dialog).getByRole('button', { name: 'TRY AGAIN' });
+  expect(retry).toHaveFocus();
+
+  vi.mocked(listTeams).mockResolvedValue([withoutBoris, TEAMS[1], TEAMS[2]]);
+  await view.click(retry);
+  await waitFor(() => expect(within(dialog).getByRole('combobox', { name: /Add a person/ })).toHaveFocus());
+  expect(within(dialog).getAllByRole('listitem')).toHaveLength(1);
+});
+
+it('doesn’t reopen a members dialog closed after a failed reload', async () => {
+  const view = await renderPage();
+  await removeBorisAndFailTheReload(view);
+
+  await view.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  await view.click(screen.getByRole('button', { name: 'TRY AGAIN' }));
+  await screen.findByRole('heading', { name: 'Matching' });
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+it('drops a question asked on the old lists when the reload fails, rather than asking it again later', async () => {
+  const view = await renderPage();
+  await view.click(within(rowOf('Rakia')).getByRole('button', { name: 'MEMBERS' }));
+  const dialog = screen.getByRole('dialog', { name: 'Members of Rakia' });
+  let failLoading;
+  vi.mocked(listUsers).mockReturnValueOnce(new Promise((resolve, reject) => (failLoading = reject)));
+  await view.click(within(within(dialog).getAllByRole('listitem')[1]).getByRole('button', { name: 'REMOVE' }));
+  await view.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'REMOVE' }));
+  // While that reload is still going, the admin starts a move that would delete “Solo”
+  await view.selectOptions(within(dialog).getByRole('combobox', { name: /Add a person/ }), 'sam');
+  await view.click(within(dialog).getByRole('button', { name: 'ADD' }));
+  screen.getByRole('alertdialog', { name: 'Move them and delete “Solo”?' });
+
+  failLoading(conflict('unknown_error'));
+  const retry = await within(dialog).findByRole('button', { name: 'TRY AGAIN' });
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  expect(retry).toHaveFocus();
+
+  await view.click(retry);
+  const select = await within(dialog).findByRole('combobox', { name: /Add a person/ });
+  expect(select).toHaveValue('');
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
 });

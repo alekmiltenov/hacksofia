@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { EVENT } from '../config.js';
@@ -14,6 +15,8 @@ import LanguageSwitch from './LanguageSwitch.jsx';
 import Logo from './Logo/Logo.jsx';
 import PendingCount from './PendingCount.jsx';
 import './Nav.css';
+
+const PHONE_QUERY = '(max-width: 900px)'; // the phone layout in Nav.css
 
 export default function Nav() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -44,8 +47,8 @@ export default function Nav() {
   const location = useLocation();
   const { headerRef, scrolledRef } = useScrolledHeader();
   const { linksRef, indicator, ghost, onHover, onLeave } = useSlidingIndicator(location.pathname, links.length);
-  const { menuButtonRef, isCompact } = useCompactBar(linksRef, links.length);
   const sheetRef = useRef(null);
+  const { menuButtonRef, isCompact } = useCompactBar(linksRef, sheetRef, links.length);
 
   // Keep focus in the bar when the control it was on is hidden by the swap. When the links take the menu's place,
   // also close the menu so it doesn't reopen by itself the next time the bar is compact.
@@ -58,6 +61,12 @@ export default function Nav() {
     if (focused === menuButtonRef.current || sheetRef.current?.contains(focused)) linksRef.current.querySelector('a').focus();
     setMenuOpen(false);
   }, [isCompact, menuButtonRef, linksRef]);
+
+  const closeOnEscape = (e) => {
+    if (e.key !== 'Escape' || !menuOpen) return;
+    close();
+    menuButtonRef.current.focus();
+  };
 
   // Clicking where you already are changes nothing in the URL, so the router does nothing: scroll ourselves.
   const sameSpot = (to) => (e) => {
@@ -72,6 +81,7 @@ export default function Nav() {
   return (
     <header
       ref={headerRef}
+      onKeyDown={closeOnEscape}
       className={`nav${menuOpen ? ' nav--open' : ''}${isCompact ? ' nav--compact' : ''}${scrolledRef.current ? ' nav--scrolled' : ''}`}
     >
       <div className="nav__bar container">
@@ -211,7 +221,7 @@ function useSlidingIndicator(pathname, count) {
  * Whether the bar shows the menu button instead of the links: always on phones, where Nav.css hides the links, and
  * on wider screens when the links don't fit next to the logo and the account controls (#226).
  */
-function useCompactBar(linksRef, count) {
+function useCompactBar(linksRef, sheetRef, count) {
   const { i18n } = useTranslation(); // the labels change width with the language
   const menuButtonRef = useRef(null);
   const [isCompact, setIsCompact] = useState(false);
@@ -231,13 +241,24 @@ function useCompactBar(linksRef, count) {
     ro.observe(box);
     // the links themselves too: their text can grow while the bar keeps its width
     box.querySelectorAll(':scope > a').forEach((link) => ro.observe(link));
+    // Crossing the phone width, the stylesheet at once hides the focused link, or the menu's language switch and
+    // SIGN OUT, and the browser drops focus before React's next render (#269). So move focus off those menu controls
+    // to the menu button now, as the bar can stay compact, and swap now so Nav can move it off a hidden link.
+    const phone = window.matchMedia?.(PHONE_QUERY);
+    const swapNow = () => {
+      const focused = document.activeElement;
+      if (sheetRef.current?.contains(focused) && !focused.matches('a')) menuButtonRef.current.focus();
+      flushSync(measure);
+    };
+    phone?.addEventListener('change', swapNow);
     let isDisposed = false; // the fonts can arrive after the nav is gone
     document.fonts?.ready.then(() => !isDisposed && measure());
     return () => {
       isDisposed = true;
       ro.disconnect();
+      phone?.removeEventListener('change', swapNow);
     };
-  }, [linksRef, count, i18n.language]);
+  }, [linksRef, sheetRef, count, i18n.language]);
 
   return { menuButtonRef, isCompact };
 }

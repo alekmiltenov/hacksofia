@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { acceptInvitation, cancelJoinRequest, declineInvitation, getTeam } from '../../api/hackathonApi.js';
@@ -20,11 +20,29 @@ export default function Inbox({ onShowProfile }) {
   const showToast = useToast();
   const [pending, setPending] = useState(null); // the action being sent: { id, run }
   const [error, setError] = useState(null);
+  const rootRef = useRef(null);
+  const emptyRef = useRef(null);
+  const answeredAt = useRef(null); // the answered item's place in the inbox, for moving focus on once it's gone
+
+  // The answered item leaves the list once the session is read again, taking the focused button with it: focus the
+  // item now in its place (or the last one), or the empty inbox when none are left
+  useEffect(() => {
+    const index = answeredAt.current;
+    const root = rootRef.current;
+    if (pending || index === null) return;
+    answeredAt.current = null;
+    // Focus still on the page means the item is still there (the answer failed) or the person moved on meanwhile
+    if (document.activeElement !== document.body) return;
+    const items = root.querySelectorAll('.account-inbox__item');
+    const next = items[Math.min(index, items.length - 1)];
+    (next?.querySelector('button') ?? emptyRef.current).focus();
+  }, [pending]);
 
   // One answer at a time: accepting one invitation cancels the others, so nothing else may be sent meanwhile.
   // The session is read again after a failure too: the item may have been cancelled or answered meanwhile.
   async function act(id, run, onDone) {
     if (pending) return;
+    answeredAt.current = [...invitations, ...joinRequests].findIndex((item) => item.id === id);
     setPending({ id, run });
     setError(null);
     try {
@@ -55,7 +73,7 @@ export default function Inbox({ onShowProfile }) {
   };
 
   return (
-    <div className="account-inbox">
+    <div ref={rootRef} className="account-inbox">
       {error && (
         <Alert tone="error">
           <p>{errorMessage(error.code)}</p>
@@ -65,7 +83,7 @@ export default function Inbox({ onShowProfile }) {
         </Alert>
       )}
       {invitations.length === 0 && joinRequests.length === 0 && (
-        <EmptyState title={t('account.inbox.emptyTitle')}>{t('account.inbox.emptyText')}</EmptyState>
+        <EmptyState ref={emptyRef} tabIndex={-1} title={t('account.inbox.emptyTitle')}>{t('account.inbox.emptyText')}</EmptyState>
       )}
       <ItemList title={t('account.inbox.invitations')} items={invitations}>
         {(item) => (

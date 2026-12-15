@@ -70,6 +70,7 @@ const saveButton = () => screen.findByRole('button', { name: 'SAVE PROFILE' });
 beforeAll(() => i18n.changeLanguage('en'));
 
 beforeEach(() => {
+  Element.prototype.scrollIntoView = vi.fn(); // jsdom has no scrolling
   vi.mocked(getMe).mockReset().mockResolvedValue(signedIn(NEW_USER));
   vi.mocked(updateMe).mockReset();
   vi.mocked(deleteMe).mockReset().mockResolvedValue(undefined);
@@ -98,6 +99,9 @@ it('shows the form’s own checks next to the fields and saves nothing', async (
   expect(field('School or university')).toHaveAccessibleDescription(expect.stringContaining('Fill this in.'));
   expect(screen.getByRole('group', { name: /Skills/ })).toHaveAccessibleDescription(expect.stringContaining('Fill this in.'));
   expect(updateMe).not.toHaveBeenCalled();
+  // Save is far below the errors, so the first invalid field is brought into view and focused
+  expect(field('Name')).toHaveFocus();
+  expect(field('Name').scrollIntoView).toHaveBeenCalled();
 });
 
 it('shows the backend’s validation_failed fields next to the right inputs', async () => {
@@ -112,6 +116,34 @@ it('shows the backend’s validation_failed fields next to the right inputs', as
   expect(field('GitHub username')).toHaveAccessibleDescription(expect.stringContaining('Too long.'));
   expect(screen.getByRole('group', { name: /Skills/ })).toHaveAccessibleDescription(expect.stringContaining('Not a valid value.'));
   expect(field('Name')).not.toHaveAccessibleDescription(expect.stringContaining('Not a valid value.'));
+  expect(field('GitHub username')).toHaveFocus();
+  expect(field('GitHub username').scrollIntoView).toHaveBeenCalled();
+  // Focus is on a field, so the summary is announced as an alert
+  expect(screen.getByText('Fix 3 fields to save').closest('.ui-alert')).toHaveAttribute('role', 'alert');
+});
+
+it('moves focus to the summary when the backend’s field errors aren’t on this form', async () => {
+  vi.mocked(getMe).mockResolvedValue(signedIn(COMPLETE_USER));
+  vi.mocked(updateMe).mockRejectedValue({ code: 'validation_failed', fields: { locale: 'invalid' } });
+  renderPage();
+
+  await userEvent.click(await saveButton());
+
+  const summary = (await screen.findByText('Fix 1 field to save')).closest('.ui-alert');
+  expect(summary).toHaveFocus();
+  expect(summary).not.toHaveAttribute('role'); // focus reads it out; as an alert too it would be read twice
+});
+
+it('moves focus to the message when saving the profile fails without field errors', async () => {
+  vi.mocked(getMe).mockResolvedValue(signedIn(COMPLETE_USER));
+  vi.mocked(updateMe).mockRejectedValue({ code: 'internal_error' });
+  renderPage();
+
+  await userEvent.click(await saveButton());
+
+  const box = (await screen.findByText('Something went wrong on our side. Please try again in a moment.')).closest('.ui-alert');
+  expect(box).toHaveFocus();
+  expect(box).not.toHaveAttribute('role'); // focus reads it out; as an alert too it would be read twice
 });
 
 it('saves trimmed values, clears emptied optional fields and refreshes the session', async () => {
