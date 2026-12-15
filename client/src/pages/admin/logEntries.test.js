@@ -38,6 +38,8 @@ it('writes values as text: names for known ids, Sofia time for dates, a dash for
 
   expect(formatValue(['u1', 'u9'], names)).toBe('Ana, u9');
   expect(formatValue([], names)).toBe('[]');
+  const result = { id: 'r1', place: 1, awardBg: 'Първо място', awardEn: null, note: 'Great' };
+  expect(formatValue([result], names)).toBe('1 · Първо място · Great');
   expect(formatValue('', names)).toBe('""');
   expect(formatValue(null, names)).toBe('—');
   expect(formatValue(false, names)).toBe('false');

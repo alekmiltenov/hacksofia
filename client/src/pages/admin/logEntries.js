@@ -61,9 +61,15 @@ export function formatValue(value, names) {
   if (value === undefined || value === null) return '—';
   if (value === DELETED) return i18n.t('admin.log.erased');
   if (Array.isArray(value)) return value.length ? value.map((item) => formatValue(item, names)).join(', ') : '[]';
+  if (typeof value === 'object') return formatResult(value);
   if (value === '') return '""';
   if (API_DATE.test(value)) return formatDate(value, { dateStyle: 'medium', timeStyle: 'short' });
   return names.get(value) ?? String(value);
+}
+
+// A result a deleted team had: "1 · First place · note", not [object Object]
+function formatResult({ place, awardBg, awardEn, note }) {
+  return [place, awardBg, awardEn, note].filter((part) => part !== null && part !== '').join(' · ');
 }
 
 function flatten(snapshot, prefix = '') {

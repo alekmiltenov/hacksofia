@@ -65,6 +65,22 @@ it('scrubs the project of a solo team deleted with the account', async () => {
   expect(soloLogs[1].after).toMatchObject({ project: deletedProject });
 });
 
+it('scrubs the results of a solo team deleted with the account', async () => {
+  const soloId = await createTeam(`Solo ${tag}`, userId);
+  await db.result.create({
+    data: { teamId: soloId, place: 1, note: `Built by ${handle}`, order: 1 },
+  });
+
+  await write('delete', userId).expect(204);
+
+  const soloLogs = await findTeamLogs(soloId);
+  expect(soloLogs[soloLogs.length - 1]).toMatchObject({
+    action: 'team.delete',
+    before: { results: '[deleted]' },
+  });
+  expect(JSON.stringify(soloLogs)).not.toContain(handle);
+});
+
 it('keeps the project of a team that still has other members', async () => {
   const sharedId = await shareTeamWithUser();
   const before = await findTeamLogs(sharedId);
