@@ -1,12 +1,12 @@
 import { Router } from 'express';
 import { db } from '../lib/db.js';
 import { requireNoBody } from '../lib/require-no-body.js';
-import { judgesQuery } from '../schemas/judges.js';
+import { noInput } from '../schemas/fields.js';
 
 export const judges = Router();
 
 judges.get('/', requireNoBody, async (req, res) => {
-  judgesQuery.parse(req.query);
+  noInput.parse(req.query);
   const rows = await db.judge.findMany({
     where: { isVisible: true },
     select: {

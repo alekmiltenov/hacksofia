@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import { z } from 'zod';
 import type { Prisma } from '../generated/prisma/client.js';
 import { auth, getRole, getSession } from '../lib/auth.js';
 import { db } from '../lib/db.js';
@@ -7,13 +6,13 @@ import { AppError } from '../lib/errors.js';
 import { publicTeamSelect, serializePublicTeam } from '../lib/public-team.js';
 import { requireNoBody } from '../lib/require-no-body.js';
 import { requireSiteOrigin } from '../lib/require-site-origin.js';
+import { noInput } from '../schemas/fields.js';
 import { isProfileComplete, profilePatch } from '../schemas/profile.js';
 import { deleteAccount } from '../services/delete-account.js';
 
 type PrivateUser = Prisma.UserGetPayload<{ select: typeof privateUserSelect }>;
 
 export const me = Router();
-const empty = z.strictObject({});
 const privateUserSelect = {
   id: true,
   name: true,
@@ -53,14 +52,14 @@ const privateUserSelect = {
 
 me.get('/me', async (req, res) => {
   res.set('Cache-Control', 'no-store');
-  empty.parse(req.query);
+  noInput.parse(req.query);
   if (
     req.body === undefined &&
     (Number(req.get('Content-Length')) > 0 || req.get('Transfer-Encoding'))
   ) {
     throw new AppError(400, 'validation_failed', 'The body must be JSON.');
   }
-  empty.optional().parse(req.body);
+  noInput.optional().parse(req.body);
 
   const session = await getSession(req.headers.cookie);
   const user = session
@@ -81,7 +80,7 @@ me.patch('/me', async (req, res) => {
   }
   requireSiteOrigin(req, 'Update your profile from the site origin.');
 
-  empty.parse(req.query);
+  noInput.parse(req.query);
   const profile = profilePatch.parse(req.body);
   const userQuery = {
     where: { id: session.user.id },
@@ -111,7 +110,7 @@ me.delete(
   },
   requireNoBody,
   async (req, res) => {
-    empty.parse(req.query);
+    noInput.parse(req.query);
 
     const session = await getSession(req.headers.cookie);
     if (!session) {

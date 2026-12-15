@@ -8,26 +8,22 @@ import {
   teamSnapshot,
 } from '../../lib/public-team.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
-import {
-  adminTeamMemberWrite,
-  emptyTeamInput,
-  teamMemberParams,
-  teamParams,
-} from '../../schemas/teams.js';
+import { adminTeamMemberWrite, teamMemberParams } from '../../schemas/teams.js';
 import { writeAdminLog } from '../../services/admin-log.js';
 import {
   lockTeamOrThrow,
   removeTeamMember,
 } from '../../services/team-membership.js';
 import { moveTeamMember } from '../../services/team-write.js';
+import { idParams, noInput } from '../../schemas/fields.js';
 
 type AdminResponse = Response<unknown, { adminId: string }>;
 
 export const adminTeamMembers = Router();
 
 adminTeamMembers.post('/:id/members', async (req, res: AdminResponse) => {
-  const { id } = teamParams.parse(req.params);
-  emptyTeamInput.parse(req.query);
+  const { id } = idParams.parse(req.params);
+  noInput.parse(req.query);
   const { userId, deletesTeam } = adminTeamMemberWrite.parse(req.body);
   let team;
   do {
@@ -69,7 +65,7 @@ adminTeamMembers.delete(
   requireNoBody,
   async (req, res: AdminResponse) => {
     const { id, userId } = teamMemberParams.parse(req.params);
-    emptyTeamInput.parse(req.query);
+    noInput.parse(req.query);
     const { email, locale, teamName } = await db.$transaction(async (tx) => {
       const team = await lockTeamOrThrow(tx, id);
       const member = await removeTeamMember(tx, team, userId);

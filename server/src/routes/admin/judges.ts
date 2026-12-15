@@ -3,20 +3,16 @@ import type { Judge, Prisma } from '../../generated/prisma/client.js';
 import { db } from '../../lib/db.js';
 import { AppError } from '../../lib/errors.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
-import {
-  adminJudgesQuery,
-  judgeCreate,
-  judgeParams,
-  judgePatch,
-} from '../../schemas/admin-judges.js';
+import { judgeCreate, judgePatch } from '../../schemas/admin-judges.js';
 import { writeAdminLog } from '../../services/admin-log.js';
+import { idParams, noInput } from '../../schemas/fields.js';
 
 type AdminResponse = Response<unknown, { adminId: string }>;
 
 export const adminJudges = Router();
 
 adminJudges.get('/', requireNoBody, async (req, res) => {
-  adminJudgesQuery.parse(req.query);
+  noInput.parse(req.query);
   const judges = await db.judge.findMany({
     orderBy: [{ name: 'asc' }, { id: 'asc' }],
   });
@@ -24,7 +20,7 @@ adminJudges.get('/', requireNoBody, async (req, res) => {
 });
 
 adminJudges.post('/', async (req, res: AdminResponse) => {
-  adminJudgesQuery.parse(req.query);
+  noInput.parse(req.query);
   const data = judgeCreate.parse(req.body);
   const judge = await db.$transaction(async (tx) => {
     const created = await tx.judge.create({ data });
@@ -42,8 +38,8 @@ adminJudges.post('/', async (req, res: AdminResponse) => {
 });
 
 adminJudges.patch('/:id', async (req, res: AdminResponse) => {
-  adminJudgesQuery.parse(req.query);
-  const { id } = judgeParams.parse(req.params);
+  noInput.parse(req.query);
+  const { id } = idParams.parse(req.params);
   const patch = judgePatch.parse(req.body);
   const judge = await db.$transaction(async (tx) => {
     const before = await lockJudge(tx, id);
@@ -62,8 +58,8 @@ adminJudges.patch('/:id', async (req, res: AdminResponse) => {
 });
 
 adminJudges.delete('/:id', requireNoBody, async (req, res: AdminResponse) => {
-  adminJudgesQuery.parse(req.query);
-  const { id } = judgeParams.parse(req.params);
+  noInput.parse(req.query);
+  const { id } = idParams.parse(req.params);
   await db.$transaction(async (tx) => {
     const before = await lockJudge(tx, id);
     await tx.judge.delete({ where: { id } });

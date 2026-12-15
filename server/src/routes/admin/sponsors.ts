@@ -3,13 +3,9 @@ import type { Prisma, Sponsor } from '../../generated/prisma/client.js';
 import { db } from '../../lib/db.js';
 import { AppError } from '../../lib/errors.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
-import {
-  sponsorCreate,
-  sponsorParams,
-  sponsorPatch,
-  sponsorsQuery,
-} from '../../schemas/sponsors.js';
+import { sponsorCreate, sponsorPatch } from '../../schemas/sponsors.js';
 import { writeAdminLog } from '../../services/admin-log.js';
+import { idParams, noInput } from '../../schemas/fields.js';
 
 const sponsorSelect = {
   id: true,
@@ -23,7 +19,7 @@ const sponsorSelect = {
 export const adminSponsors = Router();
 
 adminSponsors.get('/', requireNoBody, async (req, res) => {
-  sponsorsQuery.parse(req.query);
+  noInput.parse(req.query);
   const sponsors = await db.sponsor.findMany({
     select: sponsorSelect,
     orderBy: [{ tier: 'asc' }, { name: 'asc' }, { id: 'asc' }],
@@ -34,7 +30,7 @@ adminSponsors.get('/', requireNoBody, async (req, res) => {
 adminSponsors.post(
   '/',
   async (req, res: Response<unknown, { adminId: string }>) => {
-    sponsorsQuery.parse(req.query);
+    noInput.parse(req.query);
     const data = sponsorCreate.parse(req.body);
     const { adminId } = res.locals;
     const sponsor = await db.$transaction(async (tx) => {
@@ -56,8 +52,8 @@ adminSponsors.post(
 adminSponsors.patch(
   '/:id',
   async (req, res: Response<unknown, { adminId: string }>) => {
-    sponsorsQuery.parse(req.query);
-    const { id } = sponsorParams.parse(req.params);
+    noInput.parse(req.query);
+    const { id } = idParams.parse(req.params);
     const patch = sponsorPatch.parse(req.body);
     const { adminId } = res.locals;
     const sponsor = await db.$transaction(async (tx) => {
@@ -85,8 +81,8 @@ adminSponsors.delete(
   '/:id',
   requireNoBody,
   async (req, res: Response<unknown, { adminId: string }>) => {
-    sponsorsQuery.parse(req.query);
-    const { id } = sponsorParams.parse(req.params);
+    noInput.parse(req.query);
+    const { id } = idParams.parse(req.params);
     const { adminId } = res.locals;
     await db.$transaction(async (tx) => {
       const previous = await lockSponsor(tx, id);

@@ -1,8 +1,6 @@
 import { z } from 'zod';
 import { id, multilineText, text } from './fields.js';
 
-export const resultsQuery = z.strictObject({});
-export const resultParams = z.strictObject({ id });
 export const resultCreate = z.strictObject({
   teamId: id,
   place: z.int32().min(1).nullish(),

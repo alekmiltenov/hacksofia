@@ -20,8 +20,7 @@ import {
   requireTeamUser,
   type TeamUserLocals,
 } from '../lib/require-team-user.js';
-import { invitationParams, invitationWrite } from '../schemas/invitations.js';
-import { emptyTeamInput, teamParams } from '../schemas/teams.js';
+import { idParams, noInput, userIdInput } from '../schemas/fields.js';
 import { lockPendingInvitation } from '../services/invitations.js';
 import {
   joinTeam,
@@ -40,10 +39,10 @@ invitations.post(
   authenticateTeamUser,
   limitInvitationsPerUser,
   async (req, res: Response<unknown, TeamUserLocals>) => {
-    const { id } = teamParams.parse(req.params);
-    emptyTeamInput.parse(req.query);
+    const { id } = idParams.parse(req.params);
+    noInput.parse(req.query);
     const { userId: leaderId } = res.locals;
-    const { userId } = invitationWrite.parse(req.body);
+    const { userId } = userIdInput.parse(req.body);
 
     const { invitation, invitee, teamName } = await db.$transaction(
       async (tx) => {
@@ -101,8 +100,8 @@ invitations.post(
 
 invitations.get('/teams/:id/invitations', requireNoBody, async (req, res) => {
   res.set('Cache-Control', 'no-store');
-  const { id } = teamParams.parse(req.params);
-  emptyTeamInput.parse(req.query);
+  const { id } = idParams.parse(req.params);
+  noInput.parse(req.query);
   const session = await getSession(req.headers.cookie);
   if (!session)
     throw new AppError(401, 'not_logged_in', 'Sign in to view invitations.');
@@ -138,8 +137,8 @@ const answerInvitation =
   (isAccepted: boolean): RequestHandler =>
   async (req, res) => {
     res.set('Cache-Control', 'no-store');
-    const { id } = invitationParams.parse(req.params);
-    emptyTeamInput.parse(req.query);
+    const { id } = idParams.parse(req.params);
+    noInput.parse(req.query);
     const userId = await requireTeamUser(req);
 
     const { team, joinedTeam, leader, name } = await db.$transaction(
@@ -209,8 +208,8 @@ invitations.post(
   requireNoBody,
   async (req, res) => {
     res.set('Cache-Control', 'no-store');
-    const { id } = invitationParams.parse(req.params);
-    emptyTeamInput.parse(req.query);
+    const { id } = idParams.parse(req.params);
+    noInput.parse(req.query);
     const leaderId = await requireTeamUser(req);
 
     await db.$transaction(async (tx) => {

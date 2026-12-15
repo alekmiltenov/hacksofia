@@ -15,7 +15,7 @@ import {
   requireTeamUser,
   type TeamUserLocals,
 } from '../lib/require-team-user.js';
-import { emptyTeamInput, teamParams } from '../schemas/teams.js';
+import { idParams, noInput } from '../schemas/fields.js';
 import {
   createJoinRequest,
   resolveJoinRequest,
@@ -34,8 +34,8 @@ joinRequests.post(
   authenticateTeamUser,
   limitJoinRequestsPerUser,
   async (req, res: Response<unknown, TeamUserLocals>) => {
-    const { id } = teamParams.parse(req.params);
-    emptyTeamInput.parse(req.query);
+    const { id } = idParams.parse(req.params);
+    noInput.parse(req.query);
     const { userId } = res.locals;
 
     const { joinRequest, leader, team } = await createJoinRequest(id, userId);
@@ -60,8 +60,8 @@ joinRequests.get(
   requireNoBody,
   async (req, res) => {
     res.set('Cache-Control', 'no-store');
-    const { id } = teamParams.parse(req.params);
-    emptyTeamInput.parse(req.query);
+    const { id } = idParams.parse(req.params);
+    noInput.parse(req.query);
     const session = await getSession(req.headers.cookie);
     if (!session)
       throw new AppError(
@@ -108,8 +108,8 @@ for (const [action, status] of [
     requireNoBody,
     async (req, res) => {
       res.set('Cache-Control', 'no-store');
-      const { id } = teamParams.parse(req.params);
-      emptyTeamInput.parse(req.query);
+      const { id } = idParams.parse(req.params);
+      noInput.parse(req.query);
       const userId = await requireTeamUser(req);
 
       const notification = await resolveJoinRequest(id, userId, status);

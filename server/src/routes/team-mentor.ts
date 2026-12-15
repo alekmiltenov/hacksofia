@@ -3,19 +3,16 @@ import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import { publicTeamSelect, serializePublicTeam } from '../lib/public-team.js';
 import { requireTeamUser } from '../lib/require-team-user.js';
-import {
-  emptyTeamInput,
-  teamMentorWrite,
-  teamParams,
-} from '../schemas/teams.js';
+import { idParams, noInput } from '../schemas/fields.js';
+import { teamMentorWrite } from '../schemas/teams.js';
 import { lockMentor } from '../services/mentor-lock.js';
 import { lockLeaderTeam } from '../services/team-membership.js';
 import { requireMentorSpot } from '../services/team-mentor.js';
 
 export const selectMentor: RequestHandler = async (req, res) => {
   res.set('Cache-Control', 'no-store');
-  const { id } = teamParams.parse(req.params);
-  emptyTeamInput.parse(req.query);
+  const { id } = idParams.parse(req.params);
+  noInput.parse(req.query);
   const leaderId = await requireTeamUser(req);
   const { mentorId } = teamMentorWrite.parse(req.body);
 

@@ -16,6 +16,7 @@ import {
 import { createRateLimiter } from '../lib/rate-limit.js';
 import { requireNoBody } from '../lib/require-no-body.js';
 import { requireSiteOrigin } from '../lib/require-site-origin.js';
+import { noInput } from '../schemas/fields.js';
 import { locale } from '../schemas/profile.js';
 import { verifyTurnstile } from '../lib/turnstile.js';
 
@@ -27,7 +28,6 @@ const signInRequest = z.strictObject({
 const linkToken = z.strictObject({
   token: z.string().regex(/^[A-Za-z]{32}$/),
 });
-const emptyQuery = z.strictObject({});
 
 type SignInLocals = Pick<z.infer<typeof signInRequest>, 'email' | 'locale'>;
 
@@ -49,7 +49,7 @@ const validateSignIn: RequestHandler<
   SignInLocals
 > = async (req, res, next) => {
   res.set('Cache-Control', 'no-store');
-  emptyQuery.parse(req.query);
+  noInput.parse(req.query);
   if (!req.is('application/json')) {
     throw new AppError(400, 'validation_failed', 'The body must be JSON.');
   }
@@ -108,7 +108,7 @@ emailSignIn.post(
   limitVerification,
   setCallbackHeaders,
   async (req, res) => {
-    emptyQuery.parse(req.query);
+    noInput.parse(req.query);
     if (!req.is('application/json')) {
       throw new AppError(400, 'validation_failed', 'The body must be JSON.');
     }

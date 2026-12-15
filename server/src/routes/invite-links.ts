@@ -6,11 +6,8 @@ import { publicTeamSelect, serializePublicTeam } from '../lib/public-team.js';
 import { createRateLimiter } from '../lib/rate-limit.js';
 import { requireNoBody } from '../lib/require-no-body.js';
 import { requireTeamUser } from '../lib/require-team-user.js';
-import {
-  emptyTeamInput,
-  inviteLinkParams,
-  teamParams,
-} from '../schemas/teams.js';
+import { idParams, noInput } from '../schemas/fields.js';
+import { inviteLinkParams } from '../schemas/teams.js';
 import { joinTeam, lockLeaderTeam } from '../services/team-membership.js';
 
 export const inviteLinks = Router();
@@ -24,7 +21,7 @@ inviteLinks.post(
   async (req, res) => {
     res.set('Cache-Control', 'no-store');
     const { token } = inviteLinkParams.parse(req.params);
-    emptyTeamInput.parse(req.query);
+    noInput.parse(req.query);
     const userId = await requireTeamUser(req);
 
     const team = await db.$transaction(async (tx) => {
@@ -55,8 +52,8 @@ inviteLinks.post(
   requireNoBody,
   async (req, res) => {
     res.set('Cache-Control', 'no-store');
-    const { id } = teamParams.parse(req.params);
-    emptyTeamInput.parse(req.query);
+    const { id } = idParams.parse(req.params);
+    noInput.parse(req.query);
     const leaderId = await requireTeamUser(req);
     const invite = await db.$transaction(async (tx) => {
       await lockLeaderTeam(tx, id, leaderId, 'reset the invite link');

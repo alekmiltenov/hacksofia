@@ -3,19 +3,16 @@ import { Prisma, type Settings } from '../../generated/prisma/client.js';
 import { db } from '../../lib/db.js';
 import { AppError } from '../../lib/errors.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
-import {
-  settingsDefaults,
-  settingsPatch,
-  settingsQuery,
-} from '../../schemas/settings.js';
+import { settingsDefaults, settingsPatch } from '../../schemas/settings.js';
 import { writeAdminLog } from '../../services/admin-log.js';
+import { noInput } from '../../schemas/fields.js';
 
 const SETTINGS_ID = 1;
 
 export const adminSettings = Router();
 
 adminSettings.get('/', requireNoBody, async (req, res) => {
-  settingsQuery.parse(req.query);
+  noInput.parse(req.query);
   const row = await db.settings.findUnique({
     where: { id: SETTINGS_ID },
     omit: { id: true },
@@ -26,7 +23,7 @@ adminSettings.get('/', requireNoBody, async (req, res) => {
 adminSettings.patch(
   '/',
   async (req, res: Response<unknown, { adminId: string }>) => {
-    settingsQuery.parse(req.query);
+    noInput.parse(req.query);
     const patch = settingsPatch.parse(req.body);
     const { adminId } = res.locals;
     const settings = await db.$transaction(

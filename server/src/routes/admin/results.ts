@@ -5,17 +5,16 @@ import { AppError } from '../../lib/errors.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
 import {
   resultCreate,
-  resultParams,
   resultPatch,
   resultsOrder,
-  resultsQuery,
 } from '../../schemas/results.js';
 import { writeAdminLog } from '../../services/admin-log.js';
+import { idParams, noInput } from '../../schemas/fields.js';
 
 export const adminResults = Router();
 
 adminResults.get('/', requireNoBody, async (req, res) => {
-  resultsQuery.parse(req.query);
+  noInput.parse(req.query);
   const results = await db.result.findMany({
     orderBy: [{ order: 'asc' }, { id: 'asc' }],
   });
@@ -25,7 +24,7 @@ adminResults.get('/', requireNoBody, async (req, res) => {
 adminResults.post(
   '/',
   async (req, res: Response<unknown, { adminId: string }>) => {
-    resultsQuery.parse(req.query);
+    noInput.parse(req.query);
     const resultInput = resultCreate.parse(req.body);
     const result = await db.$transaction(async (tx) => {
       await requireTeam(tx, resultInput.teamId);
@@ -47,7 +46,7 @@ adminResults.post(
 adminResults.put(
   '/order',
   async (req, res: Response<unknown, { adminId: string }>) => {
-    resultsQuery.parse(req.query);
+    noInput.parse(req.query);
     const { resultIds } = resultsOrder.parse(req.body);
     await db.$transaction(async (tx) => {
       // Blocks other result writes, so the list below is the one being replaced.
@@ -88,8 +87,8 @@ adminResults.put(
 adminResults.patch(
   '/:id',
   async (req, res: Response<unknown, { adminId: string }>) => {
-    resultsQuery.parse(req.query);
-    const { id } = resultParams.parse(req.params);
+    noInput.parse(req.query);
+    const { id } = idParams.parse(req.params);
     const patch = resultPatch.parse(req.body);
     const result = await db.$transaction(async (tx) => {
       if (patch.teamId !== undefined) {
@@ -115,8 +114,8 @@ adminResults.delete(
   '/:id',
   requireNoBody,
   async (req, res: Response<unknown, { adminId: string }>) => {
-    resultsQuery.parse(req.query);
-    const { id } = resultParams.parse(req.params);
+    noInput.parse(req.query);
+    const { id } = idParams.parse(req.params);
     await db.$transaction(async (tx) => {
       const before = await lockResult(tx, id);
       await tx.result.delete({ where: { id } });

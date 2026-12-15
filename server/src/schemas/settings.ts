@@ -2,8 +2,6 @@ import { z } from 'zod';
 import type { Settings } from '../generated/prisma/client.js';
 import { httpsUrl, text } from './fields.js';
 
-export const settingsQuery = z.strictObject({});
-
 const nullableDate = z.iso
   .datetime({ offset: true })
   .transform((value) => new Date(value))

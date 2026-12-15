@@ -7,7 +7,8 @@ import {
   serializePublicProfile,
 } from '../lib/public-profile.js';
 import { requireNoBody } from '../lib/require-no-body.js';
-import { peopleQuery, personParams, personQuery } from '../schemas/people.js';
+import { idParams, noInput } from '../schemas/fields.js';
+import { peopleQuery } from '../schemas/people.js';
 import { isProfileComplete } from '../schemas/profile.js';
 
 export const people = Router();
@@ -36,8 +37,8 @@ people.get('/', requireNoBody, async (req, res) => {
 });
 
 people.get('/:id', requireNoBody, async (req, res) => {
-  const { id } = personParams.parse(req.params);
-  personQuery.parse(req.query);
+  const { id } = idParams.parse(req.params);
+  noInput.parse(req.query);
   const user = await db.user.findUnique({
     where: { id },
     select: publicProfileSelect,

@@ -1,23 +1,22 @@
 import { Router } from 'express';
-import { z } from 'zod';
 import { auth, getSession } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import { requireSiteOrigin } from '../lib/require-site-origin.js';
+import { noInput } from '../schemas/fields.js';
 
 export const authRoutes = Router();
-const empty = z.strictObject({});
 
 authRoutes.post('/auth/sign-out', async (req, res) => {
   res.set('Cache-Control', 'no-store');
-  empty.parse(req.query);
+  noInput.parse(req.query);
   if (
     req.body === undefined &&
     (Number(req.get('Content-Length')) > 0 || req.get('Transfer-Encoding'))
   ) {
     throw new AppError(400, 'validation_failed', 'The body must be JSON.');
   }
-  empty.optional().parse(req.body);
+  noInput.optional().parse(req.body);
 
   const cookie = req.headers.cookie;
   if (!cookie) return res.json({ success: true });

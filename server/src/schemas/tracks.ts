@@ -1,8 +1,5 @@
 import { z } from 'zod';
-import { id, text } from './fields.js';
-
-export const tracksQuery = z.strictObject({});
-export const trackParams = z.strictObject({ id });
+import { text } from './fields.js';
 
 export const trackCreate = z.strictObject({
   nameBg: text(1, 60),
