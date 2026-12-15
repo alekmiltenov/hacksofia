@@ -114,6 +114,11 @@ export const judgesApi = contentList('judges');
 export const sponsorsApi = contentList('sponsors');
 export const resultsApi = contentList('results'); // listed in leaderboard order
 
+/** Saves the order of all results in one request; results is the whole list, in its new order. */
+export function reorderResults(results) {
+  return request('/admin/results/order', { method: 'PUT', body: { resultIds: results.map((result) => result.id) } });
+}
+
 /** Every admin change, newest first. */
 export async function listLogEntries() {
   return (await request(PATHS.log)).entries;

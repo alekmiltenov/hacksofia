@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { listTeams, resultsApi } from '../../api/adminApi.js';
+import { listTeams, reorderResults, resultsApi } from '../../api/adminApi.js';
 import { localized } from '../../i18n/format.js';
 import Field from '../../ui/Field.jsx';
 import Select from '../../ui/Select.jsx';
@@ -61,7 +61,7 @@ export default function AdminResultsPage() {
         save={saveResult}
         remove={resultsApi.remove}
         dialogSize="l"
-        reorder={saveOrder}
+        reorder={reorderResults}
       />
       <ResultsPublishing />
     </TeamsContext.Provider>
@@ -112,11 +112,4 @@ function saveResult(values, result) {
     // An edit sends it only when changed here: the form's copy can be from before a move that was still saving
     ...(order !== result?.order && { order }),
   });
-}
-
-// Numbers them all from 1: swapping two orders would do nothing for results that share one
-async function saveOrder(results) {
-  for (const [index, result] of results.entries()) {
-    if (result.order !== index + 1) await resultsApi.save(result, { order: index + 1 });
-  }
 }
