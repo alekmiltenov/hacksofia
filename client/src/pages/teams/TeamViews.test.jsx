@@ -52,10 +52,10 @@ describe('TeamViews', () => {
     const card = (await screen.findByRole('link', { name: 'Ana Petrova' })).closest('li');
     expect(within(card).getByRole('link', { name: 'Ana Petrova' })).toHaveAttribute('href', '/hackers/ana');
     expect(within(card).getByRole('link', { name: 'GitHub: @ana-p' })).toHaveAttribute('href', 'https://github.com/ana-p');
-    expect(card).toHaveTextContent(`First Language School · ${i18n.t('people.schoolGrade', { grade: '10' })}`);
+    expect(card).toHaveTextContent(`First Language School · ${i18n.t('grades.school', { grade: '10' })}`);
     expect(card).toHaveTextContent(i18n.t('skills.design'));
     expect(card).toHaveTextContent('I draw.');
-    expect(screen.getByRole('link', { name: 'Boris Kolev' }).closest('li')).toHaveTextContent(i18n.t('badge.universityYear', { year: '2' }));
+    expect(screen.getByRole('link', { name: 'Boris Kolev' }).closest('li')).toHaveTextContent(i18n.t('grades.university', { year: '2' }));
   });
 
   it('filters by skill and searches by name or school', async () => {

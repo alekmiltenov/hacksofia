@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addTeamMember } from '../../api/adminApi.js';
-import { personName, skillName } from '../../i18n/format.js';
+import { gradeName, personName, skillName } from '../../i18n/format.js';
 import Badge from '../../ui/Badge.jsx';
 import Button from '../../ui/Button.jsx';
 import Card from '../../ui/Card.jsx';
@@ -85,7 +85,7 @@ function TeamlessPerson({ person, teams, onChanged }) {
     }
   }
 
-  const details = [person.email, gradeLabel(t, person.grade), person.school].filter(Boolean).join(' · ');
+  const details = [person.email, gradeName(person.grade), person.school].filter(Boolean).join(' · ');
   return (
     <Card as="li" className="admin__card">
       <h4 className="admin__card-title">{personName(person)}</h4>
@@ -100,10 +100,4 @@ function TeamlessPerson({ person, teams, onChanged }) {
       </div>
     </Card>
   );
-}
-
-// '8'–'12' are school grades, 'uni1'–'uni6' university years (AGENTS.md §6); null until the profile has one
-function gradeLabel(t, grade) {
-  if (!grade) return '';
-  return grade.startsWith('uni') ? t('admin.teams.universityYear', { year: grade.slice(3) }) : t('admin.teams.schoolGrade', { grade });
 }

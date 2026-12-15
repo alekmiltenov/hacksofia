@@ -270,7 +270,6 @@
     "noTeam": "NO TEAM YET",
     "school": "SCHOOL",
     "grade": "GRADE",
-    "universityYear": "University, year {{year}}",
     "seeTeam": "SEE {{name}} →",
     "findTeam": "FIND A TEAM →",
     "inTeam": "IN TEAM · {{name}}",
@@ -463,6 +462,10 @@
     "security": "Security",
     "business": "Business"
   },
+  "grades": {
+    "school": "Grade {{grade}}",
+    "university": "University, year {{year}}"
+  },
   "signInConfirm": {
     "loading": "Checking your sign-in link…",
     "eyebrow": "SIGN IN",
@@ -521,8 +524,6 @@
       "lengthHint": "{{min}}–{{max}} characters",
       "countHint": "Optional · {{count}} of {{max}} characters",
       "gradePlaceholder": "Choose your grade",
-      "schoolGrade": "Grade {{grade}}",
-      "universityYear": "University, year {{year}}",
       "githubHint": "Optional. Just the username, like ana-petrova.",
       "skillsHint": "Pick at least one.",
       "emailHint": "You sign in with it. Only the organizers can change it.",
@@ -1061,9 +1062,7 @@
       },
       "skills": "Skills",
       "moveInto": "Put in a team",
-      "chooseTeam": "Choose a team",
-      "schoolGrade": "Grade {{grade}}",
-      "universityYear": "University, year {{year}}"
+      "chooseTeam": "Choose a team"
     },
     "tracks": {
       "title": "Tracks",
@@ -1194,7 +1193,6 @@
     "search": "Search by name or school",
     "skill": "Skill",
     "allSkills": "All skills",
-    "schoolGrade": "Grade {{grade}}",
     "you": "YOU",
     "loading": "Loading people…",
     "loadFailed": "Couldn’t load the people.",

@@ -87,7 +87,7 @@ export default function ProfileForm({ user, form, onChange }) {
             <TextInput name="school" value={form.school} onChange={update('school')} autoComplete="organization" />
           </Field>
           <Field {...props('grade')} required>
-            <Select name="grade" options={gradeOptions(t)} placeholder={t('account.profile.gradePlaceholder')} value={form.grade} onChange={update('grade')} />
+            <Select name="grade" options={gradeOptions()} placeholder={t('account.profile.gradePlaceholder')} value={form.grade} onChange={update('grade')} />
           </Field>
           <Field {...props('github')} hint={t('account.profile.githubHint')}>
             <TextInput name="github" value={form.github} onChange={update('github')} autoComplete="off" spellCheck={false} />
