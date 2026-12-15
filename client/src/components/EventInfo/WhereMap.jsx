@@ -6,7 +6,9 @@ import { useTheme } from '../../hooks/useTheme.jsx';
 import { localized } from '../../i18n/format.js';
 import { prefersReducedMotion } from '../../utils/seeded.js';
 import { buildPhotoCache } from './fortPhoto.js';
-import { CAPTIONS, LOOP_END, STILL_TIME, captionAt, dotPattern, drawFrame, photoHoldEnd } from './whereRenderer.js';
+import { drawFrame } from './whereRenderer.js';
+import { dotPattern } from './whereMapDraw.js';
+import { CAPTIONS, LOOP_END, STILL_TIME, captionAt, photoHoldEnd } from './whereTimeline.js';
 import './WhereMap.css';
 
 function readColours(el) {
