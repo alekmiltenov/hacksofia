@@ -72,6 +72,12 @@ it('names targets from the accounts, then from the newest snapshot, and falls ba
   expect(targetLabel({ targetType: 'leaderboard', targetId: 'results' }, names)).toBe('Leaderboard');
 });
 
+it('names a result from its English award when the Bulgarian one is empty', () => {
+  const entry = { targetType: 'result', targetId: 'r1', before: null, after: { awardBg: null, awardEn: 'Best idea' } };
+
+  expect(targetLabel(entry, namesById([entry], []))).toBe('Result · Best idea');
+});
+
 // What the server leaves of the entries about a deleted account (server/API.md)
 const erasedEdit = {
   targetType: 'user',
