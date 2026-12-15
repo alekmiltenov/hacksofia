@@ -4,11 +4,7 @@ import { getRole } from '../../lib/auth.js';
 import { db } from '../../lib/db.js';
 import { AppError } from '../../lib/errors.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
-import {
-  adminAdminGrant,
-  adminAdminParams,
-  adminAdminsQuery,
-} from '../../schemas/admin-admins.js';
+import { noInput, userIdInput } from '../../schemas/fields.js';
 import { writeAdminLog } from '../../services/admin-log.js';
 import { lockUser } from '../../services/team-membership.js';
 
@@ -31,7 +27,7 @@ adminAdmins.get(
   '/',
   requireNoBody,
   async (req, res: Response<unknown, { adminId: string }>) => {
-    adminAdminsQuery.parse(req.query);
+    noInput.parse(req.query);
     const admins = await db.user.findMany({
       where: {
         OR: [{ role: 'admin' }, { id: res.locals.adminId }],
@@ -51,8 +47,8 @@ adminAdmins.get(
 adminAdmins.post(
   '/',
   async (req, res: Response<unknown, { adminId: string }>) => {
-    adminAdminsQuery.parse(req.query);
-    const { userId } = adminAdminGrant.parse(req.body);
+    noInput.parse(req.query);
+    const { userId } = userIdInput.parse(req.body);
     const { adminId } = res.locals;
 
     const admin = await db.$transaction(
@@ -88,8 +84,8 @@ adminAdmins.delete(
   '/:userId',
   requireNoBody,
   async (req, res: Response<unknown, { adminId: string }>) => {
-    adminAdminsQuery.parse(req.query);
-    const { userId } = adminAdminParams.parse(req.params);
+    noInput.parse(req.query);
+    const { userId } = userIdInput.parse(req.params);
     const { adminId } = res.locals;
 
     await db.$transaction(

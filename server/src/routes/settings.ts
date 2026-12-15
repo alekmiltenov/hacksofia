@@ -2,12 +2,13 @@ import { Router } from 'express';
 import { isGoogleSignInEnabled } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { requireNoBody } from '../lib/require-no-body.js';
-import { settingsDefaults, settingsQuery } from '../schemas/settings.js';
+import { noInput } from '../schemas/fields.js';
+import { settingsDefaults } from '../schemas/settings.js';
 
 export const settings = Router();
 
 settings.get('/', requireNoBody, async (req, res) => {
-  settingsQuery.parse(req.query);
+  noInput.parse(req.query);
   const row = await db.settings.findUnique({
     where: { id: 1 },
     omit: { id: true },

@@ -35,7 +35,6 @@ describe('GET /api/judges', () => {
             bioBg: 'Биография',
             bioEn: 'Bio',
             photoUrl: 'https://example.com/ada.png',
-            isVisible: true,
           },
           {
             id: zed.id,
@@ -44,7 +43,6 @@ describe('GET /api/judges', () => {
             bioBg: null,
             bioEn: null,
             photoUrl: null,
-            isVisible: true,
           },
         ],
       });

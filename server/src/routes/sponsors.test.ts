@@ -37,7 +37,6 @@ describe('GET /api/sponsors', () => {
             tier: 'alpha',
             logoUrl: 'https://example.com/acme.png',
             websiteUrl: 'https://example.com',
-            isVisible: true,
           },
           {
             id: bare.id,
@@ -45,7 +44,6 @@ describe('GET /api/sponsors', () => {
             tier: 'beta',
             logoUrl: null,
             websiteUrl: null,
-            isVisible: true,
           },
         ],
       });

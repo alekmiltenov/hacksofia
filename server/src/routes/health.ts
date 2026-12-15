@@ -1,14 +1,13 @@
 import { Router } from 'express';
-import { z } from 'zod';
 import { healthDb } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import { requireNoBody } from '../lib/require-no-body.js';
+import { noInput } from '../schemas/fields.js';
 
 export const health = Router();
-const healthQuery = z.strictObject({});
 
 health.get('/health', requireNoBody, async (req, res) => {
-  healthQuery.parse(req.query);
+  noInput.parse(req.query);
   try {
     await healthDb.$queryRaw`SELECT 1`;
   } catch {

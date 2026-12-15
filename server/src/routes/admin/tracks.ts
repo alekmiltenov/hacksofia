@@ -3,12 +3,8 @@ import type { Prisma } from '../../generated/prisma/client.js';
 import { db } from '../../lib/db.js';
 import { AppError } from '../../lib/errors.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
-import {
-  trackCreate,
-  trackParams,
-  trackPatch,
-  tracksQuery,
-} from '../../schemas/tracks.js';
+import { idParams, noInput } from '../../schemas/fields.js';
+import { trackCreate, trackPatch } from '../../schemas/tracks.js';
 import { writeAdminLog } from '../../services/admin-log.js';
 
 const trackSelect = { id: true, nameBg: true, nameEn: true } as const;
@@ -17,7 +13,7 @@ type TrackRow = { id: string; nameBg: string; nameEn: string | null };
 export const adminTracks = Router();
 
 adminTracks.get('/', requireNoBody, async (req, res) => {
-  tracksQuery.parse(req.query);
+  noInput.parse(req.query);
   const tracks = await db.track.findMany({
     select: trackSelect,
     orderBy: [{ nameBg: 'asc' }, { id: 'asc' }],
@@ -28,7 +24,7 @@ adminTracks.get('/', requireNoBody, async (req, res) => {
 adminTracks.post(
   '/',
   async (req, res: Response<unknown, { adminId: string }>) => {
-    tracksQuery.parse(req.query);
+    noInput.parse(req.query);
     const input = trackCreate.parse(req.body);
     const { adminId } = res.locals;
     const track = await db.$transaction(async (tx) => {
@@ -56,8 +52,8 @@ adminTracks.post(
 adminTracks.patch(
   '/:id',
   async (req, res: Response<unknown, { adminId: string }>) => {
-    const { id } = trackParams.parse(req.params);
-    tracksQuery.parse(req.query);
+    const { id } = idParams.parse(req.params);
+    noInput.parse(req.query);
     const patch = trackPatch.parse(req.body);
     const { adminId } = res.locals;
     const track = await db.$transaction(async (tx) => {
@@ -85,8 +81,8 @@ adminTracks.delete(
   '/:id',
   requireNoBody,
   async (req, res: Response<unknown, { adminId: string }>) => {
-    const { id } = trackParams.parse(req.params);
-    tracksQuery.parse(req.query);
+    const { id } = idParams.parse(req.params);
+    noInput.parse(req.query);
     const { adminId } = res.locals;
     await db.$transaction(async (tx) => {
       const previous = await lockTrack(tx, id);

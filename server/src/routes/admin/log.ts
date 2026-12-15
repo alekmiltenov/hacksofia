@@ -1,14 +1,12 @@
 import { Router } from 'express';
-import { z } from 'zod';
 import { db } from '../../lib/db.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
-
-const logQuery = z.strictObject({});
+import { noInput } from '../../schemas/fields.js';
 
 export const adminLog = Router();
 
 adminLog.get('/', requireNoBody, async (req, res) => {
-  logQuery.parse(req.query);
+  noInput.parse(req.query);
   const entries = await db.adminLog.findMany({
     orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
   });

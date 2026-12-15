@@ -1,12 +1,12 @@
 import { Router } from 'express';
 import { db } from '../lib/db.js';
 import { requireNoBody } from '../lib/require-no-body.js';
-import { sponsorsQuery } from '../schemas/sponsors.js';
+import { noInput } from '../schemas/fields.js';
 
 export const sponsors = Router();
 
 sponsors.get('/', requireNoBody, async (req, res) => {
-  sponsorsQuery.parse(req.query);
+  noInput.parse(req.query);
   const rows = await db.sponsor.findMany({
     where: { isVisible: true },
     select: {
@@ -15,7 +15,6 @@ sponsors.get('/', requireNoBody, async (req, res) => {
       tier: true,
       logoUrl: true,
       websiteUrl: true,
-      isVisible: true,
     },
     orderBy: [{ tier: 'asc' }, { name: 'asc' }, { id: 'asc' }],
   });

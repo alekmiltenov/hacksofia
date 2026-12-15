@@ -48,7 +48,6 @@ describe('GET /api/mentors', () => {
             contact: 'Discord: @ada',
             photoUrl: 'https://example.com/ada.png',
             maxTeams: 3,
-            isVisible: true,
             freeSpots: 3,
           },
           {
@@ -62,7 +61,6 @@ describe('GET /api/mentors', () => {
             contact: null,
             photoUrl: null,
             maxTeams: 1,
-            isVisible: true,
             freeSpots: 1,
           },
         ],

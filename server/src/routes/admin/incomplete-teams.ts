@@ -3,12 +3,12 @@ import type { Prisma } from '../../generated/prisma/client.js';
 import { isMasterAdminEmail } from '../../lib/auth.js';
 import { db } from '../../lib/db.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
-import { emptyTeamInput } from '../../schemas/teams.js';
+import { noInput } from '../../schemas/fields.js';
 
 export const adminIncompleteTeams = Router();
 
 adminIncompleteTeams.get('/', requireNoBody, async (req, res) => {
-  emptyTeamInput.parse(req.query);
+  noInput.parse(req.query);
   const { teams, teamlessParticipants } = await db.$transaction(
     async (tx) => {
       const teams = await getIncompleteTeams(tx);

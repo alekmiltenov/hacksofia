@@ -2,6 +2,10 @@ import { z } from 'zod';
 
 export const id = z.string().regex(/^[A-Za-z0-9_-]+$/);
 
+export const noInput = z.strictObject({});
+export const idParams = z.strictObject({ id });
+export const userIdInput = z.strictObject({ userId: id });
+
 // Postgres rejects NUL, and lone surrogates would be stored altered.
 const cleanText = z
   .string()
