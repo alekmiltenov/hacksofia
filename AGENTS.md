@@ -204,7 +204,7 @@ Mentors, judges and sponsors have **no accounts**: they're lists admins manage.
 - Deleting a team deletes its project, its leaderboard results and pending requests/invitations; members become teamless.
 - The team's leader must always be one of its members.
 
-**Teams under 2:** admins match people from the admin area (section 12).
+**Teams under 2:** admins match people from the admin area (section 9).
 
 ---
 
@@ -261,7 +261,7 @@ All under `/api`. JSON in and out, camelCase fields. Lists return everything (no
 
 ### Endpoints
 
-Exact auth paths follow the auth library; document them in `API.md`.
+The paths for signing in and out are in `server/API.md`.
 
 **Me**
 - `GET /api/me`: current user with private fields, their team, and their pending requests and invitations. Returns `{ "user": null }` when logged out.
