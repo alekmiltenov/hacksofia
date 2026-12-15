@@ -17,11 +17,7 @@ const content = {
 
 vi.mock('../hooks/useEventContent.jsx', () => ({ useEventContent: () => content }));
 
-// the marquee watches the screen, which jsdom lacks
-beforeAll(() => {
-  globalThis.IntersectionObserver = class { observe() {} disconnect() {} };
-  return i18n.changeLanguage('en');
-});
+beforeAll(() => i18n.changeLanguage('en'));
 
 it('links a sponsor and a partner to their websites, once for the keyboard', () => {
   render(<Sponsors />);
