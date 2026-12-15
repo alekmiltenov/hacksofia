@@ -19,6 +19,10 @@ const VIEWS = [
   { t: 12.4, c: PLACES.fort, s: 5000 },
   { t: 14.2, ...START },
 ];
+// A pin drops in over PIN_DROP_LENGTH and shrinks away over PIN_OUT_LENGTH after `hide`.
+// The first two leave 90% of the way through the 1.6 s zoom that follows them.
+export const PIN_DROP_LENGTH = 0.6;
+export const PIN_OUT_LENGTH = 0.18;
 export const PINS = [
   { t: 1.4, hide: 1.9 + 0.9 * 1.6, at: PLACES.bulgaria, label: 'bulgaria' },
   { t: 3.5, hide: 4.0 + 0.9 * 1.6, at: PLACES.sofia, label: 'sofia' },

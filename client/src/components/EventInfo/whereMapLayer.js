@@ -12,6 +12,8 @@ const SPHERE = { type: 'Sphere' };
 const BULGARIA_GEO = BULGARIA.map((coordinates) => ({ type: 'Polygon', coordinates }));
 
 const ramp = (v, from, to) => clamp((v - from) / (to - from));
+// 0 to 1: the streets fade in while the dots and main roads fade out.
+const streetAmount = (k) => ramp(k, 2600, 3900);
 
 function bboxOf(rings) {
   let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
@@ -55,24 +57,25 @@ export function dotPattern(ctx, colour, dpr, step = 6, radius = 1.35) {
   return pattern;
 }
 
-export function drawMap(ctx, w, h, dpr, view, colours, patterns) {
+// `ctx` is the map buffer's; `screen` is the screen state (size, colours, patterns).
+export function drawMap(ctx, screen, view) {
+  const { w, h, dpr, colours } = screen;
   const k = view.s;
   const proj = makeProjection(view, w, h);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.globalAlpha = 1;
 
-  // Past this zoom the whole screen is Sofia's accent colour; the land is no longer visible.
-  if (k < 90) drawEarth(ctx, w, h, view, proj, colours, patterns);
+  // Past this zoom Bulgaria fills the whole screen, so a plain rectangle is enough.
+  if (k < 90) drawEarth(ctx, screen, view, proj);
   else {
     ctx.fillStyle = colours.accent;
     ctx.fillRect(0, 0, w, h);
   }
 
-  if (k < 4.5) return;
-  drawSofia(ctx, w, h, dpr, view, proj, colours, patterns);
+  if (k >= 4.5) drawSofia(ctx, screen, view, proj);
 }
 
-function drawEarth(ctx, w, h, view, proj, colours, patterns) {
+function drawEarth(ctx, { w, h, colours, patterns }, view, proj) {
   const k = view.s;
   const path = geoPath(proj, ctx);
   const isVisible = makeIsVisible(view, w, h);
@@ -132,7 +135,8 @@ function drawBulgaria(ctx, path, colours) {
   ctx.fill('evenodd');
 }
 
-function drawSofia(ctx, w, h, dpr, view, proj, colours, patterns) {
+function drawSofia(ctx, screen, view, proj) {
+  const { w, h, dpr, colours, patterns } = screen;
   const k = view.s;
   const layers = sofiaLayers();
   const [ox, oy] = proj(METRES.origin) ?? [w / 2, h / 2];
@@ -141,28 +145,27 @@ function drawSofia(ctx, w, h, dpr, view, proj, colours, patterns) {
   const metres = { dpr, ox, oy, m };
 
   // One halftone through a fixed dot screen; the 40 m data blends in as a change of tone
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   drawSofiaHalftone(ctx, {
     w, h, ox, oy, m,
     nearWeight: ramp(k, 250, 1100),
-    alpha: ramp(k, 5, 14) * (1 - ramp(k, 2600, 3900)),
+    alpha: ramp(k, 5, 14) * (1 - streetAmount(k)),
     colour: colours.paper,
   });
   drawRoads(ctx, layers, k, metres, colours);
-  drawStreets(ctx, layers, k, w, h, metres, colours, patterns);
+  drawStreets(ctx, { w, h, colours, patterns }, layers, k, metres);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.globalAlpha = 1;
 }
 
-function useMetres(ctx, { dpr, ox, oy, m }) {
+function setMetresTransform(ctx, { dpr, ox, oy, m }) {
   ctx.setTransform(dpr * m, 0, 0, dpr * m, dpr * ox, dpr * oy);
 }
 
 // Main roads fade out toward the edge of the city.
 function drawRoads(ctx, layers, k, metres, colours) {
-  const alpha = ramp(k, 28, 90) * (1 - ramp(k, 2600, 3900));
+  const alpha = ramp(k, 28, 90) * (1 - streetAmount(k));
   if (alpha <= 0) return;
-  useMetres(ctx, metres);
+  setMetresTransform(ctx, metres);
   const [cx, cy] = layers.cityCentre;
   const fade = ctx.createRadialGradient(cx, cy, 6000, cx, cy, 15500);
   fade.addColorStop(0, colours.paper);
@@ -177,14 +180,14 @@ function drawRoads(ctx, layers, k, metres, colours) {
 }
 
 // At street level the screen turns accent colour, with buildings as a dot screen and the fort solid.
-function drawStreets(ctx, layers, k, w, h, metres, colours, patterns) {
-  const alpha = ramp(k, 2600, 3900);
+function drawStreets(ctx, { w, h, colours, patterns }, layers, k, metres) {
+  const alpha = streetAmount(k);
   if (alpha <= 0) return;
   ctx.setTransform(metres.dpr, 0, 0, metres.dpr, 0, 0);
   ctx.globalAlpha = alpha;
   ctx.fillStyle = colours.accent;
   ctx.fillRect(0, 0, w, h);
-  useMetres(ctx, metres);
+  setMetresTransform(ctx, metres);
   patterns.paper.setTransform(ctx.getTransform().invertSelf());
   ctx.fillStyle = patterns.paper;
   ctx.fill(layers.buildings, 'evenodd');

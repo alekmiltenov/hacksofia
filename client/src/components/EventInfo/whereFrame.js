@@ -3,10 +3,12 @@
 import { drawPhoto } from './fortPhoto.js';
 import { clamp } from './clamp.js';
 import { drawPin } from './wherePin.js';
-import { drawMap, makeProjection } from './whereMapDraw.js';
-import { PINS, photoAmount, photoHoldEnd, viewAt, zoomSpeed } from './whereTimeline.js';
+import { drawMap, makeProjection } from './whereMapLayer.js';
+import { PINS, PIN_DROP_LENGTH, PIN_OUT_LENGTH, photoAmount, photoHoldEnd, viewAt, zoomSpeed } from './whereTimeline.js';
 
-export function drawFrame(ctx, s, w, h, dpr, time, colours) {
+// `s` is the screen state WhereMap keeps: canvas, map buffer, size, colours, patterns, labels.
+export function drawFrame(s, time) {
+  const { ctx, w, h, dpr, colours } = s;
   if (photoHoldEnd(time)) {
     drawPhoto(ctx, w, h, dpr, 1, colours, s.photoCache);
     return;
@@ -16,7 +18,7 @@ export function drawFrame(ctx, s, w, h, dpr, time, colours) {
   // The map is drawn into a buffer and only redrawn when the camera, colours or size change.
   const mapKey = `${view.c[0].toFixed(5)},${view.c[1].toFixed(5)},${view.s.toFixed(4)},${s.coloursKey},${w}x${h}`;
   if (s.lastMapKey !== mapKey) {
-    drawMap(s.buffer.getContext('2d'), w, h, dpr, view, colours, s.patterns);
+    drawMap(s.buffer.getContext('2d'), s, view);
     s.lastMapKey = mapKey;
   }
 
@@ -24,8 +26,8 @@ export function drawFrame(ctx, s, w, h, dpr, time, colours) {
   ctx.globalAlpha = 1;
   ctx.drawImage(s.buffer, 0, 0);
 
-  drawZoomBlur(ctx, s.buffer, w, h, dpr, view, time);
-  drawPins(ctx, s, w, h, dpr, view, time, colours);
+  drawZoomBlur(s, view, time);
+  drawPins(s, view, time);
 
   const photo = photoAmount(time);
   if (photo > 0) drawPhoto(ctx, w, h, dpr, photo, colours, s.photoCache);
@@ -33,7 +35,7 @@ export function drawFrame(ctx, s, w, h, dpr, time, colours) {
 }
 
 // While zooming, a few faint enlarged copies of the map, centred on the zoom target, smear it outward.
-function drawZoomBlur(ctx, buffer, w, h, dpr, view, time) {
+function drawZoomBlur({ ctx, buffer, w, h, dpr }, view, time) {
   const amount = Math.min(0.07, zoomSpeed(time) * 0.011);
   if (amount <= 0.004) return;
   const focus = makeProjection(view, w, h)(view.target) ?? [w / 2, h / 2];
@@ -50,16 +52,16 @@ function drawZoomBlur(ctx, buffer, w, h, dpr, view, time) {
   ctx.globalAlpha = 1;
 }
 
-function drawPins(ctx, s, w, h, dpr, view, time, colours) {
+function drawPins({ ctx, w, h, dpr, colours, labels }, view, time) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   let proj = null;
   for (const pin of PINS) {
-    if (time < pin.t || time > pin.hide + 0.18) continue;
+    if (time < pin.t || time > pin.hide + PIN_OUT_LENGTH) continue;
     proj ??= makeProjection(view, w, h);
     const p = proj(pin.at);
     if (!p || p[0] < -30 || p[0] > w + 30 || p[1] < -30 || p[1] > h + 60) continue;
-    // A pin shrinks and fades away over its last 0.18 s, without its label.
-    const leaving = clamp((time - pin.hide) / 0.18);
+    // A leaving pin shrinks and fades away, without its label.
+    const leaving = clamp((time - pin.hide) / PIN_OUT_LENGTH);
     if (leaving > 0) {
       ctx.save();
       ctx.translate(p[0], p[1]);
@@ -67,7 +69,7 @@ function drawPins(ctx, s, w, h, dpr, view, time, colours) {
       ctx.translate(-p[0], -p[1]);
       ctx.globalAlpha = 1 - leaving;
     }
-    drawPin(ctx, p[0], p[1], clamp((time - pin.t) / 0.6), colours, leaving > 0 ? null : s.labels[pin.label], 1 - leaving);
+    drawPin(ctx, p[0], p[1], clamp((time - pin.t) / PIN_DROP_LENGTH), colours, leaving > 0 ? null : labels[pin.label], 1 - leaving);
     if (leaving > 0) ctx.restore();
   }
 }

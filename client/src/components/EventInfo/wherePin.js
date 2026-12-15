@@ -1,7 +1,7 @@
 import { clamp } from './clamp.js';
 
 // `drop` runs 0 to 1: the pin falls in, lands with a ripple, then shows its label.
-export function drawPin(ctx, x, y, drop, colours, label, opacity = 1) {
+export function drawPin(ctx, x, y, drop, colours, label, opacity) {
   const fall = drop < 0.7 ? (1 - drop / 0.7) ** 2 : Math.sin(((drop - 0.7) / 0.3) * Math.PI) * 0.06;
   const py = y - 46 * fall;
   if (drop > 0.68) drawRipple(ctx, x, y, drop, colours, opacity);

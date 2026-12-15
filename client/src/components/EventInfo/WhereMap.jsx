@@ -6,8 +6,8 @@ import { useTheme } from '../../hooks/useTheme.jsx';
 import { localized } from '../../i18n/format.js';
 import { prefersReducedMotion } from '../../utils/seeded.js';
 import { buildPhotoCache } from './fortPhoto.js';
-import { drawFrame } from './whereRenderer.js';
-import { dotPattern } from './whereMapDraw.js';
+import { drawFrame } from './whereFrame.js';
+import { dotPattern } from './whereMapLayer.js';
 import { CAPTIONS, LOOP_END, STILL_TIME, captionAt, photoHoldEnd } from './whereTimeline.js';
 import './WhereMap.css';
 
@@ -82,7 +82,7 @@ export default function WhereMap({ play }) {
 
   const render = useCallback((time) => {
     const s = state.current;
-    if (s.w && s.h && s.ctx && s.photoCache) drawFrame(s.ctx, s, s.w, s.h, s.dpr, time, s.colours);
+    if (s.w && s.h && s.ctx && s.photoCache) drawFrame(s, time);
   }, []);
 
   const run = useCallback(() => {
