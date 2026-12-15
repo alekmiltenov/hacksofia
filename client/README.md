@@ -207,9 +207,10 @@ src/
                            (drawn over the static SVG; with reduced motion the SVG just stays still)
       dotGrid.js           the picture, as dot sizes (generated — don't hand-edit)
   ui/                    ← the UI kit: buttons, fields, dialogs, tables (see ui/README.md)
-  hooks/                 ← useApi (data, error, loading, reload), useEventContent, useSession, useJoinRequest, useTurnstile, useTheme, useDeviceTilt, useTiltEffect (lean + light vars), useInView
+  hooks/                 ← useApi (data, error, loading, reload), usePageTitle (the tab title; PageHeader calls it), useEventContent, useSession, useJoinRequest, useTurnstile, useTheme, useDeviceTilt, useTiltEffect (lean + light vars), useInView
   styles/global.css      ← colour/font tokens and shared layout helpers
   utils/theme.js         ← colour theme → CSS variables + hero colours
+  utils/watchVisible.js  ← tells you when an element is on screen in a visible tab (hero, map, strips, tilt, slide button)
 scripts/make-dot-grid.py ← turns any photo into dotGrid.js
 public/                  ← static files served as-is: favicons, apple-touch-icon.png, email-logo.png (used by the emails)
 ```

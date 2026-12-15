@@ -1,4 +1,4 @@
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { ipKeyGenerator, rateLimit, type Options } from 'express-rate-limit';
 import { AppError } from './errors.js';
 
@@ -33,13 +33,24 @@ export function createRateLimiter({
 }
 
 // Every call makes a separate counter, so one route's writes don't use up
-// another's. It counts per signed-in user, so it goes after authenticateTeamUser.
+// another's. It counts per signed-in user, so it goes after authenticateUser.
 export function createUserRateLimiter() {
   return createRateLimiter({
     windowMs: 60 * 60 * 1000,
     limit: 20,
-    keyGenerator: (_req, res) => res.locals.userId as string,
+    keyGenerator: getUserId,
   });
+}
+
+// One counter for all changes a signed-in person makes, wherever they come from.
+// Goes right after authenticateUser.
+export const limitUserChanges = createRateLimiter({
+  limit: 60,
+  keyGenerator: getUserId,
+});
+
+function getUserId(_req: Request, res: Response) {
+  return res.locals.userId as string;
 }
 
 // Every visitor reaches Render through Cloudflare. It puts their address in

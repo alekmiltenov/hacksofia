@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useTiltEffect } from './useTiltEffect.js';
 
 // The wall of the team page only exists once the team has loaded
@@ -10,6 +10,14 @@ function LateWall({ isLoaded }) {
 
 const stubMotion = (prefersReduced) => vi.stubGlobal('matchMedia', (query) => ({ matches: query.includes('reduce') && prefersReduced }));
 
+// On screen from the start, so only the wish for less motion can keep the wall still
+beforeEach(() => {
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(callback) { this.callback = callback; }
+    observe() { this.callback([{ isIntersecting: true }]); }
+    disconnect() {}
+  });
+});
 afterEach(() => vi.unstubAllGlobals());
 
 it('follows the mouse over an element that appears after the first render', async () => {
