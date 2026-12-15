@@ -145,7 +145,7 @@ it.each([
   expect(await screen.findByRole('alert')).toHaveTextContent(message);
 });
 
-it('renders snapshot labels, reasons and errors in Bulgarian', async () => {
+it('renders snapshot labels and reasons in Bulgarian', async () => {
   vi.mocked(runSnapshot).mockResolvedValueOnce({
     deadline: '2027-02-08T12:00:00.000Z',
     recorded: 1,
@@ -162,8 +162,7 @@ it('renders snapshot labels, reasons and errors in Bulgarian', async () => {
     await user.click(within(dialog).getByRole('button', { name: 'НАПРАВИ СНИМКА' }));
 
     const status = await screen.findByRole('status');
-    expect(status).toHaveTextContent('1 записан отбор · 1 отбор без хранилище');
-    expect(status).toHaveTextContent('Отбор 1');
+    expect(status).toHaveTextContent('1 отбор със записан комит · 1 отбор без хранилище');
     expect(status).toHaveTextContent('Отбор 1: няма комит преди крайния срок');
   } finally {
     await i18n.changeLanguage('en');

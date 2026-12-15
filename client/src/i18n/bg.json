@@ -829,13 +829,13 @@
       "snapshotText": "Записва последния комит преди крайния срок за предаване за всеки отбор с GitHub хранилище.",
       "runSnapshot": "НАПРАВИ СНИМКА",
       "snapshotConfirmTitle": "Да направим ли снимка сега?",
-      "snapshotConfirmText": "Новата снимка презаписва запазените комити. Отбор, който не може да бъде записан, запазва предишния си комит.",
-      "snapshotRecorded_one": "{{count}} записан отбор",
-      "snapshotRecorded_other": "{{count}} записани отбора",
+      "snapshotConfirmText": "Новата снимка презаписва запазените комити. Ако комитът на някой отбор не може да бъде записан, остава предишният.",
+      "snapshotRecorded_one": "{{count}} отбор със записан комит",
+      "snapshotRecorded_other": "{{count}} отбора със записан комит",
       "snapshotWithoutRepo_one": "{{count}} отбор без хранилище",
       "snapshotWithoutRepo_other": "{{count}} отбора без хранилище",
-      "snapshotFailed_one": "{{count}} незаписан отбор",
-      "snapshotFailed_other": "{{count}} незаписани отбора"
+      "snapshotFailed_one": "{{count}} отбор без записан комит",
+      "snapshotFailed_other": "{{count}} отбора без записан комит"
     },
     "settings": {
       "title": "Настройки",
