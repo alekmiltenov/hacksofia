@@ -1,0 +1,2 @@
+.create-team__form { display: flex; flex-direction: column; gap: var(--space-5); max-width: 560px; }
+.create-team__submit { align-self: flex-start; }

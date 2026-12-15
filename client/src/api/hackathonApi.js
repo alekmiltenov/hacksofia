@@ -2,14 +2,7 @@
 // Paths and response shapes are documented in server/API.md.
 
 import { request, USE_MOCK_DATA } from './client.js';
-import {
-  fromRegistrationResponse,
-  toMe,
-  toLeaderboard,
-  toPerson,
-  toRegistrationBody,
-  toTeam,
-} from './adapters.js';
+import { toLeaderboard, toMe, toPerson, toTeam } from './adapters.js';
 import * as mock from './mockApi.js';
 
 const PATHS = {
@@ -18,6 +11,7 @@ const PATHS = {
   person: (personId) => `/people/${encodeURIComponent(personId)}`,
   peopleLookingForTeam: '/people?lookingForTeam=true',
   joinRequests: (teamId) => `/teams/${encodeURIComponent(teamId)}/join-requests`,
+  joinWithInviteLink: (token) => `/join/${encodeURIComponent(token)}`,
   settings: '/settings',
   sponsors: '/sponsors',
   tracks: '/tracks',
@@ -47,15 +41,20 @@ export async function getPerson(personId) {
   return toPerson(raw);
 }
 
-/** form: { teamName, captainName, email, teamSize, track, lookingForMembers } */
-export async function registerTeam(form) {
-  const body = toRegistrationBody(form);
-  const raw = USE_MOCK_DATA ? await mock.registerTeam(body) : await request(PATHS.teams, { method: 'POST', body });
-  return fromRegistrationResponse(raw);
+// Team writes need a signed-in account, which the example data never has, so they always go to the backend.
+
+/** The caller becomes the new team's leader. Returns the team. */
+export async function createTeam(name) {
+  return toTeam((await request(PATHS.teams, { method: 'POST', body: { name } })).team);
 }
 
 export async function requestToJoin(teamId) {
-  return USE_MOCK_DATA ? mock.requestToJoin(teamId) : request(PATHS.joinRequests(teamId), { method: 'POST' });
+  await request(PATHS.joinRequests(teamId), { method: 'POST' });
+}
+
+/** Joins the team of an invite link at once. Returns the team. */
+export async function joinWithInviteLink(token) {
+  return toTeam((await request(PATHS.joinWithInviteLink(token), { method: 'POST' })).team);
 }
 
 // Event content. Only called with a backend: without one the site shows config.js (see useEventContent).

@@ -45,6 +45,7 @@
 }
 .lineup__spot { container-type: inline-size; } /* placard text sizes to its column */
 .lineup__link { display: flex; flex-direction: column; align-items: center; width: 100%; padding: 0; color: inherit; background: none; border: 0; text-decoration: none; cursor: pointer; }
+.lineup__still { display: flex; flex-direction: column; align-items: center; width: 100%; } /* an open spot for someone with a team */
 
 /* figures stand on the floor of a fixed-ratio stage; their size varies per person */
 .lineup__stage { display: flex; align-items: flex-end; justify-content: center; width: 100%; aspect-ratio: 100 / 165; }
@@ -97,4 +98,3 @@
 .team-page__bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; margin-top: 34px; }
 .team-page__stack { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; letter-spacing: 0.08em; }
 .team-page__stack b { color: var(--accent); }
-.team-page__error { flex-basis: 100%; }
