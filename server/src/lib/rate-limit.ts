@@ -34,9 +34,9 @@ export function createRateLimiter({
   });
 }
 
-// Everyone reaches Render through Cloudflare. It puts the visitor's address in
-// CF-Connecting-IP and refuses requests that bring their own. Locally there is
-// no such header, so the connection's address counts.
+// Every visitor reaches Render through Cloudflare. It puts their address in
+// CF-Connecting-IP and refuses requests that bring their own. Only our own Render
+// services can connect without it. Locally the connection's address counts.
 function getVisitorIp(req: Request) {
   return ipKeyGenerator(req.get('CF-Connecting-IP') ?? req.ip ?? '');
 }

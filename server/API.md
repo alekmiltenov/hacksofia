@@ -51,7 +51,7 @@ All text fields are trimmed of surrounding whitespace, must be well-formed Unico
 | 503         | `email_delivery_failed`          | An outgoing email could not be delivered.                                                                              |
 | 503         | `turnstile_unavailable`          | The Turnstile verification service could not be reached.                                                               |
 
-Limits per IP count the visitor's address from Cloudflare's `CF-Connecting-IP` header. Without that header (local development), they count the connection's address.
+Limits per IP count the visitor's address from Cloudflare's `CF-Connecting-IP` header, an IPv6 address by its /56 network. Without that header (local development), they count the connection's address.
 
 ## `GET /api/health`
 

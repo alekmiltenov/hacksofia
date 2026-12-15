@@ -16,7 +16,7 @@ Full step-by-step commands and env vars are in `README.md` (Deploy section) and 
 - [ ] **Cloudflare Turnstile:** Create separate Turnstile widgets/keys for staging and production (each restricted to its exact hostname — the backend verifies `hostname` on every sign-in).
 - [ ] **Email DNS (Resend):** Add and verify **SPF**, **DKIM**, and **DMARC** records for the sending domain.
 - [ ] **Google OAuth:** Configure the production OAuth consent screen and exact redirect URI (`https://<domain>/api/auth/callback/google`).
-- [ ] **Staging first:** Deploy staging, then run the **k6 500-user load test** against it ([how](load-test/README.md)).
+- [ ] **Staging first:** Deploy staging, then complete [issue #28](https://github.com/alekmiltenov/hacksofia/issues/28) (verify real client IP / `trust proxy` behind Cloudflare + Render) and run the **k6 500-user load test** against staging.
 - [ ] **Staging privacy:** Keep staging unindexed (`robots.txt` / Cloudflare Access or basic protection) so search engines and participants don't land on staging instead of production.
 
 ---
