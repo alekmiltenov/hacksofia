@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { app, createApp } from './app.js';
@@ -25,8 +26,31 @@ describe('API middleware', () => {
     expect(response.status).toBe(400);
     expect(response.body).toEqual({
       error: 'validation_failed',
-      message: 'The JSON body is malformed.',
+      message: 'The request body is malformed or cannot be read.',
     });
+  });
+
+  it('returns a validation error for a body that is not valid gzip', async () => {
+    const response = await request(app)
+      .post('/api/health')
+      .type('json')
+      .set('Content-Encoding', 'gzip')
+      .send('{}');
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({ error: 'validation_failed' });
+  });
+
+  it('returns a validation error for a gzip body that is cut off', async () => {
+    const body = gzipSync('{"name":"' + 'a'.repeat(1000) + '"}');
+    const response = await request(app)
+      .post('/api/health')
+      .type('json')
+      .set('Content-Encoding', 'gzip')
+      .send(body.subarray(0, 20));
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({ error: 'validation_failed' });
   });
 
   it.each([
@@ -169,6 +193,15 @@ describe('built frontend', () => {
 
     expect(response.get('Content-Type')).toContain('text/html');
     expect(response.get('Cache-Control')).toBe('no-cache');
+  });
+
+  it('sends the whole page when asked for a part that does not exist', async () => {
+    const response = await request(site)
+      .get('/teams/abc')
+      .set({ Accept: 'text/html', Range: 'bytes=99999999-' })
+      .expect(200);
+
+    expect(response.text).toBe('<!doctype html>the app');
   });
 
   it('does not redirect a directory to a trailing slash', async () => {
