@@ -80,7 +80,7 @@ export default function WhenCalendar({ play }) {
     <div className={`cal${done ? ' cal--done' : ''}`}>
       <span className="facts__label font-mono">{t('when.label')}</span>
       <ScrambleText key={top.year} as="strong" className="cal__year font-display" text={String(top.year)} play={play} />
-      <div className="cal__pad" role="group" aria-label={calendar.firstDay ? datesText : `${monthName(calendar.month - 1)} ${calendar.year}`}>
+      <div className="cal__pad" role="group" aria-label={datesText}>
         {/* last in the DOM = on top */}
         {[...sheets].reverse().map((sheet) => {
           const gone = sheet.index < flipped;
