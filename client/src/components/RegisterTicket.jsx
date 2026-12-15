@@ -1,36 +1,22 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useSearchParams } from 'react-router-dom';
 import { USE_MOCK_DATA } from '../api/client.js';
 import { getGoogleSignInUrl, requestSignInLink } from '../api/hackathonApi.js';
 import { useEventContent } from '../hooks/useEventContent.jsx';
 import { useSession } from '../hooks/useSession.jsx';
 import { useTurnstile } from '../hooks/useTurnstile.js';
 import { errorMessage } from '../i18n/format.js';
-import { takeAfterSignIn } from '../utils/afterSignIn.js';
 import Alert from '../ui/Alert.jsx';
 import Badge from '../ui/Badge.jsx';
 import Button from '../ui/Button.jsx';
 import Card from '../ui/Card.jsx';
 import PageHeader from '../ui/PageHeader.jsx';
-import { useToast } from '../ui/Toast.jsx';
+import ExecuteRail from './ExecuteRail.jsx';
+import { setGooglePending, useGoogleError, useProfileStepAfterGoogle } from './googleReturn.js';
+import SignedIn from './SignedIn.jsx';
 import './RegisterTicket.css';
 
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
-const GOOGLE_PENDING_KEY = 'hacksofia-google-sign-in';
-// What a failed return from Google can put in /?signInError=… (see server/API.md)
-const GOOGLE_ERROR_CODES = ['registration_closed', 'google_sign_in_failed'];
-const STAGES = [
-  { at: 0, key: 'signUp.stageHandshake' },
-  { at: 0.3, key: 'signUp.stageVerify' },
-  { at: 0.6, key: 'signUp.stageSign' },
-  { at: 0.85, key: 'signUp.stageGranted' },
-];
-
-function stageKey(progress) {
-  for (let i = STAGES.length - 1; i >= 0; i--) if (progress >= STAGES[i].at) return STAGES[i].key;
-  return STAGES[0].key;
-}
 
 // Section 04, the sign-in step: a fill-in-the-blank sentence with a hacker-style slide-to-execute rail.
 // Email sends a one-time sign-in link (it opens /sign-in/confirm); Google goes through the backend's Google flow.
@@ -178,45 +164,6 @@ export default function RegisterTicket() {
   );
 }
 
-function SignedIn({ session }) {
-  const { t } = useTranslation();
-  const showToast = useToast();
-  const [isSigningOut, setSigningOut] = useState(false);
-  const { user, team } = session;
-
-  async function signOut() {
-    setSigningOut(true);
-    try {
-      await session.signOut();
-    } catch (caught) {
-      showToast(errorMessage(caught.code), { tone: 'error' });
-    }
-    setSigningOut(false);
-  }
-
-  return (
-    <div className="manifesto__done" role="status">
-      <Badge className="manifesto__stamp">{t('signUp.signedInStamp')}</Badge>
-      <p className="manifesto__done-title font-display">
-        {user.name ? t('signUp.helloName', { name: user.name.split(' ')[0].toUpperCase() }) : t('signUp.signedInTitle')}
-      </p>
-      <p className="manifesto__done-copy">
-        {t(user.isProfileComplete ? 'signUp.signedInCopy' : 'signUp.finishProfileCopy', { email: user.email })}
-      </p>
-      <div className="manifesto__done-actions">
-        {!user.isProfileComplete ? (
-          <Button size="s" to="/account">{t('signUp.finishProfile')}</Button>
-        ) : team ? (
-          <Button size="s" to={`/teams/${team.id}`}>{t('signUp.myTeam')}</Button>
-        ) : (
-          <Button size="s" to="/teams">{t('signUp.explore')}</Button>
-        )}
-        <Button variant="outline" size="s" loading={isSigningOut} onClick={signOut}>{t('signUp.signOut')}</Button>
-      </div>
-    </div>
-  );
-}
-
 function signInErrorText(error, t) {
   if (!error.code) return t('signUp.networkError'); // fetch failed: the server couldn't be reached
   if (error.code === 'validation_failed') return t('signUp.emailError');
@@ -225,243 +172,6 @@ function signInErrorText(error, t) {
     return t('signUp.retryIn', { count: Math.ceil(error.retryAfter / 60) });
   }
   return errorMessage(error.code);
-}
-
-// A failed Google sign-in comes back with its code in the address. The code is dropped from there, so a reload or a
-// shared link doesn't show the message again.
-function useGoogleError() {
-  const navigate = useNavigate();
-  const code = useSearchParams()[0].get('signInError');
-  useEffect(() => {
-    if (code !== null) navigate('/#register', { replace: true });
-  }, [code, navigate]);
-  return GOOGLE_ERROR_CODES.includes(code) ? { code } : null;
-}
-
-// Google sends people back to the home page. From there they go back to an invite link they opened before signing
-// in, or a brand-new account goes on to the profile step.
-function useProfileStepAfterGoogle({ user, isLoading }) {
-  const navigate = useNavigate();
-  useEffect(() => {
-    if (isLoading || !isGooglePending()) return;
-    setGooglePending(false);
-    if (!user) return;
-    const returnPath = takeAfterSignIn();
-    if (returnPath) navigate(returnPath, { state: { askFirst: true } });
-    else if (!user.isProfileComplete) navigate('/account');
-  }, [isLoading, user, navigate]);
-}
-
-function setGooglePending(isPending) {
-  try {
-    if (isPending) sessionStorage.setItem(GOOGLE_PENDING_KEY, '1');
-    else sessionStorage.removeItem(GOOGLE_PENDING_KEY);
-  } catch {
-    /* storage blocked: they just stay on the home page */
-  }
-}
-
-function isGooglePending() {
-  try {
-    return sessionStorage.getItem(GOOGLE_PENDING_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-
-/**
- * Slide-to-execute rail. Quiet until the form is filled in; then the knob can be dragged (or just clicked).
- * It's meant to feel physical: the knob trails your finger a touch and leans into the pull, springs back
- * with a little bounce if you let go early, leaves a trail of dots behind it, and (on phones that can)
- * ticks with a tiny vibration every quarter of the way and buzzes when it lands.
- */
-function ExecuteRail({ armed, booting, onSlideComplete }) {
-  const { t } = useTranslation();
-  const railRef = useRef(null);
-  const knobRef = useRef(null);
-  const sim = useRef({ x: 0, v: 0, target: 0, travel: 1, dragging: false, raf: 0, quarter: 0, done: false, pct: 0, visible: false });
-  const drag = useRef(null);
-  const [pct, setPct] = useState(0);
-
-  const write = () => {
-    const s = sim.current;
-    const p = Math.max(0, Math.min(1, s.x / s.travel));
-    const lean = Math.max(-9, Math.min(9, s.v * -0.5)); // leans back against the pull
-    railRef.current?.style.setProperty('--x', `${s.x}px`);
-    railRef.current?.style.setProperty('--p', p);
-    railRef.current?.style.setProperty('--lean', `${lean}deg`);
-    const percent = Math.round(p * 100);
-    if (s.pct !== percent) { s.pct = percent; setPct(percent); }
-  };
-
-  const step = () => {
-    const s = sim.current;
-    s.raf = 0;
-    if (!s.visible || document.hidden) return;
-    if (s.dragging) {
-      const before = s.x;
-      s.x += (s.target - s.x) * 0.38; // trails the finger slightly
-      s.v = s.x - before;
-    } else {
-      s.v = (s.v + (s.target - s.x) * 0.16) * 0.72; // spring with a little overshoot
-      s.x += s.v;
-      if (s.x < 0) { s.x = 0; s.v = -s.v * 0.3; } // bounces off the start instead of sliding out of the rail
-    }
-    // a tick every quarter of the way
-    const q = Math.floor((s.x / s.travel) * 4 + 0.001);
-    if (s.dragging && q > s.quarter && q < 4) buzz(6);
-    s.quarter = q;
-    if (Math.abs(s.target - s.x) > 0.3 || Math.abs(s.v) > 0.3) {
-      write();
-      run();
-      return;
-    }
-    s.x = s.target;
-    s.v = 0;
-    write();
-    if (s.done) { s.done = false; buzz([14, 40, 24]); complete.current(); }
-  };
-  const complete = useRef(onSlideComplete);
-  useEffect(() => { complete.current = onSlideComplete; }, [onSlideComplete]);
-  const run = () => {
-    const s = sim.current;
-    if (s.visible && !document.hidden && !s.raf) s.raf = requestAnimationFrame(step);
-  };
-
-  useEffect(() => {
-    const rail = railRef.current;
-    const s = sim.current;
-    let inView = false;
-    const sync = () => {
-      s.visible = inView && !document.hidden;
-      rail.toggleAttribute('data-paused', !s.visible);
-      if (s.visible) {
-        if (s.done || s.x !== s.target || s.v) run();
-      } else {
-        cancelAnimationFrame(s.raf);
-        s.raf = 0;
-      }
-    };
-    const checkView = () => {
-      const rect = rail.getBoundingClientRect();
-      inView = rect.bottom > 0 && rect.top < window.innerHeight;
-      sync();
-    };
-    const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver(([entry]) => {
-      inView = entry.isIntersecting;
-      sync();
-    }) : null;
-    io?.observe(rail);
-    if (!io) {
-      window.addEventListener('scroll', checkView, { passive: true });
-      window.addEventListener('resize', checkView);
-      checkView();
-    }
-    document.addEventListener('visibilitychange', sync);
-    return () => {
-      cancelAnimationFrame(s.raf);
-      s.raf = 0;
-      io?.disconnect();
-      window.removeEventListener('scroll', checkView);
-      window.removeEventListener('resize', checkView);
-      document.removeEventListener('visibilitychange', sync);
-    };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // the status text sits in the free space right of the knob, so it needs the knob's width
-  useLayoutEffect(() => {
-    const rail = railRef.current;
-    const knob = knobRef.current;
-    if (!rail || !knob) return undefined;
-    const measure = () => rail.style.setProperty('--knob', `${knob.offsetWidth}px`);
-    measure();
-    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
-    ro?.observe(knob);
-    if (!ro) window.addEventListener('resize', measure);
-    return () => { ro?.disconnect(); window.removeEventListener('resize', measure); };
-  }, []);
-
-  // when the form becomes unfilled again (or after a reset), the knob slides home
-  useEffect(() => {
-    if (!armed && !booting && sim.current.x > 0) { sim.current.target = 0; run(); }
-  }, [armed, booting]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const onPointerDown = (e) => {
-    if (!armed || booting || e.button > 0) return;
-    const travel = railRef.current.clientWidth - knobRef.current.offsetWidth - 10;
-    if (travel <= 24) return;
-    const s = sim.current;
-    s.travel = travel; s.dragging = true; s.done = false;
-    drag.current = { id: e.pointerId, startX: e.clientX - s.x, moved: false };
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-  };
-
-  const onPointerMove = (e) => {
-    const d = drag.current;
-    if (!d || e.pointerId !== d.id) return;
-    const raw = e.clientX - d.startX;
-    if (Math.abs(raw - sim.current.x) > 4) d.moved = true;
-    // past the end it stretches a little, like pulling against a stop
-    const t = sim.current.travel;
-    sim.current.target = raw < 0 ? raw * 0.2 : raw > t ? t + (raw - t) * 0.15 : raw;
-    if (sim.current.target !== sim.current.x) run();
-  };
-
-  const release = (e) => {
-    const d = drag.current;
-    if (!d || (e && e.pointerId !== d.id)) return;
-    const s = sim.current;
-    s.dragging = false;
-    drag.current = { moved: d.moved };
-    if (e?.type === 'pointerup' && d.moved && s.target / s.travel >= 0.72) { s.target = s.travel; s.done = true; } else { s.target = 0; }
-    run();
-  };
-
-  const onClick = (e) => {
-    if (drag.current?.moved) e.preventDefault(); // a drag isn't a click
-    drag.current = null;
-  };
-
-  const shown = booting ? 100 : pct;
-  const statusLine = booting
-    ? t('signUp.granting')
-    : shown > 2
-      ? `[${String(shown).padStart(3, '0')}%] ${t(stageKey(shown / 100))}` // percent first, so it shows even when the text gets cut on phones
-      : armed
-        ? t('signUp.slide')
-        : '';
-
-  return (
-    <div
-      ref={railRef}
-      className={`rail font-mono${armed ? ' rail--armed' : ''}${booting ? ' rail--booting' : ''}`}
-      style={booting ? { '--p': 1 } : undefined}
-    >
-      <span className="rail__fill" aria-hidden="true" />
-      <span className="rail__label" aria-hidden="true">{statusLine}</span>
-      <button
-        ref={knobRef}
-        type="submit"
-        className="rail__knob font-display"
-        disabled={booting}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={release}
-        onPointerCancel={release}
-        onLostPointerCapture={() => { if (drag.current?.id != null) release(); }}
-        onClick={onClick}
-      >
-        <span>{t(booting ? 'signUp.running' : 'signUp.execute')}</span>
-        <span className="rail__grip" aria-hidden="true"><i /><i /><i /></span>
-      </button>
-    </div>
-  );
-}
-
-/** A tiny vibration where the device supports it (Android browsers; iPhones ignore it). */
-function buzz(pattern) {
-  try { navigator.vibrate?.(pattern); } catch { /* not allowed here */ }
 }
 
 function GoogleMark() {

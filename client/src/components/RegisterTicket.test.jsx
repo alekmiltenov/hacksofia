@@ -52,7 +52,12 @@ async function sendLink(email) {
   await userEvent.type(screen.getByRole('textbox', { name: 'Email address' }), `${email}{Enter}`);
 }
 
-beforeAll(() => i18n.changeLanguage('en'));
+beforeAll(() => {
+  i18n.changeLanguage('en');
+  // jsdom has no layout: the slide control watches its size and whether it's on screen
+  vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} });
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+});
 
 beforeEach(() => {
   vi.mocked(getMe).mockReset().mockResolvedValue(SIGNED_OUT);
