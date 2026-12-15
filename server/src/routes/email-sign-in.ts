@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { Router, type RequestHandler, type Response } from 'express';
 import { z } from 'zod';
-import { auth, normalizeEmail, withSignInTransaction } from '../lib/auth.js';
+import { auth, withSignInTransaction } from '../lib/auth.js';
+import { normalizeEmail } from '../lib/roles.js';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import {

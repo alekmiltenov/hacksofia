@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { normalizeEmail } from '../lib/auth.js';
+import { normalizeEmail } from '../lib/roles.js';
 import { profileFields } from './profile.js';
 
 export const adminUserPatch = profileFields

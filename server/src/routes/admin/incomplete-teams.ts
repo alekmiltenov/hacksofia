@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import type { Prisma } from '../../generated/prisma/client.js';
-import { isMasterAdminEmail } from '../../lib/auth.js';
+import { isMasterAdminEmail } from '../../lib/roles.js';
 import { db } from '../../lib/db.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
 import { noInput } from '../../schemas/fields.js';

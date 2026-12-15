@@ -2,12 +2,16 @@ import { isDeepStrictEqual } from 'node:util';
 import { Router } from 'express';
 import type { z } from 'zod';
 import type { Prisma } from '../../generated/prisma/client.js';
-import { getRole, isMasterAdminEmail, normalizeEmail } from '../../lib/auth.js';
 import { lockEmailSignIn } from '../../lib/auth-database.js';
 import { db } from '../../lib/db.js';
 import { AppError } from '../../lib/errors.js';
 import { deleteMagicLinks } from '../../lib/magic-link-record.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
+import {
+  getRole,
+  isMasterAdminEmail,
+  normalizeEmail,
+} from '../../lib/roles.js';
 import { adminUserPatch } from '../../schemas/admin-users.js';
 import { idParams, noInput } from '../../schemas/fields.js';
 import { isProfileComplete } from '../../schemas/profile.js';
@@ -81,17 +85,7 @@ async function updateUser(
   adminId: string,
 ) {
   const where = { id };
-  const current =
-    patch.email &&
-    (await tx.user.findUnique({ where, select: { email: true } }));
-  if (current && patch.email) {
-    // Take both locks in the same order even when two users swap addresses.
-    for (const email of [
-      ...new Set([normalizeEmail(current.email), patch.email]),
-    ].sort()) {
-      await lockEmailSignIn(tx, email);
-    }
-  }
+  const current = patch.email && (await lockEmails(tx, id, patch.email));
   await lockUser(tx, id);
   const previous = await tx.user.findUnique({ where, select: userSelect });
   if (!previous)
@@ -99,21 +93,14 @@ async function updateUser(
   // Retry with the current address if it changed before we obtained the locks.
   if (patch.email && (!current || previous.email !== current.email)) return;
 
-  if (patch.email && previous.role === 'admin') {
-    await requireMasterAdmin(
-      tx,
-      adminId,
-      'Only the master admin can change an admin email.',
-    );
-  }
-
-  const newEmail = patch.email !== previous.email ? patch.email : undefined;
-  if (newEmail) await changeEmailCredentials(tx, previous, newEmail);
+  const isNewEmail = patch.email
+    ? await prepareEmailChange(tx, previous, patch.email, adminId)
+    : false;
   const updated = await tx.user.update({
     where,
     data: {
       ...patch,
-      ...(newEmail && { emailVerified: false }),
+      ...(isNewEmail && { emailVerified: false }),
       ...(patch.allergies === null && { allergiesConsentAt: null }),
     },
     select: userSelect,
@@ -138,11 +125,43 @@ async function updateUser(
   return updated;
 }
 
-async function changeEmailCredentials(
+async function lockEmails(
+  tx: Prisma.TransactionClient,
+  id: string,
+  email: string,
+) {
+  const current = await tx.user.findUnique({
+    where: { id },
+    select: { email: true },
+  });
+  if (current) {
+    // Sorted, so two users swapping addresses lock in the same order (see lockTeam).
+    for (const address of [
+      ...new Set([normalizeEmail(current.email), email]),
+    ].sort()) {
+      await lockEmailSignIn(tx, address);
+    }
+  }
+  return current;
+}
+
+// Checks the rules and removes the old sign-ins; updateUser saves the address.
+// Returns true when the address is a new one.
+async function prepareEmailChange(
   tx: Prisma.TransactionClient,
   user: AdminUser,
   email: string,
+  adminId: string,
 ) {
+  if (user.role === 'admin') {
+    await requireMasterAdmin(
+      tx,
+      adminId,
+      'Only the master admin can change an admin email.',
+    );
+  }
+  if (email === user.email) return false;
+
   const existing = await tx.user.findFirst({
     where: {
       id: { not: user.id },
@@ -162,6 +181,7 @@ async function changeEmailCredentials(
   await tx.account.deleteMany({ where: { userId: user.id } });
   await tx.session.deleteMany({ where: { userId: user.id } });
   await deleteMagicLinks(tx, [normalizeEmail(user.email), email]);
+  return true;
 }
 
 function serializeUser({ emailVerified, team, ...user }: AdminUser) {

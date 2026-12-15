@@ -18,10 +18,10 @@ import {
 import { authOrigin } from './auth-origin.js';
 import { sendSignInEmail } from './email.js';
 import { logger } from './logger.js';
+import { normalizeEmail } from './roles.js';
 
 export { authOrigin };
 
-const masterAdminEmail = process.env.MASTER_ADMIN_EMAIL;
 const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
 const googleCredentials =
@@ -187,25 +187,4 @@ function getSignInConfirmUrl(token: string) {
 export async function getSession(cookie?: string) {
   if (!cookie) return null;
   return auth.api.getSession({ headers: new Headers({ cookie }) });
-}
-
-export function getRole(user: {
-  email: string;
-  emailVerified: boolean;
-  role: 'participant' | 'admin';
-}) {
-  return user.emailVerified && isMasterAdminEmail(user.email)
-    ? 'master_admin'
-    : user.role;
-}
-
-export function isMasterAdminEmail(email: string) {
-  return Boolean(
-    masterAdminEmail &&
-    normalizeEmail(email) === normalizeEmail(masterAdminEmail),
-  );
-}
-
-export function normalizeEmail(email: string) {
-  return email.trim().toLowerCase();
 }
