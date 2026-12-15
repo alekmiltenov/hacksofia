@@ -4,6 +4,8 @@
 
 API errors return a JSON object with a stable `error` code and a human-readable `message`. Schema validation errors also include `fields`.
 
+Every error has `Cache-Control: no-store`.
+
 Malformed percent encoding in a path parameter returns `400 validation_failed`.
 
 ```json
@@ -16,7 +18,7 @@ Malformed percent encoding in a path parameter returns `400 validation_failed`.
 
 Field paths use dots for nesting and numeric array indexes. An empty path refers to the whole value being validated. Field codes are `too_short` and `too_long` (text and lists), `too_low` and `too_high` (numbers), `unknown_field`, `invalid`, and `before_start` (`endsAt` is before `startsAt` in `PATCH /api/admin/settings`).
 
-All text fields are trimmed of surrounding whitespace, must be well-formed Unicode without NUL characters, and reject empty strings after trimming with `400 validation_failed` (except `bannerBg` and `bannerEn` in `PATCH /api/admin/settings`, where an empty or whitespace-only string clears the public banner). Use `null` to clear nullable fields. A text field must hold one visible line: control characters (so line breaks and tabs), line and paragraph separators, characters that change the writing direction, and text with nothing visible return `fields: {"name":"invalid"}`. It is saved the way it shows: soft hyphens, zero-width spaces, word joiners, blank Braille cells and byte order marks are removed, and several or unusual spaces (such as a no-break space) become one plain space. Text that is empty after that returns `too_short`. This does not apply to `bio`, `allergies`, `projectDescription`, the `note` of a result and the bios of mentors and judges. All `https://` URL fields are trimmed, well-formed, at most 500 characters, and reject whitespace or control characters.
+All text fields are trimmed of surrounding whitespace, must be well-formed Unicode without NUL characters, and reject empty strings after trimming with `400 validation_failed` (except `bannerBg` and `bannerEn` in `PATCH /api/admin/settings`, where an empty or whitespace-only string clears the public banner). Use `null` to clear nullable fields. A text field must hold one visible line: control characters (so line breaks and tabs), line and paragraph separators, characters that change the writing direction, and text with nothing visible return `fields: {"name":"invalid"}`. It is saved the way it shows: soft hyphens, zero-width spaces, word joiners, blank Braille cells and byte order marks are removed, a letter with a separate accent becomes one character (Unicode NFC), and several or unusual spaces (such as a no-break space) become one plain space. Text that is empty after that returns `too_short`. This does not apply to `bio`, `allergies`, `projectDescription`, the `note` of a result and the bios of mentors and judges. All `https://` URL fields are trimmed, well-formed, at most 500 characters, and reject whitespace or control characters.
 
 | HTTP status | Code                             | When it occurs                                                                                                         |
 | ----------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -367,7 +369,7 @@ Turnstile checks must come from the `BETTER_AUTH_URL` hostname. Outside producti
 
 The sign-in email links to the frontend page `<BETTER_AUTH_URL origin>/sign-in/confirm?token=...`. Mail services often open links before the person does, so opening a link never signs anyone in. The page reads the address with `GET /api/auth/magic-link/info`, asks "Sign in as <email>?", warns if someone else is already signed in (`GET /api/me`), and signs in only when the person confirms, with `POST /api/auth/magic-link/verify`. Showing the address protects against an attacker sending their own link to a victim.
 
-Tokens are 32 ASCII letters. Links expire 15 minutes after they are requested, are stored only as SHA-256 hashes, and can be confirmed once, also under concurrent confirmations. Responses from the two routes below, including `429` and errors the routes raise, set `Cache-Control: no-store` and `Referrer-Policy: no-referrer`. A body the shared JSON parser rejects before the request reaches the route (`400 validation_failed` for a body that is malformed or unreadable, such as bad JSON, broken compression, or a cut-off upload, or `413 payload_too_large`) gets the standard error response with `Referrer-Policy: no-referrer` (Helmet sets it on every response) but without `Cache-Control: no-store`. `GET /api/auth/magic-link/info` and `POST /api/auth/magic-link/verify` return `400 invalid_sign_in_link` for an unknown, expired, or used token.
+Tokens are 32 ASCII letters. Links expire 15 minutes after they are requested, are stored only as SHA-256 hashes, and can be confirmed once, also under concurrent confirmations. Responses from the two routes below, including `429` and errors the routes raise, set `Cache-Control: no-store` and `Referrer-Policy: no-referrer`. A body the shared JSON parser rejects before the request reaches the route (`400 validation_failed` for a body that is malformed or unreadable, such as bad JSON, broken compression, or a cut-off upload, or `413 payload_too_large`) gets the standard error response with the same two headers. `GET /api/auth/magic-link/info` and `POST /api/auth/magic-link/verify` return `400 invalid_sign_in_link` for an unknown, expired, or used token.
 
 ### `GET /api/auth/magic-link/info?token=...`
 
@@ -409,7 +411,7 @@ Tokens are 32 ASCII letters. Links expire 15 minutes after they are requested, a
 - `role` is `participant` or `admin`, or `master_admin` when the user's verified email matches the configured master admin address.
 - `isProfileComplete` is `true` when the saved `name`, `school`, `grade`, `skills`, `tshirtSize`, and `phone` all meet the rules below and `termsVersion` is the current one from `GET /api/settings`.
 - `termsVersion` and `termsAcceptedAt` are the version of the event rules and the privacy policy the user last agreed to, and when. `allergiesConsentAt` is when the user agreed to the storing of their allergies. It can be `null` while `allergies` is set: for accounts from before the consent existed, or when an admin filled the field in.
-- Responses set `Cache-Control: no-store`, except the `400` for a body. Errors include `400 validation_failed` and `500 internal_error`.
+- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed` and `500 internal_error`.
 
 ### `PATCH /api/me`
 
@@ -453,7 +455,7 @@ The string is `v1.` followed by the base64url encoding of those 640 bytes withou
 - Access is public. Requests with a cookie must send the configured site origin in the `Origin` header. Send no body. No query parameters are accepted.
 - Returns `200 OK` with `{"success":true}`. When a cookie is supplied with the configured origin, the response expires it and deletes any active session it identifies from PostgreSQL. Replaying the old cookie cannot restore access. Other sessions are unaffected.
 - Returns success for missing, expired, or already revoked sessions. Requests without a cookie receive no `Set-Cookie` header.
-- Responses set `Cache-Control: no-store`, except the `400` for a body. Errors include `400 validation_failed`, `403 forbidden`, and `500 internal_error`.
+- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `403 forbidden`, and `500 internal_error`.
 
 ## Admin incomplete teams
 

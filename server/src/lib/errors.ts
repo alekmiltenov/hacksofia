@@ -22,6 +22,8 @@ export const handleError: ErrorRequestHandler = (
   if (res.headersSent) {
     return next(error);
   }
+  // The route may have allowed caching before it failed.
+  res.set('Cache-Control', 'no-store');
 
   if (error instanceof AppError) {
     return res.status(error.status).json({
