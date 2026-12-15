@@ -40,7 +40,7 @@ function Lineup({ teamId }) {
   const [version, setVersion] = useState(0); // bumped to load the team again
   const { data: team, error, loading } = useApi(() => getTeam(teamId), [teamId, version]);
   const join = useJoinRequest(teamId);
-  const hasTeam = Boolean(useSession().team);
+  const { team: myTeam } = useSession();
   const wallRef = useTiltEffect(); // the height chart drifts a little behind the figures
 
   // A request answered not_found: the team was deleted after this page opened. Load it again to show that.
@@ -86,7 +86,7 @@ function Lineup({ teamId }) {
               <Suspect key={member.id} member={member} number={i + 1} />
             ))}
             {Array.from({ length: openSpots }, (_, i) => (
-              <OpenSpot key={`open-${i}`} role={team.openRoles[i] ?? t('team.anyRole')} number={team.members.length + i + 1} onJoin={hasTeam ? null : join.send} isPending={Boolean(join.pending)} />
+              <OpenSpot key={`open-${i}`} role={team.openRoles[i] ?? t('team.anyRole')} number={team.members.length + i + 1} onJoin={myTeam ? null : join.send} isPending={Boolean(join.pending)} />
             ))}
           </ol>
         </Card>
@@ -108,7 +108,8 @@ function Lineup({ teamId }) {
           <JoinRequestPanel join={join} isFull={isFull} />
         </div>
 
-        <ProjectAndMentor project={team.project} mentor={team.mentor} />
+        {/* Members have both in the team tools */}
+        {myTeam?.id !== team.id && <ProjectAndMentor project={team.project} mentor={team.mentor} />}
         <TeamTools team={team} onChange={() => setVersion((v) => v + 1)} />
       </div>
     </section>

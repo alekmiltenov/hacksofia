@@ -3,10 +3,9 @@ import { localized } from '../../i18n/format.js';
 import Button from '../../ui/Button.jsx';
 import Section from '../../ui/Section.jsx';
 import MentorOrJudgeCard from '../mentors/MentorOrJudgeCard.jsx';
-import '../MentorsPage.css'; // the mentor card's styles
 import './ProjectAndMentor.css';
 
-// What everyone sees of the team's project and mentor, each only when there is something to show (AGENTS.md §8).
+// What visitors see of the team's project and mentor, each only when there is something to show (AGENTS.md §8).
 // The project's title is already at the top of the page, under the team's name.
 export default function ProjectAndMentor({ project, mentor }) {
   const { t } = useTranslation();

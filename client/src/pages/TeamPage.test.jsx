@@ -32,6 +32,11 @@ const TEAM = {
   openRoles: [],
   size: 3,
 };
+const TEAM_WITH_PROJECT = {
+  ...TEAM,
+  project: { title: 'Bus map', description: 'Live buses.\nSee https://example.test', repoUrl: 'https://github.com/rakia/bus', websiteUrl: 'https://bus.example.test' },
+  mentor: { id: 'm1', name: 'Mila Petrova', company: 'Example Ltd', expertiseBg: 'Карти', expertiseEn: 'Maps', contact: null, photoUrl: null },
+};
 
 const avatar = encodeDoodle(silhouetteDoodle());
 
@@ -131,13 +136,9 @@ it("stands each member who drew a doodle in the lineup as it, and the others as 
   expect(boris.querySelector('.lineup__figure').style.maskImage).toMatch(/^url\("data:image\/svg\+xml,/);
 });
 
-it('shows everyone the project’s description and links, and the mentor', async () => {
+it('shows visitors the project’s description and links, and the mentor', async () => {
   vi.mocked(getMe).mockResolvedValue(SIGNED_OUT);
-  vi.mocked(getTeam).mockResolvedValue({
-    ...TEAM,
-    project: { title: 'Bus map', description: 'Live buses.\nSee https://example.test', repoUrl: 'https://github.com/rakia/bus', websiteUrl: 'https://bus.example.test' },
-    mentor: { id: 'm1', name: 'Mila Petrova', company: 'Example Ltd', expertiseBg: 'Карти', expertiseEn: 'Maps', contact: null, photoUrl: null },
-  });
+  vi.mocked(getTeam).mockResolvedValue(TEAM_WITH_PROJECT);
   renderPage();
 
   const project = within(await screen.findByRole('region', { name: 'Project' }));
@@ -147,6 +148,16 @@ it('shows everyone the project’s description and links, and the mentor', async
   expect(mentor.getByRole('heading', { name: 'Mila Petrova' })).toBeInTheDocument();
   expect(mentor.getByText('Example Ltd')).toBeInTheDocument();
   expect(mentor.getByText('Maps')).toBeInTheDocument();
+});
+
+it('shows members their project and mentor only once, in the team tools', async () => {
+  vi.mocked(getMe).mockResolvedValue({ ...SIGNED_IN, team: TEAM_WITH_PROJECT });
+  vi.mocked(getTeam).mockResolvedValue(TEAM_WITH_PROJECT);
+  renderPage();
+
+  expect(await screen.findByRole('button', { name: 'SAVE PROJECT' })).toBeInTheDocument();
+  expect(screen.getAllByRole('region', { name: 'Project' })).toHaveLength(1);
+  expect(screen.getAllByRole('region', { name: 'Mentor' })).toHaveLength(1);
 });
 
 it('leaves out the project and mentor that aren’t set', async () => {
