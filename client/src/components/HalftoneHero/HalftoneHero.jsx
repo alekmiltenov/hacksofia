@@ -16,7 +16,7 @@ import './HalftoneHero.css';
 // The live halftone banner: dots sway, swell under the cursor / finger / phone tilt,
 // and every few seconds the hero flashes and swaps ink and paper colours.
 // The dot picture is dotGrid.js (NDK).
-export default function HalftoneHero({ onRegisterClick }) {
+export default function HalftoneHero() {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const { dates, venue } = useEventContent();
@@ -69,7 +69,7 @@ export default function HalftoneHero({ onRegisterClick }) {
         </span>
       </div>
       <div className="hero__footer">
-        <Button variant="outline" size="l" shadow className="hero__cta" onClick={onRegisterClick}>{t('hero.register')}</Button>
+        <Button variant="outline" size="l" shadow className="hero__cta" to="/#register">{t('hero.register')}</Button>
         {tiltPermission.needed && !reduced && (
           <Button variant="outline" size="s" className="hero__tilt" onClick={tiltPermission.request}>{t('hero.tilt')}</Button>
         )}

@@ -19,7 +19,7 @@ beforeEach(() => {
 it('edits a judge from their current details, clearing a field with null', async () => {
   const user = userEvent.setup();
   render(<ToastProvider><AdminJudgesPage /></ToastProvider>);
-  const row = (await screen.findByText('Ana')).closest('tr');
+  const row = (await screen.findAllByText('Ana'))[0].closest('tr');
   expect(row).toHaveTextContent('HIDDEN');
 
   await user.click(within(row).getByRole('button', { name: 'EDIT' }));

@@ -24,12 +24,13 @@ const IVA = {
 };
 const PETAR = { ...IVA, id: 'm2', name: 'Petar', company: null, expertiseEn: null, photoUrl: null, isVisible: false, teamCount: 0 };
 
-const rowOf = (name) => screen.getByText(name).closest('tr');
+// the first match is the name cell: the actions cell repeats the name for screen readers
+const rowOf = (name) => screen.getAllByText(name)[0].closest('tr');
 const writes = () => vi.mocked(request).mock.calls.filter(([, options]) => options);
 
 async function renderPage() {
   render(<ToastProvider><AdminMentorsPage /></ToastProvider>);
-  await screen.findByText('Iva');
+  await screen.findAllByText('Iva');
 }
 
 async function openEdit(user, name) {

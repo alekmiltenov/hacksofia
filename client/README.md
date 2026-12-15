@@ -117,7 +117,8 @@ shared pieces below.
 1. If the API is `/admin/<name>` with the usual GET, POST, PATCH and DELETE, add `export const mentorsApi = contentList('mentors');` to `api/adminApi.js`.
 2. Create `pages/admin/AdminMentorsPage.jsx` that renders `<AdminResource … />` with:
    - `section`: the name under `admin.<section>` in both `i18n/*.json`, which holds `title`, `description`, `caption`,
-     `add`, `addTitle`, `editTitle`, `deleteTitle` and `empty`; `deleteText(item)`: the question before a delete;
+     `add`, `addTitle`, `editTitle`, `deleteTitle` and `empty`; `itemName(item)`: the name screen readers say after a row's
+     EDIT and DELETE; `deleteText(item)`: the question before a delete;
    - `load`: the list call. Pass the module function itself, not a new arrow each render, or the list reloads forever;
    - `columns`: `Table` columns (EDIT and DELETE are added); `searchText(item)`: the text the search box matches;
    - `toForm(item, items)`: the form's values for an item, or the blank form when `item` is `null` (`items` is the loaded

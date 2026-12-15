@@ -493,6 +493,31 @@ it.each([
   expect(call).toHaveBeenCalledTimes(1);
 });
 
+it('says a join request was declined and moves focus to the next request', async () => {
+  const user = userEvent.setup();
+  const [nia, ora] = [{ id: 'r1', user: person('new', 'Nia') }, { id: 'r2', user: person('new2', 'Ora') }];
+  vi.mocked(listJoinRequests).mockResolvedValue([nia, ora]);
+  renderTools(signedIn('leader'));
+  const row = (await screen.findByText('Nia')).closest('li');
+  vi.mocked(listJoinRequests).mockResolvedValue([ora]);
+
+  await user.click(within(row).getByRole('button', { name: 'DECLINE' }));
+
+  expect(await screen.findByText('The request from Nia was declined.')).toBeInTheDocument();
+  await waitFor(() => expect(within(screen.getByText('Ora').closest('li')).getByRole('button', { name: 'ACCEPT' })).toHaveFocus());
+});
+
+it('says an invitation was cancelled and keeps focus in its list when it was the last one', async () => {
+  const user = userEvent.setup();
+  await renderWithPeople();
+  vi.mocked(listInvitations).mockResolvedValue([]);
+
+  await click(user, 'CANCEL INVITATION');
+
+  expect(await screen.findByText('The invitation to Ina was cancelled.')).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByLabelText('Participant without a team').closest('.team-tools__stack')).toHaveFocus());
+});
+
 it('shows the hand-over tool to a member who became the leader before they confirmed leaving', async () => {
   const user = userEvent.setup();
   vi.mocked(leaveTeam).mockRejectedValueOnce(new ApiError(409, 'leader_must_transfer', 'transfer'));

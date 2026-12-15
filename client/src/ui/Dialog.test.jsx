@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -33,7 +34,31 @@ function renderOnPage(ui) {
   return render(ui, { container: root });
 }
 
+// Like a menu link that asks a question before it leaves the page: the question opens first, then the menu closes
+function MenuWithDialog() {
+  const [isMenuOpen, setMenuOpen] = useState(true);
+  const [isAsking, setAsking] = useState(false);
+  return (
+    <header>
+      <Button onClick={() => setMenuOpen(!isMenuOpen)}>Menu</Button>
+      {isMenuOpen && <nav><Button onClick={() => { flushSync(() => setAsking(true)); setMenuOpen(false); }}>Mentors</Button></nav>}
+      <Dialog open={isAsking} onClose={() => setAsking(false)} title="Leave this page?" />
+    </header>
+  );
+}
+
 describe('Dialog', () => {
+  it('gives focus to the first control around the opener when the opener is gone on close', async () => {
+    const user = userEvent.setup();
+    render(<MenuWithDialog />);
+    await user.click(screen.getByRole('button', { name: 'Mentors' }));
+    expect(screen.queryByRole('button', { name: 'Mentors' })).not.toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+
+    expect(screen.getByRole('button', { name: 'Menu' })).toHaveFocus();
+  });
+
   it('is a labelled modal dialog that focuses its first field, not the close button', async () => {
     render(<EditTeam />);
     await userEvent.click(screen.getByRole('button', { name: 'Rename team' }));

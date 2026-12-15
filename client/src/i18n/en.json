@@ -333,7 +333,9 @@
       "title": "Join requests",
       "empty": "No pending requests.",
       "accept": "ACCEPT",
-      "decline": "DECLINE"
+      "decline": "DECLINE",
+      "acceptDone": "{{name}} joined the team.",
+      "declineDone": "The request from {{name}} was declined."
     },
     "invitations": {
       "title": "Invite people",
@@ -342,7 +344,8 @@
       "nobody": "Everyone without a team is already invited, or there’s nobody without a team.",
       "invite": "INVITE",
       "pending": "Pending invitations",
-      "cancel": "CANCEL INVITATION"
+      "cancel": "CANCEL INVITATION",
+      "cancelDone": "The invitation to {{name}} was cancelled."
     },
     "settings": {
       "title": "Team settings",

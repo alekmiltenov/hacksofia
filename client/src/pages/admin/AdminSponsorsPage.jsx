@@ -40,6 +40,7 @@ export default function AdminSponsorsPage() {
   return (
     <AdminResource
       section="sponsors"
+      itemName={(sponsor) => sponsor.name}
       deleteText={(sponsor) => t('admin.sponsors.deleteText', { name: sponsor.name })}
       load={sponsorsApi.list}
       columns={columns}

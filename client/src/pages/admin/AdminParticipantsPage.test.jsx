@@ -51,7 +51,7 @@ async function openEdit(user, name) {
 async function renderPage(role = 'master_admin') {
   vi.mocked(useSession).mockReturnValue({ user: { role } });
   render(<ToastProvider><AdminParticipantsPage /></ToastProvider>);
-  await screen.findByRole('cell', { name: /^Ana Petrova/ });
+  await screen.findByRole('cell', { name: /^Ana Petrova(@|$)/ });
 }
 
 beforeAll(() => i18n.changeLanguage('en'));

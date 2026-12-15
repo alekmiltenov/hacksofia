@@ -1,14 +1,16 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { listPeopleLookingForTeam } from '../../api/hackathonApi.js';
 import { cancelInvitation, invite, listInvitations } from '../../api/teamApi.js';
 import { useApi } from '../../hooks/useApi.js';
+import { useFocusAfterRemoval } from '../../hooks/useFocusAfterRemoval.js';
 import { errorMessage, personName } from '../../i18n/format.js';
 import Button from '../../ui/Button.jsx';
 import ErrorState from '../../ui/ErrorState.jsx';
 import Field from '../../ui/Field.jsx';
 import Select from '../../ui/Select.jsx';
 import Spinner from '../../ui/Spinner.jsx';
+import { useToast } from '../../ui/Toast.jsx';
 import PersonLine from './PersonLine.jsx';
 import { useTeamAction } from './useTeamAction.js';
 
@@ -16,6 +18,7 @@ import { useTeamAction } from './useTeamAction.js';
 // memberCount reloads the people list when someone joins or leaves.
 export default function Invitations({ teamId, memberCount, onChange }) {
   const { t } = useTranslation();
+  const showToast = useToast();
   const { send, reloadAfterError } = useTeamAction(onChange);
   const { data, error, loading, reload } = useApi(
     async () => {
@@ -26,6 +29,8 @@ export default function Invitations({ teamId, memberCount, onChange }) {
   );
   const [userId, setUserId] = useState('');
   const [busyId, setBusyId] = useState(null); // the invitee being invited, or the invitation being cancelled
+  const rootRef = useRef(null);
+  const markRemoving = useFocusAfterRemoval(rootRef, 'li');
 
   async function run(id, action) {
     // One action at a time, so a cancel can't free INVITE while an invitation is still being sent, and none while the
@@ -50,6 +55,14 @@ export default function Invitations({ teamId, memberCount, onChange }) {
     });
   }
 
+  function cancel(item, button) {
+    markRemoving(button);
+    run(item.id, async () => {
+      await cancelInvitation(item.id);
+      showToast(t('teamTools.invitations.cancelDone', { name: personName(item.user) }), { tone: 'success' });
+    });
+  }
+
   if (error) return <ErrorState title={t('teamTools.loadFailed')} onRetry={reload}>{errorMessage(error.code)}</ErrorState>;
   if (!data) return <Spinner label={t('teamTools.loading')} />;
   const invitedIds = new Set(data.invitations.map((item) => item.user.id));
@@ -61,7 +74,7 @@ export default function Invitations({ teamId, memberCount, onChange }) {
   const selected = options.some((option) => option.value === userId) ? userId : '';
 
   return (
-    <div className="team-tools__stack">
+    <div ref={rootRef} tabIndex={-1} className="team-tools__stack">
       <form className="team-tools__inline" onSubmit={(event) => sendInvitation(event, selected)}>
         <Field id="team-invitee" label={t('teamTools.invitations.who')} hint={options.length === 0 ? t('teamTools.invitations.nobody') : undefined}>
           <Select options={options} placeholder={t('teamTools.invitations.pick')} value={selected} onChange={(event) => setUserId(event.target.value)} />
@@ -72,7 +85,7 @@ export default function Invitations({ teamId, memberCount, onChange }) {
         <ul className="team-tools__list" aria-label={t('teamTools.invitations.pending')}>
           {data.invitations.map((item) => (
             <PersonLine key={item.id} person={item.user}>
-              <Button size="s" variant="outline" loading={busyId === item.id} onClick={() => run(item.id, () => cancelInvitation(item.id))}>
+              <Button size="s" variant="outline" loading={busyId === item.id} onClick={(event) => cancel(item, event.currentTarget)}>
                 {t('teamTools.invitations.cancel')}
               </Button>
             </PersonLine>

@@ -17,7 +17,7 @@ const names = () => screen.getAllByRole('row').slice(1).map((row) => within(row)
 
 async function renderPage() {
   render(<ToastProvider><AdminSponsorsPage /></ToastProvider>);
-  await screen.findByText('Zeta');
+  await screen.findAllByText('Zeta');
 }
 
 beforeAll(() => i18n.changeLanguage('en'));
@@ -30,7 +30,7 @@ it('lists the tiers in their order and marks the hidden sponsor', async () => {
   const user = userEvent.setup();
   await renderPage();
 
-  expect(screen.getByText('Beta Co').closest('tr')).toHaveTextContent('HIDDEN');
+  expect(screen.getAllByText('Beta Co')[0].closest('tr')).toHaveTextContent('HIDDEN');
   expect(screen.getByRole('link', { name: 'https://example.com' })).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Tier' }));
   expect(names()).toEqual(['Zeta', 'Beta CoHIDDEN']);
@@ -61,7 +61,7 @@ it('explains a delete that fails', async () => {
   const user = userEvent.setup();
   await renderPage();
 
-  await user.click(within(screen.getByText('Zeta').closest('tr')).getByRole('button', { name: 'DELETE' }));
+  await user.click(within(screen.getAllByText('Zeta')[0].closest('tr')).getByRole('button', { name: 'DELETE' }));
   await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'DELETE' }));
 
   expect(await screen.findByText('This no longer exists. Reload the page to see what changed.')).toBeInTheDocument();

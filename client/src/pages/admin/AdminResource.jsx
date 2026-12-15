@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useFocusAfterRemoval } from '../../hooks/useFocusAfterRemoval.js';
 import { errorMessage } from '../../i18n/format.js';
 import Button from '../../ui/Button.jsx';
 import ConfirmDialog from '../../ui/ConfirmDialog.jsx';
@@ -19,6 +20,7 @@ import AdminFormDialog from './AdminFormDialog.jsx';
  *
  * section  the i18n section `admin.<section>` with title, description, caption, add, addTitle, editTitle, deleteTitle and empty
  * canAdd   false when items can't be created here (no NEW button, so no `add` or `addTitle` text)
+ * itemName(item) → the item's name, which screen readers say after EDIT and DELETE (a description, so the buttons keep their names)
  * deleteText(item) the ConfirmDialog's question; noMatches: optional text for a search or filter that matches nothing
  * load()   → the items; columns are Table columns (Edit and Delete are added)
  * searchText(item) → the text the search box matches
@@ -37,6 +39,7 @@ import AdminFormDialog from './AdminFormDialog.jsx';
 export default function AdminResource({
   section,
   canAdd = true,
+  itemName,
   deleteText,
   noMatches,
   moveUp,
@@ -67,6 +70,9 @@ export default function AdminResource({
   const isMoving = useRef(false);
   const latestReload = useRef(0);
   const movedBy = useRef(null); // the move button to focus again once the list reloads
+  const baseId = useId();
+  const tableRef = useRef(null);
+  const markRemoving = useFocusAfterRemoval(tableRef, 'tbody tr');
 
   const reload = useCallback(async () => {
     const thisReload = ++latestReload.current;
@@ -108,6 +114,11 @@ export default function AdminResource({
     isMoving.current = false;
   }
 
+  function askDelete(item, button) {
+    markRemoving(button);
+    setDeleting(item);
+  }
+
   async function confirmDelete() {
     setIsDeleteBusy(true);
     try {
@@ -143,25 +154,29 @@ export default function AdminResource({
     key: 'actions',
     label: t('admin.resource.actions'),
     align: 'end',
-    render: (item) => (
-      <span className="admin__row-actions">
-        {reorder && [-1, 1].map((step) => (
-          <IconButton
-            key={step}
-            size="s"
-            variant="outline"
-            label={(step < 0 ? moveUp : moveDown)(item)}
-            // among search matches "up" wouldn't say which place the item moves to
-            disabled={needle !== '' || !items[items.indexOf(item) + step]}
-            onClick={(event) => move(item, step, event.currentTarget)}
-          >
-            {step < 0 ? '↑' : '↓'}
-          </IconButton>
-        ))}
-        <Button size="s" variant="outline" onClick={() => setEditing({ item })}>{t('admin.resource.edit')}</Button>
-        <Button size="s" variant="danger" onClick={() => setDeleting(item)}>{t('admin.resource.delete')}</Button>
-      </span>
-    ),
+    render: (item) => {
+      const nameId = `${baseId}-${item.id}`;
+      return (
+        <span className="admin__row-actions">
+          {reorder && [-1, 1].map((step) => (
+            <IconButton
+              key={step}
+              size="s"
+              variant="outline"
+              label={(step < 0 ? moveUp : moveDown)(item)}
+              // among search matches "up" wouldn't say which place the item moves to
+              disabled={needle !== '' || !items[items.indexOf(item) + step]}
+              onClick={(event) => move(item, step, event.currentTarget)}
+            >
+              {step < 0 ? '↑' : '↓'}
+            </IconButton>
+          ))}
+          <Button size="s" variant="outline" aria-describedby={nameId} onClick={() => setEditing({ item })}>{t('admin.resource.edit')}</Button>
+          <Button size="s" variant="danger" aria-describedby={nameId} onClick={(event) => askDelete(item, event.currentTarget)}>{t('admin.resource.delete')}</Button>
+          <span id={nameId} className="visually-hidden">{itemName(item)}</span>
+        </span>
+      );
+    },
   };
 
   return (
@@ -183,6 +198,8 @@ export default function AdminResource({
           </Field>
           {filters}
           <Table
+            ref={tableRef}
+            tabIndex={-1}
             caption={text('caption')}
             columns={[...columns, actionsColumn]}
             rows={shownItems}

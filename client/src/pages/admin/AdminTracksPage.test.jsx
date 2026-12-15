@@ -188,6 +188,30 @@ it('deletes a track only after confirming', async () => {
   expect(await screen.findByText('Deleted.')).toBeInTheDocument();
 });
 
+it('says whose row EDIT and DELETE are in, without changing their names', async () => {
+  renderPage();
+  await screen.findByRole('cell', { name: 'Здраве' });
+
+  expect(within(rowOf('Здраве')).getByRole('button', { name: 'EDIT' })).toHaveAccessibleDescription('Здраве');
+  expect(within(rowOf('Здраве')).getByRole('button', { name: 'DELETE' })).toHaveAccessibleDescription('Здраве');
+});
+
+it('moves focus to the next row after a delete, and to the table when none is left', async () => {
+  const user = userEvent.setup();
+  renderPage();
+  await screen.findByRole('cell', { name: 'Здраве' });
+  vi.mocked(tracksApi.list).mockResolvedValue([TRACKS[1]]);
+
+  await user.click(within(rowOf('Здраве')).getByRole('button', { name: 'DELETE' }));
+  await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'DELETE' }));
+  await waitFor(() => expect(within(rowOf('Образование')).getByRole('button', { name: 'EDIT' })).toHaveFocus());
+
+  vi.mocked(tracksApi.list).mockResolvedValue([]);
+  await user.click(within(rowOf('Образование')).getByRole('button', { name: 'DELETE' }));
+  await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'DELETE' }));
+  await waitFor(() => expect(screen.getByRole('table').parentElement).toHaveFocus());
+});
+
 it('keeps the delete confirmation open on an error, but closes it and reloads when the track is already gone', async () => {
   vi.mocked(tracksApi.remove).mockRejectedValueOnce({ code: 'internal_error' }).mockRejectedValueOnce({ code: 'not_found' });
   const user = userEvent.setup();

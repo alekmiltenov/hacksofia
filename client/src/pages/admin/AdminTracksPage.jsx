@@ -15,6 +15,7 @@ export default function AdminTracksPage() {
   return (
     <AdminResource
       section="tracks"
+      itemName={(track) => track.nameBg}
       deleteText={(track) => t('admin.tracks.deleteText', { name: track.nameBg })}
       load={tracksApi.list}
       columns={columns}

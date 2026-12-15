@@ -68,12 +68,14 @@ export default function Dialog({
 
 /**
  * While open: everything else on the page is inert (no focus, no clicks, hidden from screen readers),
- * the page doesn't scroll, and focus starts inside. On close all of it is undone and focus goes back to the opener.
+ * the page doesn't scroll, and focus starts inside. On close all of it is undone and focus goes back to the opener, or,
+ * if the opener is gone by then (a menu that closed), to the first control around the place where it was.
  */
 function useModal(open, backdropRef, panelRef, initialFocusRef) {
   useEffect(() => {
     if (!open) return undefined;
     const opener = document.activeElement;
+    const openerParents = parentsOf(opener);
     const { overflow } = document.body.style;
     document.body.style.overflow = 'hidden';
     // Only touch what isn't inert yet, so a nested dialog leaves the outer dialog's work alone on close.
@@ -89,7 +91,7 @@ function useModal(open, backdropRef, panelRef, initialFocusRef) {
     return () => {
       madeInert.forEach((el) => el.removeAttribute('inert'));
       document.body.style.overflow = overflow;
-      opener?.focus?.();
+      (opener.isConnected ? opener : tabbables(openerParents.find((el) => el.isConnected))[0])?.focus?.();
     };
   }, [open, backdropRef, panelRef, initialFocusRef]);
 }
@@ -106,6 +108,12 @@ function keepTabInside(event, panel) {
   if (!next) return; // the browser moves between the controls in between
   event.preventDefault();
   next.focus();
+}
+
+function parentsOf(el) {
+  const parents = [];
+  for (let parent = el.parentElement; parent; parent = parent.parentElement) parents.push(parent);
+  return parents;
 }
 
 /** The controls inside the panel that Tab can reach, in page order. */
