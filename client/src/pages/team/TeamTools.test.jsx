@@ -190,7 +190,7 @@ it('lets a member leave', async () => {
 
   expect(leaveTeam).toHaveBeenCalledWith('t1');
   expect(await screen.findByText('You left the team.')).toBeInTheDocument();
-  await vi.waitFor(() => expect(getMe).toHaveBeenCalledTimes(2)); // the session is read again
+  await vi.waitFor(() => expect(getMe).toHaveBeenCalledTimes(3)); // on load, before leaving, and again after it
 });
 
 it('warns the leader that leaving deletes the team when the others left after the page loaded', async () => {

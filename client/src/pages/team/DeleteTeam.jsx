@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { deleteTeam } from '../../api/teamApi.js';
 import { useSession } from '../../hooks/useSession.jsx';
-import { errorMessage } from '../../i18n/format.js';
 import Button from '../../ui/Button.jsx';
 import ConfirmDialog from '../../ui/ConfirmDialog.jsx';
 import { useToast } from '../../ui/Toast.jsx';
+import { useTeamAction } from './useTeamAction.js';
 
 // The leader deletes the team with its project; every member becomes teamless.
 export default function DeleteTeam({ team, onFailed }) {
@@ -14,6 +14,7 @@ export default function DeleteTeam({ team, onFailed }) {
   const { refresh, forgetTeam } = useSession();
   const navigate = useNavigate();
   const showToast = useToast();
+  const { send, reloadAfterError } = useTeamAction(onFailed);
   const [isOpen, setIsOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const isDeletedRef = useRef(false);
@@ -29,14 +30,11 @@ export default function DeleteTeam({ team, onFailed }) {
   async function remove() {
     setIsDeleting(true);
     try {
-      await deleteTeam(team.id);
+      await send(() => deleteTeam(team.id));
     } catch (caught) {
-      // A toast, not an alert here: after a 403 (no longer the leader) or a 404 (already deleted) the reload below
-      // hides this section, and an error toast stays until it's dismissed
-      showToast(errorMessage(caught.code), { tone: 'error' });
       setIsDeleting(false);
       setIsOpen(false);
-      await onFailed();
+      await reloadAfterError(caught);
       return;
     }
     isDeletedRef.current = true;
