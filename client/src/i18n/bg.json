@@ -826,23 +826,16 @@
       "participantsCsv": "УЧАСТНИЦИ · CSV",
       "teamsCsv": "ОТБОРИ · CSV",
       "snapshotTitle": "Снимка на хранилищата",
-      "snapshotText": "Записва последния commit преди крайния срок за предаване за всеки отбор с GitHub хранилище. При успех запазената снимка на отбора се обновява.",
+      "snapshotText": "Записва последния комит преди крайния срок за предаване за всеки отбор с GitHub хранилище.",
       "runSnapshot": "НАПРАВИ СНИМКА",
       "snapshotConfirmTitle": "Да направим ли снимка сега?",
-      "snapshotConfirmText": "Проверява GitHub хранилището на всеки отбор и обновява запазения commit за отборите, които успеят.",
+      "snapshotConfirmText": "Новата снимка презаписва запазените комити. Отбор, който не може да бъде записан, запазва предишния си комит.",
       "snapshotRecorded_one": "{{count}} записан отбор",
       "snapshotRecorded_other": "{{count}} записани отбора",
       "snapshotWithoutRepo_one": "{{count}} отбор без хранилище",
       "snapshotWithoutRepo_other": "{{count}} отбора без хранилище",
-      "snapshotDeadline": "Краен срок: {{date}}",
       "snapshotFailed_one": "{{count}} незаписан отбор",
-      "snapshotFailed_other": "{{count}} незаписани отбора",
-      "snapshotReasons": {
-        "repo_not_found": "Няма такова хранилище",
-        "no_commits": "Няма комити",
-        "rate_limited": "Лимит на GitHub",
-        "github_error": "Грешка от GitHub"
-      }
+      "snapshotFailed_other": "{{count}} незаписани отбора"
     },
     "settings": {
       "title": "Настройки",

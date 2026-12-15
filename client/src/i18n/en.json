@@ -826,23 +826,16 @@
       "participantsCsv": "PARTICIPANTS · CSV",
       "teamsCsv": "TEAMS · CSV",
       "snapshotTitle": "Repo snapshot",
-      "snapshotText": "Record the last commit before the submission deadline for every team with a GitHub repo. Succeeding teams get their saved snapshot updated.",
+      "snapshotText": "Record the last commit before the submission deadline for every team with a GitHub repo.",
       "runSnapshot": "RUN SNAPSHOT",
       "snapshotConfirmTitle": "Run the repo snapshot now?",
-      "snapshotConfirmText": "This checks every team’s GitHub repository and updates the saved commit for teams that succeed.",
+      "snapshotConfirmText": "A new run overwrites the saved commits. A team that can’t be recorded keeps its earlier one.",
       "snapshotRecorded_one": "{{count}} team recorded",
       "snapshotRecorded_other": "{{count}} teams recorded",
       "snapshotWithoutRepo_one": "{{count}} team without a repo",
       "snapshotWithoutRepo_other": "{{count}} teams without a repo",
-      "snapshotDeadline": "Deadline: {{date}}",
       "snapshotFailed_one": "{{count}} team not recorded",
-      "snapshotFailed_other": "{{count}} teams not recorded",
-      "snapshotReasons": {
-        "repo_not_found": "Repo not found",
-        "no_commits": "No commits",
-        "rate_limited": "Rate limited",
-        "github_error": "GitHub error"
-      }
+      "snapshotFailed_other": "{{count}} teams not recorded"
     },
     "settings": {
       "title": "Settings",

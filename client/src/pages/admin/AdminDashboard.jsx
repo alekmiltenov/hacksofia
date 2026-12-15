@@ -2,9 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PARTICIPANTS_CSV_URL, TEAMS_CSV_URL, getIncompleteTeams, listTeams, listUsers, runSnapshot } from '../../api/adminApi.js';
 import { useApi } from '../../hooks/useApi.js';
-import { errorMessage, formatDate, formatNumber } from '../../i18n/format.js';
+import { errorMessage, formatNumber } from '../../i18n/format.js';
 import Alert from '../../ui/Alert.jsx';
-import Badge from '../../ui/Badge.jsx';
 import Button from '../../ui/Button.jsx';
 import Card from '../../ui/Card.jsx';
 import ConfirmDialog from '../../ui/ConfirmDialog.jsx';
@@ -13,7 +12,6 @@ import PageHeader from '../../ui/PageHeader.jsx';
 import Section from '../../ui/Section.jsx';
 import Skeleton from '../../ui/Skeleton.jsx';
 import Spinner from '../../ui/Spinner.jsx';
-import './AdminDashboard.css';
 
 const COUNT_KEYS = ['users', 'completeProfiles', 'teams', 'teamless', 'incompleteTeams'];
 
@@ -78,12 +76,12 @@ function SnapshotSection() {
     <Section title={t('admin.dashboard.snapshotTitle')}>
       <p className="admin__note">{t('admin.dashboard.snapshotText')}</p>
       <div className="admin__buttons">
-        <Button loading={isRunning} onClick={() => setIsConfirming(true)}>
+        <Button onClick={() => setIsConfirming(true)}>
           {t('admin.dashboard.runSnapshot')}
         </Button>
       </div>
       {error && (
-        <Alert tone="error" className="admin-dashboard__result" dismissLabel={t('common.dismiss')} onDismiss={() => setError(null)}>
+        <Alert tone="error" className="admin__snapshot-result">
           {errorMessage(error.code)}
         </Alert>
       )}
@@ -105,28 +103,19 @@ function SnapshotSection() {
 
 function SnapshotResult({ snapshot }) {
   const { t } = useTranslation();
-  const deadline = formatDate(snapshot.deadline, { dateStyle: 'medium', timeStyle: 'short' });
-  const summary = [
-    t('admin.dashboard.snapshotRecorded', { count: snapshot.recorded }),
-    snapshot.withoutRepo > 0 && t('admin.dashboard.snapshotWithoutRepo', { count: snapshot.withoutRepo }),
-  ]
-    .filter(Boolean)
-    .join(' · ');
-
   return (
-    <Card className="admin-dashboard__result admin__card" role="status">
-      <p className="admin-dashboard__summary">{summary}</p>
-      {deadline && <p className="admin__card-text">{t('admin.dashboard.snapshotDeadline', { date: deadline })}</p>}
+    <Card className="admin__snapshot-result admin__card" role="status">
+      <p className="admin__card-title">
+        {t('admin.dashboard.snapshotRecorded', { count: snapshot.recorded })} ·{' '}
+        {t('admin.dashboard.snapshotWithoutRepo', { count: snapshot.withoutRepo })}
+      </p>
       {snapshot.failed.length > 0 && (
         <>
           <h3 className="admin__subtitle">{t('admin.dashboard.snapshotFailed', { count: snapshot.failed.length })}</h3>
-          <ul className="admin-dashboard__failed">
+          <ul className="admin__cards">
             {snapshot.failed.map((team) => (
-              <li key={team.teamId} className="admin-dashboard__failed-item">
-                <span className="admin-dashboard__team">{team.name}</span>
-                <Badge tone={team.reason === 'rate_limited' ? 'warning' : 'danger'}>
-                  {t(`admin.dashboard.snapshotReasons.${team.reason}`, team.reason)}
-                </Badge>
+              <li key={team.teamId} className="admin__card-text">
+                {team.name}: {t(`admin.log.reasons.${team.reason}`)}
               </li>
             ))}
           </ul>

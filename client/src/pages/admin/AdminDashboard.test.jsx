@@ -109,16 +109,25 @@ it('lists failed teams with each translated reason', async () => {
   await confirmSnapshot(user);
 
   const status = await screen.findByRole('status');
-  expect(status).toHaveTextContent('1 team recorded');
+  expect(status).toHaveTextContent('1 team recorded · 0 teams without a repo');
   expect(status).toHaveTextContent('4 teams not recorded');
-  expect(status).toHaveTextContent('Missing Repo Team');
-  expect(status).toHaveTextContent('Repo not found');
-  expect(status).toHaveTextContent('Empty Repo Team');
-  expect(status).toHaveTextContent('No commits');
-  expect(status).toHaveTextContent('Throttled Team');
-  expect(status).toHaveTextContent('Rate limited');
-  expect(status).toHaveTextContent('Broken GitHub Team');
-  expect(status).toHaveTextContent('GitHub error');
+  expect(within(status).getAllByRole('listitem').map((row) => row.textContent)).toEqual([
+    'Missing Repo Team: repository missing or private',
+    'Empty Repo Team: no commit before the deadline',
+    'Throttled Team: GitHub request limit reached',
+    'Broken GitHub Team: GitHub error',
+  ]);
+});
+
+it('starts one run when the confirm button is clicked twice while it is running', async () => {
+  vi.mocked(runSnapshot).mockReturnValue(new Promise(() => {}));
+  const user = userEvent.setup();
+  render(<AdminDashboard />);
+
+  await confirmSnapshot(user);
+  await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'RUN SNAPSHOT' }));
+
+  expect(runSnapshot).toHaveBeenCalledTimes(1);
 });
 
 it.each([
@@ -155,7 +164,7 @@ it('renders snapshot labels, reasons and errors in Bulgarian', async () => {
     const status = await screen.findByRole('status');
     expect(status).toHaveTextContent('1 записан отбор · 1 отбор без хранилище');
     expect(status).toHaveTextContent('Отбор 1');
-    expect(status).toHaveTextContent('Няма комити');
+    expect(status).toHaveTextContent('Отбор 1: няма комит преди крайния срок');
   } finally {
     await i18n.changeLanguage('en');
   }
