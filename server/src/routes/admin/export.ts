@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getRole } from '../../lib/auth.js';
+import { getRole } from '../../lib/roles.js';
 import { toCsv } from '../../lib/csv.js';
 import { db } from '../../lib/db.js';
 import { requireNoBody } from '../../lib/require-no-body.js';

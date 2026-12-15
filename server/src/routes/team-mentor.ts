@@ -20,7 +20,7 @@ export async function selectMentor(
 
   const team = await db.$transaction(
     async (tx) => {
-      // Lock the mentor before the team, matching the order of a mentor deletion.
+      // Mentor before team, see lockTeam.
       const mentor = await lockMentor(tx, mentorId);
       const team = await lockLeaderTeam(tx, id, leaderId, 'pick a mentor');
       const settings = await tx.settings.findUnique({
