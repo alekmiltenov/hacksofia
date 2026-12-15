@@ -3,6 +3,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { app } from '../app.js';
 import { db } from '../lib/db.js';
+import { TERMS_VERSION } from '../schemas/profile.js';
 
 const teamId = randomUUID();
 const teamless = {
@@ -43,6 +44,9 @@ const completeProfile = {
   skills: ['backend'],
   phone: '+359888000222',
   tshirtSize: 'M',
+  termsVersion: TERMS_VERSION,
+  termsAcceptedAt: '2026-12-15T10:00:00.000Z',
+  allergiesConsentAt: '2026-12-15T10:00:00.000Z',
   emailVerified: true,
 };
 const participant = { ...teamless, id: randomUUID() };
@@ -57,6 +61,7 @@ beforeAll(async () => {
         emailVerified: true,
         phone: '+359888000111',
         tshirtSize: 'M',
+        termsVersion: TERMS_VERSION,
         allergies: 'Nuts',
         locale: 'en',
         role: 'admin',

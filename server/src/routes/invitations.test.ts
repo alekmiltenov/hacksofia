@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { app } from '../app.js';
 import { auth, authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
+import { TERMS_VERSION } from '../schemas/profile.js';
 import { logger } from '../lib/logger.js';
 import { joinTeam } from '../services/team-membership.js';
 import { hasError } from '../../test/has-error.js';
@@ -25,7 +26,15 @@ const [leaderId, memberId, otherLeaderId, inviteeId, secondId, incompleteId] =
   users;
 const teamName = 'Invitation test';
 const invitePath = `/api/teams/${teamId}/invitations`;
-const privateFields = ['email', 'phone', 'tshirtSize', 'allergies'];
+const privateFields = [
+  'email',
+  'phone',
+  'tshirtSize',
+  'allergies',
+  'termsVersion',
+  'termsAcceptedAt',
+  'allergiesConsentAt',
+];
 const send = vi.fn<typeof fetch>();
 
 beforeEach(async () => {
@@ -46,6 +55,7 @@ beforeEach(async () => {
         grade: '10',
         skills: ['backend'],
         tshirtSize: 'M',
+        termsVersion: TERMS_VERSION,
         allergies: 'Nuts',
         phone: '+359888888888',
         locale: id === leaderId ? 'en' : 'bg',
@@ -365,6 +375,7 @@ it('rate-limits invitation creation per user without affecting another user on t
         grade: '10',
         skills: ['backend'],
         tshirtSize: 'M',
+        termsVersion: TERMS_VERSION,
         phone: '+359888888888',
       })),
     });

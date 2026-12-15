@@ -4,9 +4,10 @@ import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { app } from '../../app.js';
-import type { User } from '../../generated/prisma/client.js';
+import type { Prisma } from '../../generated/prisma/client.js';
 import { auth } from '../../lib/auth.js';
 import { db } from '../../lib/db.js';
+import { TERMS_VERSION } from '../../schemas/profile.js';
 import { hasError } from '../../../test/has-error.js';
 
 const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
@@ -15,7 +16,7 @@ const [adminId, masterId, memberId, newcomerId] = ids;
 const teamId = randomUUID();
 const path = '/api/admin/users';
 const adminEmail = `admin-${adminId}@example.com`;
-const profile: Partial<User> = {
+const profile: Partial<Prisma.UserCreateInput> = {
   school: 'Sofia High School',
   grade: '11',
   skills: ['backend', 'design'],
@@ -23,6 +24,9 @@ const profile: Partial<User> = {
   bio: 'Likes hackathons.',
   avatar: null,
   tshirtSize: 'M',
+  termsVersion: TERMS_VERSION,
+  termsAcceptedAt: '2026-12-15T10:00:00.000Z',
+  allergiesConsentAt: '2026-12-15T10:00:00.000Z',
   allergies: 'Peanuts',
   phone: '+359888123456',
   locale: 'en',
@@ -156,7 +160,7 @@ it('rejects query parameters and request bodies', async () => {
 
 async function signIn(
   userId: string,
-  user: Partial<User> & Pick<User, 'email'>,
+  user: Partial<Prisma.UserCreateInput> & { email: string },
 ) {
   await db.user.create({
     data: { emailVerified: true, name: 'Test User', ...user, id: userId },

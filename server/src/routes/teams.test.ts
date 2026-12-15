@@ -6,6 +6,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { app } from '../app.js';
 import { auth, authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
+import { TERMS_VERSION } from '../schemas/profile.js';
 
 const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const prefix = randomUUID();
@@ -22,6 +23,9 @@ const member = { ...profile, id: `${prefix}-2`, name: 'Team Member' };
 const soloLeader = { ...profile, id: `${prefix}-3`, name: 'Solo Leader' };
 const privateFields = {
   tshirtSize: 'M',
+  termsVersion: TERMS_VERSION,
+  termsAcceptedAt: '2026-12-15T10:00:00.000Z',
+  allergiesConsentAt: '2026-12-15T10:00:00.000Z',
   allergies: 'Nuts',
   phone: '+359888000111',
   locale: 'en',

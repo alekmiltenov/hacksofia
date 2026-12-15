@@ -3,6 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { app } from '../app.js';
 import { authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
+import { TERMS_VERSION } from '../schemas/profile.js';
 import { logger } from '../lib/logger.js';
 import { hasError } from '../../test/has-error.js';
 import {
@@ -198,6 +199,7 @@ it('reads leader and pending requests from one snapshot without locking', async 
       email: `${memberId}@example.com`,
       phone: '+359888888888',
       tshirtSize: 'M',
+      termsVersion: TERMS_VERSION,
       teamId,
     },
   });

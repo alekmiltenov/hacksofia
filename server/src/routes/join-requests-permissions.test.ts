@@ -3,6 +3,7 @@ import request from 'supertest';
 import { expect, it } from 'vitest';
 import { app } from '../app.js';
 import { db } from '../lib/db.js';
+import { TERMS_VERSION } from '../schemas/profile.js';
 import { hasError } from '../../test/has-error.js';
 import {
   decision,
@@ -130,6 +131,7 @@ it('rate-limits join request creation per user without affecting another user on
       email: `${id}@example.com`,
       phone: '+359888888888',
       tshirtSize: 'M',
+      termsVersion: TERMS_VERSION,
     })),
   });
   const [firstUser, secondUser] = await Promise.all([

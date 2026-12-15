@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { app } from '../app.js';
 import { auth, authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
+import { TERMS_VERSION } from '../schemas/profile.js';
 
 const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const userId = randomUUID();
@@ -35,7 +36,11 @@ describe('PATCH /api/me', () => {
       skills: ['frontend', 'ai_ml'],
       tshirtSize: 'XXL',
       phone: '+123456789012345',
+      termsVersion: TERMS_VERSION,
     };
+    const saved = await patch(fields)
+      .expect('Cache-Control', 'no-store')
+      .expect(200);
     const expected = {
       user: {
         id: userId,
@@ -46,6 +51,8 @@ describe('PATCH /api/me', () => {
         bio: null,
         avatar: null,
         allergies: null,
+        termsAcceptedAt: expect.any(String) as unknown,
+        allergiesConsentAt: null,
         locale: 'en',
         role: 'participant',
         isProfileComplete: true,
@@ -54,14 +61,12 @@ describe('PATCH /api/me', () => {
       joinRequests: [],
       invitations: [],
     };
-    await patch(fields)
-      .expect('Cache-Control', 'no-store')
-      .expect(200, expected);
+    expect(saved.body).toEqual(expected);
     await request(app)
       .get('/api/me')
       .set('Cookie', cookie)
-      .expect(200, expected);
-    await patch({}).expect(200, expected);
+      .expect(200, saved.body);
+    await patch({}).expect(200, saved.body);
   });
 
   it('returns the profile saved by each concurrent update', async () => {
@@ -84,6 +89,8 @@ describe('PATCH /api/me', () => {
     };
     const saved = await patch({
       ...fields,
+      allergiesConsent: true,
+      termsVersion: TERMS_VERSION,
       name: 'N'.repeat(60),
       school: 'SO',
       grade: '8',
@@ -120,8 +127,59 @@ describe('PATCH /api/me', () => {
   it('keeps line breaks in the bio and the allergies', async () => {
     const { patch } = await signIn();
     const fields = { bio: 'One\nTwo', allergies: 'Nuts\nMilk' };
-    const saved = await patch(fields).expect(200);
+    const saved = await patch({ ...fields, allergiesConsent: true }).expect(
+      200,
+    );
     expect(saved.body).toMatchObject({ user: fields });
+  });
+
+  it('is incomplete until the participant agrees to the current terms', async () => {
+    const { patch } = await signIn();
+    await db.user.update({
+      where: { id: userId },
+      data: {
+        name: 'Participant Name',
+        school: 'School Name',
+        grade: '10',
+        skills: ['backend'],
+        tshirtSize: 'M',
+        phone: '+359888888888',
+        termsVersion: '2026-01-01',
+        termsAcceptedAt: new Date('2026-01-02'),
+      },
+    });
+    const unchanged = await patch({ bio: 'Hello' }).expect(200);
+    expect(unchanged.body).toMatchObject({
+      user: {
+        termsVersion: '2026-01-01',
+        termsAcceptedAt: '2026-01-02T00:00:00.000Z',
+        isProfileComplete: false,
+      },
+    });
+
+    const startedAt = new Date();
+    await patch({ termsVersion: TERMS_VERSION }).expect(200);
+    const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
+    expect(user.termsVersion).toBe(TERMS_VERSION);
+    expect(user.termsAcceptedAt! >= startedAt).toBe(true);
+  });
+
+  it('keeps the first allergies consent and deletes it with the allergies', async () => {
+    const { patch } = await signIn();
+    const allergies = { allergies: 'Nuts', allergiesConsent: true };
+    const getConsent = async () =>
+      (await db.user.findUniqueOrThrow({ where: { id: userId } }))
+        .allergiesConsentAt;
+    await patch(allergies).expect(200);
+    const first = await getConsent();
+    expect(first).toBeInstanceOf(Date);
+
+    await patch({ ...allergies, allergies: 'Nuts, milk' }).expect(200);
+    await patch({ bio: 'Hello' }).expect(200);
+    expect(await getConsent()).toEqual(first);
+
+    await patch({ allergies: null }).expect(200);
+    expect(await getConsent()).toBeNull();
   });
 
   it.each([
@@ -156,6 +214,15 @@ describe('PATCH /api/me', () => {
     [{ phone: '+1234567890123456' }, 'phone', 'invalid'],
     [{ phone: null }, 'phone', 'invalid'],
     [{ locale: 'fr' }, 'locale', 'invalid'],
+    [{ termsVersion: '2026-01-01' }, 'termsVersion', 'invalid'],
+    [{ termsVersion: null }, 'termsVersion', 'invalid'],
+    [{ allergies: 'Nuts' }, 'allergiesConsent', 'invalid'],
+    [
+      { allergies: 'Nuts', allergiesConsent: false },
+      'allergiesConsent',
+      'invalid',
+    ],
+    [{ allergiesConsent: true }, 'allergiesConsent', 'invalid'],
     [[], '', 'invalid'],
   ])('rejects invalid input %j', async (body, field, code) => {
     const { patch } = await signIn();

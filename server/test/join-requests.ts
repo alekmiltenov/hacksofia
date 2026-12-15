@@ -6,6 +6,7 @@ import { afterEach, beforeEach, vi } from 'vitest';
 import { app } from '../src/app.js';
 import { auth, authOrigin } from '../src/lib/auth.js';
 import { db } from '../src/lib/db.js';
+import { TERMS_VERSION } from '../src/schemas/profile.js';
 
 const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 export const teamId = randomUUID();
@@ -45,6 +46,7 @@ export function setupJoinRequestTests() {
           email: `${id}@example.com`,
           phone: '+359888888888',
           tshirtSize: 'M',
+          termsVersion: TERMS_VERSION,
           allergies: 'Nuts',
           locale: id === requesterId ? 'en' : 'bg',
         })),

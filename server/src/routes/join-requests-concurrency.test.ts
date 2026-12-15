@@ -2,6 +2,7 @@ import type request from 'supertest';
 import { expect, it, vi } from 'vitest';
 import { authOrigin } from '../lib/auth-origin.js';
 import { db } from '../lib/db.js';
+import { TERMS_VERSION } from '../schemas/profile.js';
 import { hasError } from '../../test/has-error.js';
 import {
   decision,
@@ -97,6 +98,7 @@ it('gives the last spot to exactly one of two concurrent join-request accepts', 
       email: `${secondId}@example.com`,
       phone: '+359888888888',
       tshirtSize: 'M',
+      termsVersion: TERMS_VERSION,
     },
   });
   const first = await db.joinRequest.create({

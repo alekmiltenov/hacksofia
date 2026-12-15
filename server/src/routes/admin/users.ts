@@ -33,6 +33,9 @@ const userSelect = {
   tshirtSize: true,
   allergies: true,
   phone: true,
+  termsVersion: true,
+  termsAcceptedAt: true,
+  allergiesConsentAt: true,
   locale: true,
   role: true,
   teamId: true,
@@ -119,7 +122,11 @@ async function updateUser(
   if (newEmail) await changeEmailCredentials(tx, previous, newEmail);
   const updated = await tx.user.update({
     where,
-    data: { ...patch, ...(newEmail && { emailVerified: false }) },
+    data: {
+      ...patch,
+      ...(newEmail && { emailVerified: false }),
+      ...(patch.allergies === null && { allergiesConsentAt: null }),
+    },
     select: userSelect,
   });
   const fields = (Object.keys(patch) as (keyof UserPatch)[]).filter(
