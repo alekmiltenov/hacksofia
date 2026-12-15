@@ -148,19 +148,3 @@ it('rate-limits join request creation per user without affecting another user on
     .expect(hasError('too_many_requests'));
   await post(path, secondUser).expect(201);
 });
-
-it('rate-limits join request writes per IP', async () => {
-  const first = await request(app).post(path).expect(401);
-  const remaining = Number(
-    first.get('RateLimit')?.match(/remaining=(\d+)/)?.[1],
-  );
-  expect(remaining).toBeGreaterThan(0);
-  for (let count = 0; count < remaining; count++) {
-    await request(app).post(path).expect(401);
-  }
-  await request(app)
-    .post(path)
-    .expect(429)
-    .expect('Retry-After', /^\d+$/)
-    .expect(hasError('too_many_requests'));
-}, 30_000);

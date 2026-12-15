@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { prefersReducedMotion } from '../utils/motion.js';
+import { watchVisible } from '../utils/watchVisible.js';
 import { subscribeToTilt } from './useDeviceTilt.js';
 
 const MIN_CHANGE = 0.01;
@@ -25,7 +26,7 @@ export function useTiltEffect({ track } = {}) {
     const area = track?.current ?? el;
     if (!el || prefersReducedMotion()) return undefined;
 
-    let inView = typeof IntersectionObserver !== 'function';
+    let isVisible = false;
     let unsubscribe;
     let input = null;
     let phone = null;
@@ -62,7 +63,7 @@ export function useTiltEffect({ track } = {}) {
     };
 
     const wake = () => {
-      if (!inView || document.hidden) return;
+      if (!isVisible) return;
       activeEffects.add(effect);
       if (!frame) frame = requestAnimationFrame(step);
     };
@@ -100,28 +101,21 @@ export function useTiltEffect({ track } = {}) {
       el.style.removeProperty('--lean-y');
       el.classList.remove('is-tilting', 'tilt-phone');
     };
-    const sync = () => {
-      if (inView && !document.hidden) unsubscribe ??= subscribeToTilt(onTilt);
+    const stopWatching = watchVisible(el, (nextIsVisible) => {
+      isVisible = nextIsVisible;
+      if (isVisible) unsubscribe ??= subscribeToTilt(onTilt);
       else pause();
-    };
-    const observer = typeof IntersectionObserver === 'function' ? new IntersectionObserver(([entry]) => {
-      inView = entry.isIntersecting;
-      sync();
-    }) : null;
-    observer?.observe(el);
-    sync();
+    });
     area.addEventListener('pointermove', onMove);
     area.addEventListener('pointerleave', onLeave);
-    document.addEventListener('visibilitychange', sync);
     window.addEventListener('resize', invalidateRect);
     window.addEventListener('scroll', invalidateRect, { capture: true, passive: true });
 
     return () => {
-      observer?.disconnect();
+      stopWatching();
       pause();
       area.removeEventListener('pointermove', onMove);
       area.removeEventListener('pointerleave', onLeave);
-      document.removeEventListener('visibilitychange', sync);
       window.removeEventListener('resize', invalidateRect);
       window.removeEventListener('scroll', invalidateRect, true);
     };

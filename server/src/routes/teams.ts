@@ -1,16 +1,12 @@
-import { Router, type RequestHandler, type Response } from 'express';
+import { Router, type Request, type Response } from 'express';
 import { db } from '../lib/db.js';
 import { sendTeamRemovalEmail } from '../lib/email.js';
+import { authenticateUser, type UserLocals } from '../lib/authenticate-user.js';
 import { AppError } from '../lib/errors.js';
 import { logger } from '../lib/logger.js';
 import { serializePublicTeam, visitorTeamSelect } from '../lib/public-team.js';
-import { createRateLimiter, createUserRateLimiter } from '../lib/rate-limit.js';
+import { limitUserChanges, createUserRateLimiter } from '../lib/rate-limit.js';
 import { requireNoBody } from '../lib/require-no-body.js';
-import {
-  authenticateTeamUser,
-  requireTeamUser,
-  type TeamUserLocals,
-} from '../lib/require-team-user.js';
 import { handleTeamError } from '../lib/team-errors.js';
 import { idParams, noInput, userIdInput } from '../schemas/fields.js';
 import { teamMemberParams, teamPatch, teamWrite } from '../schemas/teams.js';
@@ -27,7 +23,6 @@ import { updateTeam } from './team-update.js';
 
 export const teams = Router();
 
-const limitMemberRemovalTraffic = createRateLimiter();
 const limitMemberRemovalPerUser = createUserRateLimiter();
 
 teams.get('/', requireNoBody, async (req, res) => {
@@ -62,34 +57,44 @@ teams.get('/:id', requireNoBody, async (req, res) => {
   return res.json({ team: serializePublicTeam(team) });
 });
 
-teams.post('/', async (req, res) => {
-  res.set('Cache-Control', 'no-store');
-  noInput.parse(req.params);
-  noInput.parse(req.query);
-  const leaderId = await requireTeamUser(req);
-  const { name } = teamWrite.parse(req.body);
+teams.post(
+  '/',
+  authenticateUser,
+  limitUserChanges,
+  async (req, res: Response<unknown, UserLocals>) => {
+    noInput.parse(req.params);
+    noInput.parse(req.query);
+    const { userId: leaderId } = res.locals;
+    const { name } = teamWrite.parse(req.body);
 
-  const team = await db.$transaction((tx) =>
-    createTeam(tx, { name, leaderId }),
-  );
-  return res.status(201).json({ team: serializePublicTeam(team) });
-});
+    const team = await db.$transaction((tx) =>
+      createTeam(tx, { name, leaderId }),
+    );
+    return res.status(201).json({ team: serializePublicTeam(team) });
+  },
+);
 
-teams.patch('/:id', async (req, res) => {
-  res.set('Cache-Control', 'no-store');
+teams.patch(
+  '/:id',
+  authenticateUser,
+  limitUserChanges,
+  async (req, res: Response<unknown, UserLocals>) => {
+    const { id } = idParams.parse(req.params);
+    noInput.parse(req.query);
+    const { userId } = res.locals;
+    const patch = teamPatch.parse(req.body);
+    const team = await updateTeam(id, userId, patch);
+    return res.json({ team: serializePublicTeam(team) });
+  },
+);
+
+async function removeTeamMembership(
+  req: Request,
+  res: Response<unknown, UserLocals>,
+) {
   const { id } = idParams.parse(req.params);
   noInput.parse(req.query);
-  const userId = await requireTeamUser(req);
-  const patch = teamPatch.parse(req.body);
-  const team = await updateTeam(id, userId, patch);
-  return res.json({ team: serializePublicTeam(team) });
-});
-
-const removeTeamMembership: RequestHandler = async (req, res) => {
-  res.set('Cache-Control', 'no-store');
-  const { id } = idParams.parse(req.params);
-  noInput.parse(req.query);
-  const userId = await requireTeamUser(req);
+  const { userId } = res.locals;
 
   await db.$transaction(async (tx) => {
     if (req.method === 'DELETE') {
@@ -115,29 +120,45 @@ const removeTeamMembership: RequestHandler = async (req, res) => {
     }
   });
   return res.status(204).end();
-};
+}
 
-teams.post('/:id/leave', requireNoBody, removeTeamMembership);
-teams.delete('/:id', requireNoBody, removeTeamMembership);
-teams.post('/:id/mentor', selectMentor);
+teams.post(
+  '/:id/leave',
+  authenticateUser,
+  limitUserChanges,
+  requireNoBody,
+  removeTeamMembership,
+);
+teams.delete(
+  '/:id',
+  authenticateUser,
+  limitUserChanges,
+  requireNoBody,
+  removeTeamMembership,
+);
+teams.post('/:id/mentor', authenticateUser, limitUserChanges, selectMentor);
 
-teams.post('/:id/leader', async (req, res) => {
-  res.set('Cache-Control', 'no-store');
-  const { id } = idParams.parse(req.params);
-  noInput.parse(req.query);
-  const leaderId = await requireTeamUser(req);
-  const { userId } = userIdInput.parse(req.body);
-  const team = await transferLeadership(id, leaderId, userId);
-  return res.json({ team: serializePublicTeam(team) });
-});
+teams.post(
+  '/:id/leader',
+  authenticateUser,
+  limitUserChanges,
+  async (req, res: Response<unknown, UserLocals>) => {
+    const { id } = idParams.parse(req.params);
+    noInput.parse(req.query);
+    const { userId: leaderId } = res.locals;
+    const { userId } = userIdInput.parse(req.body);
+    const team = await transferLeadership(id, leaderId, userId);
+    return res.json({ team: serializePublicTeam(team) });
+  },
+);
 
 teams.delete(
   '/:id/members/:userId',
-  limitMemberRemovalTraffic,
-  requireNoBody,
-  authenticateTeamUser,
+  authenticateUser,
+  limitUserChanges,
   limitMemberRemovalPerUser,
-  async (req, res: Response<unknown, TeamUserLocals>) => {
+  requireNoBody,
+  async (req, res: Response<unknown, UserLocals>) => {
     const { id, userId } = teamMemberParams.parse(req.params);
     noInput.parse(req.query);
     const { userId: leaderId } = res.locals;

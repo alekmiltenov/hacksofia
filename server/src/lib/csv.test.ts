@@ -25,6 +25,11 @@ it('prefixes formula starts with a quote and leaves other values alone', () => {
   );
 });
 
+it('prefixes full-width formula starts', () => {
+  const csv = toCsv(['a'], [['＝1+1'], ['＋1'], ['－1'], ['＠SUM(A1)']]);
+  expect(csv).toBe("\uFEFFa\r\n'＝1+1\r\n'＋1\r\n'－1\r\n'＠SUM(A1)\r\n");
+});
+
 it('quotes a formula value that also needs quoting', () => {
   expect(toCsv(['a'], [['=a,b']])).toBe('﻿a\r\n"\'=a,b"\r\n');
 });

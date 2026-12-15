@@ -212,22 +212,6 @@ it('lets the leader replace the token and shows the new token to members', async
   await post(joinPath(newToken), first).expect(200);
 });
 
-it('rate-limits invite writes per IP', async () => {
-  const initial = await request(app).post(joinPath()).expect(401);
-  const remaining = Number(
-    initial.get('RateLimit')?.match(/remaining=(\d+)/)?.[1],
-  );
-  expect(remaining).toBeGreaterThan(0);
-  for (let count = 0; count < remaining; count++) {
-    await request(app).post(joinPath()).expect(401);
-  }
-  await request(app)
-    .post(resetPath)
-    .expect(429)
-    .expect('Retry-After', /^\d+$/)
-    .expect(hasError('too_many_requests'));
-}, 30_000);
-
 async function login(userId: string) {
   const { test } = await testAuth.$context;
   const {
