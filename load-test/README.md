@@ -59,6 +59,19 @@ docker run --rm --add-host=host.docker.internal:host-gateway -e BASE_URL=http://
 - `http_req_failed`: the share of requests with a 4xx or 5xx answer or none at all. If it's high, look at Cloudflare's Security Events (blocked or challenged requests) and then at the server's logs.
 - `http_reqs`: how many requests were sent, and how many per second.
 
+## Last result
+
+2026-12-15, staging on its plans in `render.yaml` (server 0.5 CPU, database 0.1 CPU), with 10 teams, 25 mentors, 8 sponsors and 3 tracks:
+
+|                         | Result                                     | Goal           |
+| ----------------------- | ------------------------------------------ | -------------- |
+| `http_req_failed`       | 1 of 109,886 requests                      | under 1%: ✓    |
+| `http_req_duration` p95 | 3.13 s (half of the requests: 1 s or less) | under 0.5 s: ✗ |
+
+Nothing crashed. The database is the limit: the pages themselves kept opening in about 0.1 s, while `/api/teams` took 0.1 s with 200 visitors, 0.4 s with 350 and 0.8 to 2.8 s with 500.
+
+The same day, a separate script let up to 500 people pick a mentor within one second. The longest wait was 4.1 s with 100 people and 9.3 s with 500, and one of 1,235 picks failed. Ten leaders picked for everybody, so most answers were `mentor_already_chosen`, which is less work for the database than a successful pick.
+
 ## Rate limits
 
 All 500 virtual users come from one IP address, which real users don't. Without preparation, the test can end up measuring a limiter instead of the site.
