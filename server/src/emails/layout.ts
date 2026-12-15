@@ -64,7 +64,7 @@ function renderHtml(parts: EmailParts) {
 <tr><td style="padding:32px 28px;">
   <p style="margin:0 0 12px;color:#5f5f5f;font:700 12px/1.4 ${MONO};letter-spacing:2px;">${label}</p>
   <h1 style="margin:0 0 16px;color:#0b0b0b;font:900 28px/1.1 ${DISPLAY};">${heading}</h1>
-  <p style="margin:0 0 24px;color:#2b2b2b;font:400 16px/1.55 ${BODY};">${text}</p>
+  <p style="margin:0 0 24px;color:#2b2b2b;font:400 16px/1.55 ${BODY};overflow-wrap:anywhere;word-break:break-word;">${text}</p>
   <table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="background:#0b0b0b;">
     <a href="${url}" style="display:inline-block;padding:16px 28px;color:#f2f2f2;font:900 15px/1.2 ${DISPLAY};letter-spacing:1px;text-decoration:none;">${button}&nbsp;&rarr;</a>
   </td></tr></table>${copyAddress}
