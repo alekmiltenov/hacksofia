@@ -5,7 +5,7 @@
 .hall__stat dd { margin: 0; font-size: clamp(36px, 4.6vw, 60px); line-height: 0.9; }
 
 .hall__body { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: clamp(28px, 4vw, 44px); align-items: start; }
-.hall__main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.hall__main { display: flex; flex-direction: column; gap: 14px; }
 
 .hall__floor {
   display: flex;
@@ -34,14 +34,13 @@
   transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 .hall__seats { display: flex; gap: 5px; min-height: 13px; }
-.hall__seat { display: block; width: 13px; height: 13px; box-sizing: border-box; border: 2px solid var(--accent); border-radius: 50% 50% 3px 3px; }
+.hall__seat { display: block; width: 13px; height: 13px; border: 2px solid var(--accent); border-radius: 50% 50% 3px 3px; }
 .hall__seat--flip { border-radius: 3px 3px 50% 50%; }
 .hall__seat--in { background: var(--accent); }
 .hall__slab {
   display: block;
   width: var(--slab);
   height: 18px;
-  box-sizing: border-box;
   background: var(--black);
   border: 2px solid var(--white);
   box-shadow: 3px 3px 0 var(--white);
@@ -78,7 +77,7 @@
 .hall__table:hover .hall__card, .hall__table:focus-visible .hall__card { opacity: 1; transform: translate(-50%, 0); }
 
 /* free tables: dashed and empty, waiting for teams */
-.hall__free { display: block; width: 44px; height: 18px; margin: 22px 4px; box-sizing: border-box; border: 2px dashed var(--line-2); }
+.hall__free { display: block; width: 44px; height: 18px; margin: 22px 4px; border: 2px dashed var(--line-2); }
 
 /* scroll-in: tables drop into place one after another */
 .hall__table, .hall__free { opacity: 0; transform: translateY(10px) scale(0.85); transition: opacity 0.3s, transform var(--duration-slow) var(--ease-pop); transition-delay: calc(min(var(--i), 40) * 18ms); }
@@ -88,7 +87,7 @@
 .hall__legend { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; font-size: 11px; letter-spacing: 0.08em; color: var(--text-3); }
 .hall__legend span { display: inline-flex; align-items: center; gap: 7px; }
 .hall__legend .hall__seat { width: 11px; height: 11px; }
-.hall__key { display: block; width: 22px; height: 10px; box-sizing: border-box; border: 2px solid var(--white); background: var(--black); }
+.hall__key { display: block; width: 22px; height: 10px; border: 2px solid var(--white); background: var(--black); }
 .hall__key--full { background: var(--accent); }
 .hall__key--free { border-style: dashed; border-color: var(--line-2); }
 .hall__demo { margin-left: auto; }
@@ -98,7 +97,7 @@
 .hall__side-title { margin: 0 0 4px; font-size: 12px; letter-spacing: 0.14em; color: var(--accent); }
 .hall__hiring { margin: 0; padding: 0; list-style: none; }
 .hall__hiring li { display: flex; align-items: center; gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--line-2); }
-.hall__hiring li > div { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.hall__hiring li > div { flex: 1; display: flex; flex-direction: column; gap: 4px; }
 .hall__hiring-name { font-size: 15px; line-height: 1.1; }
 .hall__hiring-meta { font-size: 11px; letter-spacing: 0.06em; color: var(--accent); }
 .hall__ask { flex: none; }
@@ -113,6 +112,5 @@
   .hall__free:nth-of-type(n + 9) { display: none; } /* fewer empty tables on a small screen */
 }
 @media (prefers-reduced-motion: reduce) {
-  .hall__table, .hall__free, .hall__card, .hall__slab { transition: none; }
   .hall__table, .hall__free { opacity: 1; transform: none; }
 }

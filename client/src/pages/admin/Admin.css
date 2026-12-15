@@ -1,6 +1,5 @@
 /* Admin area layout. Controls come from src/ui; this only places them. */
 .admin { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--space-7); align-items: start; }
-.admin__page { min-width: 0; }
 /* The content sits beside a menu, so its page titles are smaller, and "Направления" is longer than any public title word */
 .admin__page .ui-page-header__title { font-size: min(var(--type-display-l), 10cqi); }
 

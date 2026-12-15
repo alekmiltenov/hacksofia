@@ -60,5 +60,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .facts__hero { transition: none; opacity: 1; transform: none; }
+  .facts__hero { opacity: 1; transform: none; }
 }
