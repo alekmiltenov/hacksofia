@@ -88,6 +88,7 @@ describe('built frontend', () => {
     await writeFile(join(dist, 'assets', 'index-abc123.js'), 'export {};');
     await writeFile(join(dist, 'favicon.svg'), '<svg></svg>');
     await writeFile(join(dist, 'email-logo.png'), 'logo');
+    await writeFile(join(dist, 'og-image.png'), 'picture');
     site = createApp(dist);
   });
 
@@ -114,9 +115,10 @@ describe('built frontend', () => {
 
   it.each([
     ['/email-logo.png', 'cross-origin'],
+    ['/og-image.png', 'cross-origin'],
     ['/favicon.svg', 'same-origin'],
   ])(
-    'lets other origins load only the email logo (%s)',
+    'lets other origins load only the email logo and the link picture (%s)',
     async (path, policy) => {
       const response = await request(site).get(path).expect(200);
 
@@ -224,17 +226,19 @@ describe('built frontend', () => {
     }
   });
 
-  it('sends X-Robots-Tag: noindex on pages with participants, also in production', async () => {
+  it('sends X-Robots-Tag: noindex on pages with participants or a secret, also in production', async () => {
     const production = createApp(dist);
     const noindexPaths = [
       '/api/health',
-      '/api/people',
+      '/api/people?lookingForTeam=true',
       '/hackers/abc',
       '/teams',
       '/teams/abc',
       '/Teams/abc',
       '/account',
       '/admin/participants',
+      '/join/abc',
+      '/sign-in/confirm',
     ];
 
     for (const path of noindexPaths) {
