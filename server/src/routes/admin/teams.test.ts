@@ -192,6 +192,9 @@ it('rejects a team name with a line break or a direction mark', async () => {
 it('deletes the team, frees its members, and logs its pre-delete state', async () => {
   await db.joinRequest.create({ data: { teamId, userId: candidateId } });
   await db.invitation.create({ data: { teamId, userId: candidateId } });
+  const result = await db.result.create({
+    data: { teamId, place: 1, awardBg: 'Първо място', note: 'Great', order: 1 },
+  });
   await write('delete', teamPath)
     .expect('Cache-Control', 'no-store')
     .expect(204);
@@ -215,6 +218,14 @@ it('deletes the team, frees its members, and logs its pre-delete state', async (
         leaderId,
         memberIds: [leaderId, memberId],
         project: { title: 'Original project' },
+        results: [
+          {
+            id: result.id,
+            place: 1,
+            awardBg: 'Първо място',
+            awardEn: null,
+          },
+        ],
       },
       after: null,
     },

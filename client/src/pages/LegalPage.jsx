@@ -19,7 +19,7 @@ export default function LegalPage({ kind }) {
     <section className="container section">
       <PageHeader title={t(`legal.${kind}Title`)} />
       <div className="legal-text">
-        <Suspense fallback={<Spinner label={t('common.loading')} />}>
+        <Suspense fallback={<Spinner />}>
           <Text />
         </Suspense>
       </div>

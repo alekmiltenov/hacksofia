@@ -14,15 +14,12 @@ export function formatDate(value, options = { dateStyle: 'long' }) {
 }
 
 /** Like formatDate, for two days of an event: "6 – 8 February 2027". */
-export function formatDateRange(from, to, options = { dateStyle: 'long' }) {
-  const start = new Date(from ?? NaN);
-  const end = new Date(to ?? NaN);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return '';
-  return new Intl.DateTimeFormat(LOCALES[i18n.language], { timeZone: 'Europe/Sofia', ...options }).formatRange(start, end);
+export function formatDateRange(start, end) {
+  return new Intl.DateTimeFormat(LOCALES[i18n.language], { timeZone: 'Europe/Sofia', dateStyle: 'long' }).formatRange(start, end);
 }
 
-export function formatNumber(value, options) {
-  return new Intl.NumberFormat(LOCALES[i18n.language], options).format(value);
+export function formatNumber(value) {
+  return new Intl.NumberFormat(LOCALES[i18n.language]).format(value);
 }
 
 /** The API sends nameBg / nameEn pairs: localized(track, 'name'). Falls back to the other language. */
