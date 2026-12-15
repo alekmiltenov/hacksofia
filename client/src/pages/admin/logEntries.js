@@ -72,9 +72,12 @@ export function formatValue(value, names) {
   return names.get(value) ?? String(value);
 }
 
-// A result a deleted team had: "1 · Първо място · First place", not [object Object]
-function formatResult({ place, awardBg, awardEn }) {
-  return [place, awardBg, awardEn].filter((part) => part !== null).join(' · ') || '—';
+// A result a deleted team had: "1 · Първо място · First place · order 2", not [object Object]
+function formatResult({ place, awardBg, awardEn, order }) {
+  const parts = [place, awardBg, awardEn].filter((part) => part !== null);
+  // Entries from before the order was kept have none
+  if (order !== undefined) parts.push(i18n.t('admin.log.order', { order }));
+  return parts.join(' · ') || '—';
 }
 
 function flatten(snapshot, prefix = '') {

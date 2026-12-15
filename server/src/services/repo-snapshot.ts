@@ -56,19 +56,15 @@ export async function recordSnapshots(
     if (claimedAt) {
       await finishClaim(tx, deadline, claimedAt);
     }
+    // So going back to an earlier deadline runs it again.
+    await tx.snapshotRun.deleteMany({ where: { deadline: { not: deadline } } });
     let recorded = 0;
     const snapshotAt = new Date();
     // Locks teams by id, like every other change that locks several, so two
     // of them can't wait for each other.
     commits.sort((a, b) => (a.teamId < b.teamId ? -1 : 1));
-    for (const { teamId, repoUrl, sha } of commits) {
-      // A failed team keeps its earlier snapshot. A team whose repo changed
-      // during the run, or that was deleted, gets nothing.
-      const { count } = await tx.team.updateMany({
-        where: { id: teamId, repoUrl },
-        data: { snapshotSha: sha, snapshotRepoUrl: repoUrl, snapshotAt },
-      });
-      recorded += count;
+    for (const commit of commits) {
+      recorded += await saveCommit(tx, commit, snapshotAt, adminId);
     }
     const snapshot = {
       deadline: deadline.toISOString(),
@@ -86,6 +82,49 @@ export async function recordSnapshots(
     });
     return snapshot;
   });
+}
+
+// A failed team keeps its earlier snapshot. A team whose repo changed during
+// the run, or that was deleted, gets nothing. Returns how many teams it saved.
+async function saveCommit(
+  tx: Prisma.TransactionClient,
+  { teamId, repoUrl, sha }: Commit,
+  snapshotAt: Date,
+  adminId: string,
+) {
+  // A first snapshot replaces nothing: null doesn't match `not`.
+  const replaced = await tx.team.findFirst({
+    where: { id: teamId, snapshotSha: { not: sha } },
+    select: {
+      snapshotRepoUrl: true,
+      snapshotSha: true,
+      members: { select: { id: true } },
+    },
+  });
+  const { count } = await tx.team.updateMany({
+    where: { id: teamId, repoUrl },
+    data: { snapshotSha: sha, snapshotRepoUrl: repoUrl, snapshotAt },
+  });
+  if (count && replaced) {
+    // Deleting the account of a team's only member clears the entries that
+    // list that member, so this one lists the members too.
+    const memberIds = replaced.members.map(({ id }) => id);
+    await writeAdminLog(tx, {
+      adminId,
+      action: 'team.update',
+      targetType: 'team',
+      targetId: teamId,
+      before: {
+        memberIds,
+        project: {
+          repoUrl: replaced.snapshotRepoUrl,
+          snapshotSha: replaced.snapshotSha,
+        },
+      },
+      after: { memberIds, project: { repoUrl, snapshotSha: sha } },
+    });
+  }
+  return count;
 }
 
 // Runs the snapshot once per deadline after it passes, also across restarts.

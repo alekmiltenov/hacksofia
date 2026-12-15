@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
+  adminId,
   cleanUp,
   createTeam,
   deadline,
@@ -10,7 +11,7 @@ import {
   slowAnswers,
 } from '../../test/repo-snapshot.js';
 import { db } from '../lib/db.js';
-import { runDueSnapshot } from './repo-snapshot.js';
+import { recordSnapshots, runDueSnapshot } from './repo-snapshot.js';
 
 const STALE_CLAIM_MS = 15 * 60_000;
 const systemRuns = { where: { adminId: 'system', action: 'snapshot.run' } };
@@ -46,6 +47,34 @@ it('runs automatically once per deadline', async () => {
   await runDueSnapshot();
   await runDueSnapshot();
   expect(github).toHaveBeenCalledTimes(2);
+  expect(await db.adminLog.count(systemRuns)).toBe(2);
+});
+
+it('runs again for an earlier deadline the deadline went back to', async () => {
+  await createTeam('ok');
+  const movedDeadline = new Date(deadline.getTime() + 60_000);
+  for (const next of [deadline, movedDeadline, deadline]) {
+    await setDeadline(next);
+    await runDueSnapshot();
+    await runDueSnapshot();
+  }
+
+  expect(github).toHaveBeenCalledTimes(3);
+  expect(await db.adminLog.count(systemRuns)).toBe(3);
+  expect(await db.snapshotRun.count()).toBe(1);
+});
+
+it('runs again for an earlier deadline after a run by hand for a later one', async () => {
+  await createTeam('ok');
+  await setDeadline(deadline);
+  await runDueSnapshot();
+  const movedDeadline = new Date(deadline.getTime() + 60_000);
+  await setDeadline(movedDeadline);
+  await recordSnapshots(movedDeadline, adminId);
+
+  await setDeadline(deadline);
+  await runDueSnapshot();
+
   expect(await db.adminLog.count(systemRuns)).toBe(2);
 });
 

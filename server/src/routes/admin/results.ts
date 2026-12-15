@@ -72,8 +72,14 @@ adminResults.put('/order', async (req, res: AdminResponse) => {
       action: 'leaderboard.reorder',
       targetType: 'leaderboard',
       targetId: 'results',
-      before: { teamIds: results.map((result) => result.teamId) },
-      after: { teamIds: moved.map((result) => result.teamId) },
+      before: {
+        teamIds: results.map((result) => result.teamId),
+        resultIds: results.map((result) => result.id),
+      },
+      after: {
+        teamIds: moved.map((result) => result.teamId),
+        resultIds: moved.map((result) => result.id),
+      },
     });
   });
   return res.status(204).end();

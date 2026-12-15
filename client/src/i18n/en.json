@@ -770,6 +770,7 @@
       "before": "Before",
       "after": "After",
       "noChanges": "No fields were changed.",
+      "order": "order {{order}}",
       "targets": {
         "judge": "Judge",
         "leaderboard": "Leaderboard",

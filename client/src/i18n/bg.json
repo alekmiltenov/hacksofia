@@ -770,6 +770,7 @@
       "before": "Преди",
       "after": "След",
       "noChanges": "Няма променени полета.",
+      "order": "ред {{order}}",
       "targets": {
         "judge": "Член на журито",
         "leaderboard": "Класиране",
