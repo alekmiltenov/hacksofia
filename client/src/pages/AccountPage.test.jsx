@@ -159,7 +159,7 @@ it('moves focus to the message when saving the profile fails without field error
 });
 
 it('saves trimmed values, clears emptied optional fields and refreshes the session', async () => {
-  vi.mocked(getMe).mockResolvedValueOnce(signedIn({ ...NEW_USER, bio: 'Old bio' })).mockResolvedValue(signedIn(COMPLETE_USER));
+  vi.mocked(getMe).mockResolvedValueOnce(signedIn({ ...NEW_USER, bio: 'Old bio' })).mockResolvedValue(signedIn({ ...COMPLETE_USER, locale: 'en' }));
   vi.mocked(updateMe).mockResolvedValue(signedIn(COMPLETE_USER));
   renderPage();
   await saveButton();
@@ -183,10 +183,27 @@ it('saves trimmed values, clears emptied optional fields and refreshes the sessi
     tshirtSize: 'M',
     allergies: null,
     phone: '+359888123456',
+    locale: 'en', // the first save takes the site's language
   });
   expect(await screen.findByText('Profile saved.')).toBeInTheDocument();
   expect(getMe).toHaveBeenCalledTimes(2);
   expect(screen.queryByText('Finish your profile')).not.toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('tab', { name: 'Language' }));
+  expect(screen.getByRole('radio', { name: 'English' })).toBeChecked();
+});
+
+it('leaves the language alone when a complete profile is saved again', async () => {
+  vi.mocked(getMe).mockResolvedValue(signedIn(COMPLETE_USER));
+  vi.mocked(updateMe).mockResolvedValue(signedIn(COMPLETE_USER));
+  renderPage();
+  await saveButton();
+
+  await userEvent.type(field('About you'), 'Hi');
+  await userEvent.click(await saveButton());
+
+  expect(await screen.findByText('Profile saved.')).toBeInTheDocument();
+  expect(updateMe.mock.calls[0][0]).not.toHaveProperty('locale');
 });
 
 it('keeps unsaved profile edits when switching tabs', async () => {
