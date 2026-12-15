@@ -210,6 +210,7 @@ it.each([
     expect(text).toBe(notification);
     if (status === 503) {
       expect(warn).toHaveBeenCalledExactlyOnceWith(
+        { status: 503 },
         'Could not send the team removal email',
       );
     } else {
