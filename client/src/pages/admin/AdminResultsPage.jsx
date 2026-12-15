@@ -95,12 +95,10 @@ function toForm(result, results) {
 }
 
 function saveResult(values, result) {
-  const order = numberValue(values.order);
   return resultsApi.save(result, {
     teamId: values.teamId,
     place: numberValue(values.place),
     ...optionalValues(values, OPTIONAL),
-    // An edit sends it only when changed here: the form's copy can be from before a move that was still saving
-    ...(order !== result?.order && { order }),
+    order: numberValue(values.order),
   });
 }

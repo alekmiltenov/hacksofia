@@ -50,5 +50,5 @@ function JudgeFields(form) {
 }
 
 function saveJudge(values, judge) {
-  return judgesApi.save(judge, { name: values.name, ...optionalValues(values, OPTIONAL), isVisible: values.isVisible });
+  return judgesApi.save(judge, { name: values.name.trim(), ...optionalValues(values, OPTIONAL), isVisible: values.isVisible });
 }

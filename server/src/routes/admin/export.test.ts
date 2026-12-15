@@ -204,7 +204,7 @@ it('quotes semicolon fields and multi-member cells without commas', async () => 
     .get('/api/admin/export/participants.csv')
     .set('Cookie', cookie)
     .expect(200);
-  expect(participants.text).toContain(',"hi;=SUM(A1:A9)",');
+  expect(participants.text).toContain(`,"hi;'=SUM(A1:A9)",`);
 
   const teams = await request(app)
     .get('/api/admin/export/teams.csv')

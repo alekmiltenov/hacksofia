@@ -39,12 +39,35 @@ it('prefixes formulas after leading whitespace and leading tabs or line breaks',
   expect(csv).toBe("﻿a\r\n' =1+1\r\n'\t@x\r\n'\tplain\r\n\"'\nline\"\r\n");
 });
 
-it('quotes cells containing semicolons', () => {
+it('keeps text after a semicolon or a line break from starting a formula', () => {
+  const cells = [
+    'a;b',
+    'hi;=1+1',
+    'hi; "=1+1',
+    'hi\n=1+1',
+    'hi\r\n+1',
+    '=1+1;2',
+  ];
   const csv = toCsv(
     ['a'],
-    [['a;b'], ['hi;=SUM(A1:A9)'], ['Alice; =1+1'], ['=1+1;2']],
+    cells.map((cell) => [cell]),
   );
   expect(csv).toBe(
-    '﻿a\r\n"a;b"\r\n"hi;=SUM(A1:A9)"\r\n"Alice; =1+1"\r\n"\'=1+1;2"\r\n',
+    [
+      '﻿a',
+      '"a;b"',
+      '"hi;\'=1+1"',
+      '"hi;\' ""=1+1"',
+      '"hi\n\'=1+1"',
+      '"hi\r\n\'+1"',
+      '"\'=1+1;2"',
+      '',
+    ].join('\r\n'),
+  );
+});
+
+it('keeps the first 0 of a phone number', () => {
+  expect(toCsv(['a'], [['0888123456'], ['0 items']])).toBe(
+    "﻿a\r\n'0888123456\r\n0 items\r\n",
   );
 });

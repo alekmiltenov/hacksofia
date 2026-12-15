@@ -22,7 +22,7 @@ export default function AdminTracksPage() {
       searchText={(track) => `${track.nameBg} ${track.nameEn ?? ''}`}
       toForm={(track) => textValues(track, NAMES)}
       Fields={TrackFields}
-      save={(values, track) => tracksApi.save(track, { nameBg: values.nameBg, ...optionalValues(values, ['nameEn']) })}
+      save={(values, track) => tracksApi.save(track, { nameBg: values.nameBg.trim(), ...optionalValues(values, ['nameEn']) })}
       remove={tracksApi.remove}
     />
   );
