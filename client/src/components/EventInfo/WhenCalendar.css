@@ -42,6 +42,8 @@
 .cal__week { padding-block: 10px 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; opacity: 0.6; }
 .cal__days { grid-auto-rows: clamp(30px, 3.4vw, 44px); align-items: center; font-size: clamp(14px, 1.6vw, 22px); }
 .cal__day--weekend { opacity: 0.5; }
+/* The event days. The outline keeps them visible when the accent is the paper's own colour (black & white themes). */
+.cal__day--event { opacity: 1; background: var(--accent-fill); outline: 2px solid var(--black); outline-offset: -2px; }
 .cal__foot { margin-top: auto; padding: 10px 14px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; opacity: 0.6; }
 
 /* February's days drop in once the other pages are gone */
