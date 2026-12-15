@@ -2,7 +2,7 @@ import request from 'supertest';
 import { beforeEach, expect, it } from 'vitest';
 import { app } from '../app.js';
 import { db } from '../lib/db.js';
-import { login } from '../../test/join-requests.js';
+import { loginCookie } from '../../test/login.js';
 import {
   adminCookie,
   memberId,
@@ -57,7 +57,7 @@ it('leaves a hidden mentor out of the public team list and team page', async () 
 it('still shows a hidden mentor to the team in GET /api/me', async () => {
   const me = await request(app)
     .get('/api/me')
-    .set('Cookie', await login(memberId))
+    .set('Cookie', await loginCookie(memberId))
     .expect(200);
   expect(me.body).toMatchObject({
     team: { id: teamId, mentor: { id: mentorId } },
@@ -89,6 +89,6 @@ it('keeps the admin team list for admins only', async () => {
   await request(app).get(teamsPath).expect(401);
   await request(app)
     .get(teamsPath)
-    .set('Cookie', await login(memberId))
+    .set('Cookie', await loginCookie(memberId))
     .expect(403);
 });

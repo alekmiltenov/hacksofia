@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { login } from '../../../test/join-requests.js';
+import { loginCookie } from '../../../test/login.js';
 import {
   adminId,
   cleanUp,
@@ -38,7 +38,7 @@ beforeEach(async () => {
       role: id === adminId ? 'admin' : 'participant',
     })),
   });
-  adminCookie = await login(adminId);
+  adminCookie = await loginCookie(adminId);
 });
 
 afterEach(async () => {
@@ -68,7 +68,7 @@ it('rejects visitors and participants', async () => {
   await request(app)
     .post(path)
     .set('Origin', authOrigin)
-    .set('Cookie', await login(participantId))
+    .set('Cookie', await loginCookie(participantId))
     .expect(403, { error: 'forbidden', message: 'Admin access is required.' });
   expect(github).not.toHaveBeenCalled();
 });

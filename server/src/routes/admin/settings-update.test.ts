@@ -1,15 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { betterAuth } from 'better-auth';
-import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { app } from '../../app.js';
 import type { User } from '../../generated/prisma/client.js';
-import { auth } from '../../lib/auth.js';
 import { db } from '../../lib/db.js';
 import { hasError } from '../../../test/has-error.js';
+import { loginCookie } from '../../../test/login.js';
 
-const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const userId = randomUUID();
 const path = '/api/admin/settings';
 const origin = 'https://hacksofia.example';
@@ -448,8 +445,5 @@ async function signIn(
   },
 ) {
   await db.user.create({ data: { id: userId, name: 'Organizer', ...user } });
-  const { test } = await testAuth.$context;
-  const { cookies } = await test.login({ userId });
-  const [cookie] = cookies;
-  return { cookie: `${cookie.name}=${cookie.value}` };
+  return { cookie: await loginCookie(userId) };
 }

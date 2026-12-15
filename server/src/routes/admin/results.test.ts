@@ -1,13 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { betterAuth } from 'better-auth';
-import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { app } from '../../app.js';
-import { auth, authOrigin } from '../../lib/auth.js';
+import { authOrigin } from '../../lib/auth.js';
 import { db } from '../../lib/db.js';
+import { loginCookie } from '../../../test/login.js';
 
-const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const adminId = randomUUID();
 const participantId = randomUUID();
 const teamId = randomUUID();
@@ -55,7 +53,7 @@ beforeAll(async () => {
       data: { teamId: otherTeamId },
     });
   });
-  adminCookie = await sessionCookie(adminId);
+  adminCookie = await loginCookie(adminId);
 });
 
 afterEach(async () => {
@@ -69,7 +67,7 @@ afterAll(async () => {
 });
 
 it('requires an admin session and the site origin on writes', async () => {
-  const participantCookie = await sessionCookie(participantId);
+  const participantCookie = await loginCookie(participantId);
   const resultPath = `${path}/${randomUUID()}`;
   for (const [method, url] of [
     ['get', path],
@@ -323,11 +321,3 @@ it('waits for a running edit of a result, so neither fails', async () => {
     { place: 1, order: 2 },
   );
 });
-
-async function sessionCookie(userId: string) {
-  const { test } = await testAuth.$context;
-  const {
-    cookies: [cookie],
-  } = await test.login({ userId });
-  return `${cookie.name}=${cookie.value}`;
-}

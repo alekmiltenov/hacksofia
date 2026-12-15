@@ -1,15 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { betterAuth } from 'better-auth';
-import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
 import { afterEach, expect, it, vi } from 'vitest';
 import { app } from '../../app.js';
 import type { Mentor } from '../../generated/prisma/client.js';
-import { auth, authOrigin } from '../../lib/auth.js';
+import { authOrigin } from '../../lib/auth.js';
 import { db } from '../../lib/db.js';
 import { hasError } from '../../../test/has-error.js';
+import { loginCookie } from '../../../test/login.js';
 
-const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const userId = randomUUID();
 const mentorInput = { name: 'Admin mentor fixture', expertiseBg: 'TypeScript' };
 const path = '/api/admin/mentors';
@@ -317,11 +315,7 @@ async function signIn(role: 'participant' | 'admin' = 'admin') {
       role,
     },
   });
-  const { test } = await testAuth.$context;
-  const {
-    cookies: [cookie],
-  } = await test.login({ userId });
-  return `${cookie.name}=${cookie.value}`;
+  return loginCookie(userId);
 }
 
 function write(

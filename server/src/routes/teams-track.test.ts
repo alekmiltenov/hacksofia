@@ -1,13 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { betterAuth } from 'better-auth';
-import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { app } from '../app.js';
-import { auth, authOrigin } from '../lib/auth.js';
+import { authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
+import { loginCookie } from '../../test/login.js';
 
-const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const teamId = randomUUID();
 const teamName = `Team ${teamId.slice(0, 8)}`;
 const leaderId = `${teamId}-leader`;
@@ -33,11 +31,8 @@ beforeEach(async () => {
       data: { teamId },
     });
   });
-  const { test } = await testAuth.$context;
-  const leader = await test.login({ userId: leaderId });
-  const member = await test.login({ userId: memberId });
-  leaderCookie = `${leader.cookies[0].name}=${leader.cookies[0].value}`;
-  memberCookie = `${member.cookies[0].name}=${member.cookies[0].value}`;
+  leaderCookie = await loginCookie(leaderId);
+  memberCookie = await loginCookie(memberId);
 });
 
 afterEach(async () => {
