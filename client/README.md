@@ -104,7 +104,7 @@ itself; the screens only follow it.
 - **Participants:** `AdminParticipantsPage.jsx`, everyone who signed up except the admins, with their private details, on
   `AdminResource` with extra filters (`ParticipantFilters.jsx`) and no "new" button (accounts come from signing in).
   `listParticipants` (`adminApi.js`) is `listUsers` without the admins: the dashboard's counts, this page and the choices on the
-  Teams page all use it, so an admin is never counted, listed or offered as a leader. The edit form
+  Teams page all use it, so an admin is never counted, listed, or offered as a new team's leader or someone to add. The edit form
   (`ParticipantFields.jsx`, `participant.js`) uses the account page's profile rules and words (`pages/account/profile.js`),
   sends only the changed fields, warns before an email change, and lets admins remove a drawing. The list stays in the
   page's state: private details are never written to `localStorage` or anywhere else in the browser.
