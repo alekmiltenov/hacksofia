@@ -64,5 +64,5 @@ it('explains a delete that fails', async () => {
   await user.click(within(screen.getByText('Zeta').closest('tr')).getByRole('button', { name: 'DELETE' }));
   await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'DELETE' }));
 
-  expect(await screen.findByText('We couldn’t find what you asked for.')).toBeInTheDocument();
+  expect(await screen.findByText('This no longer exists. Reload the page to see what changed.')).toBeInTheDocument();
 });

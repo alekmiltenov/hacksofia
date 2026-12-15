@@ -24,7 +24,7 @@ export default function Nav() {
   const { t } = useTranslation();
   const { leaderboardPublished } = useEventContent();
   const close = () => setMenuOpen(false);
-  // MY TEAM / MY BADGE only appear once signed in; before that REGISTER is the way in
+  // MY TEAM / MY BADGE only appear once signed in; before that SIGN UP is the way in
   const links = [
     { to: '/', label: t('nav.home'), end: true },
     { to: '/teams', label: t('nav.teams') },

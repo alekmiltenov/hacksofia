@@ -59,7 +59,7 @@ A component using these must also call `useTranslation()`, so that it re-renders
 ## API errors
 
 A failed request throws an `ApiError` (`api/client.js`) with a stable `code`, and for `validation_failed` also `fields`.
-`errorMessage(code)` from `format.js` turns either kind of code into text. Don't show the error's `message`: it's English only.
+`errorMessage(code)` from `format.js` turns either kind of code into text. On a page about someone else (inviting, adding, creating a team for them), use `personErrorMessage(code)`: it says "This person is already in a team" where `errorMessage` says "You're already in a team". Don't show the error's `message`: it's English only.
 
 ```jsx
 const [error, setError] = useState(null);

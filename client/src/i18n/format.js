@@ -36,6 +36,11 @@ export function errorMessage(code) {
   return i18n.t([`errors.${code}`, 'errors.unknown']);
 }
 
+/** For a failure about someone else, such as the person a leader invites: "You’re already in a team" would be wrong. */
+export function personErrorMessage(code) {
+  return errorMessage(code === 'already_in_team' ? 'person_in_team' : code);
+}
+
 /** A new account has no name until the profile is filled in. */
 export function personName(person) {
   return person.name || i18n.t('common.unnamed');

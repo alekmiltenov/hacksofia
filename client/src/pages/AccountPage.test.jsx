@@ -106,7 +106,7 @@ it('shows the form’s own checks next to the fields and saves nothing', async (
   await userEvent.click(await saveButton());
 
   expect(field('Name')).toHaveAccessibleDescription(expect.stringContaining('Too short.'));
-  expect(field('Phone')).toHaveAccessibleDescription(expect.stringContaining('Not a valid value.'));
+  expect(field('Phone')).toHaveAccessibleDescription(expect.stringContaining('This isn’t filled in correctly. Check it.'));
   expect(field('School or university')).toHaveAccessibleDescription(expect.stringContaining('Fill this in.'));
   expect(screen.getByRole('group', { name: /Skills/ })).toHaveAccessibleDescription(expect.stringContaining('Fill this in.'));
   expect(updateMe).not.toHaveBeenCalled();
@@ -123,10 +123,10 @@ it('shows the backend’s validation_failed fields next to the right inputs', as
   await userEvent.click(await saveButton());
 
   expect(await screen.findByText('Fix 3 fields to save')).toBeInTheDocument();
-  expect(field('Phone')).toHaveAccessibleDescription(expect.stringContaining('Not a valid value.'));
+  expect(field('Phone')).toHaveAccessibleDescription(expect.stringContaining('This isn’t filled in correctly. Check it.'));
   expect(field('GitHub username')).toHaveAccessibleDescription(expect.stringContaining('Too long.'));
-  expect(screen.getByRole('group', { name: /Skills/ })).toHaveAccessibleDescription(expect.stringContaining('Not a valid value.'));
-  expect(field('Name')).not.toHaveAccessibleDescription(expect.stringContaining('Not a valid value.'));
+  expect(screen.getByRole('group', { name: /Skills/ })).toHaveAccessibleDescription(expect.stringContaining('This isn’t filled in correctly. Check it.'));
+  expect(field('Name')).not.toHaveAccessibleDescription(expect.stringContaining('This isn’t filled in correctly. Check it.'));
   await waitFor(() => expect(field('GitHub username')).toHaveFocus());
   expect(field('GitHub username').scrollIntoView).toHaveBeenCalled();
   // Focus is on a field, so the summary is announced as an alert
@@ -165,7 +165,7 @@ it('saves trimmed values, clears emptied optional fields and refreshes the sessi
 
   await userEvent.type(field('Name'), '  Ana Petrova ');
   await userEvent.type(field('School or university'), 'SMG');
-  await userEvent.selectOptions(field('Grade'), 'Grade 11');
+  await userEvent.selectOptions(field('Grade or year'), 'Grade 11');
   await userEvent.click(screen.getByRole('checkbox', { name: 'Frontend' }));
   await userEvent.clear(field('About you'));
   await userEvent.type(field('Phone'), '+359888123456');

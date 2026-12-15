@@ -142,7 +142,7 @@ it('shows the backend’s validation error and keeps the draft', async () => {
   await userEvent.click(button('SAVE AVATAR'));
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Some of the details are not valid');
-  expect(screen.getByRole('alert')).toHaveTextContent('Drawing: Not a valid value.');
+  expect(screen.getByRole('alert')).toHaveTextContent('Drawing: This isn’t filled in correctly. Check it.');
   expect(localStorage.getItem(DRAFT_KEY)).toBe(BLANK);
 });
 
