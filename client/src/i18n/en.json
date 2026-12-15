@@ -554,7 +554,7 @@
       "allergiesConsentHint": "You can withdraw this at any time: empty the field and save your profile.",
       "terms": "I’m at least 14 years old. I accept the <rules>event rules</rules> and I’ve read the <privacy>privacy policy</privacy>.",
       "termsHint": "The links open in a new tab, so nothing you’ve typed is lost.",
-      "termsMissing": "You can tick this box once the rules have loaded. If it stays grey, press SAVE PROFILE to load them again.",
+      "termsMissing": "You can tick this box once the rules have loaded. If it stays grey, fill in the rest and press SAVE PROFILE to load them again.",
       "termsAgreed": "You accepted the <rules>event rules</rules> and confirmed that you’ve read the <privacy>privacy policy</privacy> on {{date}}.",
       "required": "required",
       "lengthHint": "{{min}}–{{max}} characters",
@@ -1163,7 +1163,7 @@
       "addTitle": "New judge",
       "editTitle": "Edit judge",
       "deleteTitle": "Delete this judge?",
-      "deleteText": "“{{name}}” disappears from the judges.",
+      "deleteText": "“{{name}}” disappears from the list of judges.",
       "empty": "No judges yet"
     },
     "sponsors": {
@@ -1289,7 +1289,7 @@
     "noJudges": "No judges announced yet.",
     "selectionOpen": "Mentor selection is open. Your team’s leader picks a mentor on the team page.",
     "selectionOpens": "Mentor selection opens on {{date}}. Then your team’s leader picks a mentor on the team page.",
-    "selectionUnannounced": "We haven’t announced yet when mentor selection opens.",
+    "selectionUnannounced": "We haven’t yet announced when mentor selection opens.",
     "freeSpots_one": "{{count}} FREE SPOT",
     "freeSpots_other": "{{count}} FREE SPOTS",
     "full": "FULL",

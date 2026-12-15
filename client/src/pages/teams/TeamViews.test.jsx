@@ -87,7 +87,7 @@ describe('TeamViews', () => {
     expect(screen.getAllByText(i18n.t('people.you'))).toHaveLength(1);
   });
 
-  it('says when everyone has a team', async () => {
+  it('says when nobody is looking for a team', async () => {
     listPeopleLookingForTeam.mockResolvedValue([]);
     renderViews();
     expect(await screen.findByText(i18n.t('people.emptyTitle'))).toBeInTheDocument();
