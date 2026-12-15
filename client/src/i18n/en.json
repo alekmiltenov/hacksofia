@@ -698,7 +698,7 @@
     },
     "log": {
       "title": "Log",
-      "description": "Every change made by organizers, newest first. Times are Sofia time.",
+      "description": "Every change made by organizers, and the automatic repo snapshots, newest first. Times are Sofia time.",
       "loadFailed": "We couldn’t load the log",
       "empty": "Nothing has been changed yet",
       "noMatches": "No entries match the filters",
@@ -713,6 +713,7 @@
       "allOfType": "{{type}} (all)",
       "by": "by {{name}}",
       "deletedAccount": "deleted account ({{id}})",
+      "automatic": "automatic",
       "erased": "erased with the account",
       "erasedNote": "Some values were erased when an account was deleted, so what changed in them can’t be shown.",
       "show": "SHOW CHANGES",
@@ -727,6 +728,7 @@
         "mentor": "Mentor",
         "result": "Result",
         "settings": "Settings",
+        "snapshot": "Snapshot",
         "sponsor": "Sponsor",
         "team": "Team",
         "track": "Track",
@@ -755,6 +757,9 @@
         "settings": {
           "update": "Settings changed"
         },
+        "snapshot": {
+          "run": "Repo snapshot taken"
+        },
         "sponsor": {
           "create": "Sponsor added",
           "update": "Sponsor edited",
@@ -776,6 +781,12 @@
           "update": "Account edited",
           "delete": "Account deleted"
         }
+      },
+      "reasons": {
+        "repo_not_found": "repository missing or private",
+        "no_commits": "no commit before the deadline",
+        "rate_limited": "GitHub request limit reached",
+        "github_error": "GitHub error"
       }
     },
     "admins": {
