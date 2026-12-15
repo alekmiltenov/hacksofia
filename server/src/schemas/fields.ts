@@ -17,7 +17,7 @@ const cleanText = z
 const notOneLine =
   /[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}]|^[\p{Z}\p{M}\p{Default_Ignorable_Code_Point}]+$/u;
 
-// Text pasted from a web page can carry spaces and hyphens nobody can see.
+// Pasted text can carry characters nobody can see, and spaces that look plain.
 const invisible = /[\u00AD\u200B\u2060\u2800\uFEFF]/g;
 const spaces = /\p{Zs}+/gu;
 
