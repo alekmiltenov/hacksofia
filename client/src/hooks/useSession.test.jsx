@@ -15,9 +15,11 @@ function Probe() {
   return (
     <>
       <p>{session.user ? `signed in as ${session.user.email}` : 'signed out'}</p>
+      {session.team && <p>in {session.team.name}</p>}
       {session.error && <p>error {session.error.code}</p>}
       <button type="button" onClick={session.refresh}>refresh</button>
       <button type="button" onClick={session.signOut}>sign out</button>
+      <button type="button" onClick={session.forgetTeam}>forget team</button>
     </>
   );
 }
@@ -97,6 +99,20 @@ describe('reads that finish out of order', () => {
     await act(async () => late.resolve(ANA));
 
     expect(screen.getByText('signed out')).toBeInTheDocument();
+  });
+
+  it('drops an answer from before the team was deleted', async () => {
+    const inTeam = { ...ANA, team: { id: 't1', name: 'Rakia' } };
+    vi.mocked(getMe).mockResolvedValueOnce(inTeam);
+    render(<SessionProvider><Probe /></SessionProvider>);
+    await screen.findByText('in Rakia');
+    const late = answerLater();
+    await comeBack();
+
+    await userEvent.click(screen.getByRole('button', { name: 'forget team' }));
+    await act(async () => late.resolve(inTeam));
+
+    expect(screen.queryByText('in Rakia')).not.toBeInTheDocument();
   });
 
   it('keeps the newer answer when an older one arrives later', async () => {

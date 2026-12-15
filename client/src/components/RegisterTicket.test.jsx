@@ -288,9 +288,12 @@ it('shows an empty form after signing out, not the last email address', async ()
   await screen.findByText('HI, ANA.');
   vi.mocked(getMe).mockResolvedValue(SIGNED_OUT);
 
-  await userEvent.click(screen.getByRole('button', { name: 'SIGN OUT' }));
+  // Signed out in another tab
+  await act(async () => document.dispatchEvent(new Event('visibilitychange')));
 
-  expect(await screen.findByRole('textbox', { name: 'Email address' })).toHaveValue('');
+  const email = screen.getByRole('textbox', { name: 'Email address' });
+  expect(email).toHaveValue('');
+  expect(email).not.toHaveFocus(); // the focus would pull the page down to the form
   expect(screen.queryByText('CHECK YOUR INBOX.')).not.toBeInTheDocument();
 });
 

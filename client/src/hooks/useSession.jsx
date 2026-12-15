@@ -50,8 +50,11 @@ export function SessionProvider({ children }) {
     await refresh();
   }, [refresh]);
 
-  // After the team is deleted: drop it at once, so a failed refresh can't keep pointing at it
-  const forgetTeam = useCallback(() => setMe((current) => current && { ...current, team: null }), []);
+  // After the team is deleted: drop it at once, so a failed refresh or an older read can't keep pointing at it
+  const forgetTeam = useCallback(() => {
+    shown.current = started.current;
+    setMe((current) => current && { ...current, team: null });
+  }, []);
 
   useEffect(() => {
     refresh();

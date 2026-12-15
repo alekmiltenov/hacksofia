@@ -46,7 +46,7 @@ export default function RegisterTicket() {
   useEffect(() => {
     if (document.activeElement === document.body) {
       if (status === 'sent') doneRef.current?.focus();
-      else if (wasSent.current) emailRef.current.focus();
+      else if (wasSent.current) emailRef.current?.focus();
     }
     wasSent.current = status === 'sent';
   }, [status]);
@@ -105,8 +105,10 @@ export default function RegisterTicket() {
     setStatus('idle');
   }
 
-  // Runs on sign-out: the next person at this computer gets an empty form
-  useEffect(() => (isSignedIn ? reset : undefined), [isSignedIn]);
+  // The next person at this computer gets an empty form after a sign-out
+  useEffect(() => {
+    if (isSignedIn) reset();
+  }, [isSignedIn]);
 
   return (
     <section id="register" tabIndex={-1} className="section manifesto dots" aria-label={t('signUp.label')}>
