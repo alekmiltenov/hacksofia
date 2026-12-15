@@ -39,9 +39,6 @@ export default function AdminParticipantsPage() {
       filters={<ParticipantFilters filters={filters} onChange={setFilters} />}
       toForm={toParticipantForm}
       Fields={ParticipantFields}
-      // save() runs the profile checks; the browser's own required check would block saving any change to
-      // someone whose profile still has empty required fields
-      noValidate
       save={saveParticipant}
       remove={(user) => deleteUser(user.id)}
       errorText={(error, user) => explainError(t, error, user)}

@@ -51,6 +51,12 @@ export function VisibleField({ values, onChange }) {
   );
 }
 
+/** A number field's text for the request body: empty is null, and text that is no number goes as typed, for the server to report. */
+export function numberValue(text) {
+  if (text.trim() === '') return null;
+  return Number.isFinite(Number(text)) ? Number(text) : text;
+}
+
 /** The form's text values for an item, '' where it has none (and everywhere for a new one). */
 export function textValues(item, names) {
   return Object.fromEntries(names.map((name) => [name, item?.[name] ?? '']));

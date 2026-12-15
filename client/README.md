@@ -107,7 +107,8 @@ itself; the screens only follow it.
 ### Add a list section
 
 `pages/admin/AdminResource.jsx` is the whole list page: search box, sortable `Table` with EDIT and DELETE on each row,
-add/edit in a `Dialog` form that shows the server's field errors, delete after a `ConfirmDialog`, toasts, reload after
+add/edit in a `Dialog` form that shows the server's field errors (the browser's own checks are off, since their
+messages ignore the site's language), delete after a `ConfirmDialog`, toasts, reload after
 each change. A `not_found` from save or delete (another admin removed it) also closes the dialog and reloads. `AdminTracksPage.jsx` is the example to copy; mentors, judges and sponsors are built the same way, with the
 shared pieces below.
 
@@ -127,8 +128,7 @@ shared pieces below.
    - optional: `errorText(error, item)` where a failed save or delete needs more than `errorMessage(error.code)`
      (`mentor_full` on the mentors page); leave `texts.add` out when items can't be created here; `filter(item)` and
      `filters` (the controls that set it, shown under the search) for more than the search box, with
-     `texts.noMatches`; `noValidate` when `save` and the server check every value and the browser's own `required`
-     check would get in the way. `AdminParticipantsPage.jsx` uses all of these.
+     `texts.noMatches`. `AdminParticipantsPage.jsx` uses all of these.
    - `reorder(items)`: optional, for a list saved in an order (results): adds up and down buttons to each row and saves
      the new order. It needs `texts.moveUp(item)` and `texts.moveDown(item)`, and unsortable columns.
 3. Add its `<Route>` in `AdminArea.jsx` and its `to` in `SECTIONS`, with the text under `admin.<section>` in both
@@ -138,7 +138,8 @@ Shared by the content pages:
 
 - `contentList(name)` in `api/adminApi.js`: `list`, `save(item, body)` and `remove(item)` for `/admin/<name>`.
 - `AdminFields.jsx`: `TextField` (one line or `multiline`), `BilingualFields` (`<name>Bg` and `<name>En` side by side),
-  `ImageUrlField` (with a preview), `VisibleField`, and `textValues` / `optionalValues` to fill the form and build the body.
+  `ImageUrlField` (with a preview), `VisibleField`, and `textValues` / `optionalValues` / `numberValue` to fill the form
+  and build the body. Give a number field `inputMode="numeric"`, not `type="number"`, which reads mistyped text as empty.
 - `NameCell.jsx`: the name column with the picture and the HIDDEN mark; `ImagePreview.jsx` shows the picture.
 
 ## Deploy

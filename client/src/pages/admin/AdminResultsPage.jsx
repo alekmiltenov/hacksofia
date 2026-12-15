@@ -4,7 +4,7 @@ import { listTeams, resultsApi } from '../../api/adminApi.js';
 import { localized } from '../../i18n/format.js';
 import Field from '../../ui/Field.jsx';
 import Select from '../../ui/Select.jsx';
-import { BilingualFields, TextField, optionalValues, textValues } from './AdminFields.jsx';
+import { BilingualFields, TextField, numberValue, optionalValues, textValues } from './AdminFields.jsx';
 import AdminResource from './AdminResource.jsx';
 import ResultsPublishing from './ResultsPublishing.jsx';
 
@@ -86,10 +86,10 @@ function ResultFields(form) {
           onChange={(event) => onChange('teamId', event.target.value)}
         />
       </Field>
-      <TextField {...form} name="place" label={t('admin.results.place')} hint={t('admin.results.placeHint')} type="number" min="1" />
+      <TextField {...form} name="place" label={t('admin.results.place')} hint={t('admin.results.placeHint')} inputMode="numeric" />
       <BilingualFields {...form} name="award" label={t('admin.results.award')} maxLength={MAX_AWARD_LENGTH} />
       <TextField {...form} name="note" label={t('admin.results.note')} hint={t('admin.results.noteHint')} multiline maxLength={MAX_NOTE_LENGTH} />
-      <TextField {...form} name="order" label={t('admin.results.order')} hint={t('admin.results.orderHint')} type="number" required />
+      <TextField {...form} name="order" label={t('admin.results.order')} hint={t('admin.results.orderHint')} inputMode="numeric" required />
     </>
   );
 }
@@ -104,10 +104,10 @@ function toForm(result, results) {
 }
 
 function saveResult(values, result) {
-  const order = Number(values.order);
+  const order = numberValue(values.order);
   return resultsApi.save(result, {
     teamId: values.teamId,
-    place: values.place === '' ? null : Number(values.place),
+    place: numberValue(values.place),
     ...optionalValues(values, OPTIONAL),
     // An edit sends it only when changed here: the form's copy can be from before a move that was still saving
     ...(order !== result?.order && { order }),
