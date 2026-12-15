@@ -173,7 +173,7 @@ describe('built frontend', () => {
     await request(site).get('/assets').set('Accept', 'text/html').expect(200);
   });
 
-  it('lets 500 people behind one address open several pages a minute, but not static files', async () => {
+  it('limits pages, not files, and high enough for 500 people behind one address', async () => {
     const page = await request(site).get('/teams/abc').expect(200);
     const limit = Number(page.get('RateLimit')?.match(/limit=(\d+)/)?.[1]);
     expect(limit).toBeGreaterThanOrEqual(500 * 10);

@@ -54,9 +54,9 @@ All text fields are trimmed of surrounding whitespace, must be well-formed Unico
 
 Limits per IP count the visitor's address from Cloudflare's `CF-Connecting-IP` header, an IPv6 address by its /56 network. Without that header (local development), they count the connection's address.
 
-Changes by a signed-in person share one limit of 60 requests per minute per person, counted after the session check: `PATCH /api/me`, `DELETE /api/me`, and every `POST`, `PATCH` and `DELETE` route for teams, join requests, invitations and invite links below. Requests without a session get `401 not_logged_in` and count towards nobody. Many people behind one address don't use up each other's limit. Past it the answer is `429 too_many_requests` with `Retry-After` in seconds and `Cache-Control: no-store`. A few routes also have a limit of 20 requests per hour per person, named where it applies.
+Changes by a signed-in person share one limit of 60 requests per minute per person, counted after the session check: `PATCH /api/me`, `DELETE /api/me`, and every `POST`, `PATCH` and `DELETE` route for teams, join requests, invitations and invite links outside `/api/admin`. Requests without a session get `401 not_logged_in` and count towards nobody. Many people behind one address don't use up each other's limit. Past it the answer is `429 too_many_requests` with `Retry-After` in seconds and `Cache-Control: no-store`. A few routes also have a limit of 20 requests per hour per person, named where it applies.
 
-Opening a page of the site (not the files under `/assets/`) is limited to 6000 requests per minute per IP, so that everyone at the venue can open pages through one address.
+Opening a page by its address (such as `/teams`) is limited to 6000 requests per minute per IP, so that everyone at the venue can open pages through one address. The front page and the site's files have no limit.
 
 ## `GET /api/health`
 
@@ -209,7 +209,7 @@ Common errors on the four POST routes are `400 validation_failed`, `401 not_logg
 
 All routes require a valid session cookie. POST routes also require the configured site origin in the `Origin` header.
 
-Send no request body or query parameters. IDs use ASCII letters, digits, hyphens, and underscores. Common errors are `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for insufficient permissions or a missing or different origin on writes, `404 not_found` for an unknown team or request, `413 payload_too_large`, `429 too_many_requests`, and `500 internal_error`.
+Send no request body or query parameters. IDs use ASCII letters, digits, hyphens, and underscores. Common errors are `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for insufficient permissions or a missing or different origin on writes, `404 not_found` for an unknown team or request, `413 payload_too_large`, `429 too_many_requests` on writes, and `500 internal_error`.
 
 ### `POST /api/teams/:id/join-requests`
 
