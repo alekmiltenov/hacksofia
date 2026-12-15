@@ -102,7 +102,7 @@ a { color: inherit; }
 .marquee { overflow: hidden; }
 .marquee > div { animation: marquee linear infinite; }
 .marquee:is(:hover, [data-paused]) > div { animation-play-state: paused; }
-.marquee:has(:focus-visible) > div { animation: none; }
+.marquee:focus-within > div { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

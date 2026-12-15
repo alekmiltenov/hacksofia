@@ -86,7 +86,7 @@ function HeadlineSponsor({ sponsor }) {
   );
 }
 
-// A strip sponsor's logo, or `children` (its name) when it has no logo or the logo doesn't load.
+// The sponsor's logo, or `children` when it has none or it doesn't load.
 function SponsorLogo({ sponsor, className, children }) {
   const { t } = useTranslation();
   const [logoFailed, setLogoFailed] = useState(false);
