@@ -41,7 +41,6 @@ const userSelect = {
 } satisfies Prisma.UserSelect;
 
 adminUsers.get('/', requireNoBody, async (req, res) => {
-  res.set('Cache-Control', 'no-store');
   noInput.parse(req.query);
   const users = await db.user.findMany({
     select: userSelect,
@@ -54,7 +53,6 @@ adminUsers.get('/', requireNoBody, async (req, res) => {
 adminUsers.patch(
   '/:id',
   async (req, res: Response<unknown, { adminId: string }>) => {
-    res.set('Cache-Control', 'no-store');
     const { id } = idParams.parse(req.params);
     noInput.parse(req.query);
     const patch = adminUserPatch.parse(req.body);
@@ -71,7 +69,6 @@ adminUsers.delete(
   '/:id',
   requireNoBody,
   async (req, res: Response<unknown, { adminId: string }>) => {
-    res.set('Cache-Control', 'no-store');
     const { id } = idParams.parse(req.params);
     noInput.parse(req.query);
     await deleteAccount({ userId: id, adminId: res.locals.adminId });
