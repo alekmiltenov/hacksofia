@@ -28,7 +28,7 @@ export default function AdminLogPage() {
           {errorMessage(error.code)}
         </ErrorState>
       )}
-      {!error && !data && <Spinner label={t('common.loading')} />}
+      {!error && !data && <Spinner />}
       {data && <LogList entries={data.entries} names={data.names} />}
     </>
   );

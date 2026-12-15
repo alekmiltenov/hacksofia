@@ -44,7 +44,7 @@ export default function ResultsPublishing() {
           {errorMessage(error.code)}
         </ErrorState>
       )}
-      {!error && isPublished === undefined && <Spinner label={t('common.loading')} />}
+      {!error && isPublished === undefined && <Spinner />}
       {!error && isPublished !== undefined && (
         <>
           <p className="admin__note">{t(isPublished ? 'admin.results.published' : 'admin.results.hidden')}</p>
@@ -60,7 +60,7 @@ export default function ResultsPublishing() {
         confirmLabel={t(`admin.results.${action}`)}
         loading={isSaving}
         onConfirm={toggle}
-        onCancel={() => !isSaving && setIsConfirming(false)}
+        onCancel={() => setIsConfirming(false)}
       >
         <p>{t(`admin.results.${action}Text`)}</p>
       </ConfirmDialog>

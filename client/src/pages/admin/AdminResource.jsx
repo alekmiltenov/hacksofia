@@ -17,24 +17,6 @@ import AdminFormDialog from './AdminFormDialog.jsx';
 /**
  * One admin list page: search + sortable Table, add/edit in a Dialog form, delete after a ConfirmDialog.
  * How a section uses it: client/README.md, "Admin area". AdminTracksPage.jsx is the example.
- *
- * section  the i18n section `admin.<section>` with title, description, caption, add, addTitle, editTitle, deleteTitle and empty
- * canAdd   false when items can't be created here (no NEW button, so no `add` or `addTitle` text)
- * itemName(item) → the item's name, which screen readers say after EDIT and DELETE (a description, so the buttons keep their names)
- * deleteText(item) the ConfirmDialog's question; noMatches: optional text for a search or filter that matches nothing
- * load()   → the items; columns are Table columns (Edit and Delete are added)
- * searchText(item) → the text the search box matches
- * filter(item), filters: optional extra filters; `filters` are their controls, shown under the search
- * errorText(error, item) optional: the message for a failed save or delete, where errorMessage(error.code) says too
- *          little; item is null for a new one
- * toForm(item, items) → the form's values; item is null for a new one, items is the loaded list
- * Fields   component ({ values, errors, onChange(field, value) }) with the form's Fields
- * save(values, item) creates (item null) or updates; remove(item) deletes
- * dialogSize: the form Dialog's size, 'l' for side by side fields
- * onRetry()  optional: what TRY AGAIN runs after a failed load; by default it calls load() again. For a load() whose
- *          answer is already in hand, so calling it again sends no request.
- * reorder(items)   optional, for lists load() returns in a saved order: adds up and down buttons to each row and saves the
- *                  new order. Needs moveUp(item) and moveDown(item), the buttons' labels; leave the columns unsortable.
  */
 export default function AdminResource({
   section,
@@ -227,7 +209,7 @@ export default function AdminResource({
         confirmLabel={t('admin.resource.delete')}
         loading={isDeleteBusy}
         onConfirm={confirmDelete}
-        onCancel={() => !isDeleteBusy && setDeleting(null)}
+        onCancel={() => setDeleting(null)}
       >
         <p>{deleting && deleteText(deleting)}</p>
       </ConfirmDialog>
