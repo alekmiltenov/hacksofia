@@ -205,6 +205,10 @@ src/
       mapData.js           land, Bulgaria, Sofia, the streets round the venue and the photo dots (generated — don't hand-edit)
     TeamsHall.jsx        ← TEAMS on the home page: one chunky table per team, as long as the team is big;
                            filled seat = confirmed, hollow = open; full team = solid table. Hover a table for the team.
+    RegisterTicket.jsx   ← the sign-up section on the home page: the email form and the Google button
+    ExecuteRail.jsx      ← its slide-to-sign-up control
+    SignedIn.jsx         ← its card for someone already signed in
+    googleReturn.js      ← what happens when Google sends someone back: the error, the invite link, the profile step
     HowItWorks.jsx       ← the five steps (getSteps in config.js, text under `how` in i18n/*.json)
     Faq.jsx              ← the FAQ accordion in the footer (getFaq in config.js, text under `faq` in i18n/*.json)
     HalftoneHero/        ← the animated dot banner
@@ -235,7 +239,7 @@ public/                  ← static files served as-is: favicon.svg, favicon-32.
 - **Text:** every word on the site is in `src/i18n/bg.json` and `en.json`. Example data in `config.js` that differs by language has a `Bg` and an `En` field.
 - **Theme and tracks:** `EVENT.themeBg` / `EVENT.themeEn` (empty shows as "THEME · TO BE REVEALED" in the facts and the strip) and `EVENT.tracks`
   (empty = hidden everywhere; fill it to bring back the form field, board column, card line and filters).
-- **Dates, prizes, contact email, venue:** edit `EVENT` in `src/config.js` (`contactEmail` is still empty, so a placeholder shows).
+- **Dates, prizes, contact email, venue:** edit `EVENT` in `src/config.js`.
 - **Event month:** `EVENT.calendar` (year + month 1–12) is the date shown on the site and the page the WHEN calendar flips to; the big year above it follows.
 - **Sponsors:** edit `HEADLINE_SPONSOR`, `SPONSORS` and `PARTNERS` in `config.js`. Put logo files in `public/sponsors/`.
 - **Paysafe logo:** `src/assets/sponsors/paysafe.webp` (imported in `config.js`). To swap it, replace that file; `logoFills` says whether it fills the plate or sits on white.

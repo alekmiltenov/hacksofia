@@ -43,7 +43,7 @@ afterEach(async () => {
 it('sends a localized confirm-page link and stores only its hash', async () => {
   const { url, subject, to } = await requestLink(` ${email.toUpperCase()} `);
   expect(to).toEqual([email]);
-  expect(subject).toBe('Sign in to HackSofia / Вход в HackSofia');
+  expect(subject).toBe('Sign in to HackSofia');
   expect(url.origin).toBe(authOrigin);
   expect(url.pathname).toBe('/sign-in/confirm');
   expect([...url.searchParams.keys()]).toEqual(['token']);
@@ -74,17 +74,21 @@ it.each([
   ['en', 'Sign in to HackSofia'],
   ['bg', 'Вход в HackSofia'],
 ] as const)(
-  'sends an account with locale %s its own language only',
+  'sends the email in the language of the page that asked (%s)',
   async (locale, expected) => {
     await db.user.create({
       data: { id: randomUUID(), email, name: '', emailVerified: true, locale },
     });
-    expect((await requestLink()).subject).toBe(expected);
+    const other = locale === 'en' ? 'bg' : 'en';
+    expect((await requestLink(email, other)).subject).not.toBe(expected);
+    expect((await requestLink(email, locale)).subject).toBe(expected);
   },
 );
 
 it.each([
   [{}, 'turnstileToken'],
+  [{ turnstileToken: 'challenge' }, 'locale'],
+  [{ locale: 'fr', turnstileToken: 'challenge' }, 'locale'],
   [{ turnstileToken: ' ' }, 'turnstileToken'],
   [{ turnstileToken: 't'.repeat(2049) }, 'turnstileToken'],
   [{ email: 'invalid', turnstileToken: 'challenge' }, 'email'],
@@ -108,12 +112,12 @@ it('rejects query parameters and non-JSON sign-in requests', async () => {
   await request(app)
     .post(requestPath)
     .query({ name: 'Unexpected' })
-    .send({ email, turnstileToken: 'challenge' })
+    .send({ email, turnstileToken: 'challenge', locale: 'en' })
     .expect(400);
   await request(app)
     .post(requestPath)
     .type('form')
-    .send({ email, turnstileToken: 'challenge' })
+    .send({ email, turnstileToken: 'challenge', locale: 'en' })
     .expect(400);
   expect(fetchProvider).not.toHaveBeenCalled();
 });
@@ -147,7 +151,7 @@ it.each([
     fetchProvider.mockResolvedValueOnce(Response.json(body, { status }));
     const response = await request(app)
       .post(requestPath)
-      .send({ email, turnstileToken: 'challenge' })
+      .send({ email, turnstileToken: 'challenge', locale: 'en' })
       .expect(expected);
     expect(response.body).toMatchObject({ error: code });
     expect(fetchProvider).toHaveBeenCalledTimes(1);
@@ -193,7 +197,7 @@ it.each([
     );
     await request(app)
       .post(requestPath)
-      .send({ email, turnstileToken: 'challenge' })
+      .send({ email, turnstileToken: 'challenge', locale: 'en' })
       .expect(expected);
   },
 );
@@ -207,7 +211,7 @@ it('returns a generic email delivery error when Resend rejects delivery', async 
   );
   await request(app)
     .post(requestPath)
-    .send({ email, turnstileToken: 'challenge' })
+    .send({ email, turnstileToken: 'challenge', locale: 'en' })
     .expect(503, {
       error: 'email_delivery_failed',
       message: 'Could not send the sign-in email.',
@@ -219,7 +223,7 @@ it('does not count failed Turnstile challenges against the email limit', async (
     fetchProvider.mockResolvedValueOnce(Response.json({ success: false }));
     await request(app)
       .post(requestPath)
-      .send({ email, turnstileToken: 'challenge' })
+      .send({ email, turnstileToken: 'challenge', locale: 'en' })
       .expect(403);
   }
 
@@ -237,7 +241,7 @@ it.each(['missing secret', 'network failure'])(
 
     await request(app)
       .post(requestPath)
-      .send({ email, turnstileToken: 'challenge' })
+      .send({ email, turnstileToken: 'challenge', locale: 'en' })
       .expect(503, {
         error: 'turnstile_unavailable',
         message: 'Could not verify the Turnstile challenge.',
@@ -252,19 +256,27 @@ it('throttles the sixth verified request across spellings of the same email', as
   for (let attempt = 0; attempt < 5; attempt++) {
     await request(app)
       .post(requestPath)
-      .send({ email, turnstileToken: 'challenge' })
+      .send({ email, turnstileToken: 'challenge', locale: 'en' })
       .expect(200);
   }
   const limited = await request(app)
     .post(requestPath)
-    .send({ email: ` ${email.toUpperCase()} `, turnstileToken: 'challenge' })
+    .send({
+      email: ` ${email.toUpperCase()} `,
+      turnstileToken: 'challenge',
+      locale: 'en',
+    })
     .expect('Retry-After', /^\d+$/)
     .expect(429);
   expect(limited.body).toMatchObject({ error: 'too_many_requests' });
   expect(fetchProvider).toHaveBeenCalledTimes(11);
   await request(app)
     .post(requestPath)
-    .send({ email: `other@${domain}`, turnstileToken: 'challenge' })
+    .send({
+      email: `other@${domain}`,
+      turnstileToken: 'challenge',
+      locale: 'en',
+    })
     .expect(200);
 });
 
@@ -291,6 +303,7 @@ it('shares the email rate-limit bucket across Gmail dot and +tag variants withou
       .send({
         email: 'a.lice+other@googlemail.com',
         turnstileToken: 'challenge',
+        locale: 'en',
       })
       .expect('Retry-After', /^\d+$/)
       .expect(429);
@@ -307,10 +320,10 @@ it('shares the email rate-limit bucket across Gmail dot and +tag variants withou
   }
 });
 
-async function requestLink(address = email) {
+async function requestLink(address = email, locale = 'en') {
   await request(app)
     .post(requestPath)
-    .send({ email: address, turnstileToken: 'challenge' })
+    .send({ email: address, turnstileToken: 'challenge', locale })
     .expect(200, { success: true });
   const [, options] =
     fetchProvider.mock.calls.filter(([url]) => url === resend).at(-1) ?? [];

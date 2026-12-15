@@ -189,7 +189,6 @@
     "whereAnswer": "{{venue}}. {{dates}}."
   },
   "footer": {
-    "contactUnset": "ИМЕЙЛ ЗА КОНТАКТ",
     "photoCredit": "Снимка в банера: Deensel, CC BY 2.0, от Wikimedia Commons",
     "mapCredit": "Карта: © участниците в OpenStreetMap (ODbL), © OpenMapTiles чрез OpenFreeMap, Natural Earth"
   },
@@ -902,6 +901,7 @@
       "errorLine": "{{field}}: {{message}}",
       "invalidTime": "Това не е валиден час в София. При смяната към лятно часово време един час липсва.",
       "incompleteDate": "Попълни цялата дата и час или изтрий всичко.",
+      "endBeforeStart": "Събитието не може да свършва, преди да е започнало.",
       "confirmTitle": "Да го направим ли публично?",
       "confirm": "ПУБЛИКУВАЙ",
       "confirmText": {

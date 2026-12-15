@@ -6,7 +6,7 @@ import { getTeamRemovalEmail } from '../emails/team-removal.js';
 import { AppError } from './errors.js';
 import { logger } from './logger.js';
 
-export function sendSignInEmail(to: string, link: string, locale?: string) {
+export function sendSignInEmail(to: string, link: string, locale: string) {
   return sendEmail(to, getSignInEmail(link, locale), 'sign-in');
 }
 

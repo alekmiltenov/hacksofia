@@ -184,6 +184,17 @@ it('shows the server’s field errors next to their inputs and keeps the edits',
   expect(screen.queryByRole('link', { name: /Discord link/ })).not.toBeInTheDocument();
 });
 
+it('explains an end before the start next to the end date', async () => {
+  vi.mocked(updateAdminSettings).mockRejectedValue({ code: 'validation_failed', fields: { endsAt: 'before_start' } });
+  const user = await renderPage();
+
+  pick('End', '2027-02-01T10:00');
+  await user.click(saveButton());
+
+  expect(field('End')).toHaveAccessibleDescription(/The event can’t end before it starts\./);
+  expect(field('End')).toHaveValue('2027-02-01T10:00');
+});
+
 it('explains a refused save by its code', async () => {
   vi.mocked(updateAdminSettings).mockRejectedValue({ code: 'payload_too_large' });
   const user = await renderPage();
