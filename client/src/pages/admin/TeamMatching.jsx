@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addTeamMember } from '../../api/adminApi.js';
+import { useFocusAfterRemoval } from '../../hooks/useFocusAfterRemoval.js';
 import { gradeName, personName, skillName } from '../../i18n/format.js';
 import Badge from '../../ui/Badge.jsx';
 import Button from '../../ui/Button.jsx';
@@ -21,6 +22,8 @@ import { MAX_TEAM_SIZE } from './teamForm.js';
 export default function TeamMatching({ incomplete, teams, onManage, onChanged }) {
   const { t } = useTranslation();
   const openTeams = teams.filter((team) => team.members.length < MAX_TEAM_SIZE);
+  const teamlessRef = useRef(null);
+  const markRemoving = useFocusAfterRemoval(teamlessRef, '.admin__card');
   return (
     <Section title={t('admin.teams.matching')} className="admin__matching">
       <p className="admin__note">{t('admin.teams.matchingText')}</p>
@@ -34,12 +37,12 @@ export default function TeamMatching({ incomplete, teams, onManage, onChanged })
             ))}
           </ul>
         </div>
-        <div>
+        <div ref={teamlessRef} tabIndex={-1}>
           <h3 className="admin__subtitle">{t('admin.teams.teamless', { count: incomplete.teamlessParticipants.length })}</h3>
           {incomplete.teamlessParticipants.length === 0 && <EmptyState title={t('admin.teams.noTeamless')} />}
           <ul className="admin__cards">
             {incomplete.teamlessParticipants.map((person) => (
-              <TeamlessPerson key={person.id} person={person} teams={openTeams} onChanged={onChanged} />
+              <TeamlessPerson key={person.id} person={person} teams={openTeams} onChanged={onChanged} markRemoving={markRemoving} />
             ))}
           </ul>
         </div>
@@ -64,7 +67,7 @@ function IncompleteTeam({ team, onManage }) {
   );
 }
 
-function TeamlessPerson({ person, teams, onChanged }) {
+function TeamlessPerson({ person, teams, onChanged, markRemoving }) {
   const { t } = useTranslation();
   const showToast = useToast();
   const [teamId, setTeamId] = useState('');
@@ -105,7 +108,7 @@ function TeamlessPerson({ person, teams, onChanged }) {
           {/* A chosen team that has filled up since is no longer an option, so the choice starts over */}
           <Select options={options} placeholder={t('admin.teams.chooseTeam')} value={team ? teamId : ''} onChange={(event) => setTeamId(event.target.value)} />
         </Field>
-        <Button onClick={() => add(false)} disabled={!team} loading={isBusy && !move}>{t('admin.teams.addMember')}</Button>
+        <Button onClick={(event) => { markRemoving(event.currentTarget); add(false); }} disabled={!team} loading={isBusy && !move}>{t('admin.teams.addMember')}</Button>
       </div>
       <MoveDeletesTeamDialog move={move} loading={isBusy} onConfirm={() => add(true)} onCancel={() => setMove(null)} />
     </Card>
