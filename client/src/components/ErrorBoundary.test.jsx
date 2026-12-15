@@ -30,6 +30,7 @@ it('replaces a page that throws while rendering with a message and a button that
   render(<ErrorBoundary><Broken /></ErrorBoundary>);
 
   expect(screen.getByRole('heading', { level: 1, name: 'Something went wrong' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'BACK HOME' })).toHaveAttribute('href', '/');
   await userEvent.click(screen.getByRole('button', { name: 'TRY AGAIN' }));
 
   expect(reload).toHaveBeenCalledTimes(1);

@@ -22,7 +22,7 @@ function stubTimeout() {
   return { timeout, expire: () => controller.abort(new DOMException('signal timed out', 'TimeoutError')) };
 }
 
-test('a request without an answer ends after 20 seconds, as a lost connection does', async () => {
+test('a read without an answer ends after 20 seconds, as a lost connection does', async () => {
   const { timeout, expire } = stubTimeout();
   stubSilentFetch();
 
@@ -32,7 +32,16 @@ test('a request without an answer ends after 20 seconds, as a lost connection do
   const error = await result;
   expect(timeout).toHaveBeenCalledWith(20_000);
   expect(error).toBeInstanceOf(TypeError); // what fetch throws when the server can't be reached
-  expect(error.code).toBeUndefined(); // pages show "couldn't reach the server" for this
+  expect(error.code).toBeUndefined(); // pages read `code` as the backend's error code
+});
+
+test.each(['POST', 'PATCH', 'DELETE'])('a %s waits longer than the server itself does', async (method) => {
+  const { timeout } = stubTimeout();
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
+
+  await request('/me', { method });
+
+  expect(timeout).toHaveBeenCalledWith(45_000);
 });
 
 test('a request is not sent a second time by itself', async () => {

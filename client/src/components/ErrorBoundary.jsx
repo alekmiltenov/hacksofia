@@ -18,6 +18,8 @@ export default class ErrorBoundary extends Component {
         <ErrorState titleAs="h1" title={i18n.t('crash.title')} onRetry={() => window.location.reload()}>
           {i18n.t('crash.text')}
         </ErrorState>
+        {/* A page that breaks every time needs another way out. A plain link, because the router is gone too. */}
+        <p className="font-mono" style={{ marginTop: 20, textAlign: 'center' }}><a href="/">{i18n.t('common.backHome')}</a></p>
       </main>
     );
   }

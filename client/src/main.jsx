@@ -32,33 +32,33 @@ const AdminArea = lazy(() => import('./pages/admin/AdminArea.jsx').catch(() => (
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ErrorBoundary>
-    <ThemeProvider>
-      <EventContentProvider>
-        <SessionProvider>
-          <BrowserRouter>
-            <Routes>
-              <Route element={<Layout />}>
-                <Route index element={<HomePage />} />
-                <Route path="teams" element={<TeamsPage />} />
-                <Route path="teams/new" element={<CreateTeamPage />} />
-                <Route path="teams/:teamId" element={<TeamPage />} />
-                <Route path="join/:token" element={<JoinPage />} />
-                <Route path="mentors" element={<MentorsPage />} />
-                <Route path="hackers/:personId" element={<BadgePage />} />
-                <Route path="leaderboard" element={<LeaderboardPage />} />
-                <Route path="privacy" element={<LegalPage kind="privacy" />} />
-                <Route path="rules" element={<LegalPage kind="rules" />} />
-                <Route path="sign-in/confirm" element={<SignInConfirmPage />} />
-                <Route path="account" element={<AccountPage />} />
-                <Route path="admin/*" element={<AdminGuard><AdminArea /></AdminGuard>} />
-                {StyleGuidePage && <Route path="styleguide" element={<Suspense><StyleGuidePage /></Suspense>} />}
-                <Route path="*" element={<NotFoundPage />} />
-              </Route>
-            </Routes>
-          </BrowserRouter>
-        </SessionProvider>
-      </EventContentProvider>
-    </ThemeProvider>
+      <ThemeProvider>
+        <EventContentProvider>
+          <SessionProvider>
+            <BrowserRouter>
+              <Routes>
+                <Route element={<Layout />}>
+                  <Route index element={<HomePage />} />
+                  <Route path="teams" element={<TeamsPage />} />
+                  <Route path="teams/new" element={<CreateTeamPage />} />
+                  <Route path="teams/:teamId" element={<TeamPage />} />
+                  <Route path="join/:token" element={<JoinPage />} />
+                  <Route path="mentors" element={<MentorsPage />} />
+                  <Route path="hackers/:personId" element={<BadgePage />} />
+                  <Route path="leaderboard" element={<LeaderboardPage />} />
+                  <Route path="privacy" element={<LegalPage kind="privacy" />} />
+                  <Route path="rules" element={<LegalPage kind="rules" />} />
+                  <Route path="sign-in/confirm" element={<SignInConfirmPage />} />
+                  <Route path="account" element={<AccountPage />} />
+                  <Route path="admin/*" element={<AdminGuard><AdminArea /></AdminGuard>} />
+                  {StyleGuidePage && <Route path="styleguide" element={<Suspense><StyleGuidePage /></Suspense>} />}
+                  <Route path="*" element={<NotFoundPage />} />
+                </Route>
+              </Routes>
+            </BrowserRouter>
+          </SessionProvider>
+        </EventContentProvider>
+      </ThemeProvider>
     </ErrorBoundary>
   </React.StrictMode>,
 );

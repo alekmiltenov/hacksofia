@@ -39,7 +39,7 @@ export default function TeamPage() {
 function Lineup({ teamId }) {
   const { t } = useTranslation();
   const { data, error, loading, reload } = useApi(() => getTeam(teamId), [teamId]);
-  const { team: myTeam, isLoading: isSessionLoading } = useSession();
+  const { team: myTeam, isLoading: isSessionLoading, error: sessionError, refresh } = useSession();
   // The session has a member's own team too: when loading it fails, the team tools stay, with what was typed in them
   const team = data ?? (myTeam?.id === teamId ? myTeam : null);
   const join = useJoinRequest(teamId);
@@ -71,7 +71,14 @@ function Lineup({ teamId }) {
       </section>
     );
   }
-  if (!team) return <PageMessage title={t('team.loadFailed')} onRetry={reload}>{errorMessage(error.code)}</PageMessage>;
+  if (!team) {
+    // Without the session too, a member would see their own team as a visitor does
+    const loadAgain = () => {
+      reload();
+      if (sessionError) refresh();
+    };
+    return <PageMessage title={t('team.loadFailed')} onRetry={loadAgain}>{errorMessage(error.code)}</PageMessage>;
+  }
 
   const openSpots = Math.max(0, team.size - team.members.length);
   const spots = team.members.length + openSpots;

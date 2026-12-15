@@ -15,10 +15,14 @@ export class ApiError extends Error {
   }
 }
 
-const TIMEOUT_MS = 20_000;
+const READ_TIMEOUT_MS = 20_000;
+// A change can still go through after the page gives up on it, and trying again then fails or makes it twice. So it waits longer
+// than the server's own limits together: 30 s for a database connection, 5 s each for Turnstile and the email.
+const CHANGE_TIMEOUT_MS = 45_000;
 
 // hasTimeout: false is for a call that can take minutes by design (the repo snapshot asks GitHub once per team).
 export async function request(path, { method = 'GET', body, hasTimeout = true } = {}) {
+  const timeoutMs = method === 'GET' ? READ_TIMEOUT_MS : CHANGE_TIMEOUT_MS;
   try {
     const response = await fetch(API_URL + path, {
       method,
@@ -26,7 +30,7 @@ export async function request(path, { method = 'GET', body, hasTimeout = true } 
       body: body ? JSON.stringify(body) : undefined,
       credentials: 'include', // sends the session cookie
       // Safari before 16 has no AbortSignal.timeout: there a request just waits, as it did before
-      signal: hasTimeout ? AbortSignal.timeout?.(TIMEOUT_MS) : undefined,
+      signal: hasTimeout ? AbortSignal.timeout?.(timeoutMs) : undefined,
     });
 
     if (!response.ok) {
@@ -36,7 +40,8 @@ export async function request(path, { method = 'GET', body, hasTimeout = true } 
     }
     return response.status === 204 ? null : await response.json();
   } catch (error) {
-    // No answer in time is a lost connection: fetch throws a TypeError then, which pages show as "couldn't reach the server"
+    // To a page this is a lost connection, for which fetch throws a TypeError. A TimeoutError has a `code` of its own (23), which
+    // a page would read as the backend's error code.
     if (error.name === 'TimeoutError') throw new TypeError('The request timed out');
     throw error;
   }
