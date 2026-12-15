@@ -25,7 +25,6 @@
 }
 a.admin__section:not(.active):hover { color: var(--white); }
 .admin__section.active { background: var(--accent-fill); color: var(--black); }
-.admin__section--soon { color: var(--text-4); }
 
 /* Dashboard */
 .admin__stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-4); margin: 0 0 var(--space-7); }

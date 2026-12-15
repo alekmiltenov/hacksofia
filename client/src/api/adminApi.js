@@ -13,8 +13,6 @@ const PATHS = {
   adminTeam: (teamId) => `/admin/teams/${encodeURIComponent(teamId)}`,
   teamMembers: (teamId) => `/admin/teams/${encodeURIComponent(teamId)}/members`,
   teamMember: (teamId, userId) => `/admin/teams/${encodeURIComponent(teamId)}/members/${encodeURIComponent(userId)}`,
-  tracks: '/admin/tracks',
-  track: (trackId) => `/admin/tracks/${encodeURIComponent(trackId)}`,
   log: '/admin/log',
   snapshot: '/admin/snapshot',
   admins: '/admin/admins',
@@ -80,24 +78,7 @@ export async function removeTeamMember(teamId, userId) {
   await request(PATHS.teamMember(teamId, userId), { method: 'DELETE' });
 }
 
-export async function listTracks() {
-  return (await request(PATHS.tracks)).tracks;
-}
-
-/** body: { nameBg, nameEn } */
-export async function createTrack(body) {
-  return (await request(PATHS.tracks, { method: 'POST', body })).track;
-}
-
-export async function updateTrack(trackId, body) {
-  return (await request(PATHS.track(trackId), { method: 'PATCH', body })).track;
-}
-
-export async function deleteTrack(trackId) {
-  await request(PATHS.track(trackId), { method: 'DELETE' });
-}
-
-// Mentors, judges, sponsors and results share one shape: GET and POST /admin/<name>, PATCH and DELETE /admin/<name>/:id.
+// Tracks, mentors, judges, sponsors and results share one shape: GET and POST /admin/<name>, PATCH and DELETE /admin/<name>/:id.
 // list() → the items; save(item, body) creates (item null) or updates; remove(item) deletes.
 function contentList(name) {
   const path = `/admin/${name}`;
@@ -109,6 +90,7 @@ function contentList(name) {
   };
 }
 
+export const tracksApi = contentList('tracks');
 export const mentorsApi = contentList('mentors');
 export const judgesApi = contentList('judges');
 export const sponsorsApi = contentList('sponsors');
@@ -124,11 +106,7 @@ export async function runSnapshot() {
   return (await request(PATHS.snapshot, { method: 'POST' })).snapshot;
 }
 
-// Master admin only: who has admin access
-export async function listAdmins() {
-  return (await request(PATHS.admins)).admins;
-}
-
+// Master admin only: who has admin access (the list of admins is in listUsers, by role)
 export async function grantAdmin(userId) {
   await request(PATHS.admins, { method: 'POST', body: { userId } });
 }

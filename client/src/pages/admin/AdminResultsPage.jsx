@@ -27,19 +27,6 @@ export default function AdminResultsPage() {
     return results.map((result) => ({ ...result, teamName: names.get(result.teamId) ?? '' }));
   }, []);
 
-  const texts = {
-    title: t('admin.results.title'),
-    description: t('admin.results.description'),
-    caption: t('admin.results.caption'),
-    add: t('admin.results.add'),
-    addTitle: t('admin.results.addTitle'),
-    editTitle: t('admin.results.editTitle'),
-    deleteTitle: t('admin.results.deleteTitle'),
-    deleteText: (result) => t('admin.results.deleteText', { name: result.teamName }),
-    empty: t('admin.results.empty'),
-    moveUp: (result) => t('admin.results.moveUp', { name: result.teamName }),
-    moveDown: (result) => t('admin.results.moveDown', { name: result.teamName }),
-  };
   // Not sortable: the rows stay in the leaderboard's order
   const columns = [
     { key: 'order', label: t('admin.results.order') },
@@ -52,7 +39,10 @@ export default function AdminResultsPage() {
   return (
     <TeamsContext.Provider value={teams}>
       <AdminResource
-        texts={texts}
+        section="results"
+        deleteText={(result) => t('admin.results.deleteText', { name: result.teamName })}
+        moveUp={(result) => t('admin.results.moveUp', { name: result.teamName })}
+        moveDown={(result) => t('admin.results.moveDown', { name: result.teamName })}
         load={load}
         columns={columns}
         searchText={(result) => [result.teamName, result.awardBg, result.awardEn, result.note].join(' ')}
