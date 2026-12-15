@@ -28,7 +28,7 @@ export default function AdminDashboard() {
         </ErrorState>
       ) : (
         <>
-          {loading && <Spinner label={t('common.loading')} className="visually-hidden" />}
+          {loading && <Spinner className="visually-hidden" />}
           <dl className="admin__stats">
             {COUNT_KEYS.map((key) => (
               <Card key={key} className="admin__stat">
@@ -91,7 +91,7 @@ function SnapshotSection() {
         confirmLabel={t('admin.dashboard.runSnapshot')}
         loading={isRunning}
         onConfirm={takeSnapshot}
-        onCancel={() => !isRunning && setIsConfirming(false)}
+        onCancel={() => setIsConfirming(false)}
       >
         <p>{t('admin.dashboard.snapshotConfirmText')}</p>
       </ConfirmDialog>

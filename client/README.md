@@ -26,7 +26,7 @@ Every endpoint, its response shape and its error codes are in [`server/API.md`](
 Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `src/api/client.js` throws an `ApiError` with `status`, `code` (the stable `error` value), `message` and `fields`. Pages show `errorMessage(error.code)`, in the visitor's language (`src/i18n/README.md`).
 
 - `src/api/hackathonApi.js` holds the public and account calls and their paths; `adminApi.js` and `teamApi.js` hold the admin area's and the team tools' (see "Where things are"). All go through `request`.
-- `src/api/adapters.js` is the only place that reads backend JSON: it turns teams and public profiles into the shapes the components use (the project title becomes the team's pitch, the leader is flagged and listed first). No component reads backend JSON directly.
+- `src/api/adapters.js` turns the session, teams, public profiles, sponsors, the leaderboard and the event settings into the shapes the components use (the project title becomes the team's pitch, the leader is flagged and listed first). Mentors, judges, tracks and everything in the admin area keep the shapes in `server/API.md`.
 
 ## Sign-in and the session
 
@@ -132,6 +132,8 @@ shared pieces below.
      (`mentor_full` on the mentors page); `canAdd={false}` when items can't be created here; `filter(item)` and
      `filters` (the controls that set it, shown under the search) for more than the search box, with
      `noMatches`. `AdminParticipantsPage.jsx` uses all of these.
+   - `onRetry()`: optional, what TRY AGAIN runs after a failed load; by default it calls `load()` again. For a `load()`
+     whose answer is already in hand, so calling it again sends no request (`AdminTeamsPage.jsx`).
    - `reorder(items)`: optional, for a list saved in an order (results): adds up and down buttons to each row and saves
      the new order. It needs `moveUp(item)` and `moveDown(item)` for the buttons' labels, and unsortable columns.
 3. Add its `<Route>` in `AdminArea.jsx` and its entry in `SECTIONS`, and a test next to it (`AdminTracksPage.test.jsx` shows how).

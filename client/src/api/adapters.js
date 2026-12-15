@@ -1,5 +1,5 @@
-// Converts backend JSON (shapes in server/API.md) into the shapes the UI uses.
-// No component reads backend JSON directly.
+// Converts backend JSON (shapes in server/API.md) into the shapes the UI uses: the session, teams, public profiles,
+// sponsors, the leaderboard and the event settings. Mentors, judges, tracks and the admin area use the API's shapes as they are.
 
 import { EVENT } from '../config.js';
 import { formatDate, formatDateRange, localized } from '../i18n/format.js';
@@ -80,7 +80,7 @@ export function toEventSettings(raw) {
   const startsAt = raw.startsAt ? new Date(raw.startsAt) : null;
   const endsAt = raw.endsAt ? new Date(raw.endsAt) : null;
   let datesText = i18n.t('event.dateTba'); // the dates as written in a sentence
-  if (startsAt) datesText = (endsAt ? formatDateRange(startsAt, endsAt) : formatDate(startsAt)) || datesText;
+  if (startsAt) datesText = endsAt ? formatDateRange(startsAt, endsAt) : formatDate(startsAt);
   return {
     dates: datesText.toUpperCase(),
     datesText,
