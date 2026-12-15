@@ -117,10 +117,9 @@ export const auth = betterAuth({
       storeToken: 'hashed',
       async sendMagicLink({ email, token, metadata }) {
         const link = getSignInConfirmUrl(token);
-        const language = locale.parse(metadata?.locale);
         // Release the database lock before contacting the email provider.
         await queueAfterTransactionHook(() =>
-          sendSignInEmail(email, link, language),
+          sendSignInEmail(email, link, locale.parse(metadata?.locale)),
         );
       },
     }),
