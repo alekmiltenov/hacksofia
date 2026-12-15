@@ -176,12 +176,13 @@ src/
     adminApi.js          ← the admin area's calls
     teamApi.js           ← the team tools' calls (project, leave, join requests, invitations)
     adapters.js          ← backend JSON ⇄ UI shapes
-  pages/                 ← HomePage, TeamsPage, TeamPage, CreateTeamPage, JoinPage, MentorsPage, BadgePage, LeaderboardPage, SignInConfirmPage, AccountPage, NotFoundPage
+  pages/                 ← HomePage, TeamsPage, TeamPage, CreateTeamPage, JoinPage, MentorsPage, BadgePage, LeaderboardPage, LegalPage, SignInConfirmPage, AccountPage, NotFoundPage
     admin/               ← the admin area (see "Admin area" above)
     account/             ← the account page's parts: profile form, avatar editor, inbox, language, delete account
     teams/               ← the teams page's people view and person card
     mentors/             ← the mentor and judge card
     team/                ← the team tools under a team page, for its members (TeamTools.jsx shows them by role), and its public project and mentor
+    legal/               ← the texts of the privacy policy and the event rules, one file per language
     styleguide/          ← every part of the UI kit in every state, at /styleguide while npm run dev runs
   components/            ← one component per file, CSS next to it
     Logo/                ← the Dissolve logo as inline SVG (takes the text colour)
@@ -223,7 +224,7 @@ src/
                            (drawn over the static SVG; with reduced motion the SVG just stays still)
       dotGrid.js           the picture, as dot sizes (generated — don't hand-edit)
   ui/                    ← the UI kit: buttons, fields, dialogs, tables (see ui/README.md)
-  hooks/                 ← useApi (data, error, loading, reload), usePageTitle (the tab title; PageHeader calls it), useEventContent, useSession, useJoinRequest, useTurnstile, useTheme, useDeviceTilt, useTiltEffect (lean + light vars), useInView, useHasOpened (turns true when an opening time passes)
+  hooks/                 ← useApi (data, error, loading, reload), usePageTitle (the tab title; PageHeader calls it), useEventContent, useSession, useJoinRequest, useTurnstile, useTheme, useDeviceTilt, useTiltEffect (lean + light vars), useInView, useHasOpened (turns true when an opening time passes), useFocusAfterRemoval (where the focus goes when the pressed button disappears with its row)
   styles/global.css      ← colour/font tokens and shared layout helpers
   utils/focusClickedButtons.js ← gives a clicked button the focus in Safari too
   utils/theme.js         ← colour theme → CSS variables + hero colours
