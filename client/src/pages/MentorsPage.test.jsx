@@ -54,7 +54,9 @@ describe('MentorsPage', () => {
     expect(maria.getByText('Био на български')).toBeInTheDocument();
     expect(maria.getByText('Discord: @maria, evenings')).toBeInTheDocument();
     expect(maria.getByText(i18n.t('mentors.freeSpots', { count: 2 }))).toBeInTheDocument();
-    expect(maria.getByRole('img', { name: i18n.t('mentors.photo', { name: 'Мария Иванова' }) })).toHaveAttribute('src', mentor.photoUrl);
+    const photo = maria.getByRole('img', { name: i18n.t('mentors.photo', { name: 'Мария Иванова' }) });
+    expect(photo).toHaveAttribute('src', mentor.photoUrl);
+    expect(photo).toHaveAttribute('loading', 'lazy'); // a long list must not download every photo at once
 
     const petar = within(cardOf('Петър Петров'));
     expect(petar.getByText(i18n.t('mentors.full'))).toBeInTheDocument();

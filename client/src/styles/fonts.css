@@ -1,11 +1,18 @@
 /* Self-hosted fonts: Latin and Cyrillic only, split like Google Fonts did so a page downloads only the parts it uses.
-   Roboto Flex keeps the wide, heavy range the display type needs (see --font-display-* in global.css).
-   Licences (SIL OFL) are in the files next to this one. */
+   Roboto Flex is cut down to the display type's ranges (--font-display-* in global.css): weight 800-1000 (the site uses
+   1000, and 800 on the badge page), width 112%-151%, optical size 11-144 (browsers set it from the font size). Anything
+   outside these is drawn as the nearest end: text under 11px, like the names on a full team's placards on a phone, comes out
+   up to 2.5% narrower. To make the files again from the Google Fonts originals (in git, commit 94ca346; fonttools and brotli,
+   outside the repository):
+     python -m fontTools.ttLib.woff2 decompress original.woff2 -o font.ttf
+     python -m fontTools.varLib.instancer font.ttf wght=800:1000 wdth=112:151 opsz=11:144 -o narrow.ttf
+     python -m fontTools.ttLib.woff2 compress narrow.ttf -o roboto-flex-latin.woff2
+   Only axis ranges were limited: no glyph was removed or changed. Licences (SIL OFL) are in the files next to this one. */
 
 @font-face {
   font-family: 'Roboto Flex';
   font-style: normal;
-  font-weight: 700 1000;
+  font-weight: 800 1000;
   font-stretch: 112% 151%;
   font-display: swap;
   src: url('./fonts/roboto-flex-cyrillic-ext.woff2') format('woff2');
@@ -15,7 +22,7 @@
 @font-face {
   font-family: 'Roboto Flex';
   font-style: normal;
-  font-weight: 700 1000;
+  font-weight: 800 1000;
   font-stretch: 112% 151%;
   font-display: swap;
   src: url('./fonts/roboto-flex-cyrillic.woff2') format('woff2');
@@ -25,7 +32,7 @@
 @font-face {
   font-family: 'Roboto Flex';
   font-style: normal;
-  font-weight: 700 1000;
+  font-weight: 800 1000;
   font-stretch: 112% 151%;
   font-display: swap;
   src: url('./fonts/roboto-flex-latin-ext.woff2') format('woff2');
@@ -35,7 +42,7 @@
 @font-face {
   font-family: 'Roboto Flex';
   font-style: normal;
-  font-weight: 700 1000;
+  font-weight: 800 1000;
   font-stretch: 112% 151%;
   font-display: swap;
   src: url('./fonts/roboto-flex-latin.woff2') format('woff2');

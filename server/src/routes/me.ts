@@ -1,6 +1,7 @@
 import { Router, type Response } from 'express';
 import type { Prisma } from '../generated/prisma/client.js';
-import { auth, getRole, getSession } from '../lib/auth.js';
+import { auth, getSession } from '../lib/auth.js';
+import { getRole } from '../lib/roles.js';
 import { authenticateUser, type UserLocals } from '../lib/authenticate-user.js';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';

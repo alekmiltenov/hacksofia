@@ -1,6 +1,6 @@
 import type { Prisma } from '../generated/prisma/client.js';
-import { getRole } from '../lib/auth.js';
 import { AppError } from '../lib/errors.js';
+import { getRole } from '../lib/roles.js';
 
 export async function requireMasterAdmin(
   client: Prisma.TransactionClient,

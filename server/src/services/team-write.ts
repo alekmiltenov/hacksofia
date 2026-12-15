@@ -76,7 +76,7 @@ export async function moveTeamMember(
     throw new AppError(404, 'not_found', 'This user does not exist.');
   }
 
-  // Moves between the same two teams must lock them in the same order.
+  // Moves between the same two teams must lock them in the same order (see lockTeam).
   const teamIds = [id];
   if (user.teamId && user.teamId !== id) teamIds.push(user.teamId);
   let previousLeaderId;

@@ -87,7 +87,7 @@ function SponsorLogo({ sponsor, className, children }) {
   const { t } = useTranslation();
   const [logoFailed, setLogoFailed] = useState(false);
   if (!sponsor.logo || logoFailed) return children;
-  return <img src={sponsor.logo} alt={t('sponsors.logoAlt', { name: sponsor.name })} className={className} onError={() => setLogoFailed(true)} />;
+  return <img src={sponsor.logo} alt={t('sponsors.logoAlt', { name: sponsor.name })} className={className} loading="lazy" decoding="async" onError={() => setLogoFailed(true)} />;
 }
 
 // A link to the sponsor's website when it has one.

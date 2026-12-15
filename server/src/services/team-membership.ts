@@ -78,6 +78,17 @@ export async function cancelPendingTeamItems(
   });
 }
 
+// Lock order. Every transaction that locks more than one thing takes them in
+// this order, so two of them never wait for each other:
+// 1. The sign-in lock of an email (lockEmailSignIn). Two emails in sorted
+//    order.
+// 2. The settings row (the repo snapshot does this before it touches teams).
+// 3. A track, then a mentor, before the team that picks them. Deleting one
+//    locks it first, then its teams by id.
+// 4. Teams, by id when there are several. A team's results are locked after
+//    the team.
+// 5. Users, after their team. Deleting a team locks all its members, because
+//    it clears their teamId. Nothing else locks more than one user.
 export async function lockTeam(tx: Prisma.TransactionClient, id: string) {
   // FOR UPDATE also conflicts with the foreign key lock taken by a new member.
   const [team] = await tx.$queryRaw<

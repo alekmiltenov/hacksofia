@@ -67,7 +67,8 @@ export const getTicker = ({ dates, venue, theme, trackNames, prizeEuros }, t) =>
   dates,
   t('ticker.teams', EVENT.teamSize),
   ...(prizeEuros ? [t('ticker.prizes', { prizes: prizes(prizeEuros, t) })] : []),
-  trackNames.length ? trackNames.map((track) => localized(track, 'name')).join(' · ').toUpperCase() : t('ticker.theme', { theme }),
+  t('ticker.theme', { theme }),
+  ...(trackNames.length ? [trackNames.map((track) => localized(track, 'name')).join(' · ').toUpperCase()] : []),
 ];
 
 // Colour themes for the "COLOUR" pane in the corner. The FIRST one is the site default.

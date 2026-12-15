@@ -19,6 +19,8 @@ export default function MentorOrJudgeCard({ person, badge, children }) {
             className="mentors__photo"
             src={person.photoUrl}
             alt={t('mentors.photo', { name: person.name })}
+            loading="lazy"
+            decoding="async"
             onError={() => setFailedUrl(person.photoUrl)}
           />
         ) : (

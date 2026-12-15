@@ -62,7 +62,7 @@ adminTeams.patch('/:id', async (req, res: AdminResponse) => {
   const patch = adminTeamPatch.parse(req.body);
   const team = await db.$transaction(
     async (tx) => {
-      // Lock the track and mentor before the team to match their deletion order.
+      // Track and mentor before team, see lockTeam.
       const track = patch.trackId
         ? await lockTrack(tx, patch.trackId)
         : undefined;

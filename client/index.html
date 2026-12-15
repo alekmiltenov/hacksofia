@@ -22,6 +22,13 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="HackSofia 2027: 48h hackathon in Sofia, 48-часов хакатон в София" />
     <meta name="twitter:card" content="summary_large_image" />
+    <!-- Asked for with the script, not after it. Fonts: the Latin files every page shows above the fold; the Cyrillic ones are not
+         listed because the site opens in English and only a visitor who chose Bulgarian needs them. They are low priority because
+         nothing can be read before the script runs, and at their usual priority they delay it. Settings: every page reads them. -->
+    <link rel="preload" href="/src/styles/fonts/roboto-flex-latin.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low" />
+    <link rel="preload" href="/src/styles/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low" />
+    <link rel="preload" href="/src/styles/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low" />
+    <link rel="preload" href="/api/settings" as="fetch" crossorigin="use-credentials" />
   </head>
   <body>
     <noscript>
