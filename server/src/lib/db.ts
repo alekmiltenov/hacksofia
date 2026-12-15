@@ -1,3 +1,4 @@
+import { hash } from 'node:crypto';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../generated/prisma/client.js';
 
@@ -12,7 +13,20 @@ const transactionOptions = { maxWait: 30000 };
 
 // Render's ~100 connections leave room for all three pools across two deploy instances and migrations.
 export const db = new PrismaClient({
-  adapter: new PrismaPg({ ...poolOptions, max: 20 }),
+  adapter: new PrismaPg(
+    { ...poolOptions, max: 20 },
+    {
+      // Reusing named statements saves database CPU. Only SELECTs without an
+      // IN (...) list: the text of an update or a list changes with the request,
+      // and each connection would keep every version in the small database's
+      // memory. Raw queries must list their columns, because a kept SELECT *
+      // fails once a migration adds one.
+      statementNameGenerator: ({ sql }) =>
+        /^\s*SELECT/.test(sql) && !/ IN \(\$\d/.test(sql)
+          ? hash('sha1', sql)
+          : '',
+    },
+  ),
   transactionOptions,
 });
 
