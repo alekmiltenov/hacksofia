@@ -1,5 +1,6 @@
 // Converts backend JSON (shapes in server/API.md) into the shapes the UI uses: the session, teams, public profiles,
-// sponsors, the leaderboard and the event settings. Mentors, judges, tracks and the admin area use the API's shapes as they are.
+// sponsors, the leaderboard and the event settings. Mentors (and the time their selection opens), judges,
+// tracks and the admin area use the API's shapes as they are.
 
 import { EVENT } from '../config.js';
 import { formatDate, formatDateRange, localized } from '../i18n/format.js';
