@@ -31,7 +31,8 @@ export default function Inbox({ onShowProfile }) {
     const root = rootRef.current;
     if (pending || index === null) return;
     answeredAt.current = null;
-    if (root.contains(document.activeElement)) return; // the item is still there: the answer failed
+    // Focus still on the page means the item is still there (the answer failed) or the person moved on meanwhile
+    if (document.activeElement !== document.body) return;
     const items = root.querySelectorAll('.account-inbox__item');
     const next = items[Math.min(index, items.length - 1)];
     (next?.querySelector('button') ?? emptyRef.current).focus();

@@ -161,6 +161,19 @@ describe('Nav', () => {
     expect(within(mainNav()).getAllByRole('link')[0]).toHaveFocus();
   });
 
+  it('moves focus to the menu button when the window widens but the links still do not fit', () => {
+    renderNav();
+    crossPhoneWidth(true);
+    fireEvent.click(menuButton());
+    const menu = screen.getByRole('navigation', { name: i18n.t('nav.mobile') });
+    within(menu).getByRole('button', { name: 'EN' }).focus();
+    resizeLinks(601, 600);
+
+    crossPhoneWidth(false);
+    expect(menu).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: i18n.t('nav.closeMenu') })).toHaveFocus();
+  });
+
   it('closes the menu with Escape and gives focus back to the menu button', () => {
     renderNav();
     crossPhoneWidth(true);

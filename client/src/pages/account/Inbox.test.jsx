@@ -167,6 +167,21 @@ it('moves focus to the empty inbox once the last item is answered', async () => 
   await waitFor(() => expect(screen.getByText('Nothing pending').parentElement).toHaveFocus());
 });
 
+it('leaves focus where the person moved it while the answer was sent', async () => {
+  let finishDecline;
+  vi.mocked(declineInvitation).mockImplementation(() => new Promise((resolve) => (finishDecline = resolve)));
+  await openInbox();
+  vi.mocked(getMe).mockResolvedValue(me({ joinRequests: [JOIN_REQUEST] }));
+
+  await answerWithKeyboard('DECLINE the invitation from Rakia');
+  inboxTab().focus();
+  finishDecline();
+
+  expect(await screen.findByText('Invitation declined.')).toBeInTheDocument();
+  await waitFor(() => expect(button('CANCEL REQUEST to join Tram 5')).toBeEnabled());
+  expect(inboxTab()).toHaveFocus();
+});
+
 it('keeps focus on the button when the answer fails and the item stays', async () => {
   vi.mocked(acceptInvitation).mockRejectedValue({ code: 'team_full' });
   await openInbox();
