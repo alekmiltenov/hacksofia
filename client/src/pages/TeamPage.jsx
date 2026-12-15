@@ -39,12 +39,10 @@ function Lineup({ teamId }) {
   const { t } = useTranslation();
   const [version, setVersion] = useState(0); // bumped to load the team again
   const { data, error, loading } = useApi(() => getTeam(teamId), [teamId, version]);
-  const [lastTeam, setLastTeam] = useState(null);
-  if (data && data !== lastTeam) setLastTeam(data);
-  // Loading the team again keeps it on screen, also when that fails: the tools keep their place and what was typed
-  const team = data ?? lastTeam;
-  const join = useJoinRequest(teamId);
   const { team: myTeam } = useSession();
+  // The session has a member's own team too: when loading it fails, the team tools stay, with what was typed in them
+  const team = data ?? (myTeam?.id === teamId ? myTeam : null);
+  const join = useJoinRequest(teamId);
   const wallRef = useTiltEffect(); // the height chart drifts a little behind the figures
 
   // A request answered not_found: the team was deleted after this page opened. Load it again to show that.
