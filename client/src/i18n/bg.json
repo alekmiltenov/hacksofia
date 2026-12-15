@@ -786,7 +786,25 @@
       "exports": "Експорт",
       "exportsText": "Таблици за Excel с всички участници и отбори, включително личните данни. Пази ги само за организаторите.",
       "participantsCsv": "УЧАСТНИЦИ · CSV",
-      "teamsCsv": "ОТБОРИ · CSV"
+      "teamsCsv": "ОТБОРИ · CSV",
+      "snapshotTitle": "Снимка на хранилищата",
+      "snapshotText": "Записва последния commit преди крайния срок за предаване за всеки отбор с GitHub хранилище. При успех запазената снимка на отбора се обновява.",
+      "runSnapshot": "НАПРАВИ СНИМКА",
+      "snapshotConfirmTitle": "Да направим ли снимка сега?",
+      "snapshotConfirmText": "Проверява GitHub хранилището на всеки отбор и обновява запазения commit за отборите, които успеят.",
+      "snapshotRecorded_one": "{{count}} записан отбор",
+      "snapshotRecorded_other": "{{count}} записани отбора",
+      "snapshotWithoutRepo_one": "{{count}} отбор без хранилище",
+      "snapshotWithoutRepo_other": "{{count}} отбора без хранилище",
+      "snapshotDeadline": "Краен срок: {{date}}",
+      "snapshotFailed_one": "{{count}} незаписан отбор",
+      "snapshotFailed_other": "{{count}} незаписани отбора",
+      "snapshotReasons": {
+        "repo_not_found": "Няма такова хранилище",
+        "no_commits": "Няма комити",
+        "rate_limited": "Лимит на GitHub",
+        "github_error": "Грешка от GitHub"
+      }
     },
     "settings": {
       "title": "Настройки",
@@ -1099,6 +1117,9 @@
     "registration_closed": "Записването е приключило.",
     "request_already_pending": "Вече имаш чакаща заявка към този отбор.",
     "request_not_pending": "Тази заявка вече е приета, отказана или отменена.",
+    "submission_deadline_not_set": "Първо задай краен срок за предаване в „Настройки“.",
+    "submission_deadline_not_passed": "Крайният срок за предаване още не е минал.",
+    "submission_deadline_changed": "Крайният срок за предаване се промени по време на снимката, затова нищо не беше запазено. Опитай отново.",
     "team_full": "Отборът вече е пълен.",
     "team_name_taken": "Вече има отбор с това име.",
     "payload_too_large": "Изпратените данни са твърде големи. Съкрати ги и опитай отново.",
