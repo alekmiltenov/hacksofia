@@ -16,11 +16,12 @@ export default function AdminFormDialog({ title, size, initialValues, Fields, su
   const [isSaving, setIsSaving] = useState(false);
   const fieldErrors = Object.fromEntries(Object.entries(error?.fields ?? {}).map(([field, code]) => [field, errorMessage(code)]));
 
-  // A long form scrolls inside the dialog, so bring what went wrong into view
+  // A long form scrolls inside the dialog, so bring what went wrong into view and move focus to the first invalid field
   useEffect(() => {
     if (!error) return;
     const problem = formRef.current.querySelector('[aria-invalid="true"]') ?? formRef.current.firstElementChild;
     problem.scrollIntoView?.({ block: 'center' }); // jsdom has no scrolling
+    problem.focus({ preventScroll: true }); // the error box can't take focus; as an alert it's read out anyway
   }, [error]);
 
   async function onSubmit(event) {

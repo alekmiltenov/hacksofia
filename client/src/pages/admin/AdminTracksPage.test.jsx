@@ -104,6 +104,7 @@ it.each([
   expect(createTrack).toHaveBeenCalledWith({ nameBg: '', nameEn: null });
   expect(await within(dialog).findByText(message)).toBeInTheDocument();
   expect(name).toHaveAccessibleDescription(message);
+  expect(name).toHaveFocus();
 });
 
 it('shows the server’s field errors in the form and keeps it open', async () => {
