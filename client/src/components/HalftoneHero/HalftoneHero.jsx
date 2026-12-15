@@ -50,7 +50,7 @@ export default function HalftoneHero({ onRegisterClick, grid = DOT_GRID }) {
     <section
       ref={heroRef}
       className={`hero${glitching && visible && canFlash ? ' hero--glitch' : ''}`}
-      style={{ '--hero-bg': colours.background, '--hero-paper': colours.paper, '--hero-ink': colours.text, '--hero-outline': colours.outline }}
+      style={{ '--hero-bg': colours.background, '--hero-paper': colours.paper, '--hero-ink': colours.text }}
       aria-label={t('hero.label', { name: EVENT.name, hours: EVENT.durationHours, city: localized(EVENT.venue, 'city') })}
     >
       <canvas ref={canvasRef} className="hero__canvas" aria-hidden="true" />

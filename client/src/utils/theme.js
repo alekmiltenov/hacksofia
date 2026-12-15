@@ -56,7 +56,6 @@ export function themeCssVars(theme) {
  * Hero colours for the normal and the flashed ("inverted") state.
  *   background  CSS background of the hero
  *   text        solid colour for the title and button outline
- *   outline     thin outline around the title letters (off when the background is a gradient)
  *   dots        1–3 colours for the dots (several = gradient across the banner)
  */
 export function heroColours(theme, inverted) {
@@ -64,17 +63,17 @@ export function heroColours(theme, inverted) {
   if (theme.banner) {
     const paper = theme.banner;
     const ink = luminance(paper) < 0.5 ? (luminance(main) > 0.35 ? main : WHITE) : BLACK;
-    return { background: paper, paper, text: ink, outline: paper, dots: [ink] };
+    return { background: paper, paper, text: ink, dots: [ink] };
   }
   if (isMono(theme)) {
     const paper = isLightPage(theme) ? WHITE : BLACK; // one fixed look: ink dots on paper, never swapped
-    return { background: paper, paper, text: main, outline: paper, dots: [main] };
+    return { background: paper, paper, text: main, dots: [main] };
   }
   if (!inverted) {
-    return { background: 'var(--accent-fill)', paper: main, text: BLACK, outline: isGradient(theme) ? 'transparent' : main, dots: [BLACK] };
+    return { background: 'var(--accent-fill)', paper: main, text: BLACK, dots: [BLACK] };
   }
   const dots = isGradient(theme) ? theme.colors : [main];
-  return { background: BLACK, paper: BLACK, text: dots[0], outline: BLACK, dots };
+  return { background: BLACK, paper: BLACK, text: dots[0], dots };
 }
 
 /** True for a theme object we can safely use (e.g. one read back from localStorage). */
