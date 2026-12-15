@@ -14,6 +14,7 @@ import {
   lockLeaderTeam,
   lockTeamOrThrow,
   removeMember,
+  requireTeamlessUser,
   transferLeadership,
 } from '../services/team-membership.js';
 import { createTeam } from '../services/team-write.js';
@@ -65,9 +66,10 @@ teams.post(
     const { userId: leaderId } = res.locals;
     const { name } = teamWrite.parse(req.body);
 
-    const team = await db.$transaction((tx) =>
-      createTeam(tx, { name, leaderId }),
-    );
+    const team = await db.$transaction(async (tx) => {
+      await requireTeamlessUser(tx, leaderId);
+      return createTeam(tx, { name, leaderId });
+    });
     return res.status(201).json({ team: serializePublicTeam(team) });
   },
 );

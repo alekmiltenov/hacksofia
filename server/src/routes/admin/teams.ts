@@ -42,9 +42,7 @@ adminTeams.post('/', async (req, res: AdminResponse) => {
   noInput.parse(req.query);
   const { name, leaderId } = adminTeamWrite.parse(req.body);
   const team = await db.$transaction(async (tx) => {
-    const team = serializePublicTeam(
-      await createTeam(tx, { name, leaderId, isAdmin: true }),
-    );
+    const team = serializePublicTeam(await createTeam(tx, { name, leaderId }));
     await writeAdminLog(tx, {
       adminId: res.locals.adminId,
       action: 'team.create',

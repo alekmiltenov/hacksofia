@@ -275,6 +275,7 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 - Returns `200 OK` with `{"entries":[{"id","adminId","adminName","action","targetType","targetId","before","after","createdAt"}]}` and `Cache-Control: no-store`. Entries are newest first by `createdAt` (an ISO 8601 timestamp). The list is empty when there are no entries.
 - `adminName` is the account's current name, or `null` if the account was deleted or the entry is an automatic one (`adminId` `"system"`, see `POST /api/admin/snapshot`). `adminId` remains available after deletion. `before` and `after` are JSON snapshots, with `null` for an absent state.
 - Deleting an account, by its owner or an admin, replaces every value in the earlier `user.update` snapshots about it with `"[deleted]"` in the same transaction. If the deletion also deletes the account's solo team, every snapshot of that team (including the new `team.delete` entry) gets `"[deleted]"` for `stack`, `openRoles` and each `project` field, since a repo or website link can name its only member. The same happens to every team already gone (deleted by an admin or its leader, or left by its only member) whose log last showed the account as its only member. The log shows this by replaying the team's snapshots in order, with each `team.member_add` and `team.member_remove` entry changing the members (for example a solo team deleted when an admin moved its member to another team). Keys, ids, team names, actions and timestamps stay, and an empty snapshot stays `{}`. Teams that still exist or were deleted with other members keep their project links, and other snapshots refer to people by id only.
+- A user's `allergies` (in `user.update`) and a result's `note` (in `result.create`, `result.update` and `result.delete`) are never copied into a snapshot, because they can name people. The value is `"[text]"` when there is a text, `"[changed text]"` on the `after` side when both sides have a text and they differ, and `null` when there is none. So `null` → `"[text]"` is set, `"[text]"` → `"[changed text]"` changed, `"[text]"` → `null` emptied, and `"[text]"` on both sides of a `result.update` means the note stayed the same. Every other field is logged as before.
 - Errors include `400 validation_failed` for bodies or query parameters, `401 not_logged_in` for a missing, invalid, expired, or revoked session, `403 forbidden` for participants, `413 payload_too_large`, and `500 internal_error`.
 
 ### `POST /api/admin/snapshot`
@@ -403,7 +404,7 @@ Tokens are 32 ASCII letters. Links expire 15 minutes after they are requested, a
 - `invitations` lists the signed-in user's pending invitations, oldest first, as `{"id","createdAt","team":{"id","name"}}` entries. An empty list is `[]`.
 - `role` is `participant` or `admin`, or `master_admin` when the user's verified email matches the configured master admin address.
 - `isProfileComplete` is `true` when the saved `name`, `school`, `grade`, `skills`, `tshirtSize`, and `phone` all meet the rules below.
-- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed` and `500 internal_error`.
+- Responses set `Cache-Control: no-store`, except the `400` for a body. Errors include `400 validation_failed` and `500 internal_error`.
 
 ### `PATCH /api/me`
 
@@ -445,7 +446,7 @@ The string is `v1.` followed by the base64url encoding of those 640 bytes withou
 - Access is public. Requests with a cookie must send the configured site origin in the `Origin` header. Send no body. No query parameters are accepted.
 - Returns `200 OK` with `{"success":true}`. When a cookie is supplied with the configured origin, the response expires it and deletes any active session it identifies from PostgreSQL. Replaying the old cookie cannot restore access. Other sessions are unaffected.
 - Returns success for missing, expired, or already revoked sessions. Requests without a cookie receive no `Set-Cookie` header.
-- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `403 forbidden`, and `500 internal_error`.
+- Responses set `Cache-Control: no-store`, except the `400` for a body. Errors include `400 validation_failed`, `403 forbidden`, and `500 internal_error`.
 
 ## Admin incomplete teams
 

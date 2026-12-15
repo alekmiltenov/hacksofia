@@ -110,7 +110,7 @@ export async function listLogEntries() {
 
 /** Records each team's latest GitHub commit before the submission deadline. */
 export async function runSnapshot() {
-  return (await request(PATHS.snapshot, { method: 'POST' })).snapshot;
+  return (await request(PATHS.snapshot, { method: 'POST', hasTimeout: false })).snapshot;
 }
 
 // Master admin only: who has admin access (the list of admins is in listUsers, by role)

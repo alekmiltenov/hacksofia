@@ -69,7 +69,8 @@ export function sendJoinRequestEmail(
   );
 }
 
-// A notification that can't be sent must not undo the change that caused it.
+// The change it tells about is already saved, so a notification that can't be
+// sent must not answer that change with an error.
 async function sendNotification(
   to: string,
   content: { subject: string; text: string; html: string },

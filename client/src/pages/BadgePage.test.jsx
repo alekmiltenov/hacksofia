@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import { toPerson, toTeam } from '../api/adapters.js';
@@ -51,4 +52,14 @@ it('keeps the halftone initials in the badge photo without a doodle', async () =
   await screen.findByRole('heading', { name: 'Vera Ivanova' });
   expect(container.querySelector('.badge__photo')).toHaveTextContent('VI');
   expect(container.querySelector('.badge__doodle')).toBeNull();
+});
+
+it('loads the badge again on TRY AGAIN', async () => {
+  getPerson.mockReset().mockRejectedValueOnce(new TypeError('offline')).mockResolvedValue(toPerson({ id: 'c', name: 'Vera Ivanova', skills: [], avatar: null, lookingForTeam: true }));
+  render(<MemoryRouter initialEntries={['/hackers/c']}><Routes><Route path="/hackers/:personId" element={<BadgePage />} /></Routes></MemoryRouter>);
+
+  await userEvent.click(within(await screen.findByRole('alert')).getByRole('button', { name: 'TRY AGAIN' }));
+
+  expect(await screen.findByRole('heading', { name: 'Vera Ivanova' })).toBeInTheDocument();
+  expect(getPerson).toHaveBeenCalledTimes(2);
 });
