@@ -5,7 +5,7 @@ import { useTheme } from '../../hooks/useTheme.jsx';
 import { useDeviceTilt, useTiltPermission } from '../../hooks/useDeviceTilt.js';
 import { useEventContent } from '../../hooks/useEventContent.jsx';
 import { localized } from '../../i18n/format.js';
-import { prefersReducedMotion } from '../../utils/seeded.js';
+import { prefersReducedMotion } from '../../utils/motion.js';
 import { heroColours, isMono } from '../../utils/theme.js';
 import Button from '../../ui/Button.jsx';
 import Logo from '../Logo/Logo.jsx';
@@ -49,7 +49,7 @@ export default function HalftoneHero({ onRegisterClick }) {
     <section
       ref={heroRef}
       className={`hero${glitching && visible && canFlash ? ' hero--glitch' : ''}`}
-      style={{ '--hero-bg': colours.background, '--hero-paper': colours.paper, '--hero-ink': colours.text, '--hero-outline': colours.outline }}
+      style={{ '--hero-bg': colours.background, '--hero-paper': colours.paper, '--hero-ink': colours.text }}
       aria-label={t('hero.label', { name: EVENT.name, hours: EVENT.durationHours, city: localized(EVENT.venue, 'city') })}
     >
       <canvas ref={canvasRef} className="hero__canvas" aria-hidden="true" />

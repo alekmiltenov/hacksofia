@@ -49,7 +49,7 @@ export default function FormExample({ number }) {
         <Field label="Grade" id={FIELD_IDS.grade} error={errors.grade} required>
           <Select name="grade" options={GRADES} placeholder="Choose your grade" value={form.grade} onChange={(e) => update('grade', e.target.value)} />
         </Field>
-        <Field label="Skills" id={FIELD_IDS.skills} hint="Pick at least one" error={errors.skills} required group>
+        <Field label="Skills" id={FIELD_IDS.skills} hint="Pick at least one" error={errors.skills} required group requiredLabel="required">
           <ChipSelect name="skills" options={SKILLS} value={form.skills} onChange={(skills) => update('skills', skills)} />
         </Field>
         <div className="sg-form__actions">

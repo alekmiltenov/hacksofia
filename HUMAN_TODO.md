@@ -16,7 +16,8 @@ Full step-by-step commands and env vars are in `README.md` (Deploy section) and 
 - [ ] **Cloudflare Turnstile:** Create separate Turnstile widgets/keys for staging and production (each restricted to its exact hostname — the backend verifies `hostname` on every sign-in).
 - [ ] **Email DNS (Resend):** Add and verify **SPF**, **DKIM**, and **DMARC** records for the sending domain.
 - [ ] **Google OAuth:** Configure the production OAuth consent screen and exact redirect URI (`https://<domain>/api/auth/callback/google`).
-- [ ] **Staging first:** Deploy staging, then complete [issue #28](https://github.com/alekmiltenov/hacksofia/issues/28) (verify real client IP / `trust proxy` behind Cloudflare + Render) and run the **k6 500-user load test** against staging.
+- [x] **Staging first:** Staging is deployed, and [issue #28](https://github.com/alekmiltenov/hacksofia/issues/28) (verify real client IP / `trust proxy` behind Cloudflare + Render) is done.
+- [ ] **k6 500-user load test:** Run it against staging. The steps are in `load-test/README.md`.
 - [x] **Staging privacy:** Staging sends `X-Robots-Tag: noindex` (`NOINDEX=true` in `render.yaml`), so search engines skip it. Never set `NOINDEX` on production.
 
 ---
@@ -37,18 +38,18 @@ Full step-by-step commands and env vars are in `README.md` (Deploy section) and 
 
 Because HackSofia is in Bulgaria (EU) and accepts high-school students (grades 8–12, ages ~14–18), these must be reviewed by a human and published on the frontend before registration opens:
 
-- [ ] **Privacy Policy (BG + EN):** Explain what data is collected (section 6 of `AGENTS.md`: name, email, phone, school, grade, skills, T-shirt size, food allergies, optional GitHub/bio), why it's collected, how long it's kept, who the data controller is, how to delete an account (`DELETE /api/me`), and list the third-party processors:
+- [ ] **Privacy Policy (BG + EN):** Tracked in [issue #369](https://github.com/alekmiltenov/hacksofia/issues/369). Explain what data is collected (section 6 of `AGENTS.md`: name, email, phone, school, grade, skills, T-shirt size, food allergies, optional GitHub/bio), why it's collected, how long it's kept, who the data controller is, how to delete an account (`DELETE /api/me`), and list the third-party processors:
   - Render (Frankfurt, EU — hosting & Postgres)
   - Cloudflare (DNS, DDoS protection, Turnstile bot check)
   - Resend (transactional emails)
   - Google (only if the user chooses "Continue with Google")
 - [ ] **Cookie notice (inside Privacy Policy):** Explain the strictly-necessary `__Host-better-auth.session_token` / `__Host-better-auth.state` cookies and Cloudflare Turnstile. _(If you never add analytics/marketing cookies, no opt-in cookie banner is required; if you add analytics later, you must add a real consent banner.)_
-- [ ] **Event Rules / Terms of Participation (BG + EN):** Hackathon rules, code of conduct, eligibility, intellectual property (participants own their code), and photo/video media notice.
+- [ ] **Event Rules / Terms of Participation (BG + EN):** Tracked in [issue #369](https://github.com/alekmiltenov/hacksofia/issues/369). Hackathon rules, code of conduct, eligibility, intellectual property (participants own their code), and photo/video media notice.
 - [ ] **Age & parental consent (minors):**
   - Under Bulgaria's Personal Data Protection Act (ЗЗЛД, art. 25в), the digital age of consent is **14** — confirm whether any 8th graders could be 13 at registration time (if so, parental consent is required for online signup).
   - For **in-person attendance** by minors (under 18), prepare the physical/signed parental consent declaration required by the venue / organizers.
-- [ ] **Organizer contact details:** Show the organizer / legal entity name and official contact email in the site footer and Privacy Policy.
-- [ ] **Consent checkbox on signup/profile form (frontend):** Require participants to confirm they have read the Privacy Policy and Event Rules before completing registration.
+- [ ] **Organizer contact details:** The contact email is already in the site footer. Add the organizer / legal entity name to the footer and the Privacy Policy.
+- [ ] **Consent checkbox on signup/profile form (frontend):** Tracked in [issue #334](https://github.com/alekmiltenov/hacksofia/issues/334). Require participants to confirm they have read the Privacy Policy and Event Rules before completing registration.
 - [ ] **Data retention cleanup after the event:** Set a reminder after HackSofia 2027 ends to delete/anonymize personal data (phone numbers, allergies, emails) you no longer have a legal basis to keep.
 
 ---
@@ -56,7 +57,7 @@ Because HackSofia is in Bulgaria (EU) and accepts high-school students (grades 8
 ## 4. Frontend & Content Checks (Before Launch)
 
 - [ ] **Proofread Bulgarian copy:** Read every string in `client/src/i18n/bg.json` on the site and fix anything that sounds unnatural.
-- [ ] **Link-scanner protection ([issue #29](https://github.com/alekmiltenov/hacksofia/issues/29)):** Build the frontend sign-in confirmation page showing the target email (closes both school mail-scanner link pre-fetching and Login CSRF).
+- [x] **Link-scanner protection ([issue #29](https://github.com/alekmiltenov/hacksofia/issues/29)):** Build the frontend sign-in confirmation page showing the target email (closes both school mail-scanner link pre-fetching and Login CSRF).
 - [ ] **Accessibility:** Alt text on images/sponsor logos, readable color contrast, full keyboard navigation on forms and modals.
 - [ ] **No `dangerouslySetInnerHTML`, untrusted CDNs, or public source maps:** Render all user-entered text (bios, team names, project descriptions) as plain text in React, don't load third-party script CDNs (like `polyfill.io`), and keep `build.sourcemap: false` in production Vite builds.
 - [ ] **Image & sponsor rights:** Only use photos, illustrations, and sponsor logos you have permission/licenses to publish.

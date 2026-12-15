@@ -6,7 +6,6 @@ import Checkbox from './Checkbox.jsx';
 import Field from './Field.jsx';
 import RadioGroup from './RadioGroup.jsx';
 import Select from './Select.jsx';
-import Switch from './Switch.jsx';
 import TextArea from './TextArea.jsx';
 import TextInput from './TextInput.jsx';
 
@@ -97,30 +96,22 @@ describe('RadioGroup', () => {
   });
 });
 
-describe('Checkbox and Switch', () => {
+describe('Checkbox', () => {
   it('add their hint to a description they are given', () => {
     render(
       <>
         <p id="rules-note">Updated today</p>
         <Checkbox label="I accept the rules" hint="Read them first" aria-describedby="rules-note" />
-        <Switch label="Looking for a team" hint="Shown on your badge" aria-describedby="rules-note" />
       </>,
     );
     expect(screen.getByRole('checkbox')).toHaveAccessibleDescription('Read them first Updated today');
-    expect(screen.getByRole('switch')).toHaveAccessibleDescription('Shown on your badge Updated today');
   });
 
-  it('are native checkboxes, the switch with role switch', async () => {
-    render(
-      <>
-        <Checkbox label="I accept the rules" hint="Read them first" />
-        <Switch label="Looking for a team" defaultChecked />
-      </>,
-    );
+  it('is a native checkbox', async () => {
+    render(<Checkbox label="I accept the rules" hint="Read them first" />);
     const checkbox = screen.getByRole('checkbox', { name: 'I accept the rules' });
     expect(checkbox).toHaveAccessibleDescription('Read them first');
     await userEvent.click(screen.getByText('I accept the rules'));
     expect(checkbox).toBeChecked();
-    expect(screen.getByRole('switch', { name: 'Looking for a team' })).toBeChecked();
   });
 });

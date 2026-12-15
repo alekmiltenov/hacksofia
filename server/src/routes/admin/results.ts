@@ -148,7 +148,8 @@ async function lockResult(tx: Prisma.TransactionClient, id: string) {
   // Concurrent edits must log the row version they actually replace.
   const [result] = await tx.$queryRaw<
     Result[]
-  >`SELECT * FROM "Result" WHERE id = ${id} FOR UPDATE`;
+  >`SELECT id, "teamId", place, "awardBg", "awardEn", note, "order"
+    FROM "Result" WHERE id = ${id} FOR UPDATE`;
   if (!result) {
     throw new AppError(404, 'not_found', 'This result does not exist.');
   }

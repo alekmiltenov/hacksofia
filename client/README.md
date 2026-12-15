@@ -170,17 +170,17 @@ src/
     styleguide/          ← every part of the UI kit in every state, at /styleguide while npm run dev runs
   components/            ← one component per file, CSS next to it
     Logo/                ← the Dissolve logo as inline SVG (takes the text colour)
-      Logo.jsx             <Logo variant="line" | "lineSmall" | "stack" | "mark" />
+      Logo.jsx             <Logo variant="line" | "lineSmall" | "stack" />
       logoData.js          letter outlines + dot masks (generated — don't hand-edit)
     EventInfo/           ← the top of the EVENT INFO band (FactsBand.jsx lays it out)
       WhenCalendar.jsx     tear-off calendar: the six months before flip away to the event month (the start date in the admin settings)
-      WhereMap.jsx         Earth → Bulgaria → Sofia → Capital Fort zoom with pins, ends on a dot drawing of the Capital Fort tower
+      WhereMap.jsx         Earth → Bulgaria → Sofia → Capital Fort zoom with pins, ends on a dot version of the Capital Fort photo
                            (Canvas2D + d3-geo; loops while on screen: zooms in, rests on the photo, zooms back out; follows the theme)
       whereFrame.js        draws one frame: map buffer, zoom blur, pins, venue photo
       whereMapLayer.js     draws the map layer: globe, land, Bulgaria, then Sofia's dots, roads and streets
       whereTimeline.js     camera keyframes, captions, pin and photo timing
       wherePin.js          draws one pin: fall, ripple, label
-      fortPhoto.js         the closing dot drawing of the Capital Fort tower
+      fortPhoto.js         the closing dot version of the Capital Fort photo
       clamp.js             clamp a number into a range (shared by the files above)
       sofiaLayers.js       unpacks Sofia (building-density dots, main roads, streets, buildings) into shapes, once
       mapData.js           land, Bulgaria, Sofia, the streets round the venue and the photo dots (generated — don't hand-edit)
@@ -211,8 +211,7 @@ src/
   styles/global.css      ← colour/font tokens and shared layout helpers
   utils/theme.js         ← colour theme → CSS variables + hero colours
 scripts/make-dot-grid.py ← turns any photo into dotGrid.js
-public/                  ← static files served as-is: favicon.svg, favicon-32.png, apple-touch-icon.png,
-                           icon-512.png (S mark)
+public/                  ← static files served as-is: favicons, apple-touch-icon.png, email-logo.png (used by the emails)
 ```
 
 ## Common changes
@@ -220,7 +219,7 @@ public/                  ← static files served as-is: favicon.svg, favicon-32.
 - **Event facts:** dates, registration deadline, venue, Discord link, banner, theme, prize, tracks and sponsors come from the admin API (`server/API.md`), loaded once by `src/hooks/useEventContent.jsx`. Anything unset shows a placeholder. The drawn map still reads `config.js`.
 - **Text:** every word on the site is in `src/i18n/bg.json` and `en.json`.
 - **Event length, team size, contact email, the map's venue:** edit `EVENT` in `src/config.js`.
-- **Logo:** the nav uses `lineSmall` (bigger dots, made for ~20 px), the hero title `stack`, the footer `line`; the favicon is the HS `mark`.
+- **Logo:** the nav uses `lineSmall` (bigger dots, made for ~20 px), the hero title `stack`, the footer `line`; the favicon is the HS mark.
   The `<h1>` keeps the real name as hidden text for screen readers and search engines.
 - **Colours:** `THEMES` in `config.js`. Each is `solid`, `gradient` or `mono`, and the **first one is the default**.
   `mono` is black and white only: *White on black* keeps the dark page; *Black on white* turns the whole page light. Neither flashes the hero.

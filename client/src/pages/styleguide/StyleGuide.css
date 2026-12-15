@@ -10,7 +10,7 @@
 .sg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: var(--space-5); padding: var(--space-4) 0; }
 .sg-note { margin: 0; font-size: var(--type-body-s); color: var(--text-3); }
 .sg-form { display: flex; flex-direction: column; gap: var(--space-5); max-width: 640px; }
-.sg-form__actions, .sg-switches { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); }
+.sg-form__actions, .sg-checks { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); }
 .sg-swapped { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-5); border: var(--border-2) dashed var(--line-2); }
 .sg-dark { display: flex; flex-direction: column; gap: var(--space-4); margin-top: var(--space-5); padding: var(--space-5); background: var(--black); }
 .sg-light { display: flex; flex-wrap: wrap; gap: var(--space-4); padding: var(--space-4); background: var(--white); color: var(--black); }

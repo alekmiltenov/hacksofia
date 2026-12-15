@@ -4,7 +4,6 @@ import ChipSelect from '../../ui/ChipSelect.jsx';
 import Field from '../../ui/Field.jsx';
 import RadioGroup from '../../ui/RadioGroup.jsx';
 import Section from '../../ui/Section.jsx';
-import Switch from '../../ui/Switch.jsx';
 import Demo from './Demo.jsx';
 
 export const SKILLS = [
@@ -37,11 +36,6 @@ export default function ChoicesDemo({ number }) {
           <Checkbox label="I accept the event rules" />
         </Field>
       </Demo>
-      <Demo label="Switch">
-        <Switch label="Looking for a team" defaultChecked />
-        <Switch label="Theme revealed" hint="Shows the theme on the home page" />
-        <Switch label="Disabled" disabled />
-      </Demo>
       <RadioDemos />
       <ChipDemos />
     </Section>
@@ -71,7 +65,7 @@ function ChipDemos() {
   const [noSkills, setNoSkills] = useState([]);
   return (
     <Demo label="ChipSelect" column>
-      <Field label="Skills" hint="Pick at least one" required group>
+      <Field label="Skills" hint="Pick at least one" required group requiredLabel="required">
         <ChipSelect name="sg-skills" options={SKILLS} value={skills} onChange={setSkills} />
       </Field>
       <Field label="Skills (error, focus on the first)" error="Pick at least one skill" group className="sg-focus-inside">

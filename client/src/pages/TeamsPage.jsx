@@ -15,7 +15,7 @@ import Spinner from '../ui/Spinner.jsx';
 import TeamViews from './teams/TeamViews.jsx';
 import './TeamsPage.css';
 
-// All teams as cards, with filters (by track once there are tracks; until then ALL / WANTED). (The home page shows a short departure-board version.)
+// All teams as cards, with filters (by track once there are tracks; until then ALL / WANTED). (The home page shows a short version, the teams hall.)
 
 export default function TeamsPage() {
   const { t } = useTranslation();
