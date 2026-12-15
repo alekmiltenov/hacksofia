@@ -51,17 +51,17 @@ export function useTurnstile({ enabled, language }) {
   }, [enabled, language]);
 
   // Waits for a load that is still running and starts a new one after a failed load
-  const getToken = useCallback(() => Promise.resolve(showWidget.current?.()).catch(() => {}).then(() => new Promise((resolve, reject) => {
-    if (widgetId.current === null) {
-      reject({ code: 'turnstile_unavailable' });
-      return;
-    }
-    pending.current?.reject({ code: 'turnstile_failed' });
-    pending.current = { resolve, reject };
-    // A token works once, so every attempt starts a new check
-    window.turnstile.reset(widgetId.current);
-    window.turnstile.execute(widgetId.current);
-  })), []);
+  const getToken = useCallback(async () => {
+    await showWidget.current?.().catch(() => {});
+    if (widgetId.current === null) throw { code: 'turnstile_unavailable' };
+    return new Promise((resolve, reject) => {
+      pending.current?.reject({ code: 'turnstile_failed' });
+      pending.current = { resolve, reject };
+      // A token works once, so every attempt starts a new check
+      window.turnstile.reset(widgetId.current);
+      window.turnstile.execute(widgetId.current);
+    });
+  }, []);
 
   return { containerRef, getToken };
 }
