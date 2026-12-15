@@ -4,7 +4,7 @@ import * as api from './adminApi.js';
 afterEach(() => vi.unstubAllGlobals());
 
 const json = (method, body) => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'include' });
-const bare = (method) => ({ method, headers: undefined, body: undefined, credentials: 'include' });
+const bare = (method) => ({ method, headers: {}, body: undefined, credentials: 'include' });
 
 // server/API.md, "Admin team management" and "Admin team membership"
 test('the admin team calls use the admin routes, with their bodies', async () => {
