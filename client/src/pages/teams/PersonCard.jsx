@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { personName, skillName } from '../../i18n/format.js';
+import { gradeName, personName, skillName } from '../../i18n/format.js';
 import Badge from '../../ui/Badge.jsx';
 import Card from '../../ui/Card.jsx';
 import TagList from '../../ui/TagList.jsx';
@@ -8,10 +8,7 @@ import TagList from '../../ui/TagList.jsx';
 // The whole card opens the badge (the name's link is stretched over it); the GitHub link sits above that.
 export default function PersonCard({ person, isYou }) {
   const { t } = useTranslation();
-  // '8'–'12' are school grades, 'uni1'–'uni6' university years (AGENTS.md §6)
-  const grade = person.grade.startsWith('uni')
-    ? t('badge.universityYear', { year: person.grade.slice(3) })
-    : person.grade && t('people.schoolGrade', { grade: person.grade });
+  const grade = gradeName(person.grade);
 
   return (
     <Card as="li" className="person-card">

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toEventSettings, toSponsors, toTracks } from '../api/adapters.js';
+import { toEventSettings, toSponsors } from '../api/adapters.js';
 import { getEventSettings, getSponsors, getTracks } from '../api/hackathonApi.js';
 
 // The event facts admins can change. They start as placeholders and fill in from the API, loaded once for the whole site.
@@ -30,7 +30,7 @@ export function EventContentProvider({ children }) {
     () => ({
       ...toEventSettings(loaded.settings),
       ...toSponsors(loaded.sponsors),
-      ...toTracks(loaded.tracks),
+      trackNames: loaded.tracks, // the names in both languages, for localized()
       refreshSettings,
     }),
     [loaded, i18n.language],

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getEventSettings } from '../../api/hackathonApi.js';
-import { listMentors, pickMentor } from '../../api/teamApi.js';
+import { getEventSettings, getMentors } from '../../api/hackathonApi.js';
+import { pickMentor } from '../../api/teamApi.js';
 import { errorMessage, formatDate, localized } from '../../i18n/format.js';
 import Alert from '../../ui/Alert.jsx';
 import Button from '../../ui/Button.jsx';
@@ -60,7 +60,7 @@ function MentorPicker({ teamId, onPicked, onError, onSettled }) {
   const load = useCallback(async () => {
     setLoadError(null);
     try {
-      const [mentors, settings] = await Promise.all([listMentors(), getEventSettings()]);
+      const [mentors, settings] = await Promise.all([getMentors(), getEventSettings()]);
       setOptions({ mentors, opensAt: settings.mentorSelectionOpensAt });
     } catch (caught) {
       setLoadError(caught);
