@@ -6,7 +6,6 @@ import SessionLoadError from '../components/SessionLoadError.jsx';
 import { useSession } from '../hooks/useSession.jsx';
 import { errorMessage } from '../i18n/format.js';
 import { rememberAfterSignIn } from '../utils/afterSignIn.js';
-import Alert from '../ui/Alert.jsx';
 import Button from '../ui/Button.jsx';
 import ErrorState from '../ui/ErrorState.jsx';
 import PageHeader from '../ui/PageHeader.jsx';
@@ -35,8 +34,8 @@ export default function JoinPage() {
 
   // Whoever signs in while this page is open (another tab) may not be the person who opened the link
   useEffect(() => {
-    if (!isLoading && !user && !error) setAskFirst(true);
-  }, [isLoading, user, error]);
+    if (!isLoading && !user) setAskFirst(true);
+  }, [isLoading, user]);
 
   // Rendered instead of calling navigate(), so someone who left while it was joining stays where they went
   if (joined) return <Navigate to={`/teams/${joined.id}`} replace />;
@@ -55,9 +54,8 @@ export default function JoinPage() {
 
 function JoinTeam({ token, askFirst, onJoined, onFailed }) {
   const { t } = useTranslation();
-  const { user, team, refresh, checkSignedInAs } = useSession();
+  const { user, team, refresh } = useSession();
   const [isJoining, setJoining] = useState(false);
-  const [hasAccountChanged, setAccountChanged] = useState(false);
   const [error, setError] = useState(null);
   const hasStarted = useRef(false);
 
@@ -68,21 +66,17 @@ function JoinTeam({ token, askFirst, onJoined, onFailed }) {
     join();
   }, []);
 
-  // A button passes the person this screen showed. Another tab may have switched accounts since: then the screen
-  // shows who is signed in now and asks again, instead of joining as someone it didn't name.
-  async function join(shownUserId) {
+  async function join() {
     setJoining(true);
     setError(null);
     try {
-      if (shownUserId) await checkSignedInAs(shownUserId);
       const joined = await joinWithInviteLink(token);
       await refresh();
       onJoined(joined);
     } catch (caught) {
-      if (caught.code === 'account_changed') {
-        setAccountChanged(true);
-      } else {
-        await refresh(); // a lapsed session turns this page into "Sign in first"; already_in_team needs the current team
+      // For account_changed the screen already shows who is signed in now: it only asks again, naming that person
+      if (caught.code !== 'account_changed') {
+        await refresh(); // already_in_team needs the current team
         setError(caught);
       }
       onFailed();
@@ -93,13 +87,13 @@ function JoinTeam({ token, askFirst, onJoined, onFailed }) {
   if (error) {
     const isDeadLink = DEAD_LINK_CODES.includes(error.code);
     const way = errorWay(error.code, team, t);
-    const canRetry = !isDeadLink && !way;
+    const canRetry = !isDeadLink && !way; // TRY AGAIN first asks, naming who is signed in by then
     return (
       <section className="container section">
         <ErrorState
           titleAs="h1"
           title={t('join.failedTitle')}
-          onRetry={canRetry ? () => join(user.id) : undefined}
+          onRetry={canRetry ? () => setError(null) : undefined}
           action={way ?? <Button to="/teams">{t('join.allTeams')}</Button>}
         >
           {isDeadLink ? t('join.deadLink') : errorMessage(error.code)}
@@ -116,9 +110,8 @@ function JoinTeam({ token, askFirst, onJoined, onFailed }) {
         title={t('join.confirmTitle')}
         description={t('join.confirmAs', { email: user.email })}
       />
-      {hasAccountChanged && <Alert tone="warning" className="join-page__notice">{errorMessage('account_changed')}</Alert>}
       <div className="join-page__actions">
-        <Button shadow loading={isJoining} onClick={() => join(user.id)}>{t('join.confirm')}</Button>
+        <Button shadow loading={isJoining} onClick={join}>{t('join.confirm')}</Button>
         <Button variant="outline" to="/teams">{t('join.allTeams')}</Button>
       </div>
     </section>

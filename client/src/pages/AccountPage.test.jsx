@@ -228,7 +228,7 @@ it('saves trimmed values, clears emptied optional fields and refreshes the sessi
     locale: 'en', // the first save takes the site's language
   });
   expect(await screen.findByText('Profile saved.')).toBeInTheDocument();
-  expect(getMe).toHaveBeenCalledTimes(3); // the first read, the check before saving, the read after
+  expect(getMe).toHaveBeenCalledTimes(2); // the first read, and the one after saving
   expect(screen.queryByText('Finish your profile')).not.toBeInTheDocument();
 
   await userEvent.click(screen.getByRole('tab', { name: 'Language' }));
@@ -289,71 +289,11 @@ it('keeps unsaved profile edits when the tab is shown again', async () => {
   expect(field('Name')).toHaveValue('Ana');
 });
 
-describe('when another tab switched to another account', () => {
-  const BORIS = { ...COMPLETE_USER, id: 'u2', name: 'Boris Ivanov', email: 'boris@example.com' };
-  const message = 'You signed in or out in another tab, so nothing was sent. Check which account is open and try again.';
-
-  // The first read shows Ana; the check right before the action finds Boris
-  function openAsAna() {
-    vi.mocked(getMe).mockResolvedValueOnce(signedIn(COMPLETE_USER)).mockResolvedValue(signedIn(BORIS));
-    renderPage();
-  }
-
-  it('sends nothing on Save, and the form shows the account signed in now, not what was typed', async () => {
-    openAsAna();
-    await userEvent.type(await screen.findByLabelText('About you'), 'Ana’s own words');
-
-    await userEvent.click(await saveButton());
-
-    expect(updateMe).not.toHaveBeenCalled();
-    expect(await screen.findByText(message)).toBeInTheDocument();
-    expect(await screen.findByRole('heading', { name: /Boris Ivanov/ })).toBeInTheDocument();
-    expect(field('Name')).toHaveValue('Boris Ivanov');
-    expect(field('About you')).toHaveValue('');
-  });
-
-  it('sends nothing when the language is chosen', async () => {
-    openAsAna();
-    await userEvent.click(await screen.findByRole('tab', { name: 'Language' }));
-
-    await userEvent.click(screen.getByRole('radio', { name: 'English' })); // Ana's language is Bulgarian
-
-    expect(updateMe).not.toHaveBeenCalled();
-    expect(await screen.findByText(message)).toBeInTheDocument();
-  });
-
-  it('keeps the confirm step open when CANCEL is pressed during the check', async () => {
-    let answerCheck;
-    vi.mocked(getMe).mockResolvedValueOnce(signedIn(COMPLETE_USER)).mockReturnValue(new Promise((resolve) => { answerCheck = resolve; }));
-    renderPage();
-    await userEvent.click(await screen.findByRole('tab', { name: 'Danger zone' }));
-    await userEvent.click(screen.getByRole('button', { name: 'DELETE MY ACCOUNT' }));
-    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'DELETE' }));
-
-    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'CANCEL' }));
-    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
-    await act(async () => answerCheck(signedIn(COMPLETE_USER)));
-    expect(deleteMe).toHaveBeenCalledOnce();
-  });
-
-  it('deletes nothing', async () => {
-    openAsAna();
-    await userEvent.click(await screen.findByRole('tab', { name: 'Danger zone' }));
-    await userEvent.click(screen.getByRole('button', { name: 'DELETE MY ACCOUNT' }));
-    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'DELETE' }));
-
-    expect(deleteMe).not.toHaveBeenCalled();
-    expect(await screen.findByText(message)).toBeInTheDocument();
-    expect(signOut).not.toHaveBeenCalled();
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-  });
-});
-
 describe('consents', () => {
   const AGREED_BEFORE = { ...COMPLETE_USER, termsVersion: '2026-01-01', isProfileComplete: false };
 
   it('asks someone who agreed to an older version again, and keeps their language', async () => {
-    vi.mocked(getMe).mockResolvedValueOnce(signedIn(AGREED_BEFORE)).mockResolvedValueOnce(signedIn(AGREED_BEFORE)).mockResolvedValue(signedIn(COMPLETE_USER));
+    vi.mocked(getMe).mockResolvedValueOnce(signedIn(AGREED_BEFORE)).mockResolvedValue(signedIn(COMPLETE_USER));
     vi.mocked(updateMe).mockResolvedValue(signedIn(COMPLETE_USER));
     renderPage();
     expect(await screen.findByText('The event rules or the privacy policy have changed')).toBeInTheDocument();

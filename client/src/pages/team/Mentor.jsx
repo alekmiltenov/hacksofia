@@ -11,7 +11,6 @@ import EmptyState from '../../ui/EmptyState.jsx';
 import ErrorState from '../../ui/ErrorState.jsx';
 import Spinner from '../../ui/Spinner.jsx';
 import { useToast } from '../../ui/Toast.jsx';
-import { useTeamAction } from './useTeamAction.js';
 
 // The team's mentor (AGENTS.md §8). Once selection opens, the leader picks one with a free spot, first come first
 // served. The pick can't be changed: only organizers can. Every member sees the chosen mentor.
@@ -48,7 +47,6 @@ export default function Mentor({ teamId, mentor, isLeader, onPicked }) {
 function MentorPicker({ teamId, onPicked, onError, onSettled }) {
   const { t } = useTranslation();
   const showToast = useToast();
-  const { send } = useTeamAction();
   const [options, setOptions] = useState(null); // { mentors, opensAt } once loaded
   const [loadError, setLoadError] = useState(null);
   const [chosen, setChosen] = useState(null); // the mentor in the confirm dialog
@@ -73,12 +71,10 @@ function MentorPicker({ teamId, onPicked, onError, onSettled }) {
     setIsPicking(true);
     onError(null);
     try {
-      await send(() => pickMentor(teamId, chosen.id));
+      await pickMentor(teamId, chosen.id);
       showToast(t('teamTools.mentor.picked', { name: chosen.name }), { tone: 'success' });
     } catch (caught) {
-      // A toast for a switched account: the alert goes away with the tools when the new one isn't in this team
-      if (caught.code === 'account_changed') showToast(errorMessage(caught.code), { tone: 'error' });
-      else onError(caught);
+      onError(caught);
     }
     // The dialog stays busy until the team and the list are loaded again, so no second pick goes out against old
     // spots, an old opening date, or after this pick landed (then the picker gives way to the mentor)

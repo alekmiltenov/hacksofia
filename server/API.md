@@ -26,6 +26,7 @@ All text fields are trimmed of surrounding whitespace, must be well-formed Unico
 | 403         | `forbidden`                      | The request fails an origin, authorization, or OAuth check.                                                            |
 | 403         | `turnstile_failed`               | The Turnstile challenge failed.                                                                                        |
 | 404         | `not_found`                      | An API route or resource was not found.                                                                                |
+| 409         | `account_changed`                | Another account is signed in than the one the request was made for (`X-Account-Id`).                                   |
 | 409         | `already_in_team`                | The caller or target user already belongs to a team.                                                                   |
 | 409         | `already_leader`                 | The proposed leader is already leading the team.                                                                       |
 | 409         | `email_taken`                    | Another account already uses this email address.                                                                       |
@@ -52,6 +53,8 @@ All text fields are trimmed of surrounding whitespace, must be well-formed Unico
 | 503         | `database_unavailable`           | The database health check failed.                                                                                      |
 | 503         | `email_delivery_failed`          | An outgoing email could not be delivered.                                                                              |
 | 503         | `turnstile_unavailable`          | The Turnstile verification service could not be reached.                                                               |
+
+Every change a signed-in person makes, and every request under `/api/admin`, can carry the header `X-Account-Id`: the `id` of the account the page shows. If the session belongs to another account (someone signed in in another tab), the answer is `409 account_changed`. Nothing is saved and the request counts towards no limit per person. Without the header there is no such check. The header gives no access, and without a session the answer is still `401 not_logged_in`. Signing in and out ignore it.
 
 Limits per IP count the visitor's address from Cloudflare's `CF-Connecting-IP` header, an IPv6 address by its /56 network. Without that header (local development), they count the connection's address.
 

@@ -15,6 +15,13 @@ export class ApiError extends Error {
   }
 }
 
+// The account the pages show, { id, onChanged }, or null when signed out. components/ShownAccount.jsx keeps it up to date.
+let shownAccount = null;
+
+export function setShownAccount(account) {
+  shownAccount = account;
+}
+
 const READ_TIMEOUT_MS = 20_000;
 // A change can still go through after the page gives up on it, and trying again then fails or makes it twice. So it waits longer
 // than the server's own limits together: 30 s for a database connection, 5 s each for Turnstile and the email.
@@ -23,10 +30,15 @@ const CHANGE_TIMEOUT_MS = 45_000;
 // hasTimeout: false is for a call that can take minutes by design (the repo snapshot asks GitHub once per team).
 export async function request(path, { method = 'GET', body, hasTimeout = true } = {}) {
   const timeoutMs = method === 'GET' ? READ_TIMEOUT_MS : CHANGE_TIMEOUT_MS;
+  // Every change names the account it was made for: the server refuses it once another tab has signed in as someone else
+  const account = method === 'GET' ? null : shownAccount;
   try {
     const response = await fetch(API_URL + path, {
       method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      headers: {
+        ...(body && { 'Content-Type': 'application/json' }),
+        ...(account && { 'X-Account-Id': account.id }),
+      },
       body: body ? JSON.stringify(body) : undefined,
       credentials: 'include', // sends the session cookie
       // Safari before 16 has no AbortSignal.timeout: there a request just waits, as it did before
@@ -35,8 +47,11 @@ export async function request(path, { method = 'GET', body, hasTimeout = true } 
 
     if (!response.ok) {
       const { error, message, fields } = await readErrorBody(response);
+      // To a page, nobody being signed in any more is the same as someone else: the account it shows isn't open here
+      const code = account && error === 'not_logged_in' ? 'account_changed' : (error ?? 'unknown_error');
+      if (code === 'account_changed') await account.onChanged();
       const retryAfter = Number(response.headers.get('Retry-After')) || undefined;
-      throw new ApiError(response.status, error ?? 'unknown_error', message ?? response.statusText, fields, retryAfter);
+      throw new ApiError(response.status, code, message ?? response.statusText, fields, retryAfter);
     }
     return response.status === 204 ? null : await response.json();
   } catch (error) {

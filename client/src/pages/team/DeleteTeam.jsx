@@ -6,7 +6,7 @@ import { useSession } from '../../hooks/useSession.jsx';
 import Button from '../../ui/Button.jsx';
 import ConfirmDialog from '../../ui/ConfirmDialog.jsx';
 import { useToast } from '../../ui/Toast.jsx';
-import { useTeamAction } from './useTeamAction.js';
+import { useReloadAfterError } from './useReloadAfterError.js';
 
 // The leader deletes the team with its project; every member becomes teamless.
 export default function DeleteTeam({ team, onFailed }) {
@@ -14,7 +14,7 @@ export default function DeleteTeam({ team, onFailed }) {
   const { refresh, forgetTeam } = useSession();
   const navigate = useNavigate();
   const showToast = useToast();
-  const { send, reloadAfterError } = useTeamAction(onFailed);
+  const reloadAfterError = useReloadAfterError(onFailed);
   const [isOpen, setIsOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const isDeletedRef = useRef(false);
@@ -30,7 +30,7 @@ export default function DeleteTeam({ team, onFailed }) {
   async function remove() {
     setIsDeleting(true);
     try {
-      await send(() => deleteTeam(team.id));
+      await deleteTeam(team.id);
     } catch (caught) {
       setIsDeleting(false);
       setIsOpen(false);

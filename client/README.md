@@ -39,17 +39,23 @@ A read without an answer ends after 20 seconds as a `TypeError`, like a lost con
 - **Who is signed in:** `useSession()` from `hooks/useSession.jsx`, shared by the whole site:
 
   ```jsx
-  const { user, team, joinRequests, invitations, isLoading, error, refresh, signOut, checkSignedInAs } = useSession();
+  const { user, team, joinRequests, invitations, isLoading, error, refresh, signOut } = useSession();
   ```
 
   `user` is `null` when signed out, otherwise the `GET /api/me` user (`name`, `email`, `role`, `isProfileComplete`, …;
   `server/API.md`). `team` is the person's team (a `toTeam` team plus its `inviteToken`) or `null`. Call `refresh()` after
   anything that changes them (saving the profile, joining or leaving a team); it returns the new values. `signOut()`
-  signs out on the server and refreshes. A button that acts for the signed-in person first awaits
-  `checkSignedInAs(user.id)`: another tab may have switched accounts, and then it throws `account_changed` instead.
+  signs out on the server and refreshes.
   When `error` is set and `user` is `null`, the session couldn't be read: show `components/SessionLoadError.jsx` instead
   of asking to sign in. The session is also read again whenever the tab is shown, so it can change under a page
   that stays open (someone signs in or out in another tab, a leader accepts a request): a page must cope with that.
+- **Another tab signed in as someone else:** `request` sends the id of the account the pages show with every change, and
+  the server refuses it with `account_changed` when someone else is signed in by then. A `not_logged_in` for a shown account
+  becomes `account_changed` too: the other tab signed out. `components/ShownAccount.jsx` hands `request` that id, and after
+  a refusal reads the session again and shows the message in a toast, before `request` throws.
+  A page does nothing for this, except that a form gets `key={user.id}` (or sits in something that has it), so that what
+  one person typed never shows up for the next. Something without that key that shows errors itself skips
+  `account_changed`, or it says the same as the toast (`useJoinRequest.js`, `JoinPage.jsx`).
 - **After sign-in** people with an incomplete profile go to `/account` (`pages/AccountPage.jsx`), which says why: no team
   until the profile is complete. Its parts (`pages/account/`) are tabs on wider screens and stacked on phones: the
   profile form (rules in `profile.js`, matching `server/src/schemas/profile.ts`), the avatar editor, the inbox (pending
@@ -76,8 +82,8 @@ A read without an answer ends after 20 seconds as a `TypeError`, like a lost con
   asked to sign in; `utils/afterSignIn.js` remembers the link, and the sign-in confirm page and the return from Google go
   back to it. There the page asks "Join the team as {email}?" and joins only on the button: the next person to sign in
   in that browser may be someone else. Back to an invite page that was already shown also asks instead of joining.
-- **Team tools:** `pages/team/TeamTools.jsx`, under a team page for its own people. Every tool sends its request through
-  `useTeamAction.js`, which checks the account first and, after an error, loads the team again.
+- **Team tools:** `pages/team/TeamTools.jsx`, under a team page for its own people. After an error, a tool
+  loads the team again (`useReloadAfterError.js`).
 
 ## Admin area
 

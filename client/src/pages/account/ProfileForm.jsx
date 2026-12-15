@@ -31,7 +31,7 @@ const fieldId = (field) => `account-${field}`;
 // Every profile field from AGENTS.md §6. `form` lives in the page, so a draft survives switching tabs.
 export default function ProfileForm({ user, form, onChange }) {
   const { t, i18n } = useTranslation();
-  const { refresh, checkSignedInAs } = useSession();
+  const { refresh } = useSession();
   const { termsVersion, refreshSettings } = useEventContent();
   const showToast = useToast();
   const formRef = useRef(null);
@@ -107,25 +107,20 @@ export default function ProfileForm({ user, form, onChange }) {
       if (asksForTerms) body.termsVersion = agreedVersion;
       // The first save takes the site's language as the account's; after that the language setting owns it.
       if (!user.school) body.locale = i18n.language;
-      await checkSignedInAs(user.id); // another tab may have switched accounts; the page then shows the one signed in now
       const saved = await updateMe(body);
       await refresh();
       onChange((current) => keepTyped(current, submitted, toOwnForm(saved.user))); // the server's trimmed values, but not over text typed meanwhile
       showToast(t('account.profile.saved'), { tone: 'success' });
     } catch (caught) {
-      if (caught.code === 'account_changed') {
-        showToast(errorMessage(caught.code), { tone: 'error' });
-      } else {
-        hasNewErrors.current = true;
-        const fields = toFieldErrors(caught);
-        if (fields.termsVersion) {
-          // There is a newer version than this tab knows: get it, so it can be read and agreed to
-          refreshSettings();
-          onChange((current) => ({ ...current, termsVersion: '' }));
-        }
-        setErrors(fields);
-        if (Object.keys(fields).length === 0) setSaveError(caught); // else the list names the fields
+      hasNewErrors.current = true;
+      const fields = toFieldErrors(caught);
+      if (fields.termsVersion) {
+        // There is a newer version than this tab knows: get it, so it can be read and agreed to
+        refreshSettings();
+        onChange((current) => ({ ...current, termsVersion: '' }));
       }
+      setErrors(fields);
+      if (Object.keys(fields).length === 0) setSaveError(caught); // else the list names the fields
     } finally {
       setIsSaving(false);
     }

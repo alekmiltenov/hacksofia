@@ -13,7 +13,7 @@ import { removeAvatarDraft } from './useAvatarDraft.js';
 // The danger zone: DELETE /api/me, after a confirm step.
 export default function DeleteAccount() {
   const { t } = useTranslation();
-  const { user, team, refresh, signOut, checkSignedInAs } = useSession();
+  const { user, team, refresh, signOut } = useSession();
   const navigate = useNavigate();
   const showToast = useToast();
   const [isOpen, setIsOpen] = useState(false);
@@ -23,12 +23,9 @@ export default function DeleteAccount() {
   async function remove() {
     setIsDeleting(true);
     try {
-      await checkSignedInAs(user.id); // another tab may have switched accounts: this one must not delete someone else's
       await deleteMe();
     } catch (caught) {
-      // The page now shows the other account, so a message here would be lost
-      if (caught.code === 'account_changed') showToast(errorMessage(caught.code), { tone: 'error' });
-      else setError(caught);
+      setError(caught);
       setIsDeleting(false);
       setIsOpen(false);
       return;
