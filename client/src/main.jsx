@@ -3,6 +3,7 @@ import './i18n/i18n.js';
 import React, { lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import ErrorBoundary from './components/ErrorBoundary.jsx';
 import Layout from './Layout.jsx';
 import HomePage from './pages/HomePage.jsx';
 import TeamsPage from './pages/TeamsPage.jsx';
@@ -30,6 +31,7 @@ const AdminArea = lazy(() => import('./pages/admin/AdminArea.jsx').catch(() => (
 // Routes of the site. Add a page: create it in /pages and add a <Route> here.
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
+    <ErrorBoundary>
     <ThemeProvider>
       <EventContentProvider>
         <SessionProvider>
@@ -57,5 +59,6 @@ createRoot(document.getElementById('root')).render(
         </SessionProvider>
       </EventContentProvider>
     </ThemeProvider>
+    </ErrorBoundary>
   </React.StrictMode>,
 );

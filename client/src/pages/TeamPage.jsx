@@ -62,7 +62,7 @@ function Lineup({ teamId }) {
       </section>
     );
   }
-  if (!team) return <PageMessage title={t('team.loadFailed')}>{errorMessage(error.code)}</PageMessage>;
+  if (!team) return <PageMessage title={t('team.loadFailed')} onRetry={reload}>{errorMessage(error.code)}</PageMessage>;
 
   const openSpots = Math.max(0, team.size - team.members.length);
   const spots = team.members.length + openSpots;

@@ -245,3 +245,14 @@ it('lists every open role in full, even with fewer spots than roles, until the t
   await screen.findByRole('heading', { level: 1, name: 'Night Owls' });
   expect(screen.queryByRole('list', { name: 'OPEN ROLES' })).not.toBeInTheDocument();
 });
+
+it('loads only the team again on TRY AGAIN', async () => {
+  vi.mocked(getTeam).mockRejectedValueOnce(new TypeError('offline')).mockResolvedValue(TEAM);
+  renderPage();
+
+  await userEvent.click(within(await screen.findByRole('alert')).getByRole('button', { name: 'TRY AGAIN' }));
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'Rakia' })).toBeInTheDocument();
+  expect(getTeam).toHaveBeenCalledTimes(2);
+  expect(getMe).toHaveBeenCalledTimes(1);
+});

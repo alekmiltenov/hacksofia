@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { toLeaderboard } from '../api/adapters.js';
@@ -81,4 +82,14 @@ it('explains a failed load', async () => {
   renderPage();
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong on our side');
+});
+
+it('loads the results again on TRY AGAIN', async () => {
+  vi.mocked(getLeaderboard).mockRejectedValueOnce(new TypeError('offline')).mockResolvedValue(toLeaderboard({ published: false }));
+  renderPage();
+
+  await userEvent.click(within(await screen.findByRole('alert')).getByRole('button', { name: 'TRY AGAIN' }));
+
+  expect(await screen.findByText('Results coming soon')).toBeInTheDocument();
+  expect(getLeaderboard).toHaveBeenCalledTimes(2);
 });
