@@ -38,6 +38,11 @@ describe('one-line text', () => {
     'Ada\u200E',
     'Ada\u200F',
     'Ada\u061C',
+    'Ada\u00ADLovelace',
+    'Ada\u200BLovelace',
+    'Ada\u2060Lovelace',
+    'Ada\u2800Lovelace',
+    'Ada\uFEFFLovelace',
   ])('rejects %j', (value) => {
     expect(text(2, 40).safeParse(value).success).toBe(false);
   });
@@ -60,7 +65,6 @@ describe('one-line text', () => {
     '❤️ Team',
     'Team 1\uFE0F\u20E3',
     'e\u0301 mark',
-    'Zero\u200Bwidth',
   ])('accepts %j', (value) => {
     expect(text(2, 40).safeParse(value).success).toBe(true);
   });
