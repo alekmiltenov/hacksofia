@@ -284,8 +284,8 @@ it('shows an empty form after signing out, not the last email address', async ()
     ...SIGNED_OUT,
     user: { id: 'u1', name: 'Ana Petrova', email: 'ana@example.com', isProfileComplete: true },
   });
-  document.dispatchEvent(new Event('visibilitychange'));
-  await screen.findByText('HI, ANA.');
+  await act(async () => document.dispatchEvent(new Event('visibilitychange')));
+  expect(screen.getByText('HI, ANA.')).toBeInTheDocument();
   vi.mocked(getMe).mockResolvedValue(SIGNED_OUT);
 
   // Signed out in another tab
