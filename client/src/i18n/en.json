@@ -1175,6 +1175,7 @@
     "internal_error": "Something went wrong on our side. Please try again in a moment.",
     "database_unavailable": "The site is temporarily unavailable. Please try again in a moment.",
     "email_delivery_failed": "We couldn’t send the email. Please try again in a moment.",
+    "google_sign_in_failed": "Google sign-in didn’t finish. Try again or use an email link.",
     "turnstile_unavailable": "The bot check is unavailable right now. Please try again in a moment.",
     "too_short": "Too short.",
     "too_long": "Too long.",

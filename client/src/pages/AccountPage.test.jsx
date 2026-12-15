@@ -1,7 +1,7 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/client.js';
 import { deleteMe, getMe, signOut, updateMe } from '../api/hackathonApi.js';
 import { SessionProvider } from '../hooks/useSession.jsx';
@@ -215,6 +215,76 @@ it('keeps unsaved profile edits when switching tabs', async () => {
   await userEvent.click(screen.getByRole('tab', { name: 'Profile' }));
 
   expect(field('Name')).toHaveValue('Ana');
+});
+
+describe('when the window crosses the phone width', () => {
+  // jsdom has no layout: the test says which side of 640px the window is on
+  const phone = Object.assign(new EventTarget(), { matches: false });
+
+  function cross(isPhone) {
+    phone.matches = isPhone;
+    act(() => phone.dispatchEvent(new Event('change')));
+  }
+
+  beforeEach(() => {
+    phone.matches = false;
+    vi.stubGlobal('matchMedia', () => phone);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('moves focus from a field to its part’s heading, and from there back to the tab', async () => {
+    renderPage();
+    await saveButton();
+    await userEvent.type(field('Name'), 'Ana');
+
+    cross(true);
+    expect(screen.getByRole('heading', { name: 'Profile' })).toHaveFocus();
+    expect(field('Name')).toHaveValue('Ana');
+
+    cross(false);
+    expect(screen.getByRole('tab', { name: 'Profile' })).toHaveFocus();
+    expect(field('Name')).toHaveValue('Ana');
+  });
+
+  it('opens the tab of the part that had the focus', async () => {
+    phone.matches = true;
+    renderPage();
+    await saveButton();
+    screen.getByRole('radio', { name: 'English' }).focus();
+
+    cross(false);
+    expect(screen.getByRole('tab', { name: 'Language' })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: 'Language' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it.each([
+    ['tabs to headings', false, 'heading'],
+    ['headings to tabs', true, 'tab'],
+  ])('moves focus out of a part’s open dialog, which closes: %s', async (_, isPhone, role) => {
+    phone.matches = isPhone;
+    renderPage();
+    await saveButton();
+    if (!isPhone) await userEvent.click(screen.getByRole('tab', { name: 'Danger zone' }));
+    await userEvent.click(screen.getByRole('button', { name: 'DELETE MY ACCOUNT' }));
+    expect(screen.getByRole('button', { name: 'CANCEL' })).toHaveFocus();
+
+    cross(!isPhone);
+    expect(screen.getByRole(role, { name: 'Danger zone' })).toHaveFocus();
+  });
+
+  it('leaves focus outside the parts alone', async () => {
+    vi.mocked(getMe).mockResolvedValue(signedIn(COMPLETE_USER));
+    renderPage();
+    const createTeam = await screen.findByRole('link', { name: i18n.t('account.createTeam') });
+
+    createTeam.focus();
+    cross(true);
+    expect(createTeam).toHaveFocus();
+
+    createTeam.blur();
+    cross(false);
+    expect(document.body).toHaveFocus();
+  });
 });
 
 it('deletes the account after the confirm step, signs out and goes home', async () => {

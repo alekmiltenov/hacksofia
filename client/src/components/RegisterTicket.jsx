@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { USE_MOCK_DATA } from '../api/client.js';
 import { getGoogleSignInUrl, requestSignInLink } from '../api/hackathonApi.js';
 import { useEventContent } from '../hooks/useEventContent.jsx';
@@ -18,6 +18,8 @@ import './RegisterTicket.css';
 
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
 const GOOGLE_PENDING_KEY = 'hacksofia-google-sign-in';
+// What a failed return from Google can put in /?signInError=… (see server/API.md)
+const GOOGLE_ERROR_CODES = ['registration_closed', 'google_sign_in_failed'];
 const STAGES = [
   { at: 0, key: 'signUp.stageHandshake' },
   { at: 0.3, key: 'signUp.stageVerify' },
@@ -41,7 +43,8 @@ export default function RegisterTicket() {
   const [status, setStatus] = useState('idle'); // idle | sending | sent
   const [sentTo, setSentTo] = useState(''); // '' after a Google preview (no email)
   const [isGoogleBusy, setGoogleBusy] = useState(false);
-  const [error, setError] = useState(null); // an ApiError, or { code } from a local check
+  const googleError = useGoogleError();
+  const [error, setError] = useState(googleError); // an ApiError, or { code } from a local check or from Google
   const { containerRef, getToken } = useTurnstile({
     enabled: !USE_MOCK_DATA && !session.isLoading && !session.user,
     language: i18n.language,
@@ -222,6 +225,17 @@ function signInErrorText(error, t) {
     return t('signUp.retryIn', { count: Math.ceil(error.retryAfter / 60) });
   }
   return errorMessage(error.code);
+}
+
+// A failed Google sign-in comes back with its code in the address. The code is dropped from there, so a reload or a
+// shared link doesn't show the message again.
+function useGoogleError() {
+  const navigate = useNavigate();
+  const code = useSearchParams()[0].get('signInError');
+  useEffect(() => {
+    if (code !== null) navigate('/#register', { replace: true });
+  }, [code, navigate]);
+  return GOOGLE_ERROR_CODES.includes(code) ? { code } : null;
 }
 
 // Google sends people back to the home page. From there they go back to an invite link they opened before signing
