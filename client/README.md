@@ -200,7 +200,7 @@ src/
       mapData.js           land, Bulgaria, Sofia, the streets round the venue and the photo dots (generated — don't hand-edit)
     TeamsHall.jsx        ← TEAMS on the home page: one chunky table per team, as long as the team is big;
                            filled seat = confirmed, hollow = open; full team = solid table. Hover a table for the team.
-    RegisterTicket.jsx   ← the sign-up section on the home page: the email form and the Google button (the form and the "check your inbox" notice are two small components in the file)
+    RegisterTicket.jsx   ← the sign-up section on the home page: the email form and the Google button
     ExecuteRail.jsx      ← its slide-to-sign-up control (the text and the markup)
     useSlideKnob.js      ← the knob's dragging, spring, vibration and measuring
     SignedIn.jsx         ← its card for someone already signed in

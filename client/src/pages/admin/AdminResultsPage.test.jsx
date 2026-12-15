@@ -214,6 +214,18 @@ it('keeps the focus on the button that moved a result', async () => {
   await waitFor(() => expect(button('Move down: Arrays')).toHaveFocus());
 });
 
+it('sends one move at a time, so a double click moves a result only once', async () => {
+  vi.mocked(reorderResults).mockReturnValueOnce(new Promise(() => {})); // still saving
+  const user = userEvent.setup();
+  renderPage();
+  await loaded();
+
+  await user.dblClick(button('Move down: Arrays'));
+  await user.click(button('Move up: Cache'));
+
+  expect(reorderResults).toHaveBeenCalledTimes(1);
+});
+
 it('explains a failed move and shows what is saved', async () => {
   vi.mocked(reorderResults).mockRejectedValue({ code: 'results_changed' });
   const user = userEvent.setup();

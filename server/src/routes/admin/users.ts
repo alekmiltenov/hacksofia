@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { Router, type Response } from 'express';
+import { Router } from 'express';
 import type { z } from 'zod';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { getRole, isMasterAdminEmail, normalizeEmail } from '../../lib/auth.js';
@@ -13,7 +13,9 @@ import { idParams, noInput } from '../../schemas/fields.js';
 import { isProfileComplete } from '../../schemas/profile.js';
 import { hideText, writeAdminLog } from '../../services/admin-log.js';
 import { deleteAccount } from '../../services/delete-account.js';
+import { requireMasterAdmin } from '../../services/require-master-admin.js';
 import { lockUser } from '../../services/team-membership.js';
+import type { AdminResponse } from '../admin.js';
 
 type UserPatch = z.infer<typeof adminUserPatch>;
 type AdminUser = Prisma.UserGetPayload<{ select: typeof userSelect }>;
@@ -53,31 +55,24 @@ adminUsers.get('/', requireNoBody, async (req, res) => {
   return res.json({ users: users.map(serializeUser) });
 });
 
-adminUsers.patch(
-  '/:id',
-  async (req, res: Response<unknown, { adminId: string }>) => {
-    const { id } = idParams.parse(req.params);
-    noInput.parse(req.query);
-    const patch = adminUserPatch.parse(req.body);
-    const { adminId } = res.locals;
-    let user;
-    do {
-      user = await db.$transaction((tx) => updateUser(tx, id, patch, adminId));
-    } while (!user);
-    return res.json({ user: serializeUser(user) });
-  },
-);
+adminUsers.patch('/:id', async (req, res: AdminResponse) => {
+  const { id } = idParams.parse(req.params);
+  noInput.parse(req.query);
+  const patch = adminUserPatch.parse(req.body);
+  const { adminId } = res.locals;
+  let user;
+  do {
+    user = await db.$transaction((tx) => updateUser(tx, id, patch, adminId));
+  } while (!user);
+  return res.json({ user: serializeUser(user) });
+});
 
-adminUsers.delete(
-  '/:id',
-  requireNoBody,
-  async (req, res: Response<unknown, { adminId: string }>) => {
-    const { id } = idParams.parse(req.params);
-    noInput.parse(req.query);
-    await deleteAccount({ userId: id, adminId: res.locals.adminId });
-    return res.status(204).end();
-  },
-);
+adminUsers.delete('/:id', requireNoBody, async (req, res: AdminResponse) => {
+  const { id } = idParams.parse(req.params);
+  noInput.parse(req.query);
+  await deleteAccount({ userId: id, adminId: res.locals.adminId });
+  return res.status(204).end();
+});
 
 async function updateUser(
   tx: Prisma.TransactionClient,
@@ -105,17 +100,11 @@ async function updateUser(
   if (patch.email && (!current || previous.email !== current.email)) return;
 
   if (patch.email && previous.role === 'admin') {
-    const admin = await tx.user.findUnique({
-      where: { id: adminId },
-      select: { email: true, emailVerified: true, role: true },
-    });
-    if (!admin || getRole(admin) !== 'master_admin') {
-      throw new AppError(
-        403,
-        'forbidden',
-        'Only the master admin can change an admin email.',
-      );
-    }
+    await requireMasterAdmin(
+      tx,
+      adminId,
+      'Only the master admin can change an admin email.',
+    );
   }
 
   const newEmail = patch.email !== previous.email ? patch.email : undefined;

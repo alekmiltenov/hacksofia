@@ -8,7 +8,6 @@ import {
   sendInvitationReceivedEmail,
 } from '../lib/email.js';
 import { AppError } from '../lib/errors.js';
-import { logger } from '../lib/logger.js';
 import {
   publicProfileSelect,
   serializePublicProfile,
@@ -82,13 +81,7 @@ invitations.post(
       },
     );
 
-    await sendInvitationReceivedEmail(
-      invitee.email,
-      teamName,
-      invitee.locale,
-    ).catch(() => {
-      logger.warn({ teamId: id }, 'Could not send invitation email');
-    });
+    await sendInvitationReceivedEmail(invitee.email, teamName, invitee.locale);
     return res.status(201).json({ invitation });
   },
 );
@@ -174,9 +167,7 @@ const answerInvitation =
       team,
       isAccepted,
       leader.locale,
-    ).catch(() => {
-      logger.warn({ teamId: team.id }, 'Could not send invitation answer');
-    });
+    );
     if (joinedTeam) {
       return res.json({ team: serializePublicTeam(joinedTeam) });
     }

@@ -1,12 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Router, type RequestHandler, type Response } from 'express';
 import { z } from 'zod';
-import {
-  auth,
-  getSignInConfirmUrl,
-  normalizeEmail,
-  withSignInTransaction,
-} from '../lib/auth.js';
+import { auth, normalizeEmail, withSignInTransaction } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import {
@@ -50,9 +45,6 @@ const validateSignIn: RequestHandler<
 > = async (req, res, next) => {
   res.set('Cache-Control', 'no-store');
   noInput.parse(req.query);
-  if (!req.is('application/json')) {
-    throw new AppError(400, 'validation_failed', 'The body must be JSON.');
-  }
   const { email, turnstileToken, locale } = signInRequest.parse(req.body);
   await verifyTurnstile(turnstileToken);
   res.locals.email = email;
@@ -91,27 +83,12 @@ emailSignIn.post(
   },
 );
 
-emailSignIn.get(
-  '/auth/magic-link/verify',
-  limitVerification,
-  setCallbackHeaders,
-  requireNoBody,
-  (req, res) => {
-    // Links sent before the confirm page existed land here; GET and HEAD never redeem them.
-    const { token } = linkToken.parse(req.query);
-    res.redirect(303, getSignInConfirmUrl(token));
-  },
-);
-
 emailSignIn.post(
   '/auth/magic-link/verify',
   limitVerification,
   setCallbackHeaders,
   async (req, res) => {
     noInput.parse(req.query);
-    if (!req.is('application/json')) {
-      throw new AppError(400, 'validation_failed', 'The body must be JSON.');
-    }
     const { token } = linkToken.parse(req.body);
     // Stops another site from signing a visitor into the attacker's account.
     requireSiteOrigin(req, 'Confirm sign-in on the site.');

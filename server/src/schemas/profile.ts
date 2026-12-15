@@ -56,7 +56,7 @@ const requiredProfile = z.object({
     .regex(/^(?:\+[1-9]|[0-9])[0-9]{6,14}$/),
 });
 
-export const profilePatch = z
+export const profileFields = z
   .strictObject({
     ...requiredProfile.shape,
     github: z
@@ -73,11 +73,12 @@ export const profilePatch = z
   .partial();
 
 // Only the participant can agree, so these two are not in the admins' patch.
-export const ownProfilePatch = profilePatch
+export const ownProfilePatch = profileFields
   .extend({
     termsVersion: z.literal(TERMS_VERSION).optional(),
     allergiesConsent: z.literal(true).optional(),
   })
+  .refine((patch) => Object.keys(patch).length > 0)
   .refine(
     (patch) => Boolean(patch.allergies) === Boolean(patch.allergiesConsent),
     { path: ['allergiesConsent'] },

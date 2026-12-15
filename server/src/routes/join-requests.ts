@@ -4,7 +4,6 @@ import { authenticateUser, type UserLocals } from '../lib/authenticate-user.js';
 import { db } from '../lib/db.js';
 import { sendJoinRequestEmail } from '../lib/email.js';
 import { AppError } from '../lib/errors.js';
-import { logger } from '../lib/logger.js';
 import {
   publicProfileSelect,
   serializePublicProfile,
@@ -35,17 +34,7 @@ joinRequests.post(
 
     const { joinRequest, leader, team } = await createJoinRequest(id, userId);
 
-    await sendJoinRequestEmail(
-      leader.email,
-      leader.locale,
-      team,
-      'pending',
-    ).catch(() => {
-      logger.warn(
-        { joinRequestId: joinRequest.id },
-        'Could not send join request email',
-      );
-    });
+    await sendJoinRequestEmail(leader.email, leader.locale, team, 'pending');
     return res.status(201).json({ joinRequest });
   },
 );
@@ -111,12 +100,7 @@ for (const [action, status] of [
 
       if (notification) {
         const { email, locale, team, status } = notification;
-        await sendJoinRequestEmail(email, locale, team, status).catch(() => {
-          logger.warn(
-            { joinRequestId: id },
-            'Could not send join request email',
-          );
-        });
+        await sendJoinRequestEmail(email, locale, team, status);
       }
       return res.status(204).end();
     },

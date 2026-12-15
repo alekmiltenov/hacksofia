@@ -64,7 +64,7 @@ describe('PATCH /api/me', () => {
       .get('/api/me')
       .set('Cookie', cookie)
       .expect(200, saved.body);
-    await patch({}).expect(200, saved.body);
+    await patch({}).expect(400);
   });
 
   it('returns the profile saved by each concurrent update', async () => {
@@ -259,7 +259,7 @@ describe('PATCH /api/me', () => {
         Object.keys(protectedFields).map((field) => [field, 'unknown_field']),
       ),
     });
-    await patch({}).query({ id: otherId }).expect(400);
+    await patch({ name: 'Rejected Name' }).query({ id: otherId }).expect(400);
     expect(
       await db.user.findUniqueOrThrow({ where: { id: userId } }),
     ).toMatchObject({

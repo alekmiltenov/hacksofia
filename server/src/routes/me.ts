@@ -54,16 +54,9 @@ const privateUserSelect = {
   },
 } satisfies Prisma.UserSelect;
 
-me.get('/me', async (req, res) => {
+me.get('/me', requireNoBody, async (req, res) => {
   res.set('Cache-Control', 'no-store');
   noInput.parse(req.query);
-  if (
-    req.body === undefined &&
-    (Number(req.get('Content-Length')) > 0 || req.get('Transfer-Encoding'))
-  ) {
-    throw new AppError(400, 'validation_failed', 'The body must be JSON.');
-  }
-  noInput.optional().parse(req.body);
 
   const session = await getSession(req.headers.cookie);
   const user = session
@@ -85,16 +78,14 @@ me.patch(
     const { allergiesConsent, ...profile } = ownProfilePatch.parse(req.body);
     const where = { id: res.locals.userId };
     const user = await db.$transaction(async (tx) => {
-      if (Object.keys(profile).length > 0) {
-        await tx.user.updateMany({
-          where,
-          data: {
-            ...profile,
-            ...(profile.termsVersion && { termsAcceptedAt: new Date() }),
-            ...(profile.allergies === null && { allergiesConsentAt: null }),
-          },
-        });
-      }
+      await tx.user.updateMany({
+        where,
+        data: {
+          ...profile,
+          ...(profile.termsVersion && { termsAcceptedAt: new Date() }),
+          ...(profile.allergies === null && { allergiesConsentAt: null }),
+        },
+      });
       if (allergiesConsent) {
         // The form sends the consent with every save; keep the time of the first.
         await tx.user.updateMany({
