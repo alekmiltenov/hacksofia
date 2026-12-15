@@ -57,7 +57,7 @@ Limits per IP count the visitor's address from Cloudflare's `CF-Connecting-IP` h
 ## `GET /api/health`
 
 - Access is public. Send no request body or query parameters.
-- Returns `200 OK` with `{"status":"ok"}` when PostgreSQL responds.
+- Returns `200 OK` with `{"status":"ok"}` when PostgreSQL responds. The check uses its own database connection, so it still answers when every other connection is busy. Other requests wait up to 30 seconds for a free connection. The check gives up after 5 seconds.
 - Returns `400 validation_failed` for bodies or query parameters, `413 payload_too_large`, and `503 Service Unavailable` with `{"error":"database_unavailable","message":"The database is temporarily unavailable."}` when the database check fails.
 
 ## Public profiles
