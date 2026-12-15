@@ -9,8 +9,6 @@ const TONES = ['accent', 'light', 'outline', 'success', 'warning', 'danger'];
 const CARDS = [
   { label: 'Card', props: {}, text: 'The default: a step off the page, with a quiet line.' },
   { label: 'Card shadow', props: { shadow: true }, text: 'White edge and the accent offset shadow, like the sign-up sheet.' },
-  { label: 'Card dots', props: { dots: true }, text: 'The halftone texture, for a little depth.' },
-  { label: 'Card shadow dots', props: { shadow: true, dots: true }, text: 'Both, for the one thing on the page that matters most.' },
 ];
 
 export default function SurfacesDemo({ number }) {

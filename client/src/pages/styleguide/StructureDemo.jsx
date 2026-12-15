@@ -2,10 +2,10 @@ import { useState } from 'react';
 import Badge from '../../ui/Badge.jsx';
 import Button from '../../ui/Button.jsx';
 import Card from '../../ui/Card.jsx';
+import Checkbox from '../../ui/Checkbox.jsx';
 import EmptyState from '../../ui/EmptyState.jsx';
 import PageHeader from '../../ui/PageHeader.jsx';
 import Section from '../../ui/Section.jsx';
-import Switch from '../../ui/Switch.jsx';
 import Table from '../../ui/Table.jsx';
 import Tabs from '../../ui/Tabs.jsx';
 import Demo from './Demo.jsx';
@@ -42,7 +42,7 @@ export default function StructureDemo({ number }) {
         <PageHeader titleAs="h2" title="Sponsors" actions={<Button variant="ghost" size="s">Become a sponsor →</Button>} />
       </Demo>
       <Demo label="Section" column>
-        <Section title="Join requests" eyebrow={<><b>2</b> PENDING</>} actions={<Button size="s" variant="outline">Copy invite link</Button>}>
+        <Section title="Join requests" eyebrow={<><b>2</b> PENDING</>}>
           <p className="sg-note">Section content.</p>
         </Section>
       </Demo>
@@ -76,9 +76,9 @@ function AdminTabs() {
 
   return (
     <>
-      <div className="sg-switches">
-        <Switch label="Loading" checked={isLoading} onChange={(e) => setIsLoading(e.target.checked)} />
-        <Switch label="Empty" checked={isEmpty} onChange={(e) => setIsEmpty(e.target.checked)} />
+      <div className="sg-checks">
+        <Checkbox label="Loading" checked={isLoading} onChange={(e) => setIsLoading(e.target.checked)} />
+        <Checkbox label="Empty" checked={isEmpty} onChange={(e) => setIsEmpty(e.target.checked)} />
       </div>
       <Tabs label="Admin" tabs={tabs} value={tab} onChange={setTab} />
     </>

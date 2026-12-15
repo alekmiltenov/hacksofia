@@ -5,4 +5,3 @@
   border: var(--border-2) solid var(--line-2);
 }
 .ui-card--shadow { border-color: var(--white); box-shadow: var(--shadow-xl) var(--accent-2); }
-.ui-card--dots { background: radial-gradient(circle, var(--line-1) 1.4px, transparent 1.7px) 0 0 / 10px 10px, var(--surface); }
