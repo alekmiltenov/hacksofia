@@ -46,7 +46,7 @@ describe('PATCH /api/me', () => {
         bio: null,
         avatar: null,
         allergies: null,
-        locale: 'bg',
+        locale: 'en',
         role: 'participant',
         isProfileComplete: true,
       },
