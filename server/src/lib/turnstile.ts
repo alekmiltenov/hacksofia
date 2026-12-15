@@ -7,7 +7,10 @@ const verification = z.object({
   success: z.boolean(),
   hostname: z.string().optional(),
   'error-codes': z.array(z.string()).optional(),
-  metadata: z.object({ result_with_testing_key: z.boolean() }).optional(),
+  // Only the test keys send result_with_testing_key; real keys send metadata without it
+  metadata: z
+    .object({ result_with_testing_key: z.boolean().optional() })
+    .optional(),
 });
 const serviceErrors = [
   'missing-input-secret',
