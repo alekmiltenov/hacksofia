@@ -1,4 +1,5 @@
 import { Router, type RequestHandler, type Response } from 'express';
+import type { Locale } from '../generated/prisma/client.js';
 import { getSession } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import {
@@ -49,7 +50,7 @@ invitations.post(
         const team = await lockLeaderTeam(tx, id, leaderId, 'invite people');
         // Same lock as joinTeam: a concurrent join either fails this check or cancels this invitation.
         const [invitee] = await tx.$queryRaw<
-          { teamId: string | null; email: string; locale: string }[]
+          { teamId: string | null; email: string; locale: Locale }[]
         >`SELECT "teamId", email, locale FROM "user" WHERE id = ${userId} FOR UPDATE`;
         if (!invitee) {
           throw new AppError(404, 'not_found', 'This user does not exist.');
@@ -181,7 +182,7 @@ const answerInvitation =
     await sendInvitationAnsweredEmail(
       leader.email,
       name,
-      team.name,
+      team,
       isAccepted,
       leader.locale,
     ).catch(() => {

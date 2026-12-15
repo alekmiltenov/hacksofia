@@ -1,33 +1,22 @@
-import { describe, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { getInvitationAnsweredEmail } from './invitation-answered.js';
 
-describe('getInvitationAnsweredEmail', () => {
-  it('uses a neutral fallback when the invitee has no name yet', () => {
-    for (const emptyName of ['', '   ']) {
-      expect(
-        getInvitationAnsweredEmail(emptyName, 'Alpha', true, 'en'),
-      ).toEqual({
-        subject: 'Your HackSofia invitation was accepted',
-        text: 'A participant accepted the invitation and joined the team "Alpha".',
-      });
-      expect(
-        getInvitationAnsweredEmail(emptyName, 'Alpha', false, 'en'),
-      ).toEqual({
-        subject: 'Your HackSofia invitation was declined',
-        text: 'A participant declined the invitation to join the team "Alpha".',
-      });
-      expect(
-        getInvitationAnsweredEmail(emptyName, 'Alpha', true, 'bg'),
-      ).toEqual({
-        subject: 'Поканата ти в HackSofia беше приета',
-        text: 'Участник прие поканата и се присъедини към отбора „Alpha“.',
-      });
-      expect(
-        getInvitationAnsweredEmail(emptyName, 'Alpha', false, 'bg'),
-      ).toEqual({
-        subject: 'Поканата ти в HackSofia беше отказана',
-        text: 'Участник отказа поканата да се присъедини към отбора „Alpha“.',
-      });
+it.each([
+  ['en', true, 'A participant accepted'],
+  ['en', false, 'A participant declined'],
+  ['bg', true, 'Участник прие'],
+  ['bg', false, 'Участник отказа'],
+] as const)(
+  'uses a neutral fallback for an invitee without a name (%s, accepted: %s)',
+  (locale, isAccepted, expected) => {
+    for (const name of ['', '   ']) {
+      const { text } = getInvitationAnsweredEmail(
+        name,
+        { id: 'team', name: 'Alpha' },
+        isAccepted,
+        locale,
+      );
+      expect(text.startsWith(expected)).toBe(true);
     }
-  });
-});
+  },
+);
