@@ -112,7 +112,8 @@ it('saves teams in id order while asking GitHub in creation order', async () => 
     await vi.waitFor(async () => {
       const waiting = await db.$queryRaw<unknown[]>`
         SELECT 1 FROM pg_stat_activity
-        WHERE wait_event_type = 'Lock' AND query LIKE '%"Team"%'`;
+        WHERE datname = current_database() AND wait_event_type = 'Lock'
+          AND query LIKE '%"Team"%'`;
       expect(waiting).toHaveLength(1);
     });
     await tx.team.update({ where: { id: lastId }, data: { name: 'Moved' } });

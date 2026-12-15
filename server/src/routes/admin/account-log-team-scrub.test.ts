@@ -216,6 +216,53 @@ it('keeps a gone team the log last showed with other members', async () => {
   expect(JSON.stringify(before)).toContain(handle);
 });
 
+it('scrubs a gone team whose other member an admin removed', async () => {
+  const soloId = await createTeam(`Solo ${tag}`, userId);
+  const otherId = await addOtherMember(soloId);
+  await patchTeam(soloId, { repoUrl: `https://github.com/${handle}/demo` });
+  await asAdmin(
+    'delete',
+    `/api/admin/teams/${soloId}/members/${otherId}`,
+  ).expect(204);
+  await asUser('delete', `/api/teams/${soloId}`).expect(204);
+
+  await write('delete', userId).expect(204);
+
+  expect(JSON.stringify(await findTeamLogs(soloId))).not.toContain(handle);
+});
+
+it('scrubs a gone team whose other member an admin moved away', async () => {
+  const soloId = await createTeam(`Solo ${tag}`, userId);
+  const otherId = await addOtherMember(soloId);
+  await patchTeam(soloId, { repoUrl: `https://github.com/${handle}/demo` });
+  const thirdId = randomUUID();
+  await db.user.create({
+    data: { id: thirdId, email: `${subject}-third@example.com`, name: 'T' },
+  });
+  const movedToId = await createTeam(`Moved ${tag}`, thirdId);
+  await asAdmin('post', `/api/admin/teams/${movedToId}/members`)
+    .send({ userId: otherId })
+    .expect(200);
+  await asUser('delete', `/api/teams/${soloId}`).expect(204);
+
+  await write('delete', userId).expect(204);
+
+  expect(JSON.stringify(await findTeamLogs(soloId))).not.toContain(handle);
+});
+
+it('keeps a gone team an admin added a member to after its last snapshot', async () => {
+  const soloId = await createTeam(`Solo ${tag}`, userId);
+  await patchTeam(soloId, { repoUrl: `https://github.com/${handle}/demo` });
+  await addOtherMember(soloId);
+  await asUser('delete', `/api/teams/${soloId}`).expect(204);
+  const before = await findTeamLogs(soloId);
+
+  await write('delete', userId).expect(204);
+
+  expect(await findTeamLogs(soloId)).toEqual(before);
+  expect(JSON.stringify(before)).toContain(handle);
+});
+
 async function addOtherMember(teamId: string) {
   const otherId = randomUUID();
   await db.user.create({
