@@ -12,10 +12,10 @@ import './LeaderboardPage.css';
 // The results organizers entered, in their order. Until they publish them: "coming soon".
 export default function LeaderboardPage() {
   const { t } = useTranslation();
-  const { data, error, loading } = useApi(getLeaderboard, []);
+  const { data, error, loading, reload } = useApi(getLeaderboard, []);
 
   if (loading) return <PageMessage>{t('leaderboard.loading')}</PageMessage>;
-  if (error) return <PageMessage title={t('leaderboard.loadFailed')}>{errorMessage(error.code)}</PageMessage>;
+  if (error) return <PageMessage title={t('leaderboard.loadFailed')} onRetry={reload}>{errorMessage(error.code)}</PageMessage>;
 
   return (
     <section className="section leaderboard">
