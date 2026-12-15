@@ -9,13 +9,15 @@ import Alert from '../../ui/Alert.jsx';
 import Button from '../../ui/Button.jsx';
 import ConfirmDialog from '../../ui/ConfirmDialog.jsx';
 import { useToast } from '../../ui/Toast.jsx';
+import { useTeamAction } from './useTeamAction.js';
 
 // Any member can leave. A leader alone deletes the team by leaving; with others they must hand over first.
-export default function LeaveTeam({ teamId, isLeader, isAlone }) {
+export default function LeaveTeam({ teamId, isLeader, isAlone, onFailed }) {
   const { t } = useTranslation();
   const { user, refresh } = useSession();
   const navigate = useNavigate();
   const showToast = useToast();
+  const { send, reloadAfterError } = useTeamAction(onFailed);
   const [isOpen, setIsOpen] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
@@ -41,11 +43,12 @@ export default function LeaveTeam({ teamId, isLeader, isAlone }) {
   async function leave() {
     setIsLeaving(true);
     try {
-      await leaveTeam(teamId);
+      await send(() => leaveTeam(teamId));
     } catch (caught) {
-      setError(caught);
       setIsLeaving(false);
       setIsOpen(false);
+      if (caught.code === 'leader_must_transfer') setError(caught);
+      else await reloadAfterError(caught);
       return;
     }
     // The others may also have left while the dialog was open: only the team being gone says it was deleted

@@ -10,6 +10,7 @@ import EmptyState from '../../ui/EmptyState.jsx';
 import ErrorState from '../../ui/ErrorState.jsx';
 import Spinner from '../../ui/Spinner.jsx';
 import { useToast } from '../../ui/Toast.jsx';
+import { useTeamAction } from './useTeamAction.js';
 
 // Browsers can't wait longer than this (about 24.8 days); nobody keeps the page open that long
 const MAX_TIMER_MS = 2 ** 31 - 1;
@@ -49,6 +50,7 @@ export default function Mentor({ teamId, mentor, isLeader, onPicked }) {
 function MentorPicker({ teamId, onPicked, onError, onSettled }) {
   const { t } = useTranslation();
   const showToast = useToast();
+  const { send } = useTeamAction(onPicked);
   const [options, setOptions] = useState(null); // { mentors, opensAt } once loaded
   const [loadError, setLoadError] = useState(null);
   const [chosen, setChosen] = useState(null); // the mentor in the confirm dialog
@@ -73,10 +75,12 @@ function MentorPicker({ teamId, onPicked, onError, onSettled }) {
     setIsPicking(true);
     onError(null);
     try {
-      await pickMentor(teamId, chosen.id);
+      await send(() => pickMentor(teamId, chosen.id));
       showToast(t('teamTools.mentor.picked', { name: chosen.name }), { tone: 'success' });
     } catch (caught) {
-      onError(caught);
+      // A toast for a switched account: the alert goes away with the tools when the new one isn't in this team
+      if (caught.code === 'account_changed') showToast(errorMessage(caught.code), { tone: 'error' });
+      else onError(caught);
     }
     // The dialog stays busy until the team and the list are loaded again, so no second pick goes out against old
     // spots, an old opening date, or after this pick landed (then the picker gives way to the mentor)
