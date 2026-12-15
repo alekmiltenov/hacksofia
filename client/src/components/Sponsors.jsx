@@ -37,7 +37,7 @@ export default function Sponsors() {
                   <SponsorLogo sponsor={sponsor} className="sponsors__tile-logo">
                     <b className="sponsors__tile-name font-display">{sponsor.name}</b>
                   </SponsorLogo>
-                  <small className={`font-mono sponsors__tier${['GOLD', 'ALPHA'].includes(sponsor.tier) ? ' sponsors__tier--gold' : ''}`}>{t(`sponsors.tiers.${sponsor.tier.toLowerCase()}`)}</small>
+                  <small className={`font-mono sponsors__tier${sponsor.tier === 'ALPHA' ? ' sponsors__tier--gold' : ''}`}>{t(`sponsors.tiers.${sponsor.tier.toLowerCase()}`)}</small>
                 </SponsorLink>
               ))}
             </Marquee>
@@ -62,15 +62,9 @@ export default function Sponsors() {
 
 function HeadlineSponsor({ sponsor }) {
   const { t } = useTranslation();
-  const [logoFailed, setLogoFailed] = useState(false);
-  const showLogo = sponsor.logo && !logoFailed;
   const cardRef = useRef(null);
   const stageRef = useTiltEffect({ track: cardRef });
-  const hasUrl = Boolean(sponsor.url && sponsor.url !== '#');
-  const plateClass = `headline-sponsor__plate${showLogo && sponsor.logoFills ? ' headline-sponsor__plate--filled' : ''}`;
-  const content = showLogo
-    ? <img src={sponsor.logo} alt={t('sponsors.logoAlt', { name: sponsor.name })} onError={() => setLogoFailed(true)} />
-    : <span className="font-mono">{t('sponsors.logo')}</span>;
+  const content = <SponsorLogo sponsor={sponsor}><span className="font-mono">{t('sponsors.logo')}</span></SponsorLogo>;
 
   return (
     <Card as="article" shadow ref={cardRef} className="headline-sponsor">
@@ -78,15 +72,14 @@ function HeadlineSponsor({ sponsor }) {
         <Badge stamp className="headline-sponsor__badge">{t('sponsors.headline')}</Badge>
         <div>
           <span className="headline-sponsor__name font-display">{sponsor.name.toUpperCase()}</span>
-          {sponsor.blurb && <p>{sponsor.blurb}</p>}
         </div>
       </div>
       <div ref={stageRef} className="headline-sponsor__stage">
         <span className="headline-sponsor__shadow" aria-hidden="true" />
-        {hasUrl ? (
-          <a className={plateClass} href={sponsor.url} target="_blank" rel="noreferrer" aria-label={t('sponsors.website', { name: sponsor.name })}>{content}</a>
+        {sponsor.url ? (
+          <a className="headline-sponsor__plate" href={sponsor.url} target="_blank" rel="noreferrer" aria-label={t('sponsors.website', { name: sponsor.name })}>{content}</a>
         ) : (
-          <div className={plateClass}>{content}</div>
+          <div className="headline-sponsor__plate">{content}</div>
         )}
       </div>
     </Card>

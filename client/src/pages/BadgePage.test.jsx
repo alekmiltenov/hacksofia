@@ -29,10 +29,10 @@ it("keeps the teammate avatar's own centring", () => {
 
 it("puts the person's doodle in the badge photo and on their teammates, keeping their initials for screen readers", async () => {
   const avatar = encodeDoodle(silhouetteDoodle());
-  const ana = { id: 'a', name: 'Ana Petrova', skills: ['design'], avatar, teamId: 't1' };
-  const boris = { id: 'b', name: 'Boris Kolev', skills: ['backend'], avatar, teamId: 't1' };
+  const ana = { id: 'a', name: 'Ana Petrova', skills: ['design'], avatar, lookingForTeam: false };
+  const boris = { id: 'b', name: 'Boris Kolev', skills: ['backend'], avatar, lookingForTeam: false };
   getPerson.mockResolvedValue(toPerson(ana));
-  listTeams.mockResolvedValue([toTeam({ id: 't1', name: 'Night Owls', leaderId: 'a', members: [ana, boris] })]);
+  listTeams.mockResolvedValue([toTeam({ id: 't1', name: 'Night Owls', leaderId: 'a', members: [ana, boris], project: {} })]);
   const { container } = render(<MemoryRouter initialEntries={['/hackers/a']}><Routes><Route path="/hackers/:personId" element={<BadgePage />} /></Routes></MemoryRouter>);
 
   await screen.findByRole('heading', { name: 'Ana Petrova' });
@@ -44,7 +44,7 @@ it("puts the person's doodle in the badge photo and on their teammates, keeping 
 });
 
 it('keeps the halftone initials in the badge photo without a doodle', async () => {
-  getPerson.mockResolvedValue(toPerson({ id: 'c', name: 'Vera Ivanova', skills: [], avatar: null }));
+  getPerson.mockResolvedValue(toPerson({ id: 'c', name: 'Vera Ivanova', skills: [], avatar: null, lookingForTeam: true }));
   const { container } = render(<MemoryRouter initialEntries={['/hackers/c']}><Routes><Route path="/hackers/:personId" element={<BadgePage />} /></Routes></MemoryRouter>);
 
   await screen.findByRole('heading', { name: 'Vera Ivanova' });

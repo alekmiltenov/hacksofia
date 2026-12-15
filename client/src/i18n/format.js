@@ -25,9 +25,10 @@ export function formatNumber(value, options) {
   return new Intl.NumberFormat(LOCALES[i18n.language], options).format(value);
 }
 
-/** The API sends nameBg / nameEn pairs: localized(track, 'name'). Falls back to Bulgarian. */
+/** The API sends nameBg / nameEn pairs: localized(track, 'name'). Falls back to the other language. */
 export function localized(item, field) {
-  return (i18n.language === 'en' && item[`${field}En`]) || item[`${field}Bg`];
+  const [own, other] = i18n.language === 'en' ? ['En', 'Bg'] : ['Bg', 'En'];
+  return item[`${field}${own}`] || item[`${field}${other}`];
 }
 
 /** The message for a stable backend error code: `error.code`, or one of `error.fields`. */
@@ -40,7 +41,7 @@ export function personName(person) {
   return person.name || i18n.t('common.unnamed');
 }
 
-/** A skill key from the API. The example data's free-text skills and roles are shown as they are. */
+/** A skill key from the API. */
 export function skillName(skill) {
-  return skill && i18n.t(`skills.${skill}`, skill);
+  return skill && i18n.t(`skills.${skill}`);
 }

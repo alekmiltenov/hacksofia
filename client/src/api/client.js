@@ -1,10 +1,6 @@
 // Tiny fetch wrapper. Every backend call goes through `request`.
-// The backend address comes from VITE_API_URL (see .env.example).
 
-export const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
-
-// No backend configured → the app runs on the example data in mockApi.js.
-export const USE_MOCK_DATA = API_URL === '';
+export const API_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
 
 // `code` is the backend's stable error code (`team_full`, `not_found`, …; see server/API.md); show it with errorMessage() from
 // i18n/format.js. `fields` comes with `validation_failed`: { name: 'too_short' }. `retryAfter` comes with

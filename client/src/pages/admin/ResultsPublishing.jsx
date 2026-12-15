@@ -41,7 +41,7 @@ export default function ResultsPublishing() {
   return (
     <Section title={t('admin.results.publishing')} className="admin__publishing">
       {error && (
-        <ErrorState title={t('admin.results.statusFailed')} retryLabel={t('admin.retry')} onRetry={() => setAttempt(attempt + 1)}>
+        <ErrorState title={t('admin.results.statusFailed')} retryLabel={t('common.retry')} onRetry={() => setAttempt(attempt + 1)}>
           {errorMessage(error.code)}
         </ErrorState>
       )}

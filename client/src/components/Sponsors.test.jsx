@@ -31,7 +31,12 @@ it('links a sponsor and a partner to their websites, once for the keyboard', () 
   expect(beta).toHaveAttribute('target', '_blank');
   expect(screen.getByRole('link', { name: 'Example Partner website' })).toHaveAttribute('href', 'https://partner.example.test');
   expect(screen.getAllByRole('link', { name: /Example/ })).toHaveLength(2);
-  expect(document.querySelectorAll('[inert] a')).toHaveLength(2);
+  const copyLinks = document.querySelectorAll('[aria-hidden="true"] a');
+  expect(copyLinks).toHaveLength(2);
+  copyLinks.forEach((link) => {
+    expect(link).toHaveAttribute('href');
+    expect(link).toHaveAttribute('tabindex', '-1');
+  });
 });
 
 it('shows a partner’s logo, and its name when there is none or the logo fails', () => {
