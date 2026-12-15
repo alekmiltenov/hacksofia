@@ -19,25 +19,17 @@ const mentorId = `${teamId}-mentor`;
 
 beforeEach(async () => {
   await db.mentor.create({
-    data: { id: mentorId, name: 'Hidden mentor', expertiseBg: 'Уеб' },
+    data: {
+      id: mentorId,
+      name: 'Hidden mentor',
+      expertiseBg: 'Уеб',
+      isVisible: false,
+    },
   });
   await db.team.update({ where: { id: teamId }, data: { mentorId } });
 });
 
 it('leaves a hidden mentor out of the public team list and team page', async () => {
-  const single = await request(app).get(`/api/teams/${teamId}`).expect(200);
-  expect(single.body).toMatchObject({ team: { mentor: { id: mentorId } } });
-  const list = await request(app).get('/api/teams').expect(200);
-  const { teams } = list.body as { teams: { id: string; mentor: unknown }[] };
-  expect(teams.find(({ id }) => id === teamId)?.mentor).toMatchObject({
-    id: mentorId,
-  });
-
-  await db.mentor.update({
-    where: { id: mentorId },
-    data: { isVisible: false },
-  });
-
   const hiddenSingle = await request(app)
     .get(`/api/teams/${teamId}`)
     .expect(200);
@@ -47,13 +39,22 @@ it('leaves a hidden mentor out of the public team list and team page', async () 
     hiddenList.body as { teams: { id: string; mentor: unknown }[] }
   ).teams;
   expect(hiddenTeams.find(({ id }) => id === teamId)?.mentor).toBeNull();
+
+  await db.mentor.update({
+    where: { id: mentorId },
+    data: { isVisible: true },
+  });
+
+  const single = await request(app).get(`/api/teams/${teamId}`).expect(200);
+  expect(single.body).toMatchObject({ team: { mentor: { id: mentorId } } });
+  const list = await request(app).get('/api/teams').expect(200);
+  const { teams } = list.body as { teams: { id: string; mentor: unknown }[] };
+  expect(teams.find(({ id }) => id === teamId)?.mentor).toMatchObject({
+    id: mentorId,
+  });
 });
 
 it('still shows a hidden mentor to the team in GET /api/me', async () => {
-  await db.mentor.update({
-    where: { id: mentorId },
-    data: { isVisible: false },
-  });
   const me = await request(app)
     .get('/api/me')
     .set('Cookie', await login(memberId))
@@ -64,10 +65,6 @@ it('still shows a hidden mentor to the team in GET /api/me', async () => {
 });
 
 it('shows a hidden mentor to admins, and saving another field keeps it', async () => {
-  await db.mentor.update({
-    where: { id: mentorId },
-    data: { isVisible: false },
-  });
   const list = await request(app)
     .get(teamsPath)
     .set('Cookie', adminCookie)
