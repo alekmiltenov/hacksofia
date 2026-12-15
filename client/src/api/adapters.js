@@ -1,12 +1,10 @@
-// Converts backend JSON (shapes in server/API.md) into the shapes the UI uses, and form data into request bodies.
+// Converts backend JSON (shapes in server/API.md) into the shapes the UI uses.
 // The example data in mockApi.js still uses the prototype's names (pitch, displayRole, handle, teamId, track as text),
 // so each field falls back to those. No component reads backend JSON directly.
 
 import { EVENT } from '../config.js';
 import { formatDate, formatDateRange, localized } from '../i18n/format.js';
 import i18n from '../i18n/i18n.js';
-
-const pick = (obj, ...keys) => keys.map((k) => obj?.[k]).find((v) => v !== undefined && v !== null);
 
 // `name` may be empty, and `skills`, `role` and `grade` stay as the API sends them: components translate them when they
 // render, so they follow the language switch (personName and skillName in i18n/format.js).
@@ -77,27 +75,8 @@ export function toLeaderboard(raw) {
   return { published: raw.published, results };
 }
 
-/** Registration form → POST /teams body */
-export function toRegistrationBody(form) {
-  return {
-    teamName: form.teamName,
-    captainName: form.captainName,
-    email: form.email,
-    teamSize: Number(form.teamSize),
-    ...(form.track ? { track: form.track } : {}), // only sent once tracks exist
-    lookingForMembers: Boolean(form.lookingForMembers),
-  };
-}
-
-/** POST /teams response → { team, captainId } */
-export function fromRegistrationResponse(raw) {
-  const team = toTeam(raw.team ?? raw);
-  const captainId = String(pick(raw, 'captainId', 'captain_id') ?? pick(raw.captain, 'id') ?? team.members[0]?.id ?? '');
-  return { team, captainId };
-}
-
 // Event dates are Sofia dates, wherever the visitor is.
-const MONTH_NUMBERS = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Sofia', month: 'numeric', year: 'numeric' });
+const DAY_NUMBERS = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Sofia', day: 'numeric', month: 'numeric', year: 'numeric' });
 
 /**
  * GET /settings → what the site shows about the event, in the active language.
@@ -113,7 +92,7 @@ export function toEventSettings(raw) {
   return {
     dates: datesText.toUpperCase(),
     datesText,
-    calendar: startsAt && toCalendarMonth(startsAt),
+    calendar: startsAt && toCalendar(startsAt, endsAt),
     venue: toVenue(text('location')),
     theme: (text('theme') || i18n.t('event.themeUnset')).toUpperCase(),
     themeRevealed: Boolean(raw.themeRevealed),
@@ -140,11 +119,19 @@ export function toTracks(raw) {
   return { trackNames: raw };
 }
 
-/** The month the WHEN calendar flips to: { year, month: 1–12 } */
-function toCalendarMonth(date) {
-  const parts = MONTH_NUMBERS.formatToParts(date);
+/** The month the WHEN calendar flips to (month 1–12) and which of its days are event days. */
+function toCalendar(startsAt, endsAt) {
+  const start = sofiaDay(startsAt);
+  const end = endsAt ? sofiaDay(endsAt) : start;
+  const endsLater = end.year !== start.year || end.month !== start.month;
+  const lastDay = endsLater ? new Date(start.year, start.month, 0).getDate() : end.day;
+  return { year: start.year, month: start.month, firstDay: start.day, lastDay };
+}
+
+function sofiaDay(date) {
+  const parts = DAY_NUMBERS.formatToParts(date);
   const part = (type) => Number(parts.find((p) => p.type === type).value);
-  return { year: part('year'), month: part('month') };
+  return { year: part('year'), month: part('month'), day: part('day') };
 }
 
 // The location is one line, e.g. "Venue name, street, city": the first part is the venue's name.
