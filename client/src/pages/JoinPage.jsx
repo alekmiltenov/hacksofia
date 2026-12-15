@@ -33,6 +33,11 @@ export default function JoinPage() {
     if (!state?.askFirst) navigate(pathname, { replace: true, state: { askFirst: true } });
   }, [state, pathname, navigate]);
 
+  // Whoever signs in while this page is open (another tab) may not be the person who opened the link
+  useEffect(() => {
+    if (!isLoading && !user && !error) setAskFirst(true);
+  }, [isLoading, user, error]);
+
   // Rendered instead of calling navigate(), so someone who left while it was joining stays where they went
   if (joined) return <Navigate to={`/teams/${joined.id}`} replace />;
   if (isLoading) return <PageMessage>{t('join.joining')}</PageMessage>;

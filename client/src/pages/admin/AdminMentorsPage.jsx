@@ -6,6 +6,10 @@ import AdminResource from './AdminResource.jsx';
 import NameCell from './NameCell.jsx';
 
 const OPTIONAL = ['company', 'expertiseEn', 'bioBg', 'bioEn', 'contact', 'photoUrl'];
+const MAX_NAME_LENGTH = 100; // server/API.md, admin mentors: name and company
+const MAX_EXPERTISE_LENGTH = 200;
+const MAX_BIO_LENGTH = 1000;
+const MAX_CONTACT_LENGTH = 200;
 
 export default function AdminMentorsPage() {
   const { t } = useTranslation();
@@ -47,11 +51,17 @@ function MentorFields(form) {
   const { teamCount } = form.values;
   return (
     <>
-      <TextField {...form} name="name" label={t('admin.content.name')} required />
-      <TextField {...form} name="company" label={t('admin.content.company')} />
-      <BilingualFields {...form} name="expertise" label={t('admin.mentors.expertise')} required />
-      <BilingualFields {...form} name="bio" label={t('admin.content.bio')} multiline />
-      <TextField {...form} name="contact" label={t('admin.mentors.contact')} hint={t('admin.mentors.contactHint')} />
+      <TextField {...form} name="name" label={t('admin.content.name')} maxLength={MAX_NAME_LENGTH} required />
+      <TextField {...form} name="company" label={t('admin.content.company')} maxLength={MAX_NAME_LENGTH} />
+      <BilingualFields {...form} name="expertise" label={t('admin.mentors.expertise')} maxLength={MAX_EXPERTISE_LENGTH} required />
+      <BilingualFields {...form} name="bio" label={t('admin.content.bio')} maxLength={MAX_BIO_LENGTH} multiline />
+      <TextField
+        {...form}
+        name="contact"
+        label={t('admin.mentors.contact')}
+        hint={t('admin.mentors.contactHint')}
+        maxLength={MAX_CONTACT_LENGTH}
+      />
       <ImageUrlField {...form} name="photoUrl" label={t('admin.content.photoUrl')} />
       <TextField
         {...form}

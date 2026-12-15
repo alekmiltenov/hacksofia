@@ -15,7 +15,7 @@ describe('text', () => {
   it('trims whitespace and counts length in code points', () => {
     expect(text(2, 4).parse('  🧩🧩  ')).toBe('🧩🧩');
     expect(text(1, 2).parse('🧩🧩')).toBe('🧩🧩');
-    expect(text(0).parse('   ')).toBe('');
+    expect(text(0, 10).parse('   ')).toBe('');
   });
 
   it('rejects text outside bounds, NUL, and lone surrogates', () => {
@@ -73,7 +73,7 @@ describe('one-line text', () => {
 
 describe('multilineText', () => {
   it('keeps line breaks and tabs', () => {
-    expect(multilineText(1).parse('One\r\nTwo\n\tThree')).toBe(
+    expect(multilineText(1, 100).parse('One\r\nTwo\n\tThree')).toBe(
       'One\r\nTwo\n\tThree',
     );
   });

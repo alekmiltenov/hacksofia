@@ -79,6 +79,13 @@ it('sends the link with the bot check token, then asks to check the inbox', asyn
   expect(screen.getByText(/We sent a sign-in link to ana@example.com/)).toBeInTheDocument();
 });
 
+it('links the privacy policy and the event rules at the form', () => {
+  renderTicket();
+
+  expect(screen.getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', '/privacy');
+  expect(screen.getByRole('link', { name: 'Event rules' })).toHaveAttribute('href', '/rules');
+});
+
 it('asks for the email in the language the page is in', async () => {
   await i18n.changeLanguage('bg');
   onTestFinished(() => i18n.changeLanguage('en'));
@@ -125,6 +132,16 @@ it('says registration is closed, and keeps the sign-in form, once the deadline h
   expect(await screen.findByText(CLOSED_NOTICE)).toBeInTheDocument();
   expect(screen.queryByText(HAVE_ACCOUNT)).not.toBeInTheDocument();
   expect(screen.getByRole('textbox', { name: 'Email address' })).toBeInTheDocument();
+});
+
+it.each([
+  ['2020-01-01T00:00:00.000Z', 'SIGN IN'],
+  [null, 'SIGN UP'],
+])('titles the section for a deadline of %s', async (registrationDeadline, title) => {
+  vi.mocked(getEventSettings).mockResolvedValue({ registrationDeadline });
+  renderTicket();
+
+  expect(await screen.findByRole('heading', { level: 2, name: title })).toBeInTheDocument();
 });
 
 it.each([

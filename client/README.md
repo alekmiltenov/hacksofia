@@ -46,7 +46,8 @@ Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `
   signs out on the server and refreshes. A button that acts for the signed-in person first awaits
   `checkSignedInAs(user.id)`: another tab may have switched accounts, and then it throws `account_changed` instead.
   When `error` is set and `user` is `null`, the session couldn't be read: show `components/SessionLoadError.jsx` instead
-  of asking to sign in.
+  of asking to sign in. The session is also read again whenever the tab is shown, so it can change under a page
+  that stays open (someone signs in or out in another tab, a leader accepts a request): a page must cope with that.
 - **After sign-in** people with an incomplete profile go to `/account` (`pages/AccountPage.jsx`), which says why: no team
   until the profile is complete. Its parts (`pages/account/`) are tabs on wider screens and stacked on phones: the
   profile form (rules in `profile.js`, matching `server/src/schemas/profile.ts`), the avatar editor, the inbox (pending
@@ -212,7 +213,7 @@ src/
   utils/theme.js         ← colour theme → CSS variables + hero colours
   utils/watchVisible.js  ← tells you when an element is on screen in a visible tab (hero, map, strips, tilt, slide button)
 scripts/make-dot-grid.py ← turns any photo into dotGrid.js
-public/                  ← static files served as-is: favicons, apple-touch-icon.png, email-logo.png (used by the emails)
+public/                  ← static files served as-is: favicons, apple-touch-icon.png, email-logo.png (used by the emails), og-image.png (link previews), robots.txt
 ```
 
 ## Common changes
@@ -222,6 +223,8 @@ public/                  ← static files served as-is: favicons, apple-touch-ic
 - **Event length, team size, contact email, the map's venue:** edit `EVENT` in `src/config.js`.
 - **Logo:** the nav uses `lineSmall` (bigger dots, made for ~20 px), the hero title `stack`, the footer `line`; the favicon is the HS mark.
   The `<h1>` keeps the real name as hidden text for screen readers and search engines.
+- **Link preview** (title, sentence and picture of a shared link): the tags are in `index.html`, because previews don't run the script. The picture needs an absolute address, so staging's previews show production's.
+  `public/og-image.png` is a 1200 × 630 screenshot (under 300 KB) of a throwaway HTML page: the stacked logo (`LOGOS.stack`), the dot photo (`DOT_GRID`), "2027" and the two lines in the site's fonts, #0b0b0b on #f4f4f4. Make it again if the logo or the wording changes.
 - **Colours:** `THEMES` in `config.js`. Each is `solid`, `gradient` or `mono`, and the **first one is the default**.
   `mono` is black and white only: *White on black* keeps the dark page; *Black on white* turns the whole page light. Neither flashes the hero.
   Light mode works by swapping `--black` and `--white`; every grey (`--text-2`, `--line-1`, `--surface`, …) is mixed from those two in `styles/global.css`,

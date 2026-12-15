@@ -40,6 +40,7 @@ All text fields are trimmed of surrounding whitespace, must be well-formed Unico
 | 409         | `registration_closed`            | Registration is closed for new accounts.                                                                               |
 | 409         | `request_already_pending`        | The user already has a pending join request for this team.                                                             |
 | 409         | `request_not_pending`            | The join request is no longer pending.                                                                                 |
+| 409         | `results_changed`                | The results changed since the admin loaded them, so the new order was not saved.                                       |
 | 409         | `submission_deadline_changed`    | The submission deadline changed while a manual snapshot ran; nothing was saved.                                        |
 | 409         | `submission_deadline_not_passed` | A manual snapshot was requested before the submission deadline.                                                        |
 | 409         | `submission_deadline_not_set`    | A manual snapshot was requested with no submission deadline set.                                                       |
@@ -263,7 +264,7 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 
 - Requires the same admin session as the GET endpoint and an `Origin` header exactly matching the origin of `BETTER_AUTH_URL`. Send no query parameters.
 - Send a nonempty JSON object containing any of the editable fields. Omitted fields keep their values. `null` clears any nullable field.
-- Dates accept ISO 8601 date-times with seconds and a timezone (`Z` or a numeric offset), with a UTC year from 1970 to 9999. `discordUrl` accepts an HTTPS URL or `null`. Location and theme fields accept nonempty trimmed strings or `null`; banner fields accept trimmed strings or `null`, and an empty or whitespace-only banner hides that language's banner. `themeRevealed` and `leaderboardPublished` accept booleans. `prizeEuros` accepts a whole number from 1 to 1,000,000,000, or `null` to hide the prize.
+- Dates accept ISO 8601 date-times with seconds and a timezone (`Z` or a numeric offset), with a UTC year from 1970 to 9999. `discordUrl` accepts an HTTPS URL or `null`. `locationBg` and `locationEn` accept 1–200 Unicode code points after trimming, `themeBg` and `themeEn` accept 1–100, and `bannerBg` and `bannerEn` accept 0–300, or `null`. An empty or whitespace-only banner hides that language's banner. Longer text returns `400 validation_failed` with `fields` set to `too_long` for that field. `themeRevealed` and `leaderboardPublished` accept booleans. `prizeEuros` accepts a whole number from 1 to 1,000,000,000, or `null` to hide the prize.
 - `endsAt` cannot be before `startsAt` (the same moment is allowed). The check uses the settings as they would be saved, so it also applies when only one of the two dates is sent. A change that breaks it returns `400 validation_failed` with `fields: {"endsAt":"before_start"}` and saves nothing.
 - Returns `200 OK` with the updated `{"settings":{...}}` in the same shape as the admin GET and `Cache-Control: no-store`. The update and its `settings.update` audit entry commit together. The first update has a `null` before snapshot when the singleton is absent.
 - Errors include `400 validation_failed` for invalid, empty, or unknown input, `401 not_logged_in` for an invalid or missing session, `403 forbidden` for participants or a missing or mismatched origin, `413 payload_too_large`, and `500 internal_error`.
@@ -521,13 +522,24 @@ All `/api/admin/admins` endpoints require a valid database-backed session cookie
 
 All endpoints require an admin or master admin session cookie and reject query parameters. The `:id` path parameter accepts ASCII letters, digits, hyphens, and underscores. Writes require the configured site origin in the `Origin` header and commit with an admin log entry (`mentor.create`, `mentor.update`, or `mentor.delete`). Responses set `Cache-Control: no-store`. Common errors are `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `413 payload_too_large`, and `500 internal_error`.
 
+| Field         | Rules                                                                           |
+| ------------- | ------------------------------------------------------------------------------- |
+| `name`        | Required on create. 2–100 Unicode code points after trimming.                   |
+| `company`     | Optional. 1–100 Unicode code points after trimming, or `null`.                  |
+| `expertiseBg` | Required on create. 1–200 Unicode code points after trimming.                   |
+| `expertiseEn` | Optional. 1–200 Unicode code points after trimming, or `null`.                  |
+| `bioBg`       | Optional. 1–1,000 Unicode code points after trimming, or `null`.                |
+| `bioEn`       | Optional. 1–1,000 Unicode code points after trimming, or `null`.                |
+| `contact`     | Optional. 1–200 Unicode code points after trimming, or `null`.                  |
+| `photoUrl`    | Optional. Valid `https://` URL, up to 500 characters after trimming, or `null`. |
+
 ### `GET /api/admin/mentors`
 
 - Send no request body. Returns `200 OK` with `{"mentors":[...]}`, including hidden mentors, ordered by name and ID. Each entry contains all mentor fields below plus `id` and `teamCount`, the number of assigned teams.
 
 ### `POST /api/admin/mentors`
 
-- Send a JSON object with required `name` and `expertiseBg` as nonempty trimmed strings. Optional `company`, `expertiseEn`, `bioBg`, `bioEn`, and `contact` accept nonempty trimmed strings or `null`. Optional `photoUrl` accepts an HTTPS URL or `null`. Omitted nullable fields default to `null`.
+- Send a JSON object with required `name` and `expertiseBg`. The text fields and their lengths are in the table above. Optional `photoUrl` accepts an HTTPS URL or `null`. Omitted nullable fields default to `null`.
 - `maxTeams` accepts an integer from 1 to 2,147,483,647 and defaults to 1. `isVisible` accepts a boolean and defaults to `true`.
 - Returns `201 Created` with `{"mentor":{...}}`, containing the stored fields and `id`.
 

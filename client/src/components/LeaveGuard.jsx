@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import ConfirmDialog from '../ui/ConfirmDialog.jsx';
 
 // While `isBlocking`, asks before the page is left: the browser's own prompt when the tab is closed or reloaded,
@@ -7,22 +8,21 @@ import ConfirmDialog from '../ui/ConfirmDialog.jsx';
 // navigation blocker, so link clicks are caught before the router sees them. The browser's Back button isn't caught.
 export default function LeaveGuard({ isBlocking, children }) {
   const { t } = useTranslation();
-  const [link, setLink] = useState(null); // the link that was clicked, while asking
-  const isLeavingRef = useRef(false);
+  const navigate = useNavigate();
+  const [destination, setDestination] = useState(null); // where the clicked link leads, while asking
 
   useEffect(() => {
     if (!isBlocking) return undefined;
     function warnBeforeUnload(event) {
-      if (isLeavingRef.current) return;
       event.preventDefault();
       event.returnValue = ''; // older browsers only show the prompt with this set
     }
     function askBeforeFollowing(event) {
-      const clicked = event.target.closest?.('a[href]');
-      if (isLeavingRef.current || !clicked || !leavesPage(event, clicked)) return;
+      const link = event.target.closest?.('a[href]');
+      if (!link || !leavesPage(event, link)) return;
+      // The router's <Link> doesn't follow a prevented click. The click itself goes on, so the menu still closes.
       event.preventDefault();
-      event.stopPropagation(); // the router's <Link> handles clicks after this capture listener
-      setLink(clicked);
+      setDestination(`${link.pathname}${link.search}${link.hash}`);
     }
     window.addEventListener('beforeunload', warnBeforeUnload);
     document.addEventListener('click', askBeforeFollowing, true);
@@ -33,19 +33,18 @@ export default function LeaveGuard({ isBlocking, children }) {
   }, [isBlocking]);
 
   function leave() {
-    isLeavingRef.current = true;
-    setLink(null);
-    link.click(); // the same link again, now let through, so the router or the browser follows it as usual
+    setDestination(null);
+    navigate(destination);
   }
 
   return (
     <ConfirmDialog
-      open={link !== null}
+      open={destination !== null}
       title={t('leaveGuard.title')}
       confirmLabel={t('leaveGuard.confirm')}
       cancelLabel={t('leaveGuard.cancel')}
       onConfirm={leave}
-      onCancel={() => setLink(null)}
+      onCancel={() => setDestination(null)}
     >
       {children}
     </ConfirmDialog>
