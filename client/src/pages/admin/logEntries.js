@@ -6,11 +6,11 @@ import i18n from '../../i18n/i18n.js';
 const API_DATE = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/;
 // What the server puts in place of every value it erases when an account is deleted
 const DELETED = '[deleted]';
-// One row of settings, one leaderboard: they need no name
 // What the server puts in place of free text (allergies, a result's note): it can name people, so only
 // whether it was set, changed or emptied (null) is logged
 const TEXT = '[text]';
 const CHANGED_TEXT = '[changed text]';
+// One row of settings, one leaderboard: they need no name
 export const SINGLE_TARGETS = ['settings', 'leaderboard'];
 
 /** A change the server made by itself (the timed repo snapshot), with no account behind it. */

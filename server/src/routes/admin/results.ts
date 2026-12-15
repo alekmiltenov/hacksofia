@@ -35,7 +35,7 @@ adminResults.post(
         targetType: 'result',
         targetId: created.id,
         before: null,
-        after: { ...created, note: hideText(null, created.note).after },
+        after: { ...created, note: hideText(created.note) },
       });
       return created;
     });
@@ -96,14 +96,13 @@ adminResults.patch(
       }
       const before = await lockResult(tx, id);
       const after = await tx.result.update({ where: { id }, data: patch });
-      const note = hideText(before.note, after.note);
       await writeAdminLog(tx, {
         adminId: res.locals.adminId,
         action: 'result.update',
         targetType: 'result',
         targetId: id,
-        before: { ...before, note: note.before },
-        after: { ...after, note: note.after },
+        before: { ...before, note: hideText(before.note) },
+        after: { ...after, note: hideText(after.note, before.note) },
       });
       return after;
     });
@@ -125,7 +124,7 @@ adminResults.delete(
         action: 'result.delete',
         targetType: 'result',
         targetId: id,
-        before: { ...before, note: hideText(before.note, null).before },
+        before: { ...before, note: hideText(before.note) },
         after: null,
       });
     });

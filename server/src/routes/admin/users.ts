@@ -128,9 +128,8 @@ async function updateUser(
   const before = Object.fromEntries(fields.map((key) => [key, previous[key]]));
   const after = Object.fromEntries(fields.map((key) => [key, updated[key]]));
   if ('allergies' in before) {
-    const text = hideText(previous.allergies, updated.allergies);
-    before.allergies = text.before;
-    after.allergies = text.after;
+    before.allergies = hideText(previous.allergies);
+    after.allergies = hideText(updated.allergies, previous.allergies);
   }
   await writeAdminLog(tx, {
     adminId,

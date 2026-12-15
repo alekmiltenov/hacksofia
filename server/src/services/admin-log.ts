@@ -27,16 +27,10 @@ export async function writeAdminLog(
 }
 
 // Free text (allergies, a result's note) can name people, so the log only says
-// that it was set, changed (the markers differ although both sides have text)
-// or emptied (null).
-export function hideText(
-  before: string | null,
-  after: string | null,
-): { before: string | null; after: string | null } {
-  return {
-    before: before ? TEXT : null,
-    after: !after ? null : before && after !== before ? CHANGED_TEXT : TEXT,
-  };
+// whether there is one and, given the previous one, whether it changed.
+export function hideText(text: string | null, previous = text) {
+  if (!text) return null;
+  return previous && previous !== text ? CHANGED_TEXT : TEXT;
 }
 
 // A deleted account's profile values must go, but the audit trail stays. Only

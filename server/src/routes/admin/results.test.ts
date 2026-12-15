@@ -225,25 +225,31 @@ it('logs that a note was set, changed or emptied, never what it says', async () 
     .agent(app)
     .set('Cookie', adminCookie)
     .set('Origin', authOrigin);
-  const result = await db.result.create({ data: { teamId, order: 1 } });
+  const created = await admin
+    .post(path)
+    .send({ teamId, order: 1, note: 'Built by Ana' })
+    .expect(201);
+  const { result } = created.body as { result: { id: string } };
+  const resultPath = `${path}/${result.id}`;
   const note = (text: string | null) =>
-    admin.patch(`${path}/${result.id}`).send({ note: text }).expect(200);
-  await note('Built by Ana');
+    admin.patch(resultPath).send({ note: text }).expect(200);
   await note('Built by Ana');
   await note('Built by Ana and Boris');
   await note(null);
-  await admin.delete(`${path}/${result.id}`).expect(204);
+  await note('Built by Ana');
+  await admin.delete(resultPath).expect(204);
 
   const logs = await db.adminLog.findMany({
     where: { adminId },
     orderBy: { createdAt: 'asc' },
   });
   expect(logs.map(({ before, after }) => [before, after])).toMatchObject([
-    [{ note: null }, { note: '[text]' }],
+    [null, { note: '[text]' }],
     [{ note: '[text]' }, { note: '[text]' }],
     [{ note: '[text]' }, { note: '[changed text]' }],
     [{ note: '[text]' }, { note: null }],
-    [{ note: null }, null],
+    [{ note: null }, { note: '[text]' }],
+    [{ note: '[text]' }, null],
   ]);
   expect(JSON.stringify(logs)).not.toMatch(/Ana|Boris/);
 });
