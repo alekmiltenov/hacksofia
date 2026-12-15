@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useLocation, useParams } from 'react-router-dom';
 import { joinWithInviteLink } from '../api/hackathonApi.js';
 import SessionLoadError from '../components/SessionLoadError.jsx';
 import { useSession } from '../hooks/useSession.jsx';
@@ -15,32 +15,20 @@ import './JoinPage.css';
 // An unknown or reset token is not_found; a malformed one is validation_failed. For the visitor both are a dead link.
 const DEAD_LINK_CODES = ['not_found', 'validation_failed'];
 
-// /join/:token, a team's invite link. A signed-in teamless participant with a complete profile who opens it joins at
-// once and lands on the team page. Signed-out visitors sign in first and are brought back here (utils/afterSignIn.js),
-// and then press Join: whoever signs in next in this browser may not be the person who opened the link.
-// Someone with an incomplete profile is sent to complete it first; saving it brings them back here the same way.
-// Only the first try joins by itself. Once it failed, or on coming Back to this history entry later, it takes a press.
+// /join/:token, a team's invite link. Opening it sends nothing: a signed-in teamless participant with a complete profile
+// sees which account joins and presses JOIN THE TEAM, and lands on the team page. No approval by the leader is needed.
+// Signed-out visitors sign in first and are brought back here (utils/afterSignIn.js), and someone with an incomplete
+// profile is sent to complete it first; saving it brings them back here the same way.
 export default function JoinPage() {
   const { t } = useTranslation();
   const { token } = useParams();
-  const navigate = useNavigate();
-  const { pathname, state } = useLocation();
+  const { pathname } = useLocation();
   const { user, isLoading, error } = useSession();
-  const [askFirst, setAskFirst] = useState(Boolean(state?.askFirst)); // how this entry was when the page opened
   const [joined, setJoined] = useState(null);
-
-  useEffect(() => {
-    if (!state?.askFirst) navigate(pathname, { replace: true, state: { askFirst: true } });
-  }, [state, pathname, navigate]);
-
-  // Whoever signs in or completes a profile while this page is open (another tab) may not be the person who opened the link
-  useEffect(() => {
-    if (!isLoading && !user?.isProfileComplete) setAskFirst(true);
-  }, [isLoading, user]);
 
   // Rendered instead of calling navigate(), so someone who left while it was joining stays where they went
   if (joined) return <Navigate to={`/teams/${joined.id}`} replace />;
-  if (isLoading) return <PageMessage>{t('join.joining')}</PageMessage>;
+  if (isLoading) return <PageMessage>{t('join.loading')}</PageMessage>;
   if (!user && error) return <SessionLoadError />;
   if (!user) {
     return (
@@ -58,22 +46,14 @@ export default function JoinPage() {
       </section>
     );
   }
-  return <JoinTeam key={token} token={token} askFirst={askFirst} onJoined={setJoined} onFailed={() => setAskFirst(true)} />;
+  return <JoinTeam key={token} token={token} onJoined={setJoined} />;
 }
 
-function JoinTeam({ token, askFirst, onJoined, onFailed }) {
+function JoinTeam({ token, onJoined }) {
   const { t } = useTranslation();
   const { user, team, refresh } = useSession();
   const [isJoining, setJoining] = useState(false);
   const [error, setError] = useState(null);
-  const hasStarted = useRef(false);
-
-  // Opened while signed in: join at once. Effects run twice in development (StrictMode): join once.
-  useEffect(() => {
-    if (askFirst || hasStarted.current) return;
-    hasStarted.current = true;
-    join();
-  }, []);
 
   async function join() {
     setJoining(true);
@@ -88,7 +68,6 @@ function JoinTeam({ token, askFirst, onJoined, onFailed }) {
         await refresh(); // already_in_team needs the current team
         setError(caught);
       }
-      onFailed();
       setJoining(false);
     }
   }
@@ -110,7 +89,6 @@ function JoinTeam({ token, askFirst, onJoined, onFailed }) {
       </section>
     );
   }
-  if (!askFirst) return <PageMessage>{t('join.joining')}</PageMessage>;
   return (
     <section className="container section">
       <PageHeader

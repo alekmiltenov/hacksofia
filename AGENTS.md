@@ -191,7 +191,7 @@ Mentors, judges and sponsors have **no accounts**: they're lists admins manage.
 
 1. **Join request:** a teamless participant asks to join. The leader accepts or declines; the participant can cancel while pending. One pending request per participant per team.
 2. **Invitation:** the leader invites a specific teamless participant. They accept or decline; the leader can cancel while pending.
-3. **Invite link:** each team has a secret invite token. A logged-in teamless participant who uses it joins at once. The leader can reset it, which invalidates the old one.
+3. **Invite link:** each team has a secret invite token. A logged-in teamless participant who uses it joins without the leader's approval, but the page first asks "Join the team as …?" and joins only on the button. The leader can reset it, which invalidates the old one.
 
 **Rules for all three**
 

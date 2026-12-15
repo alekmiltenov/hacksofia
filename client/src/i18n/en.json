@@ -383,7 +383,7 @@
     },
     "inviteLink": {
       "title": "Invite link",
-      "text": "Any participant without a team who opens this link joins at once. Share it only with people you want on the team.",
+      "text": "Any participant without a team can join with this link, without your approval. Share it only with people you want on the team.",
       "label": "Your team’s link",
       "copy": "COPY LINK",
       "copied": "Link copied.",
@@ -1250,7 +1250,7 @@
   },
   "join": {
     "eyebrow": "TEAM INVITATION",
-    "joining": "Adding you to the team…",
+    "loading": "Loading the invitation…",
     "signInTitle": "Sign in first",
     "signInText": "You opened a team invite link. Sign in or sign up and we’ll bring you back here to join.",
     "signIn": "SIGN IN",

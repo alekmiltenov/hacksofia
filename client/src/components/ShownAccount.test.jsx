@@ -139,13 +139,11 @@ it('asks for a team once for the person who pressed, and not for the one signed 
 });
 
 it('joins with an invite link only after naming the account signed in now', async () => {
-  // Another tab switches right after this one read who is signed in, so the join it sends by itself is refused
-  vi.mocked(fetch).mockImplementationOnce(async (...request) => {
-    const me = await answer(...request);
-    signedIn = BORIS;
-    return me;
-  });
   open('/join/tok-1');
+  await screen.findByText('Join the team as ana@example.test?');
+  signedIn = BORIS; // another tab switches while this page asks
+
+  await press('JOIN THE TEAM');
 
   expect(await screen.findByText('Join the team as boris@example.test?')).toBeInTheDocument();
   expect(await screen.findByText(message())).toBeInTheDocument();
@@ -198,13 +196,12 @@ it.each([
   expect(screen.queryByLabelText(label)).not.toBeInTheDocument();
 });
 
-it('asks to sign in when the other tab signed out just before an invite link joins by itself', async () => {
-  vi.mocked(fetch).mockImplementationOnce(async (...request) => {
-    const me = await answer(...request);
-    signedIn = null;
-    return me;
-  });
+it('asks to sign in when the other tab signed out before an invite link was joined', async () => {
   open('/join/tok-1');
+  await screen.findByText('Join the team as ana@example.test?');
+  signedIn = null;
+
+  await press('JOIN THE TEAM');
 
   expect(await screen.findByRole('heading', { level: 1, name: 'Sign in first' })).toBeInTheDocument();
   expect(screen.getByText(message())).toBeInTheDocument();

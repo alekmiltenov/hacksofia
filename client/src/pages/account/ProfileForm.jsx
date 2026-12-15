@@ -132,7 +132,7 @@ export default function ProfileForm({ user, form, onChange }) {
 
   // A completed profile brings someone who came for an invite link back to it, to press Join. Rendered instead of calling
   // navigate(), so someone who left while it was saving stays where they went. An unsaved avatar drawing stays a draft.
-  if (returnPath) return <Navigate to={returnPath} replace state={{ askFirst: true }} />;
+  if (returnPath) return <Navigate to={returnPath} replace />;
   return (
     <form ref={formRef} className="account-profile" noValidate onSubmit={save} aria-label={t('account.profile.label')}>
       {errorList.length > 0 && <FormError tabIndex={-1} role={hasInvalidField ? undefined : null} title={t('account.profile.fixFields', { count: errorList.length })} errors={errorList} />}

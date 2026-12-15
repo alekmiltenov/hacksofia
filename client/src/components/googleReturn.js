@@ -26,7 +26,7 @@ export function useProfileStepAfterGoogle({ user, isLoading }) {
     setGooglePending(false);
     if (!user) return;
     const returnPath = takeAfterSignIn();
-    if (returnPath) navigate(returnPath, { state: { askFirst: true } });
+    if (returnPath) navigate(returnPath);
     else if (!user.isProfileComplete) navigate('/account');
   }, [isLoading, user, navigate]);
 }
