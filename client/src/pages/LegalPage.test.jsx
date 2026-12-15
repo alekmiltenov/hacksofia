@@ -15,10 +15,10 @@ async function renderPage(kind, language) {
 }
 
 it.each([
-  ['privacy', 'en', 'Privacy policy', /being prepared/, 'Version of 15 December 2026'],
-  ['rules', 'en', 'Event rules', /being prepared/, 'Version of 15 December 2026'],
-  ['privacy', 'bg', 'Политика за поверителност', /се подготвя/, 'Версия от 15 декември 2026 г.'],
-  ['rules', 'bg', 'Правила на събитието', /се подготвя/, 'Версия от 15 декември 2026 г.'],
+  ['privacy', 'en', 'Privacy policy', /still writing/, 'Version of 15 December 2026'],
+  ['rules', 'en', 'Event rules', /still writing/, 'Version of 15 December 2026'],
+  ['privacy', 'bg', 'Политика за поверителност', /Още пишем/, 'Версия от 15 декември 2026 г.'],
+  ['rules', 'bg', 'Правила на събитието', /Още пишем/, 'Версия от 15 декември 2026 г.'],
 ])('shows the %s page in %s with its version and a way to ask questions', async (kind, language, title, text, version) => {
   await renderPage(kind, language);
 

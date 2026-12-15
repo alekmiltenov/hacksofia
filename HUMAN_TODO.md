@@ -41,7 +41,7 @@ Full step-by-step commands and env vars are in `README.md` (Deploy section) and 
 
 Because HackSofia is in Bulgaria (EU) and accepts high-school students (grades 8–12, ages ~14–18), these must be reviewed by a human and published on the frontend before registration opens:
 
-- [ ] **Privacy Policy (BG + EN):** Tracked in [issue #369](https://github.com/alekmiltenov/hacksofia/issues/369). The page `/privacy` exists; put the approved text in `client/src/pages/legal/PrivacyBg.jsx` and `PrivacyEn.jsx` (plain `<h2>`, `<p>`, `<ul>`, `<table>`, `<a>`; the files now hold a placeholder). Explain what data is collected (section 6 of `AGENTS.md`: name, email, phone, school, grade, skills, T-shirt size, food allergies, optional GitHub/bio), why it's collected, how long it's kept, who the data controller is, how to delete an account (`DELETE /api/me`), and list the third-party processors:
+- [ ] **Privacy Policy (BG + EN):** Tracked in [issue #369](https://github.com/alekmiltenov/hacksofia/issues/369). The page `/privacy` exists; put the approved text in `client/src/pages/legal/PrivacyBg.jsx` and `PrivacyEn.jsx` (plain `<h2>`, `<h3>`, `<p>`, `<ul>`, `<ol>`, `<table>`, `<a>`; the files now hold a placeholder). Explain what data is collected (section 6 of `AGENTS.md`: name, email, phone, school, grade, skills, T-shirt size, food allergies, optional GitHub/bio), why it's collected, how long it's kept, who the data controller is, how to delete an account (`DELETE /api/me`), and list the third-party processors:
   - Render (Frankfurt, EU — hosting & Postgres)
   - Cloudflare (DNS, DDoS protection, Turnstile bot check)
   - Resend (transactional emails)
@@ -52,7 +52,7 @@ Because HackSofia is in Bulgaria (EU) and accepts high-school students (grades 8
   - Under Bulgaria's Personal Data Protection Act (ЗЗЛД, art. 25в), the digital age of consent is **14** — confirm whether any 8th graders could be 13 at registration time (if so, parental consent is required for online signup).
   - For **in-person attendance** by minors (under 18), prepare the physical/signed parental consent declaration required by the venue / organizers.
 - [ ] **Organizer contact details:** The contact email is already in the site footer. Add the organizer / legal entity name to the footer and the Privacy Policy.
-- [ ] **Ask everybody to agree to the final texts:** When the final Privacy Policy and Event Rules go live, or either changes in an important way later, set `TERMS_VERSION` in `server/src/schemas/profile.ts` to that date.
+- [ ] **Consent checkbox on signup/profile form (frontend):** Tracked in [issue #334](https://github.com/alekmiltenov/hacksofia/issues/334). Require participants to confirm they have read the Privacy Policy and Event Rules before completing registration.
 - [ ] **Data retention cleanup after the event:** Set a reminder after HackSofia 2027 ends to delete/anonymize personal data (phone numbers, allergies, emails) you no longer have a legal basis to keep.
 
 ---

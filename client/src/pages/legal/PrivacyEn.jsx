@@ -4,7 +4,7 @@ import { EVENT } from '../../config.js';
 export default function PrivacyEn() {
   return (
     <p>
-      This text is being prepared and will be here before sign-ups open. Questions until then: <a href={`mailto:${EVENT.contactEmail}`}>{EVENT.contactEmail}</a>.
+      We’re still writing this text. Questions until it’s here: <a href={`mailto:${EVENT.contactEmail}`}>{EVENT.contactEmail}</a>.
     </p>
   );
 }

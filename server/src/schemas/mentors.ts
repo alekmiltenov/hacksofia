@@ -1,18 +1,14 @@
 import { z } from 'zod';
 import { httpsUrl, multilineText, text } from './fields.js';
 
-const requiredText = text(1);
-const optionalText = requiredText.nullish();
-const optionalParagraph = multilineText(1).nullish();
-
 export const mentorWrite = z.strictObject({
-  name: requiredText,
-  company: optionalText,
-  expertiseBg: requiredText,
-  expertiseEn: optionalText,
-  bioBg: optionalParagraph,
-  bioEn: optionalParagraph,
-  contact: optionalText,
+  name: text(2, 100),
+  company: text(1, 100).nullish(),
+  expertiseBg: text(1, 200),
+  expertiseEn: text(1, 200).nullish(),
+  bioBg: multilineText(1, 1000).nullish(),
+  bioEn: multilineText(1, 1000).nullish(),
+  contact: text(1, 200).nullish(),
   photoUrl: httpsUrl.nullish(),
   maxTeams: z.int32().min(1).optional(),
   isVisible: z.boolean().optional(),
