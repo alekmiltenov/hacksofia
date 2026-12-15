@@ -24,6 +24,9 @@ describe('auth schema', () => {
       tshirtSize: null,
       allergies: null,
       phone: null,
+      termsVersion: null,
+      termsAcceptedAt: null,
+      allergiesConsentAt: null,
       locale: 'en',
       role: 'participant',
     });

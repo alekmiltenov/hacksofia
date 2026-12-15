@@ -10,13 +10,13 @@ import ErrorState from '../../ui/ErrorState.jsx';
 import Spinner from '../../ui/Spinner.jsx';
 import { useToast } from '../../ui/Toast.jsx';
 import PersonLine from './PersonLine.jsx';
-import { useTeamAction } from './useTeamAction.js';
+import { useReloadAfterError } from './useReloadAfterError.js';
 
 // The leader accepts or declines pending join requests (GET /api/teams/:id/join-requests).
 export default function JoinRequests({ teamId, onChange }) {
   const { t } = useTranslation();
   const showToast = useToast();
-  const { send, reloadAfterError } = useTeamAction(onChange);
+  const reloadAfterError = useReloadAfterError(onChange);
   const { data: requests, error, loading, reload } = useApi(() => listJoinRequests(teamId), [teamId]);
   const [busy, setBusy] = useState(null); // { id, choice } of the answer being sent
   const rootRef = useRef(null);
@@ -28,7 +28,7 @@ export default function JoinRequests({ teamId, onChange }) {
     markRemoving(button);
     setBusy({ id: item.id, choice });
     try {
-      await send(() => answerJoinRequest(item.id, choice));
+      await answerJoinRequest(item.id, choice);
       showToast(t(`teamTools.requests.${choice}Done`, { name: personName(item.user) }), { tone: 'success' });
       if (choice === 'accept') await onChange();
     } catch (caught) {

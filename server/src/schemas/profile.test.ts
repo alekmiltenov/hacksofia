@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { isProfileComplete } from './profile.js';
+import { isProfileComplete, TERMS_VERSION } from './profile.js';
 
 const profile = {
   name: 'Participant Name',
@@ -7,6 +7,7 @@ const profile = {
   grade: '10',
   skills: ['backend'],
   tshirtSize: 'M',
+  termsVersion: TERMS_VERSION,
   phone: '+359888888888',
 };
 
@@ -21,6 +22,8 @@ it.each([
   ['skills', { skills: [] }],
   ['tshirtSize', { tshirtSize: 'XXXL' }],
   ['phone', { phone: null }],
+  ['termsVersion', { termsVersion: null }],
+  ['termsVersion', { termsVersion: '2026-01-01' }],
 ] satisfies [string, Partial<Parameters<typeof isProfileComplete>[0]>][])(
   'rejects a saved profile with missing or invalid %s',
   (_field, invalid) => {

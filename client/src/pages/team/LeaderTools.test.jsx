@@ -245,7 +245,7 @@ it('resets the invite link after asking, and loads the new one', async () => {
   await user.click(await screen.findByRole('button', { name: 'RESET LINK' }));
   await user.click(confirm('RESET'));
   expect(resetInviteLink).toHaveBeenCalledWith('t1');
-  await vi.waitFor(() => expect(getMe).toHaveBeenCalledTimes(3)); // on load, before the reset, and again for the new link
+  await vi.waitFor(() => expect(getMe).toHaveBeenCalledTimes(2)); // on load, and again for the new link
 });
 
 it('keeps the mentors unpickable until selection opens', async () => {
@@ -374,7 +374,7 @@ it('deletes the team after asking, and drops it from the session even when the r
   expect(deleteTeam).toHaveBeenCalledWith('t1');
   await waitFor(() => expect(screen.getByRole('heading', { name: 'All teams' })).toHaveFocus());
   expect(screen.getByText('My team: none')).toBeInTheDocument();
-  await vi.waitFor(() => expect(getMe).toHaveBeenCalledTimes(3));
+  await vi.waitFor(() => expect(getMe).toHaveBeenCalledTimes(2));
   expect(screen.getByText('My team: none')).toBeInTheDocument();
 });
 
@@ -457,48 +457,6 @@ it.each([
   await vi.waitFor(() => expect(heading('Join requests')).not.toBeInTheDocument());
   expect(heading('Invite people')).not.toBeInTheDocument();
   expect(screen.getByText(errorMessage(code))).toBeInTheDocument();
-});
-
-it.each([
-  ['save the project', updateTeam, async (user) => {
-    await user.type(screen.getByLabelText('Project title'), 'Bus tracker');
-    await click(user, 'SAVE PROJECT');
-  }],
-  ['save the settings', updateTeam, async (user) => {
-    await user.type(screen.getByLabelText('Team name'), 'X');
-    await click(user, 'SAVE SETTINGS');
-  }],
-  ['remove a member', removeMember, (user) => clickAndConfirm(user, 'Remove Mo from the team', 'REMOVE')],
-  ['reset the invite link', resetInviteLink, (user) => clickAndConfirm(user, 'RESET LINK', 'RESET')],
-  ['accept a join request', answerJoinRequest, (user) => click(user, 'ACCEPT')],
-  ['invite someone', invite, inviteFea],
-  ['cancel an invitation', cancelInvitation, (user) => click(user, 'CANCEL INVITATION')],
-  ['pick a mentor', pickMentor, (user) => clickAndConfirm(user, 'Pick Vera as the mentor', 'PICK')],
-  ['leave', leaveTeam, (user) => clickAndConfirm(user, 'LEAVE TEAM', 'LEAVE')],
-  ['delete the team', deleteTeam, (user) => clickAndConfirm(user, 'DELETE TEAM', 'DELETE')],
-])('doesn’t %s for an account that signed in from another tab, and says so', async (_, call, act) => {
-  const user = userEvent.setup();
-  await renderWithPeople();
-  vi.mocked(getMe).mockResolvedValue({ ...signedIn('someone'), team: null });
-  await act(user);
-
-  expect(await screen.findByText(i18n.t('errors.account_changed'))).toBeInTheDocument();
-  expect(call).not.toHaveBeenCalled();
-  expect(heading('Project')).not.toBeInTheDocument();
-});
-
-it('gives a teammate who signs in from another tab an empty project form, not what the first one typed', async () => {
-  const user = userEvent.setup();
-  renderTools(signedIn('leader'));
-  await user.type(await screen.findByLabelText('Project title'), 'Bus tracker');
-  vi.mocked(getMe).mockResolvedValue(signedIn('member'));
-  await click(user, 'SAVE PROJECT');
-  expect(await screen.findByText(i18n.t('errors.account_changed'))).toBeInTheDocument();
-
-  expect(screen.getByLabelText('Project title')).toHaveValue('');
-  await click(user, 'SAVE PROJECT');
-  expect(await screen.findByText('Nothing changed, so there was nothing to save.')).toBeInTheDocument();
-  expect(updateTeam).not.toHaveBeenCalled();
 });
 
 it.each([

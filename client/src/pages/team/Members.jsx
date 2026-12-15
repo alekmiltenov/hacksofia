@@ -8,13 +8,13 @@ import ConfirmDialog from '../../ui/ConfirmDialog.jsx';
 import EmptyState from '../../ui/EmptyState.jsx';
 import { useToast } from '../../ui/Toast.jsx';
 import PersonLine from './PersonLine.jsx';
-import { useTeamAction } from './useTeamAction.js';
+import { useReloadAfterError } from './useReloadAfterError.js';
 
 // The leader removes members or hands the team over to one of them. Neither can be undone by the leader, so both ask first.
 export default function Members({ team, onChange }) {
   const { t } = useTranslation();
   const showToast = useToast();
-  const { send, reloadAfterError } = useTeamAction(onChange);
+  const reloadAfterError = useReloadAfterError(onChange);
   const [pending, setPending] = useState(null); // { action: 'remove' | 'handOver', member } while the dialog is open
   const [isBusy, setIsBusy] = useState(false);
   const others = team.members.filter((member) => !member.isLeader);
@@ -26,11 +26,11 @@ export default function Members({ team, onChange }) {
     setIsBusy(true);
     let failure = null;
     try {
-      await send(() => (action === 'remove' ? removeMember(team.id, member.id) : handOver(team.id, member.id)));
+      await (action === 'remove' ? removeMember(team.id, member.id) : handOver(team.id, member.id));
     } catch (caught) {
       failure = caught;
     }
-    // Closed before the reload, so focus is back on the row's button, or kept by TeamTools if the reload removes it
+    // Closed before the reload, so focus is back on the row's button when the row goes away
     setIsBusy(false);
     setPending(null);
     if (failure) {

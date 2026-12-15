@@ -33,6 +33,13 @@ describe('Toast', () => {
     expect(region).toHaveTextContent('Profile saved');
   });
 
+  it('shows the same message once, also when it comes again', async () => {
+    renderWithToasts('error');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getAllByText('Profile saved')).toHaveLength(1);
+  });
+
   it('goes away by itself after a few seconds', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });

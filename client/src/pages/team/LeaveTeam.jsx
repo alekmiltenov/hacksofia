@@ -8,7 +8,7 @@ import Alert from '../../ui/Alert.jsx';
 import Button from '../../ui/Button.jsx';
 import ConfirmDialog from '../../ui/ConfirmDialog.jsx';
 import { useToast } from '../../ui/Toast.jsx';
-import { useTeamAction } from './useTeamAction.js';
+import { useReloadAfterError } from './useReloadAfterError.js';
 
 // Any member can leave. A leader alone deletes the team by leaving; with others they must hand over first.
 export default function LeaveTeam({ teamId, isLeader, isAlone, onFailed }) {
@@ -16,7 +16,7 @@ export default function LeaveTeam({ teamId, isLeader, isAlone, onFailed }) {
   const { user, refresh } = useSession();
   const navigate = useNavigate();
   const showToast = useToast();
-  const { send, reloadAfterError } = useTeamAction(onFailed);
+  const reloadAfterError = useReloadAfterError(onFailed);
   const [isOpen, setIsOpen] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
@@ -42,7 +42,7 @@ export default function LeaveTeam({ teamId, isLeader, isAlone, onFailed }) {
   async function leave() {
     setIsLeaving(true);
     try {
-      await send(() => leaveTeam(teamId));
+      await leaveTeam(teamId);
     } catch (caught) {
       setIsLeaving(false);
       setIsOpen(false);

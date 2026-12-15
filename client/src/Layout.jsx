@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import Banner from './components/Banner.jsx';
 import Nav from './components/Nav.jsx';
 import Footer from './components/Footer.jsx';
+import ShownAccount from './components/ShownAccount.jsx';
 import ThemePicker from './components/ThemePicker.jsx';
 import { ToastProvider } from './ui/Toast.jsx';
 import { scrollBehavior } from './utils/motion.js';
@@ -12,6 +13,7 @@ export default function Layout() {
   useScrollOnNavigate();
   return (
     <ToastProvider>
+      <ShownAccount />
       <Banner />
       <Nav />
       <main>

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, vi } from 'vitest';
 import { app } from '../src/app.js';
 import { authOrigin } from '../src/lib/auth.js';
 import { db } from '../src/lib/db.js';
+import { TERMS_VERSION } from '../src/schemas/profile.js';
 
 export const teamId = randomUUID();
 export const otherTeamId = randomUUID();
@@ -42,6 +43,7 @@ export function setupJoinRequestTests() {
           email: `${id}@example.com`,
           phone: '+359888888888',
           tshirtSize: 'M',
+          termsVersion: TERMS_VERSION,
           allergies: 'Nuts',
           locale: id === requesterId ? 'en' : 'bg',
         })),

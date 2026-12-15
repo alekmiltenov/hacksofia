@@ -214,6 +214,19 @@ it('shows who is signed in and sends an incomplete profile on to the profile ste
   expect(screen.queryByRole('textbox', { name: 'Email address' })).not.toBeInTheDocument();
 });
 
+it('tells someone who agreed to older rules that they have changed', async () => {
+  vi.mocked(getMe).mockResolvedValue({
+    ...SIGNED_OUT,
+    user: { id: 'u1', name: 'Ana Petrova', email: 'ana@example.com', isProfileComplete: false, termsVersion: '2026-01-01' },
+    team: { id: 't1', name: 'Rakia' },
+  });
+  renderTicket();
+
+  expect(await screen.findByText(/^Signed in as ana@example\.com\. The event rules or the privacy policy have changed/)).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'FINISH YOUR PROFILE →' })).toHaveAttribute('href', '/account');
+  expect(screen.getByRole('link', { name: 'MY TEAM →' })).toHaveAttribute('href', '/teams/t1');
+});
+
 it('tells someone who has a team so, instead of offering to create or join one', async () => {
   vi.mocked(getMe).mockResolvedValue({
     ...SIGNED_OUT,

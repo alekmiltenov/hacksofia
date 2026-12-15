@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { app } from '../../app.js';
 import type { User } from '../../generated/prisma/client.js';
 import { db } from '../../lib/db.js';
+import { TERMS_VERSION } from '../../schemas/profile.js';
 import { hasError } from '../../../test/has-error.js';
 import { loginCookie } from '../../../test/login.js';
 
@@ -297,7 +298,12 @@ it('trims text fields and turns a whitespace-only banner into null publicly', as
   await request(app)
     .get('/api/settings')
     .expect(200, {
-      settings: { ...settings, bannerBg: null, isGoogleSignInEnabled: true },
+      settings: {
+        ...settings,
+        bannerBg: null,
+        isGoogleSignInEnabled: true,
+        termsVersion: TERMS_VERSION,
+      },
     });
 });
 

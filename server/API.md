@@ -26,6 +26,7 @@ All text fields are trimmed of surrounding whitespace, must be well-formed Unico
 | 403         | `forbidden`                      | The request fails an origin, authorization, or OAuth check.                                                            |
 | 403         | `turnstile_failed`               | The Turnstile challenge failed.                                                                                        |
 | 404         | `not_found`                      | An API route or resource was not found.                                                                                |
+| 409         | `account_changed`                | Another account is signed in than the one the request was made for (`X-Account-Id`).                                   |
 | 409         | `already_in_team`                | The caller or target user already belongs to a team.                                                                   |
 | 409         | `already_leader`                 | The proposed leader is already leading the team.                                                                       |
 | 409         | `email_taken`                    | Another account already uses this email address.                                                                       |
@@ -52,6 +53,8 @@ All text fields are trimmed of surrounding whitespace, must be well-formed Unico
 | 503         | `database_unavailable`           | The database health check failed.                                                                                      |
 | 503         | `email_delivery_failed`          | An outgoing email could not be delivered.                                                                              |
 | 503         | `turnstile_unavailable`          | The Turnstile verification service could not be reached.                                                               |
+
+Every change a signed-in person makes, and every request under `/api/admin`, can carry the header `X-Account-Id`: the `id` of the account the page shows. If the session belongs to another account (someone signed in in another tab), the answer is `409 account_changed`. Nothing is saved and the request counts towards no limit per person. Without the header there is no such check. The header gives no access, and without a session the answer is still `401 not_logged_in`. Signing in and out ignore it.
 
 Limits per IP count the visitor's address from Cloudflare's `CF-Connecting-IP` header, an IPv6 address by its /56 network. Without that header (local development), they count the connection's address.
 
@@ -246,7 +249,8 @@ Send no request body or query parameters. IDs use ASCII letters, digits, hyphens
 - `isGoogleSignInEnabled` is not an organizer setting. It is `true` only when the server has Google's credentials, so the frontend shows "Continue with Google" only then. When it is `false`, `POST /api/auth/sign-in/google` returns `404 not_found`.
 - `themeBg` and `themeEn` are `null` until `themeRevealed` is `true`. An empty banner is returned as `null`, so the frontend shows a banner only when `bannerBg` or `bannerEn` is set. Pick the language field and fall back to Bulgarian.
 - `prizeEuros` is a whole number of euros, or `null` when organizers hide the prize.
-- When no settings exist yet, every field is `null` or `false`, except `prizeEuros`, which is `1000`.
+- `termsVersion` is not an organizer setting. It is the date of the last important change of the event rules or the privacy policy, for example `2026-12-15` (`TERMS_VERSION` in `server/src/schemas/profile.ts`). A new date asks everybody to agree again.
+- When no settings exist yet, every organizer setting is `null` or `false`, except `prizeEuros`, which is `1000`.
 - Errors include `400 validation_failed`, `413 payload_too_large`, and `500 internal_error`.
 
 ## Admin API
@@ -290,14 +294,14 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 ### `GET /api/admin/users`
 
 - Requires a valid database-backed session cookie for a stored admin or the verified master admin email. Send no request body or query parameters.
-- Returns `200 OK` with `{"users":[{"id","name","email","school","grade","skills","github","bio","avatar","tshirtSize","allergies","phone","locale","role","teamId","teamName","createdAt","isProfileComplete"}]}` and `Cache-Control: no-store`, ordered by `createdAt`. Private fields are included. Profile fields not yet filled in are `null` (`skills` is `[]`), and `teamId` and `teamName` are `null` for teamless users.
-- `role` is `participant`, `admin`, or `master_admin`. `isProfileComplete` is `true` once all required profile fields are valid. Sessions, accounts and tokens are never returned.
+- Returns `200 OK` with `{"users":[{"id","name","email","school","grade","skills","github","bio","avatar","tshirtSize","allergies","phone","termsVersion","termsAcceptedAt","allergiesConsentAt","locale","role","teamId","teamName","createdAt","isProfileComplete"}]}` and `Cache-Control: no-store`, ordered by `createdAt`. Private fields are included. Profile fields not yet filled in are `null` (`skills` is `[]`), and `teamId` and `teamName` are `null` for teamless users.
+- `role` is `participant`, `admin`, or `master_admin`. `isProfileComplete`, `termsVersion`, `termsAcceptedAt`, and `allergiesConsentAt` mean the same as under `GET /api/me`. Sessions, accounts and tokens are never returned.
 - Errors include `400 validation_failed` for bodies or query parameters, `401 not_logged_in` for a missing, invalid, expired, or revoked session, `403 forbidden` for participants, `413 payload_too_large`, and `500 internal_error`.
 
 ### `PATCH /api/admin/users/:id` and `DELETE /api/admin/users/:id`
 
 - Require a valid database-backed admin session and the configured site origin in the `Origin` header. Send no query parameters.
-- PATCH takes a nonempty JSON object. It accepts the same profile fields and values as `PATCH /api/me`, plus a valid `email` (up to 254 characters after trimming and lowercasing). The exception is `avatar`: admins can only send `null`, to remove a drawing, and any other value returns `400 validation_failed`. Returns `200 OK` with `{"user":{...}}` in the same shape as each entry from `GET /api/admin/users`. An email change keeps the user ID, clears email verification and linked sign-in accounts, and revokes sessions and outstanding sign-in links for both addresses. To sign in again, request a fresh link at the new address. Google can then link using that verified address.
+- PATCH takes a nonempty JSON object. It accepts the same profile fields and values as `PATCH /api/me`, plus a valid `email` (up to 254 characters after trimming and lowercasing). The exception is `avatar`: admins can only send `null`, to remove a drawing, and any other value returns `400 validation_failed`. Admins can't agree for someone: `termsVersion` and `allergiesConsent` are unknown fields here, and `allergies` needs no consent. Clearing `allergies` also clears `allergiesConsentAt`. Returns `200 OK` with `{"user":{...}}` in the same shape as each entry from `GET /api/admin/users`. An email change keeps the user ID, clears email verification and linked sign-in accounts, and revokes sessions and outstanding sign-in links for both addresses. To sign in again, request a fresh link at the new address. Google can then link using that verified address.
 - DELETE takes no request body and returns `204 No Content`. It applies the same account cleanup and leadership rules as `DELETE /api/me`, and requires the master admin when the target has stored role `admin`.
 - When the target has stored role `admin`, including the caller's own account, deleting the account or sending a PATCH that includes `email` requires the master admin. Other admins may still edit profile fields by omitting `email`. A request that violates this rule returns `403 forbidden`.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for insufficient access, a mismatched origin, deletion of the configured master admin, or a change to or from the configured master address, and `404 not_found` for an unknown user. Conflicts are `409 email_taken` if another account uses the address and `409 leader_must_transfer` if the deleted user leads a team with other members. Other errors include `413 payload_too_large` and `500 internal_error`.
@@ -406,11 +410,12 @@ Tokens are 32 ASCII letters. Links expire 15 minutes after they are requested, a
 
 - Access is public. Send the session cookie to read your own profile. Send no body or an empty JSON object. No query parameters are accepted.
 - Returns `200 OK` with `{"user":null}` when the session is missing, invalid, expired, or revoked.
-- With a valid session, returns `200 OK` with `user`, `team`, `joinRequests`, and `invitations`. `team` contains the public fields for the user's team plus its current `inviteToken`, or `null` when the user has no team. The user fields are `id`, `name`, `email`, `school`, `grade`, `skills`, `github`, `bio`, `avatar`, `tshirtSize`, `allergies`, `phone`, `locale`, `role`, and `isProfileComplete`. The initial name may be empty, nullable profile fields default to `null`, and skills default to `[]`.
+- With a valid session, returns `200 OK` with `user`, `team`, `joinRequests`, and `invitations`. `team` contains the public fields for the user's team plus its current `inviteToken`, or `null` when the user has no team. The user fields are `id`, `name`, `email`, `school`, `grade`, `skills`, `github`, `bio`, `avatar`, `tshirtSize`, `allergies`, `phone`, `termsVersion`, `termsAcceptedAt`, `allergiesConsentAt`, `locale`, `role`, and `isProfileComplete`. The initial name may be empty, nullable profile fields default to `null`, and skills default to `[]`.
 - `joinRequests` lists the signed-in user's pending requests, oldest first, as `{"id","createdAt","team":{"id","name"}}` entries. An empty list is `[]`.
 - `invitations` lists the signed-in user's pending invitations, oldest first, as `{"id","createdAt","team":{"id","name"}}` entries. An empty list is `[]`.
 - `role` is `participant` or `admin`, or `master_admin` when the user's verified email matches the configured master admin address.
-- `isProfileComplete` is `true` when the saved `name`, `school`, `grade`, `skills`, `tshirtSize`, and `phone` all meet the rules below.
+- `isProfileComplete` is `true` when the saved `name`, `school`, `grade`, `skills`, `tshirtSize`, and `phone` all meet the rules below and `termsVersion` is the current one from `GET /api/settings`.
+- `termsVersion` and `termsAcceptedAt` are the version of the event rules and the privacy policy the user last agreed to, and when. `allergiesConsentAt` is when the user agreed to the storing of their allergies. It can be `null` while `allergies` is set: for accounts from before the consent existed, or when an admin filled the field in.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed` and `500 internal_error`.
 
 ### `PATCH /api/me`
@@ -420,19 +425,21 @@ Tokens are 32 ASCII letters. Links expire 15 minutes after they are requested, a
 - Returns `200 OK` with the same response shape as authenticated `GET /api/me`, including `user.isProfileComplete` computed from the saved profile.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for a missing or different origin, `413 payload_too_large`, `429 too_many_requests`, and `500 internal_error`.
 
-| Field        | Accepted values                                                                                                                                                                |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `name`       | 2–60 characters after trimming surrounding whitespace                                                                                                                          |
-| `school`     | 2–100 characters after trimming surrounding whitespace                                                                                                                         |
-| `grade`      | String `8` through `12` or `uni1` through `uni6`                                                                                                                               |
-| `skills`     | Array of distinct keys from `frontend`, `backend`, `mobile`, `ai_ml`, `data`, `design`, `hardware`, `devops`, `gamedev`, `security`, `business`. At least one key is required. |
-| `github`     | 1–39 ASCII letters or digits with single hyphens allowed between them. Surrounding whitespace is trimmed. Can be `null`.                                                       |
-| `bio`        | 1–300 characters after trimming, or `null`                                                                                                                                     |
-| `tshirtSize` | `XS`, `S`, `M`, `L`, `XL`, or `XXL`                                                                                                                                            |
-| `allergies`  | 1–200 characters after trimming, or `null`                                                                                                                                     |
-| `phone`      | 7–15 digits after trimming surrounding whitespace. An optional leading `+` must be followed by a nonzero digit. Spaces between digits and dashes are rejected.                 |
-| `avatar`     | An [avatar doodle](#avatar-doodle) string, or `null`                                                                                                                           |
-| `locale`     | `bg` or `en`. New accounts start as `en`; the web app sends the site's language with the first save that completes the profile.                                                |
+| Field              | Accepted values                                                                                                                                                                                     |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`             | 2–60 characters after trimming surrounding whitespace                                                                                                                                               |
+| `school`           | 2–100 characters after trimming surrounding whitespace                                                                                                                                              |
+| `grade`            | String `8` through `12` or `uni1` through `uni6`                                                                                                                                                    |
+| `skills`           | Array of distinct keys from `frontend`, `backend`, `mobile`, `ai_ml`, `data`, `design`, `hardware`, `devops`, `gamedev`, `security`, `business`. At least one key is required.                      |
+| `github`           | 1–39 ASCII letters or digits with single hyphens allowed between them. Surrounding whitespace is trimmed. Can be `null`.                                                                            |
+| `bio`              | 1–300 characters after trimming, or `null`                                                                                                                                                          |
+| `tshirtSize`       | `XS`, `S`, `M`, `L`, `XL`, or `XXL`                                                                                                                                                                 |
+| `allergies`        | 1–200 characters after trimming, or `null`                                                                                                                                                          |
+| `phone`            | 7–15 digits after trimming surrounding whitespace. An optional leading `+` must be followed by a nonzero digit. Spaces between digits and dashes are rejected.                                      |
+| `avatar`           | An [avatar doodle](#avatar-doodle) string, or `null`                                                                                                                                                |
+| `locale`           | `bg` or `en`. New accounts start as `en`; the web app sends the site's language with the first profile save.                                                                                        |
+| `termsVersion`     | The current `termsVersion` from `GET /api/settings`, sent when the user agrees to the rules and the privacy policy. Any other version is `invalid`. The server saves the time as `termsAcceptedAt`. |
+| `allergiesConsent` | `true`, required with every `allergies` text and not accepted without one. The server saves the time of the first one as `allergiesConsentAt`; `allergies: null` deletes it.                        |
 
 ### Avatar doodle
 

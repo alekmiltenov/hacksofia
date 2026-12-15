@@ -188,7 +188,7 @@ it('deletes a track only after confirming', async () => {
   expect(await screen.findByText('Deleted.')).toBeInTheDocument();
 });
 
-it('names each row\u2019s EDIT and DELETE after the track, starting with the visible word', async () => {
+it('names each row’s EDIT and DELETE after the track, starting with the visible word', async () => {
   renderPage();
   await screen.findByRole('cell', { name: 'Здраве' });
 

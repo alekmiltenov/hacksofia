@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 import { app } from '../app.js';
 import { authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
+import { TERMS_VERSION } from '../schemas/profile.js';
 import { hasError } from '../../test/has-error.js';
 import { loginCookie } from '../../test/login.js';
 
@@ -190,6 +191,7 @@ async function createUser(overrides: { role?: 'admin' } = {}) {
       grade: '10',
       skills: ['backend'],
       tshirtSize: 'M',
+      termsVersion: TERMS_VERSION,
       phone: '+359888000111',
       locale: 'en',
       ...overrides,

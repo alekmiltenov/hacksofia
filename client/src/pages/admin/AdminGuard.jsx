@@ -32,7 +32,8 @@ export default function AdminGuard({ children }) {
       </section>
     );
   }
-  return <Suspense fallback={<section className="container section"><Spinner /></section>}>{children}</Suspense>;
+  // Keyed by account: another admin who signs in must not save what this one typed
+  return <Suspense key={user.id} fallback={<section className="container section"><Spinner /></section>}>{children}</Suspense>;
 }
 
 export function isAdmin(user) {

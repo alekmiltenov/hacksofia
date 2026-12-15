@@ -5,6 +5,8 @@ import { EVENT } from '../config.js';
 import i18n from '../i18n/i18n.js';
 import LegalPage from './LegalPage.jsx';
 
+vi.mock('../hooks/useEventContent.jsx', () => ({ useEventContent: () => ({ termsVersion: '2026-12-15' }) }));
+
 afterEach(() => i18n.changeLanguage('en'));
 
 async function renderPage(kind, language) {
@@ -13,14 +15,15 @@ async function renderPage(kind, language) {
 }
 
 it.each([
-  ['privacy', 'en', 'Privacy policy', /still writing/],
-  ['rules', 'en', 'Event rules', /still writing/],
-  ['privacy', 'bg', 'Политика за поверителност', /Още пишем/],
-  ['rules', 'bg', 'Правила на събитието', /Още пишем/],
-])('shows the %s page in %s with a way to ask questions', async (kind, language, title, text) => {
+  ['privacy', 'en', 'Privacy policy', /still writing/, 'Version of 15 December 2026'],
+  ['rules', 'en', 'Event rules', /still writing/, 'Version of 15 December 2026'],
+  ['privacy', 'bg', 'Политика за поверителност', /Още пишем/, 'Версия от 15 декември 2026 г.'],
+  ['rules', 'bg', 'Правила на събитието', /Още пишем/, 'Версия от 15 декември 2026 г.'],
+])('shows the %s page in %s with its version and a way to ask questions', async (kind, language, title, text, version) => {
   await renderPage(kind, language);
 
   expect(await screen.findByText(text)).toBeInTheDocument();
+  expect(screen.getByText(version)).toBeInTheDocument();
   expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: EVENT.contactEmail })).toHaveAttribute('href', `mailto:${EVENT.contactEmail}`);
 });

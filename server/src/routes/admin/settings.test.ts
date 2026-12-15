@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { app } from '../../app.js';
 import type { User } from '../../generated/prisma/client.js';
 import { db } from '../../lib/db.js';
+import { TERMS_VERSION } from '../../schemas/profile.js';
 import { hasError } from '../../../test/has-error.js';
 import { loginSession } from '../../../test/login.js';
 
@@ -150,6 +151,7 @@ it('returns stored settings to the verified master while keeping the public them
         themeEn: null,
         bannerBg: null,
         isGoogleSignInEnabled: true,
+        termsVersion: TERMS_VERSION,
       },
     });
 });
