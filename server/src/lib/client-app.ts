@@ -26,12 +26,19 @@ export function serveClient(dist: string) {
         if (path.endsWith('.html')) {
           res.setHeader('Cache-Control', 'no-cache');
         }
+        // Mail programs show the emails' logo, so other origins must be able to load it.
+        if (path === join(dist, 'email-logo.png')) {
+          res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+        }
       },
     }),
   );
   router.get(/.*/, createRateLimiter(), (req, res, next) => {
     // A missing asset stays a 404, so an old tab never gets HTML as a script.
     if (req.path.startsWith('/assets/') || !req.accepts('html')) {
+      // During a deploy the old server is asked for the new build's files. Without
+      // this, Cloudflare tells the browser to keep the 404 for hours.
+      res.set('Cache-Control', 'no-store');
       return next();
     }
     res.set('Cache-Control', 'no-cache').sendFile('index.html', { root: dist });
