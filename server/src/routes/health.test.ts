@@ -54,7 +54,7 @@ describe('GET /api/health', () => {
     expect(health.status).toBe(200);
 
     // The health check has one connection and gives up after 5 seconds.
-    const holdHealthConnection = holdConnection(healthDb, 5.3);
+    const holdHealthConnection = holdConnection(healthDb, 7);
     const failedHealth = await request(app).get('/api/health');
     expect(failedHealth.status).toBe(503);
     expect(Date.now() - startedAt).toBeGreaterThanOrEqual(4900);
