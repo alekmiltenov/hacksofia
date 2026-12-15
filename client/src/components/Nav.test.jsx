@@ -33,12 +33,14 @@ function hiddenStyle() {
 }
 
 // The browser hides the controls the stylesheet hides at once and drops focus from them before the next task,
-// so before the observers report the new size. Above 900px the menu's language switch is hidden too.
+// so before the observers report the new size.
 function crossPhoneWidth(phone) {
   isPhone = phone;
   act(() => phoneListeners.forEach((listener) => listener()));
-  const hidden = document.querySelector(isPhone ? '.nav__links' : '.nav__sheet .language-switch');
-  if (hidden?.contains(document.activeElement)) document.activeElement.blur();
+  const hidden = isPhone
+    ? '.nav__links, .nav__bar .language-switch, .nav__sign-out'
+    : '.nav__sheet .language-switch, .nav__sheet-sign-out';
+  if (document.activeElement.closest(hidden)) document.activeElement.blur();
   act(() => observers.forEach((callback) => callback()));
 }
 
@@ -147,6 +149,18 @@ describe('Nav', () => {
 
     crossPhoneWidth(false);
     expect(within(mainNav()).getAllByRole('link')[0]).toHaveFocus();
+  });
+
+  it.each(['nav.signOut', 'language.label'])('moves focus from the bar’s %s to the menu button when the window narrows', (key) => {
+    useSession.mockReturnValue({ user: { id: 'u1', name: 'Ana' }, team: null, invitations: [], joinRequests: [], signOut: vi.fn() });
+    renderNav();
+    const control = key === 'nav.signOut'
+      ? screen.getByRole('button', { name: i18n.t(key) })
+      : within(screen.getByRole('group', { name: i18n.t(key) })).getByRole('button', { name: 'EN' });
+    control.focus();
+
+    crossPhoneWidth(true);
+    expect(menuButton()).toHaveFocus();
   });
 
   it('closes the menu and moves focus to the first link when the window widens with focus in the menu', () => {

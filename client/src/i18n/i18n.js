@@ -3,7 +3,7 @@ import { initReactI18next } from 'react-i18next';
 import bg from './bg.json';
 import en from './en.json';
 
-// Site language: the visitor's saved choice, otherwise Bulgarian. The browser's language is deliberately ignored.
+// Site language: the visitor's saved choice, otherwise English. The browser's language is deliberately ignored.
 
 const STORAGE_KEY = 'hacksofia-language';
 export const LANGUAGES = ['bg', 'en'];
@@ -16,8 +16,8 @@ i18n.on('languageChanged', (language) => {
 
 i18n.use(initReactI18next).init({
   resources: { bg: { translation: bg }, en: { translation: en } },
-  lng: readStored() ?? 'bg',
-  fallbackLng: 'bg',
+  lng: readStored() ?? 'en',
+  fallbackLng: 'en',
   interpolation: { escapeValue: false }, // React already escapes
 });
 

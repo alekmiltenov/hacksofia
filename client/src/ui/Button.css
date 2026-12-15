@@ -74,7 +74,6 @@
   border: var(--border-2) dashed var(--line-2);
   color: var(--text-4);
   box-shadow: none;
-  animation: none;
   cursor: not-allowed;
 }
 .ui-button[aria-busy='true'] { cursor: progress; }

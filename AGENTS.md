@@ -26,7 +26,7 @@ The backend (`server/`) and the frontend (`client/`) are both tracked and in sco
 - Every team picks one mentor from a list. Mentors have no accounts.
 - Judging, sponsor awards and mentoring sessions happen outside the site. The site shows results that organizers enter.
 - Organizers: Alek Miltenov (master admin) and Bilyana Ivanova, plus volunteer admins.
-- Site languages: Bulgarian (default) and English.
+- Site languages: English (default) and Bulgarian.
 
 **Never invent event facts** (dates, prizes, sponsors, theme, room). Use admin-editable settings or clear placeholders.
 

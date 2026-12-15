@@ -3,6 +3,7 @@ import {
   claims,
   completeGoogle,
   email,
+  expectGoogleFailure,
   expectUser,
   masterEmail,
   sessionCookie,
@@ -75,9 +76,7 @@ it.each([
   { exp: 1 },
 ])('rejects invalid ID token claims %o', async (overrides) => {
   Object.assign(claims, overrides);
-  const response = await completeGoogle();
-  expect(response.status).toBe(403);
-  expect(response.body).toMatchObject({ error: 'forbidden' });
+  expectGoogleFailure(await completeGoogle());
   expect(await db.user.findUnique({ where: { email } })).toBeNull();
 });
 
@@ -85,11 +84,7 @@ it('does not link Google to an existing account with an unverified email', async
   await db.user.create({
     data: { id: subject, email, name: '', emailVerified: false },
   });
-  const response = await completeGoogle();
-
-  expect(response.status).toBe(403);
-  expect(response.body).toMatchObject({ error: 'forbidden' });
-  expect(response.get('Set-Cookie')).toBeUndefined();
+  expectGoogleFailure(await completeGoogle());
   expect(await db.account.count({ where: { userId: subject } })).toBe(0);
   expect(await db.session.count({ where: { userId: subject } })).toBe(0);
 });
@@ -106,10 +101,7 @@ it('requires email-link proof for a third-party address even when Google says it
           emailVerified: true,
         },
       });
-    const response = await completeGoogle({ hd: 'example.com' });
-    expect(response.status).toBe(403);
-    expect(response.body).toMatchObject({ error: 'forbidden' });
-    expect(response.get('Set-Cookie')).toBeUndefined();
+    expectGoogleFailure(await completeGoogle({ hd: 'example.com' }));
     expect(await db.user.count({ where: { email: masterEmail } })).toBe(
       Number(existing),
     );
@@ -132,9 +124,7 @@ it('enforces the registration deadline for new Google accounts and allows existi
 
   claims.email = `${subject}-new@gmail.com`;
   claims.sub = `${subject}-new`;
-  const response = await completeGoogle();
-  expect(response.status).toBe(409);
-  expect(response.body).toMatchObject({ error: 'registration_closed' });
+  expectGoogleFailure(await completeGoogle(), 'registration_closed');
   expect(
     await db.user.findUnique({ where: { email: String(claims.email) } }),
   ).toBeNull();

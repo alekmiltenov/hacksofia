@@ -3,7 +3,7 @@ import { beforeEach, expect, it } from 'vitest';
 import { THEMES } from '../config.js';
 import { ThemeProvider, useTheme } from './useTheme.jsx';
 
-const STORAGE_KEY = 'hacksofia-theme';
+const STORAGE_KEY = 'hacksofia-colour-theme';
 
 function Probe() {
   return <p>{useTheme().theme.name}</p>;

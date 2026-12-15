@@ -3,6 +3,9 @@ import request from 'supertest';
 import { expect, it, vi } from 'vitest';
 import {
   callbackPath,
+  completeGoogle,
+  email,
+  expectGoogleFailure,
   fetchProvider,
   getFetchUrl,
   sessionCookie,
@@ -13,6 +16,8 @@ import {
 import { app } from '../app.js';
 import { authOrigin } from '../lib/auth.js';
 import { authDatabase, googleSignInDatabase } from '../lib/auth-database.js';
+import { db } from '../lib/db.js';
+import { logger } from '../lib/logger.js';
 
 it('validates callback input, binds state to the browser, and consumes state once', async () => {
   const { url, cookie } = await startGoogle();
@@ -20,22 +25,24 @@ it('validates callback input, binds state to the browser, and consumes state onc
     state: url.searchParams.get('state') ?? '',
     code: 'test-code',
   };
-  await request(app)
-    .get(callbackPath)
-    .query({ ...query, callbackURL: '/elsewhere' })
-    .expect(400);
-  await request(app)
-    .get(callbackPath)
-    .query({ ...query, iss: 'https://other.example' })
-    .set('Cookie', cookie)
-    .expect(400);
+  expectGoogleFailure(
+    await request(app)
+      .get(callbackPath)
+      .query({ ...query, callbackURL: '/elsewhere' }),
+  );
+  expectGoogleFailure(
+    await request(app)
+      .get(callbackPath)
+      .query({ ...query, iss: 'https://other.example' })
+      .set('Cookie', cookie),
+  );
   await request(app)
     .head(callbackPath)
     .query(query)
     .set('Cookie', cookie)
     .expect(404);
   await request(app).post(callbackPath).send(query).expect(404);
-  await request(app).get(callbackPath).query(query).expect(403);
+  expectGoogleFailure(await request(app).get(callbackPath).query(query));
   expect(
     fetchProvider.mock.calls.some(
       ([input]) => getFetchUrl(input) === tokenEndpoint,
@@ -45,11 +52,9 @@ it('validates callback input, binds state to the browser, and consumes state onc
   sessionCookie(
     await request(app).get(callbackPath).query(query).set('Cookie', cookie),
   );
-  await request(app)
-    .get(callbackPath)
-    .query(query)
-    .set('Cookie', cookie)
-    .expect(403);
+  expectGoogleFailure(
+    await request(app).get(callbackPath).query(query).set('Cookie', cookie),
+  );
 
   expect(url.searchParams.get('redirect_uri')).toBe(authOrigin + callbackPath);
   expect(url.searchParams.get('code_challenge_method')).toBe('S256');
@@ -97,16 +102,52 @@ it('does not start Google sign-in when Turnstile rejects the challenge', async (
   expect(fetchProvider).toHaveBeenCalledTimes(1);
 });
 
-it('returns a stable error and no session when Google sign-in is cancelled', async () => {
+it('goes back to the sign-up section when Google sign-in is cancelled', async () => {
   const { url, cookie } = await startGoogle();
   const response = await request(app)
     .get(callbackPath)
     .query({ state: url.searchParams.get('state'), error: 'access_denied' })
-    .set('Cookie', cookie)
-    .expect(403);
-  expect(response.body).toMatchObject({ error: 'forbidden' });
-  expect(response.get('Set-Cookie')).toBeUndefined();
-  expect(response.get('Location')).toBeUndefined();
+    .set('Cookie', cookie);
+  expectGoogleFailure(response);
+  expect(await db.user.findUnique({ where: { email } })).toBeNull();
+});
+
+it('creates no account when the OAuth state has expired', async () => {
+  const { url, cookie } = await startGoogle();
+  vi.setSystemTime(Date.now() + 11 * 60 * 1000);
+  try {
+    expectGoogleFailure(
+      await request(app)
+        .get(callbackPath)
+        .query({ state: url.searchParams.get('state'), code: 'test-code' })
+        .set('Cookie', cookie),
+    );
+  } finally {
+    vi.useRealTimers();
+  }
+  expect(
+    fetchProvider.mock.calls.map(([input]) => getFetchUrl(input)),
+  ).not.toContain(tokenEndpoint);
+  expect(await db.user.findUnique({ where: { email } })).toBeNull();
+});
+
+it('logs an unexpected callback error and goes back to the sign-up section', async () => {
+  const error = new Error('Database is down.');
+  const logError = vi.spyOn(logger, 'error');
+  const transaction = vi
+    .spyOn(googleSignInDatabase, '$transaction')
+    .mockRejectedValueOnce(error);
+
+  try {
+    expectGoogleFailure(await completeGoogle());
+    expect(logError).toHaveBeenCalledWith(
+      { err: error },
+      'Unexpected request error',
+    );
+  } finally {
+    transaction.mockRestore();
+    logError.mockRestore();
+  }
 });
 
 it('rejects a cookieless callback before starting a database transaction', async () => {
@@ -119,18 +160,13 @@ it('rejects a cookieless callback before starting a database transaction', async
   const googleTransaction = vi.spyOn(googleSignInDatabase, '$transaction');
 
   try {
-    const cookieless = await request(app)
-      .get(callbackPath)
-      .query(query)
-      .expect(403);
-    expect(cookieless.body).toMatchObject({ error: 'forbidden' });
-
-    const emptyCookie = await request(app)
-      .get(callbackPath)
-      .set('Cookie', '__Host-better-auth.state= ')
-      .query(query)
-      .expect(403);
-    expect(emptyCookie.body).toMatchObject({ error: 'forbidden' });
+    expectGoogleFailure(await request(app).get(callbackPath).query(query));
+    expectGoogleFailure(
+      await request(app)
+        .get(callbackPath)
+        .set('Cookie', '__Host-better-auth.state= ')
+        .query(query),
+    );
     expect(sharedTransaction).not.toHaveBeenCalled();
     expect(googleTransaction).not.toHaveBeenCalled();
   } finally {

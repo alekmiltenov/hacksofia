@@ -49,7 +49,7 @@ export default function HalftoneHero({ onRegisterClick, grid = DOT_GRID }) {
   return (
     <section
       ref={heroRef}
-      className={`hero${visible ? '' : ' hero--paused'}${glitching && visible && canFlash ? ' hero--glitch' : ''}`}
+      className={`hero${glitching && visible && canFlash ? ' hero--glitch' : ''}`}
       style={{ '--hero-bg': colours.background, '--hero-paper': colours.paper, '--hero-ink': colours.text, '--hero-outline': colours.outline }}
       aria-label={t('hero.label', { name: EVENT.name, hours: EVENT.durationHours, city: localized(EVENT.venue, 'city') })}
     >

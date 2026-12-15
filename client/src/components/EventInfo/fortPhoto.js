@@ -3,9 +3,9 @@
 // the centre so the outward-grow ripple only draws vector arcs on the narrow active wavefront ring.
 
 import { FORT_PHOTO } from './mapData.js';
+import { clamp } from './clamp.js';
 
 const LEVELS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
 
 const PHOTO_DOTS = (() => {
