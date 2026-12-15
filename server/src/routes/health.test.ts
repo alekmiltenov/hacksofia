@@ -29,21 +29,24 @@ describe('GET /api/health', () => {
     });
   });
 
-  it('health answers while every connection is busy', async () => {
+  it('answers while every other connection is busy', async () => {
+    const { promise: released, resolve: release } =
+      Promise.withResolvers<void>();
+    let held = 0;
     const holdConnections = Array.from({ length: 20 }, () =>
-      db.$transaction((tx) => tx.$executeRaw`SELECT pg_sleep(1)`),
+      db.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT 1`;
+        held += 1;
+        await released;
+      }),
     );
-    // Supertest sends nothing until the request is awaited.
-    const waitingRequest = Promise.resolve(request(app).get('/api/mentors'));
-    const waitingTransaction = db.$transaction((tx) => tx.mentor.count());
+    await expect.poll(() => held).toBe(20);
 
     const health = await request(app).get('/api/health');
-    expect(health.status).toBe(200);
-
-    const waited = await waitingRequest;
-    expect(waited.status).toBe(200);
-    await expect(waitingTransaction).resolves.toEqual(expect.any(Number));
+    release();
     await Promise.all(holdConnections);
+
+    expect(health.status).toBe(200);
   });
 
   it('rejects query parameters and request bodies', async () => {

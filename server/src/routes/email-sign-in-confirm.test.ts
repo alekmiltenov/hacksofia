@@ -179,14 +179,15 @@ it('keeps neither the IP address nor the browser on the new session', async () =
   const token = await requestEmailLink(email);
   const response = await confirmEmailLink(token)
     .set('User-Agent', 'Test browser')
-    .set('CF-Connecting-IP', '203.0.113.7');
+    .set('CF-Connecting-IP', '203.0.113.7')
+    .set('X-Forwarded-For', '203.0.113.7');
   const cookie = sessionCookie(response, 204);
   const [sessionToken] = decodeURIComponent(cookie.split('=')[1]).split('.');
   const session = await db.session.findUniqueOrThrow({
     where: { token: sessionToken },
   });
-  // Tests have no real client address, so better-auth stores its localhost fallback.
-  expect(session.ipAddress).not.toBe('203.0.113.7');
+  // Without an address better-auth stores nothing, and localhost in tests.
+  expect(['', '127.0.0.1']).toContain(session.ipAddress);
   expect(session.userAgent).toBeFalsy();
 });
 
