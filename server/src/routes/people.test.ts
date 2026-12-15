@@ -146,10 +146,22 @@ describe('people', () => {
     await request(app)
       .get(`/api/people/${teamless.id}`)
       .expect(200, { person: { ...teamless, lookingForTeam: false } });
-    const response = await request(app)
+    const { name, school, grade, skills } = completeProfile;
+    await request(app)
       .get(`/api/people/${masterId}`)
-      .expect(200);
-    expect(response.body).toMatchObject({ person: { lookingForTeam: false } });
+      .expect(200, {
+        person: {
+          id: masterId,
+          name,
+          school,
+          grade,
+          skills,
+          github: null,
+          bio: null,
+          avatar: null,
+          lookingForTeam: false,
+        },
+      });
   });
 
   it('lists only participants who can join a team when filtered', async () => {
