@@ -16,6 +16,7 @@ const PATHS = {
   tracks: '/admin/tracks',
   track: (trackId) => `/admin/tracks/${encodeURIComponent(trackId)}`,
   log: '/admin/log',
+  snapshot: '/admin/snapshot',
   admins: '/admin/admins',
   admin: (userId) => `/admin/admins/${encodeURIComponent(userId)}`,
 };
@@ -116,6 +117,11 @@ export const resultsApi = contentList('results'); // listed in leaderboard order
 /** Every admin change, newest first. */
 export async function listLogEntries() {
   return (await request(PATHS.log)).entries;
+}
+
+/** Records each team's latest GitHub commit before the submission deadline. */
+export async function runSnapshot() {
+  return (await request(PATHS.snapshot, { method: 'POST' })).snapshot;
 }
 
 // Master admin only: who has admin access
