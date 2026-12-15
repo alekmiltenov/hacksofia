@@ -193,6 +193,17 @@ it('points someone already in a team to their team without asking', async () => 
   expect(joinWithInviteLink).not.toHaveBeenCalled();
 });
 
+it('asks once someone left their team in another tab', async () => {
+  vi.mocked(getMe).mockResolvedValue(signedIn({ id: 't2', name: 'Mine', members: [] }));
+  renderPage();
+  await screen.findByRole('alert');
+
+  vi.mocked(getMe).mockResolvedValue(signedIn());
+  await userEvent.click(screen.getByRole('button', { name: 'read session' }));
+
+  expect(await screen.findByText('Join the team as ana@example.com?')).toBeInTheDocument();
+});
+
 it('sends an incomplete profile to the account page without joining, and remembers the link', async () => {
   vi.mocked(getMe).mockResolvedValue(signedIn(null, NEW_USER));
   renderPage();

@@ -53,12 +53,13 @@ function JoinTeam({ token, onJoined }) {
   const { t } = useTranslation();
   const { user, team, refresh } = useSession();
   const [isJoining, setJoining] = useState(false);
-  // Someone who already has a team isn't asked: joining could only fail
-  const [error, setError] = useState(team && { code: 'already_in_team' });
+  const [joinError, setJoinError] = useState(null);
+  // Someone who already has a team isn't asked: joining could only fail. While it joins, the team is the one they joined.
+  const error = joinError ?? (team && !isJoining ? { code: 'already_in_team' } : null);
 
   async function join() {
     setJoining(true);
-    setError(null);
+    setJoinError(null);
     try {
       const joined = await joinWithInviteLink(token);
       await refresh();
@@ -67,7 +68,7 @@ function JoinTeam({ token, onJoined }) {
       // For account_changed the screen already shows who is signed in now: it only asks again, naming that person
       if (caught.code !== 'account_changed') {
         await refresh(); // already_in_team needs the current team
-        setError(caught);
+        setJoinError(caught);
       }
       setJoining(false);
     }
@@ -82,7 +83,7 @@ function JoinTeam({ token, onJoined }) {
         <ErrorState
           titleAs="h1"
           title={t('join.failedTitle')}
-          onRetry={canRetry ? () => setError(null) : undefined}
+          onRetry={canRetry ? () => setJoinError(null) : undefined}
           action={way ?? <Button to="/teams">{t('join.allTeams')}</Button>}
         >
           {isDeadLink ? t('join.deadLink') : errorMessage(error.code)}
