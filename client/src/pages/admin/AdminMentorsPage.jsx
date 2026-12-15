@@ -32,6 +32,7 @@ export default function AdminMentorsPage() {
   return (
     <AdminResource
       section="mentors"
+      itemName={(mentor) => mentor.name}
       deleteText={(mentor) => t('admin.mentors.deleteText', { name: mentor.name, count: mentor.teamCount })}
       load={mentorsApi.list}
       columns={columns}

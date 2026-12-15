@@ -22,8 +22,8 @@ export default function TeamTools({ team, onChange }) {
   const rootRef = useRef(null);
   const isReloading = useRef(false);
 
-  // A reload can remove the focused control (a removed member's row, the leader tools after a hand-over). Keep focus
-  // in the tools instead of letting it fall to the page's start.
+  // A reload can remove the focused control (the leader tools after a hand-over). Keep focus in the tools instead of
+  // letting it fall to the page's start.
   useEffect(() => {
     if (isReloading.current && document.activeElement === document.body) rootRef.current?.focus();
     isReloading.current = false;

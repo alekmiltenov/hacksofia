@@ -40,6 +40,7 @@ export default function AdminResultsPage() {
     <TeamsContext.Provider value={teams}>
       <AdminResource
         section="results"
+        itemName={(result) => result.teamName}
         deleteText={(result) => t('admin.results.deleteText', { name: result.teamName })}
         moveUp={(result) => t('admin.results.moveUp', { name: result.teamName })}
         moveDown={(result) => t('admin.results.moveDown', { name: result.teamName })}

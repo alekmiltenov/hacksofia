@@ -25,7 +25,8 @@ export default function Layout() {
   );
 }
 
-// New page → start at the top. Link to "/#register" → scroll to that section.
+// New page → start at the top. Link to "/#register" → scroll to that section and focus it (if it can take focus), so the
+// next Tab goes on from there, not from the link that was followed.
 function useScrollOnNavigate() {
   const { pathname, hash, key } = useLocation();
   useEffect(() => {
@@ -35,6 +36,7 @@ function useScrollOnNavigate() {
     }
     const target = document.getElementById(hash.slice(1));
     if (!target) return undefined;
+    target.focus({ preventScroll: true });
 
     // Content above the section (banner, lazy map, team tables) changes height while the page loads, so aim again on
     // each change. The observer also fires once right away: that is the first scroll.

@@ -61,6 +61,7 @@ export default function AdminTeamsPage() {
     <TeamChoices.Provider value={{ choices, error: choicesError, isLoading, retry: reloadAll }}>
       <AdminResource
         section="teams"
+        itemName={(team) => team.name}
         deleteText={(team) => t('admin.teams.deleteText', { name: team.name, count: team.members.length })}
         load={loadTeams}
         onRetry={reloadAll}

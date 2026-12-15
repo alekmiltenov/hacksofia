@@ -208,6 +208,27 @@ it('asks before removing a member or handing the team over', async () => {
   expect(await screen.findByText('This no longer exists. Reload the page to see what changed.')).toBeInTheDocument();
 });
 
+it('moves focus to the next member after a removal, and to the list when none is left', async () => {
+  const user = userEvent.setup();
+  const [lea, mo, ia, lu] = [{ ...TEAM.members[0] }, ...['Mo', 'Ia', 'Lu'].map((name) => ({ ...person(name, name), isLeader: false }))];
+  renderTools(signedIn('leader'), { ...TEAM, members: [lea, mo, ia, lu] });
+  const handOverButton = (name) => screen.getByRole('button', { name: `Make ${name} the leader` });
+  async function remove(name, teamAfter) {
+    await user.click(await screen.findByRole('button', { name: `Remove ${name} from the team` }));
+    vi.mocked(getTeam).mockResolvedValue({ ...TEAM, members: teamAfter });
+    await user.click(confirm('REMOVE'));
+  }
+
+  await remove('Mo', [lea, ia, lu]);
+  await vi.waitFor(() => expect(handOverButton('Ia')).toHaveFocus());
+
+  await remove('Lu', [lea, ia]);
+  await vi.waitFor(() => expect(handOverButton('Ia')).toHaveFocus());
+
+  await remove('Ia', [lea]);
+  await vi.waitFor(() => expect(screen.getByText('You’re the only member so far.').closest('.team-tools__stack')).toHaveFocus());
+});
+
 it('keeps the remove dialog open while the request runs', async () => {
   const user = userEvent.setup();
   vi.mocked(removeMember).mockReturnValue(new Promise(() => {}));
@@ -449,6 +470,31 @@ it.each([
   await vi.waitFor(() => expect(screen.getByRole('button', { name })).not.toHaveAttribute('aria-busy'));
   await click(user, name);
   expect(call).toHaveBeenCalledTimes(1);
+});
+
+it('says a join request was declined and moves focus to the next request', async () => {
+  const user = userEvent.setup();
+  const [nia, ora] = [{ id: 'r1', user: person('new', 'Nia') }, { id: 'r2', user: person('new2', 'Ora') }];
+  vi.mocked(listJoinRequests).mockResolvedValue([nia, ora]);
+  renderTools(signedIn('leader'));
+  const row = (await screen.findByText('Nia')).closest('li');
+  vi.mocked(listJoinRequests).mockResolvedValue([ora]);
+
+  await user.click(within(row).getByRole('button', { name: 'DECLINE' }));
+
+  expect(await screen.findByText('The request from Nia was declined.')).toBeInTheDocument();
+  await waitFor(() => expect(within(screen.getByText('Ora').closest('li')).getByRole('button', { name: 'ACCEPT' })).toHaveFocus());
+});
+
+it('says an invitation was cancelled and keeps focus in its list when it was the last one', async () => {
+  const user = userEvent.setup();
+  await renderWithPeople();
+  vi.mocked(listInvitations).mockResolvedValue([]);
+
+  await click(user, 'CANCEL INVITATION');
+
+  expect(await screen.findByText('The invitation to Ina was cancelled.')).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByLabelText('Participant without a team').closest('.team-tools__stack')).toHaveFocus());
 });
 
 it('shows the hand-over tool to a member who became the leader before they confirmed leaving', async () => {
