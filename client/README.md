@@ -106,7 +106,7 @@ itself; the screens only follow it.
 
 `pages/admin/AdminResource.jsx` is the whole list page: search box, sortable `Table` with EDIT and DELETE on each row,
 add/edit in a `Dialog` form that shows the server's field errors, delete after a `ConfirmDialog`, toasts, reload after
-each change. `AdminTracksPage.jsx` is the example to copy; mentors, judges and sponsors are built the same way, with the
+each change. A `not_found` from save or delete (another admin removed it) also closes the dialog and reloads. `AdminTracksPage.jsx` is the example to copy; mentors, judges and sponsors are built the same way, with the
 shared pieces below.
 
 1. Add the calls to `api/adminApi.js` (`listMentors`, `createMentor`, `updateMentor`, `deleteMentor`).

@@ -104,10 +104,19 @@ export default function AdminResource({
       setDeleting(null);
       reload();
     } catch (caught) {
-      showToast(errorText(caught, deleting), { tone: 'error' });
+      if (caught.code === 'not_found') closeOutdated(caught, deleting);
+      else showToast(errorText(caught, deleting), { tone: 'error' });
     } finally {
       setIsDeleteBusy(false);
     }
+  }
+
+  // Another admin removed it: the open dialog can only fail again, so it makes way for the current list
+  function closeOutdated(error, item) {
+    showToast(errorText(error, item), { tone: 'error' });
+    setEditing(null);
+    setDeleting(null);
+    reload();
   }
 
   function saved() {
@@ -181,6 +190,7 @@ export default function AdminResource({
           submit={(values) => save(values, editing.item)}
           errorText={(error) => errorText(error, editing.item)}
           onSaved={saved}
+          onNotFound={(error) => closeOutdated(error, editing.item)}
           onClose={() => setEditing(null)}
         />
       )}
