@@ -8,7 +8,7 @@ import { publicTeamSelect, serializePublicTeam } from '../lib/public-team.js';
 import { requireNoBody } from '../lib/require-no-body.js';
 import { limitUserChanges } from '../lib/rate-limit.js';
 import { noInput } from '../schemas/fields.js';
-import { isProfileComplete, profilePatch } from '../schemas/profile.js';
+import { isProfileComplete, ownProfilePatch } from '../schemas/profile.js';
 import { deleteAccount } from '../services/delete-account.js';
 
 type PrivateUser = Prisma.UserGetPayload<{ select: typeof privateUserSelect }>;
@@ -28,6 +28,9 @@ const privateUserSelect = {
   tshirtSize: true,
   allergies: true,
   phone: true,
+  termsVersion: true,
+  termsAcceptedAt: true,
+  allergiesConsentAt: true,
   locale: true,
   role: true,
   team: { select: { ...publicTeamSelect, inviteToken: true } },
@@ -72,13 +75,27 @@ me.patch(
   limitUserChanges,
   async (req, res: Response<unknown, UserLocals>) => {
     noInput.parse(req.query);
-    const profile = profilePatch.parse(req.body);
+    const { allergiesConsent, ...profile } = ownProfilePatch.parse(req.body);
     const where = { id: res.locals.userId };
-    // Prisma's updateManyAndReturn cannot select the pending requests relation.
-    const [, user] = await db.$transaction([
-      db.user.updateMany({ where, data: profile }),
-      db.user.findUnique({ where, select: privateUserSelect }),
-    ]);
+    const user = await db.$transaction(async (tx) => {
+      await tx.user.updateMany({
+        where,
+        data: {
+          ...profile,
+          ...(profile.termsVersion && { termsAcceptedAt: new Date() }),
+          ...(profile.allergies === null && { allergiesConsentAt: null }),
+        },
+      });
+      if (allergiesConsent) {
+        // The form sends the consent with every save; keep the time of the first.
+        await tx.user.updateMany({
+          where: { ...where, allergiesConsentAt: null },
+          data: { allergiesConsentAt: new Date() },
+        });
+      }
+      // Prisma's updateManyAndReturn cannot select the pending requests relation.
+      return tx.user.findUnique({ where, select: privateUserSelect });
+    });
     if (!user) {
       throw new AppError(
         401,

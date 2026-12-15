@@ -11,6 +11,7 @@ import { decodeDoodle, DOODLE_CELLS, encodeDoodle } from '../../utils/doodle.js'
 import AccountPage from '../AccountPage.jsx';
 
 vi.mock('../../api/hackathonApi.js', () => ({ deleteMe: vi.fn(), getMe: vi.fn(), signOut: vi.fn(), updateMe: vi.fn() }));
+vi.mock('../../hooks/useEventContent.jsx', () => ({ useEventContent: () => ({ termsVersion: '2026-12-15', refreshSettings: vi.fn() }) }));
 
 const DRAFT_KEY = 'hacksofia-avatar-draft-u1';
 const USER = {
@@ -240,7 +241,7 @@ it('shows the drawing as saved when reading the session back fails', async () =>
   const { open } = renderAvatarTab();
   await open();
   await userEvent.click(button('CLEAR'));
-  vi.mocked(getMe).mockResolvedValueOnce({ user: saved, team: null, joinRequests: [], invitations: [] }).mockRejectedValue(new Error('offline')); // the check, then the read after saving
+  vi.mocked(getMe).mockRejectedValue(new Error('offline'));
   await userEvent.click(button('SAVE AVATAR'));
 
   expect(await screen.findByText('Avatar saved.')).toBeInTheDocument();
@@ -259,16 +260,14 @@ it('keeps the drawing when the tab is shown again', async () => {
   expect(button('SAVE AVATAR')).not.toHaveAttribute('aria-disabled', 'true');
 });
 
-it('saves nothing when another tab switched accounts, and shows the account signed in now without the drawing', async () => {
+it('keeps an unsaved drawing from another account that signs in in another tab', async () => {
   const { open } = renderAvatarTab();
   await open();
   await userEvent.click(button('CLEAR'));
-  saved = { ...USER, id: 'u2', name: 'Boris Ivanov' }; // someone else signed in in another tab
+  saved = { ...USER, id: 'u2', name: 'Boris Ivanov' };
 
-  await userEvent.click(button('SAVE AVATAR'));
+  await userEvent.click(button('refresh session'));
 
-  expect(updateMe).not.toHaveBeenCalled();
-  expect(await screen.findByText(/You signed in or out in another tab, so nothing was sent/)).toBeInTheDocument();
   expect(await screen.findByRole('heading', { name: /Boris Ivanov/ })).toBeInTheDocument();
   await open();
   expect(screen.getByText('No avatar yet. Your team’s page shows the plain figure.')).toBeInTheDocument();

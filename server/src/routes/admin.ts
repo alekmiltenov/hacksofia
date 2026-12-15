@@ -2,6 +2,7 @@ import { Router, type Response } from 'express';
 import { getRole, getSession } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
+import { requireShownAccount } from '../lib/require-shown-account.js';
 import { requireSiteOrigin } from '../lib/require-site-origin.js';
 import { adminAdmins } from './admin/admins.js';
 import { adminExport } from './admin/export.js';
@@ -24,6 +25,7 @@ export const admin = Router();
 
 admin.use(async (req, res: AdminResponse, next) => {
   const session = await getSession(req.headers.cookie);
+  if (session) requireShownAccount(req, session.user.id);
   const user = session
     ? await db.user.findUnique({
         where: { id: session.user.id },

@@ -5,7 +5,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 const signal = expect.any(AbortSignal);
 const json = (method, body) => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'include', signal });
-const bare = (method) => ({ method, headers: undefined, body: undefined, credentials: 'include', signal });
+const bare = (method) => ({ method, headers: {}, body: undefined, credentials: 'include', signal });
 
 // server/API.md, "Admin team management" and "Admin team membership"
 test('the admin team calls use the admin routes, with their bodies', async () => {

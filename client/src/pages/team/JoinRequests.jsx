@@ -8,12 +8,12 @@ import EmptyState from '../../ui/EmptyState.jsx';
 import ErrorState from '../../ui/ErrorState.jsx';
 import Spinner from '../../ui/Spinner.jsx';
 import PersonLine from './PersonLine.jsx';
-import { useTeamAction } from './useTeamAction.js';
+import { useReloadAfterError } from './useReloadAfterError.js';
 
 // The leader accepts or declines pending join requests (GET /api/teams/:id/join-requests).
 export default function JoinRequests({ teamId, onChange }) {
   const { t } = useTranslation();
-  const { send, reloadAfterError } = useTeamAction(onChange);
+  const reloadAfterError = useReloadAfterError(onChange);
   const { data: requests, error, loading, reload } = useApi(() => listJoinRequests(teamId), [teamId]);
   const [busy, setBusy] = useState(null); // { id, choice } of the answer being sent
 
@@ -22,7 +22,7 @@ export default function JoinRequests({ teamId, onChange }) {
     if (busy || loading) return;
     setBusy({ id: requestId, choice });
     try {
-      await send(() => answerJoinRequest(requestId, choice));
+      await answerJoinRequest(requestId, choice);
       if (choice === 'accept') await onChange();
     } catch (caught) {
       await reloadAfterError(caught);

@@ -36,6 +36,7 @@ export const googleSignInDb = new PrismaClient({
 });
 
 // One connection of its own, so the health check answers while the pools above are full.
+// The limits make it answer 503 while the database is down; no test waits for them.
 export const healthDb = new PrismaClient({
   adapter: new PrismaPg({
     connectionString,

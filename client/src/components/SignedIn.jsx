@@ -10,7 +10,8 @@ export default function SignedIn({ session }) {
   const showToast = useToast();
   const [isSigningOut, setSigningOut] = useState(false);
   const { user, team } = session;
-  const copyKey = !user.isProfileComplete ? 'signUp.finishProfileCopy' : team ? 'signUp.hasTeamCopy' : 'signUp.signedInCopy';
+  const unfinishedKey = user.termsVersion ? 'signUp.termsChangedCopy' : 'signUp.finishProfileCopy';
+  const copyKey = !user.isProfileComplete ? unfinishedKey : team ? 'signUp.hasTeamCopy' : 'signUp.signedInCopy';
 
   async function signOut() {
     setSigningOut(true);
@@ -32,13 +33,9 @@ export default function SignedIn({ session }) {
         {t(copyKey, { email: user.email })}
       </p>
       <div className="manifesto__done-actions">
-        {!user.isProfileComplete ? (
-          <Button size="s" to="/account">{t('signUp.finishProfile')}</Button>
-        ) : team ? (
-          <Button size="s" to={`/teams/${team.id}`}>{t('signUp.myTeam')}</Button>
-        ) : (
-          <Button size="s" to="/teams">{t('signUp.explore')}</Button>
-        )}
+        {!user.isProfileComplete && <Button size="s" to="/account">{t('signUp.finishProfile')}</Button>}
+        {team && <Button size="s" to={`/teams/${team.id}`}>{t('signUp.myTeam')}</Button>}
+        {user.isProfileComplete && !team && <Button size="s" to="/teams">{t('signUp.explore')}</Button>}
         <Button variant="outline" size="s" loading={isSigningOut} onClick={signOut}>{t('signUp.signOut')}</Button>
       </div>
     </div>
