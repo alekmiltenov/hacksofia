@@ -13,12 +13,20 @@ const cleanText = z
   .refine((value) => value.isWellFormed() && !value.includes('\0'));
 
 // Line breaks and other control characters, marks that turn the writing
-// direction around, spaces and hyphens nobody can see, or nothing that can be seen.
+// direction around, or nothing that can be seen.
 const notOneLine =
-  /[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}\u00AD\u200B\u2060\u2800\uFEFF]|^[\p{Z}\p{M}\p{Default_Ignorable_Code_Point}]+$/u;
+  /[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}]|^[\p{Z}\p{M}\p{Default_Ignorable_Code_Point}]+$/u;
 
+// Text pasted from a web page can carry spaces and hyphens nobody can see.
+const invisible = /[\u00AD\u200B\u2060\u2800\uFEFF]/g;
+const spaces = /\p{Zs}+/gu;
+
+// Saves the text the way it shows, so two names that look the same are the same.
 export function text(min: number, max?: number) {
-  return multilineText(min, max).refine((value) => !notOneLine.test(value));
+  return z
+    .string()
+    .overwrite((value) => value.replace(invisible, '').replace(spaces, ' '))
+    .pipe(multilineText(min, max).refine((value) => !notOneLine.test(value)));
 }
 
 // Length counts code points, so emoji and other astral characters count once.

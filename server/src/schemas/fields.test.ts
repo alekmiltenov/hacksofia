@@ -38,13 +38,14 @@ describe('one-line text', () => {
     'Ada\u200E',
     'Ada\u200F',
     'Ada\u061C',
-    'Ada\u00ADLovelace',
-    'Ada\u200BLovelace',
-    'Ada\u2060Lovelace',
-    'Ada\u2800Lovelace',
-    'Ada\uFEFFLovelace',
   ])('rejects %j', (value) => {
     expect(text(2, 40).safeParse(value).success).toBe(false);
+  });
+
+  it('saves the text the way it shows', () => {
+    expect(
+      text(2, 40).parse('\uFEFFTe\u200Bam\u2060 \u00A0 \u00AD1\u2800'),
+    ).toBe('Team 1');
   });
 
   it.each(['\u200B\u200B', '\u2060\u2060', '\u00AD\u00AD', '\u3164\u3164'])(
