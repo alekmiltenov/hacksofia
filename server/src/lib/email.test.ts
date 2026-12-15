@@ -88,11 +88,31 @@ describe('sendSignInEmail', () => {
     const sending = sendSignInEmail(recipient, link, 'en');
     await vi.advanceTimersByTimeAsync(999);
     expect(send).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(3001);
+    await vi.advanceTimersByTimeAsync(9001);
     await sending;
 
     expect(send).toHaveBeenCalledTimes(2);
     expect(logWarning).not.toHaveBeenCalled();
+  });
+
+  it('gives up when Resend refuses the second try too', async () => {
+    vi.useFakeTimers();
+    const logWarning = vi.spyOn(logger, 'warn');
+    send.mockImplementation(() =>
+      Promise.resolve(new Response(null, { status: 429 })),
+    );
+
+    const sending = expect(
+      sendSignInEmail(recipient, link, 'en'),
+    ).rejects.toMatchObject({ code: 'email_delivery_failed' });
+    await vi.advanceTimersByTimeAsync(60_000);
+    await sending;
+
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(logWarning).toHaveBeenCalledExactlyOnceWith(
+      { status: 429 },
+      'Could not send the sign-in email',
+    );
   });
 
   it.each(['provider rejection', 'network failure'])(
@@ -136,6 +156,7 @@ describe('sendSignInEmail', () => {
     async (setting) => {
       vi.stubEnv(setting, undefined);
       const logInfo = vi.spyOn(logger, 'info');
+      const logWarning = vi.spyOn(logger, 'warn');
 
       await expect(
         sendSignInEmail(recipient, link, 'en'),
@@ -145,6 +166,7 @@ describe('sendSignInEmail', () => {
       });
       expect(send).not.toHaveBeenCalled();
       expect(logInfo).not.toHaveBeenCalled();
+      expect(logWarning).toHaveBeenCalledOnce();
     },
   );
 });

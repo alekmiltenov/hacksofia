@@ -89,14 +89,17 @@ async function sendEmail(
     return;
   }
 
-  const deliveryError = new AppError(
-    503,
-    'email_delivery_failed',
-    `Could not send the ${kind} email.`,
-  );
+  const fail = (status?: number) => {
+    logger.warn({ status }, `Could not send the ${kind} email`);
+    return new AppError(
+      503,
+      'email_delivery_failed',
+      `Could not send the ${kind} email.`,
+    );
+  };
   const { RESEND_API_KEY: apiKey, EMAIL_FROM: from } = process.env;
   if (process.env.NODE_ENV !== 'production' || !apiKey || !from) {
-    throw deliveryError;
+    throw fail();
   }
 
   const post = () =>
@@ -118,19 +121,15 @@ async function sendEmail(
     }).catch(() => undefined);
 
   let response = await post();
-  // Resend takes about 10 emails a second. The random part keeps a crowd that
-  // signed in together from coming back together.
+  // Resend takes about 10 emails a second, so a crowd that signed in together
+  // comes back spread over 9 seconds.
   if (response?.status === 429) {
     await new Promise((resolve) => {
-      setTimeout(resolve, 1000 + Math.random() * 3000);
+      setTimeout(resolve, 1000 + Math.random() * 9000);
     });
     response = await post();
   }
   if (!response?.ok) {
-    logger.warn(
-      { status: response?.status },
-      `Could not send the ${kind} email`,
-    );
-    throw deliveryError;
+    throw fail(response?.status);
   }
 }
