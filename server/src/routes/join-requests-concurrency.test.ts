@@ -2,9 +2,9 @@ import type request from 'supertest';
 import { expect, it, vi } from 'vitest';
 import { authOrigin } from '../lib/auth-origin.js';
 import { db } from '../lib/db.js';
+import { hasError } from '../../test/has-error.js';
 import {
   decision,
-  hasError,
   leaderId,
   login,
   path,

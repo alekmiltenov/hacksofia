@@ -1,8 +1,8 @@
 import request from 'supertest';
 import { expect, it } from 'vitest';
+import { hasError } from '../../test/has-error.js';
 import {
   decision,
-  hasError,
   leaderId,
   login,
   otherTeamId,
