@@ -37,10 +37,7 @@ adminSettings.patch(
         const omit = { id: true } as const;
         const previous = await tx.settings.findUnique({ where, omit });
         // A patch may hold only one of the two dates, so check the row as it will be saved.
-        const startsAt =
-          patch.startsAt === undefined ? previous?.startsAt : patch.startsAt;
-        const endsAt =
-          patch.endsAt === undefined ? previous?.endsAt : patch.endsAt;
+        const { startsAt, endsAt } = { ...previous, ...patch };
         if (startsAt && endsAt && endsAt < startsAt) {
           throw new AppError(
             400,
