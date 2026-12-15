@@ -167,6 +167,80 @@ it('keeps an empty snapshot empty', async () => {
   );
 });
 
+it('scrubs a team its leader deleted before the account', async () => {
+  const soloId = await createTeam(`Solo ${tag}`, userId);
+  await patchTeam(soloId, { repoUrl: `https://github.com/${handle}/demo` });
+  await asUser('delete', `/api/teams/${soloId}`).expect(204);
+
+  await write('delete', userId).expect(204);
+
+  expect(JSON.stringify(await findTeamLogs(soloId))).not.toContain(handle);
+});
+
+it('scrubs a team its only member left before the account', async () => {
+  const soloId = await createTeam(`Solo ${tag}`, userId);
+  await patchTeam(soloId, { repoUrl: `https://github.com/${handle}/demo` });
+  await asUser('post', `/api/teams/${soloId}/leave`).expect(204);
+
+  await write('delete', userId).expect(204);
+
+  expect(JSON.stringify(await findTeamLogs(soloId))).not.toContain(handle);
+});
+
+it('scrubs a gone team the log last showed with only the account', async () => {
+  const soloId = await createTeam(`Solo ${tag}`, userId);
+  const otherId = await addOtherMember(soloId);
+  await patchTeam(soloId, { repoUrl: `https://github.com/${handle}/demo` });
+  await asAdmin(
+    'delete',
+    `/api/admin/teams/${soloId}/members/${otherId}`,
+  ).expect(204);
+  await patchTeam(soloId, { repoUrl: `https://github.com/${handle}/demo` });
+  await asUser('delete', `/api/teams/${soloId}`).expect(204);
+
+  await write('delete', userId).expect(204);
+
+  expect(JSON.stringify(await findTeamLogs(soloId))).not.toContain(handle);
+});
+
+it('keeps a gone team the log last showed with other members', async () => {
+  const soloId = await createTeam(`Solo ${tag}`, userId);
+  await addOtherMember(soloId);
+  await patchTeam(soloId, { repoUrl: `https://github.com/${handle}/demo` });
+  await asUser('delete', `/api/teams/${soloId}`).expect(204);
+  const before = await findTeamLogs(soloId);
+
+  await write('delete', userId).expect(204);
+
+  expect(await findTeamLogs(soloId)).toEqual(before);
+  expect(JSON.stringify(before)).toContain(handle);
+});
+
+async function addOtherMember(teamId: string) {
+  const otherId = randomUUID();
+  await db.user.create({
+    data: { id: otherId, email: `${subject}-other@example.com`, name: 'O' },
+  });
+  await asAdmin('post', `/api/admin/teams/${teamId}/members`)
+    .send({ userId: otherId })
+    .expect(200);
+  return otherId;
+}
+
+function asUser(method: 'post' | 'delete', url: string) {
+  return request(app)
+    [method](url)
+    .set('Cookie', userCookie)
+    .set('Origin', authOrigin);
+}
+
+function asAdmin(method: 'post' | 'delete', url: string) {
+  return request(app)
+    [method](url)
+    .set('Cookie', adminCookie)
+    .set('Origin', authOrigin);
+}
+
 async function shareTeamWithUser() {
   const leaderId = randomUUID();
   await db.user.create({

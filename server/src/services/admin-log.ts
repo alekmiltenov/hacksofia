@@ -47,8 +47,8 @@ export async function scrubUserLog(
 
 // A solo team's project links, stack and open roles can point to its only
 // member (a repo under their GitHub handle), so they go with the account. That
-// covers the team deleted with the account and gone teams whose team.delete
-// snapshot lists the account as the only member.
+// covers the team deleted with the account and gone teams whose last entry
+// showing members lists the account as the only one.
 export async function scrubTeamLog(
   tx: Prisma.TransactionClient,
   userId: string,
@@ -79,11 +79,18 @@ export async function scrubTeamLog(
     WHERE "targetType" = 'team'
       AND ("before" ? 'project' OR "after" ? 'project')
       AND ("targetId" = ${soloTeamId} OR "targetId" IN (
-        SELECT deleted."targetId" FROM "AdminLog" AS deleted
-        WHERE deleted."targetType" = 'team' AND deleted."action" = 'team.delete'
-          AND deleted."before" -> 'memberIds' = ${JSON.stringify([userId])}::jsonb
+        SELECT latest."targetId" FROM (
+          SELECT DISTINCT ON ("targetId") "targetId",
+            CASE WHEN "after" ? 'memberIds' THEN "after" -> 'memberIds'
+              ELSE "before" -> 'memberIds' END AS "memberIds"
+          FROM "AdminLog"
+          WHERE "targetType" = 'team'
+            AND ("after" ? 'memberIds' OR "before" ? 'memberIds')
+          ORDER BY "targetId", "createdAt" DESC, "id" DESC
+        ) AS latest
+        WHERE latest."memberIds" = ${JSON.stringify([userId])}::jsonb
           AND NOT EXISTS (
-            SELECT 1 FROM "Team" WHERE "Team"."id" = deleted."targetId"
+            SELECT 1 FROM "Team" WHERE "Team"."id" = latest."targetId"
           )
       ))`;
 }
