@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import PendingCount from '../components/PendingCount.jsx';
+import SessionLoadError from '../components/SessionLoadError.jsx';
 import { useSession } from '../hooks/useSession.jsx';
 import Alert from '../ui/Alert.jsx';
 import Button from '../ui/Button.jsx';
@@ -25,9 +26,10 @@ const PHONE_QUERY = '(max-width: 640px)';
 // New accounts land here after sign-in (SignInConfirmPage) to complete the profile.
 export default function AccountPage() {
   const { t } = useTranslation();
-  const { user, team, isLoading } = useSession();
+  const { user, team, isLoading, error } = useSession();
 
   if (isLoading) return <section className="container section"><Spinner label={t('account.loading')} /></section>;
+  if (!user && error) return <SessionLoadError />;
   if (!user) {
     return (
       <section className="container section">

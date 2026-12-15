@@ -1,7 +1,8 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { ApiError } from '../api/client.js';
 import { deleteMe, getMe, signOut, updateMe } from '../api/hackathonApi.js';
 import { SessionProvider } from '../hooks/useSession.jsx';
 import i18n from '../i18n/i18n.js';
@@ -77,6 +78,17 @@ beforeEach(() => {
   vi.mocked(signOut).mockReset().mockResolvedValue(undefined);
 });
 
+it('offers a retry when the session can’t be read, instead of asking a signed-in person to sign in', async () => {
+  vi.mocked(getMe).mockRejectedValue(new ApiError(502, 'internal_error', 'down'));
+  renderPage();
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.internal_error'));
+  expect(screen.queryByRole('link', { name: 'SIGN IN' })).not.toBeInTheDocument();
+  vi.mocked(getMe).mockResolvedValue(signedIn(COMPLETE_USER));
+  await userEvent.click(screen.getByRole('button', { name: 'TRY AGAIN' }));
+  expect(await screen.findByRole('heading', { name: /Ana Petrova/ })).toBeInTheDocument();
+});
+
 it('explains why a new account has to finish its profile', async () => {
   renderPage();
 
@@ -116,7 +128,7 @@ it('shows the backend’s validation_failed fields next to the right inputs', as
   expect(field('GitHub username')).toHaveAccessibleDescription(expect.stringContaining('Too long.'));
   expect(screen.getByRole('group', { name: /Skills/ })).toHaveAccessibleDescription(expect.stringContaining('Not a valid value.'));
   expect(field('Name')).not.toHaveAccessibleDescription(expect.stringContaining('Not a valid value.'));
-  expect(field('GitHub username')).toHaveFocus();
+  await waitFor(() => expect(field('GitHub username')).toHaveFocus());
   expect(field('GitHub username').scrollIntoView).toHaveBeenCalled();
   // Focus is on a field, so the summary is announced as an alert
   expect(screen.getByText('Fix 3 fields to save').closest('.ui-alert')).toHaveAttribute('role', 'alert');
@@ -130,7 +142,7 @@ it('moves focus to the summary when the backend’s field errors aren’t on thi
   await userEvent.click(await saveButton());
 
   const summary = (await screen.findByText('Fix 1 field to save')).closest('.ui-alert');
-  expect(summary).toHaveFocus();
+  await waitFor(() => expect(summary).toHaveFocus());
   expect(summary).not.toHaveAttribute('role'); // focus reads it out; as an alert too it would be read twice
 });
 
@@ -142,7 +154,7 @@ it('moves focus to the message when saving the profile fails without field error
   await userEvent.click(await saveButton());
 
   const box = (await screen.findByText('Something went wrong on our side. Please try again in a moment.')).closest('.ui-alert');
-  expect(box).toHaveFocus();
+  await waitFor(() => expect(box).toHaveFocus());
   expect(box).not.toHaveAttribute('role'); // focus reads it out; as an alert too it would be read twice
 });
 
