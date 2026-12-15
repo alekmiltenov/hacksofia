@@ -43,7 +43,7 @@ export default function ExecuteRail({ armed, booting, onSlideComplete }) {
   const step = () => {
     const s = sim.current;
     s.raf = 0;
-    if (!s.visible || document.hidden) return;
+    if (!s.visible) return;
     if (s.dragging) {
       const before = s.x;
       s.x += (s.target - s.x) * 0.38; // trails the finger slightly
@@ -71,7 +71,7 @@ export default function ExecuteRail({ armed, booting, onSlideComplete }) {
   useEffect(() => { complete.current = onSlideComplete; }, [onSlideComplete]);
   const run = () => {
     const s = sim.current;
-    if (s.visible && !document.hidden && !s.raf) s.raf = requestAnimationFrame(step);
+    if (s.visible && !s.raf) s.raf = requestAnimationFrame(step);
   };
 
   useEffect(() => {
