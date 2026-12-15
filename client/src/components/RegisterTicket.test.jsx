@@ -73,7 +73,7 @@ it('sends the link with the bot check token, then asks to check the inbox', asyn
 
   await sendLink(' Ana@Example.com ');
 
-  expect(requestSignInLink).toHaveBeenCalledWith('ana@example.com', 'turnstile-token');
+  expect(requestSignInLink).toHaveBeenCalledWith('ana@example.com', 'turnstile-token', 'en');
   expect(await screen.findByText('CHECK YOUR INBOX.')).toBeInTheDocument();
   expect(screen.getByText(/We sent a sign-in link to ana@example.com/)).toBeInTheDocument();
 });

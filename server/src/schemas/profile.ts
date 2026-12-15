@@ -9,6 +9,8 @@ const avatar = z.string().refine((value) => {
   return bytes.length === 640 && value === `v1.${bytes.toString('base64url')}`;
 });
 
+export const locale = z.enum(['bg', 'en']);
+
 const requiredProfile = z.object({
   name: text(2, 60),
   school: text(2, 100),
@@ -62,7 +64,7 @@ export const profilePatch = z
     bio: text(1, 300).nullable(),
     allergies: text(1, 200).nullable(),
     avatar: avatar.nullable(),
-    locale: z.enum(['bg', 'en']),
+    locale,
   })
   .partial();
 

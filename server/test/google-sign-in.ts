@@ -141,7 +141,7 @@ export function expectGoogleFailure(
 export async function requestEmailLink(email: string) {
   await request(app)
     .post('/api/auth/sign-in/magic-link')
-    .send({ email, turnstileToken: 'challenge' })
+    .send({ email, turnstileToken: 'challenge', locale: 'en' })
     .expect(200);
   const link = new URL(emailLink);
   expect(link.origin + link.pathname).toBe(`${authOrigin}/sign-in/confirm`);
