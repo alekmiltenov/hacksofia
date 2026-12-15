@@ -5,7 +5,7 @@ import Badge from '../../ui/Badge.jsx';
 import Button from '../../ui/Button.jsx';
 import Card from '../../ui/Card.jsx';
 import Table from '../../ui/Table.jsx';
-import { diffFields, formatValue, hasErasedValues, isAutomatic, targetLabel } from './logEntries.js';
+import { changedFields, formatValue, isAutomatic, isErased, targetLabel } from './logEntries.js';
 
 const NO_NAMES = new Map();
 
@@ -51,36 +51,24 @@ export default function LogEntry({ entry, adminName, names }) {
 function LogDiff({ entry, names, caption }) {
   const { t } = useTranslation();
   const value = (side) => (row) => (
-    <div className={row.isChanged ? 'admin-log__changed' : undefined}>
-      {row.field === 'failed' ? (
-        <FailedTeams teams={row[side]} />
-      ) : (
-        // A snapshot's own id stays an id: written as the name it would look like the name field
-        formatValue(row[side], row.field === 'id' ? NO_NAMES : names)
-      )}
-    </div>
+    row.field === 'failed' ? (
+      <FailedTeams teams={row[side]} />
+    ) : (
+      // A snapshot's own id stays an id: written as the name it would look like the name field
+      formatValue(row[side], row.field === 'id' ? NO_NAMES : names)
+    )
   );
   const columns = [
-    {
-      key: 'field',
-      label: t('admin.log.field'),
-      // The word, not just the colour, says which fields changed
-      render: (row) => (
-        <span className="admin-log__field">
-          {row.field}
-          {row.isChanged && <Badge>{t('admin.log.changed')}</Badge>}
-        </span>
-      ),
-    },
+    { key: 'field', label: t('admin.log.field'), render: (row) => <span className="admin-log__field">{row.field}</span> },
     { key: 'before', label: t('admin.log.before'), render: value('before') },
     { key: 'after', label: t('admin.log.after'), render: value('after') },
   ];
-  const rows = diffFields(entry.before, entry.after);
+  const rows = changedFields(entry.before, entry.after);
   return (
     <>
       {/* A snapshot run's id is its deadline, already shown as the target */}
       {entry.targetType !== 'snapshot' && <p className="admin-log__id">ID: {entry.targetId}</p>}
-      {hasErasedValues(rows) && <p className="admin-log__erased">{t('admin.log.erasedNote')}</p>}
+      {rows.some(isErased) && <p className="admin-log__erased">{t('admin.log.erasedNote')}</p>}
       <Table
         className="admin-log__diff"
         caption={caption}

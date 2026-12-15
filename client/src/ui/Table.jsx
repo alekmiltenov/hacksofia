@@ -91,7 +91,7 @@ function HeaderCell({ id, column, sort, onSort }) {
     <th id={id} role="columnheader" scope="col" className={classes} aria-sort={direction}>
       <button type="button" className="ui-table__sort" onClick={() => onSort(column.key)}>
         {column.label}
-        <span className="ui-table__arrow" aria-hidden="true">{{ ascending: '↑', descending: '↓' }[direction] ?? '↕'}</span>
+        <span className="ui-table__arrow" aria-hidden="true">{{ ascending: '↑', descending: '↓' }[direction] ?? '↕\uFE0E'}</span>
       </button>
     </th>
   );

@@ -34,6 +34,7 @@ it('lists the admins, with the master admin protected', async () => {
   await renderPage();
 
   expect(listUsers).toHaveBeenCalledTimes(1);
+  expect(screen.getByText(/They don’t count as participants: to edit or delete an admin’s account, revoke the access first/)).toBeInTheDocument();
   expect(screen.queryByRole('cell', { name: 'Vesela' })).not.toBeInTheDocument(); // a participant isn't an admin
   expect(within(rowOf('Alek')).getByText('MASTER · PROTECTED')).toBeInTheDocument();
   expect(within(rowOf('Alek')).queryByRole('button')).not.toBeInTheDocument();

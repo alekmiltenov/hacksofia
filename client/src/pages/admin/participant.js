@@ -18,7 +18,7 @@ export function isEmailChanged(values) {
 
 /**
  * Only what the admin changed, as a PATCH body. The API checks just the fields it gets, so an incomplete
- * profile can still get a new email, and an unchanged admin email isn't sent (that needs the master admin).
+ * profile can still get a new email.
  */
 export function toChanges(values) {
   const { user } = values;

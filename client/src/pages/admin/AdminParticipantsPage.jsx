@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { deleteUser, listUsers, updateUser } from '../../api/adminApi.js';
+import { deleteUser, listParticipants, updateUser } from '../../api/adminApi.js';
 import { errorMessage, gradeName, personName, skillName } from '../../i18n/format.js';
 import Badge from '../../ui/Badge.jsx';
 import { toFieldErrors, TSHIRT_SIZES } from '../account/profile.js';
@@ -10,9 +10,7 @@ import ParticipantFields from './ParticipantFields.jsx';
 import ParticipantFilters, { matchesFilters, NO_FILTERS } from './ParticipantFilters.jsx';
 import './AdminParticipantsPage.css';
 
-const ROLE_TONES = { participant: 'outline', admin: 'light', master_admin: 'accent' };
-
-// Everyone with an account, private details included (GET /api/admin/users). The list lives only in this page's
+// Everyone who signed up, admins left out, private details included (GET /api/admin/users). The list lives only in this page's
 // state: nothing is saved in the browser. Accounts are made by signing in, so there's no "new" button.
 export default function AdminParticipantsPage() {
   const { t } = useTranslation();
@@ -23,10 +21,10 @@ export default function AdminParticipantsPage() {
     <AdminResource
       section="participants"
       itemName={(user) => user.name || user.email}
-      deleteText={(user) => t(`admin.participants.deleteText.${user.role}`, { name: personName(user), email: user.email })}
+      deleteText={(user) => t('admin.participants.deleteText', { name: personName(user), email: user.email })}
       canAdd={false}
       noMatches={t('admin.participants.noMatches')}
-      load={listUsers}
+      load={listParticipants}
       columns={columns}
       searchText={(user) => [user.name, user.email, user.phone, user.school, user.github, user.teamName].filter(Boolean).join(' ')}
       filter={(user) => matchesFilters(user, filters)}
@@ -82,16 +80,13 @@ function useColumns() {
       render: (user) => user.teamName ?? <span className="admin-participants__muted">{t('admin.participants.noTeam')}</span>,
     },
     {
-      key: 'role',
-      label: t('admin.participants.columns.role'),
+      key: 'isProfileComplete',
+      label: t('admin.participants.columns.profile'),
       sortable: true,
       render: (user) => (
-        <span className="admin-participants__badges">
-          <Badge tone={ROLE_TONES[user.role]}>{t(`admin.participants.roles.${user.role}`)}</Badge>
-          <Badge tone={user.isProfileComplete ? 'success' : 'warning'}>
-            {t(user.isProfileComplete ? 'admin.participants.complete' : 'admin.participants.incomplete')}
-          </Badge>
-        </span>
+        <Badge tone={user.isProfileComplete ? 'success' : 'warning'}>
+          {t(user.isProfileComplete ? 'admin.participants.complete' : 'admin.participants.incomplete')}
+        </Badge>
       ),
     },
   ];
@@ -122,7 +117,7 @@ async function saveParticipant(values) {
 
 // The rules behind a 403 or 409 on someone's account, in words (server/API.md, admin users).
 function explainError(t, error, user) {
-  if (error.code === 'forbidden') return t(user.role === 'master_admin' ? 'admin.participants.forbiddenMaster' : 'admin.participants.forbidden');
+  if (error.code === 'forbidden') return t('admin.participants.forbidden');
   if (error.code === 'leader_must_transfer') return t('admin.participants.leaderMustTransfer', { name: personName(user), team: user.teamName });
   return errorMessage(error.code);
 }

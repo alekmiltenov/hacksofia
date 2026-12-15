@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { useSession } from '../../hooks/useSession.jsx';
 import { formatDate, skillName } from '../../i18n/format.js';
 import Alert from '../../ui/Alert.jsx';
 import Badge from '../../ui/Badge.jsx';
@@ -108,21 +107,14 @@ function ConsentLines({ user }) {
   );
 }
 
-// The backend guards these too (403); the form only says why the address can't be edited.
 function EmailField({ values, error, onChange }) {
   const { t } = useTranslation();
-  const { user: me } = useSession();
-  const { role } = values.user;
-  const lockedHint =
-    (role === 'master_admin' && t('admin.participants.emailMasterHint')) ||
-    (role === 'admin' && me?.role !== 'master_admin' && t('admin.participants.emailAdminHint'));
   return (
     <>
-      <Field label={t('account.profile.fields.email')} hint={lockedHint || t('admin.participants.emailHint')} required error={error}>
+      <Field label={t('account.profile.fields.email')} hint={t('admin.participants.emailHint')} required error={error}>
         <TextInput
           type="email"
           value={values.email}
-          readOnly={Boolean(lockedHint)}
           onChange={(event) => onChange('email', event.target.value)}
           autoComplete="off"
           spellCheck={false}

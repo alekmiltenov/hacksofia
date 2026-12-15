@@ -11,6 +11,7 @@ const runId = randomUUID();
 const adminId = `admin-${runId}`;
 const leaderId = `leader-${runId}`;
 const memberId = `member-${runId}`;
+const masterId = `master-${runId}`;
 const teamId = randomUUID();
 const trackId = randomUUID();
 const mentorId = randomUUID();
@@ -29,7 +30,7 @@ afterEach(async () => {
   await db.team.deleteMany({ where: { id: teamId } });
   await db.$transaction([
     db.user.deleteMany({
-      where: { id: { in: [adminId, leaderId, memberId] } },
+      where: { id: { in: [adminId, leaderId, memberId, masterId] } },
     }),
     db.track.deleteMany({ where: { id: trackId } }),
     db.mentor.deleteMany({ where: { id: mentorId } }),
@@ -82,7 +83,9 @@ it('exports participants with private fields, quoting and Cyrillic', async () =>
     .expect('Cache-Control', 'no-store');
 
   expect(response.text.charCodeAt(0)).toBe(0xfeff);
-  expect(response.text.slice(1)).toMatch(/^name,email,school,grade,skills,/);
+  expect(response.text.slice(1)).toMatch(
+    /^name,email,school,grade,skills,github,bio,tshirtSize,allergies,phone,locale,team,createdAt\r\n/,
+  );
   expect(response.text).toContain(
     [
       '"Иван, ""Иванов"""',
@@ -96,11 +99,34 @@ it('exports participants with private fields, quoting and Cyrillic', async () =>
       'peanuts',
       "'+359888123456",
       'en',
-      'participant',
       'Екип Алфа',
       createdAt.toISOString(),
     ].join(',') + '\r\n',
   );
+});
+
+it('leaves out the admins and the master admin', async () => {
+  const cookie = await signIn('admin');
+  await createTeam();
+  // The master admin is stored as a participant: only the email makes them the master admin
+  await db.user.create({
+    data: {
+      id: masterId,
+      name: 'Master Person',
+      email: 'master@example.com',
+      emailVerified: true,
+      role: 'participant',
+    },
+  });
+
+  const response = await request(app)
+    .get('/api/admin/export/participants.csv')
+    .set('Cookie', cookie)
+    .expect(200);
+
+  expect(response.text).toContain(`${memberId}@example.com`);
+  expect(response.text).not.toContain(`${adminId}@example.com`);
+  expect(response.text).not.toContain('master@example.com');
 });
 
 it('exports teams with leader, members, track, mentor and project', async () => {
