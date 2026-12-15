@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { tracksApi } from '../../api/adminApi.js';
@@ -117,6 +117,26 @@ it('locks the form while it saves and unlocks it after an error', async () => {
   reject({ code: 'internal_error' });
   expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
   expect(nameEn).toBeEnabled();
+});
+
+it('keeps focus in the dialog when Enter saves and fails, so Esc still closes it', async () => {
+  let reject;
+  vi.mocked(tracksApi.save).mockReturnValueOnce(new Promise((_, fail) => { reject = fail; }));
+  const user = userEvent.setup();
+  renderPage();
+  await screen.findByRole('cell', { name: 'Здраве' });
+
+  await user.click(within(rowOf('Здраве')).getByRole('button', { name: 'EDIT' }));
+  const dialog = screen.getByRole('dialog', { name: 'Edit track' });
+  await user.click(within(dialog).getByRole('textbox', { name: /Name in English/ }));
+  fireEvent.submit(dialog.querySelector('form')); // what Enter in a field does in a browser; user-event doesn't, as SAVE sits outside the form
+  expect(tracksApi.save).toHaveBeenCalledTimes(1);
+  expect(within(dialog).getByRole('button', { name: 'SAVE' })).toHaveFocus();
+
+  reject({ code: 'internal_error' });
+  expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 
 it('shows the server’s field errors in the form and keeps it open', async () => {

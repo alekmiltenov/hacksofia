@@ -11,6 +11,7 @@ export default function AdminFormDialog({ title, size, initialValues, Fields, su
   const { t } = useTranslation();
   const formId = useId();
   const formRef = useRef(null);
+  const saveRef = useRef(null);
   const [values, setValues] = useState(initialValues);
   const [error, setError] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -26,6 +27,7 @@ export default function AdminFormDialog({ title, size, initialValues, Fields, su
 
   async function onSubmit(event) {
     event.preventDefault();
+    saveRef.current.focus(); // locking the fields would drop the focus, and Esc with it
     setIsSaving(true);
     setError(null);
     try {
@@ -43,7 +45,7 @@ export default function AdminFormDialog({ title, size, initialValues, Fields, su
   const actions = (
     <>
       <Button variant="outline" onClick={close}>{t('admin.resource.cancel')}</Button>
-      <Button type="submit" form={formId} loading={isSaving}>{t('admin.resource.save')}</Button>
+      <Button ref={saveRef} type="submit" form={formId} loading={isSaving}>{t('admin.resource.save')}</Button>
     </>
   );
   return (
