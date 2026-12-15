@@ -45,14 +45,14 @@ Switch themes there with the COLOUR button.
 - `icons.jsx` — `CloseIcon`, `CheckIcon` for IconButtons.
 
 **Forms** (controlled: `value` + `onChange`; native elements, so they submit with a `<form>`)
-- `Field` — `label`, `hint`, `error`, `required`, `id`; wires the control's id, `aria-describedby`, `aria-invalid` and `required`. `group` makes it a fieldset + legend, for RadioGroup, ChipSelect or several checkboxes. A required ChipSelect group adds a hidden "(required)" to its legend (`requiredLabel`); radios announce `required` themselves.
+- `Field` — `label`, `hint`, `error`, `required`, `id`; wires the control's id, `aria-describedby`, `aria-invalid` and `required`. `group` makes it a fieldset + legend, for RadioGroup, ChipSelect or several checkboxes. A required group with `requiredLabel` adds a hidden "(required)" to its legend (a checkbox group has no native `required` to announce); radios announce `required` themselves.
 - `TextInput` — one line (`type` text, email, tel, url, …). Inside a Field.
 - `TextArea` — several lines. Inside a Field.
 - `Select` — native dropdown; `options` [{ value, label }], `placeholder`. Inside a Field.
 - `Checkbox` — one yes/no with its own `label` and `hint`. Inside `<Field group>` when it needs an error.
 - `Switch` — an on/off setting that applies at once; `label`, `hint`; a checkbox with role switch.
 - `RadioGroup` — one of a few: `name`, `options`, `value`, `onChange(value)`, `disabled`. Inside `<Field group>`.
-- `ChipSelect` — several from a fixed list (skills): `name`, `options`, `value` (array), `onChange(array)`, `disabled`. Inside `<Field group>`. In a `required` Field, native form validation fails until one is chosen (`requiredMessage` is the browser's message); forms with `noValidate`, like our profile forms, check `value.length` themselves and show the Field `error`.
+- `ChipSelect` — several from a fixed list (skills): `name`, `options`, `value` (array), `onChange(array)`, `disabled`. Inside `<Field group>`. Our forms are `noValidate`: they check `value.length` themselves and show the Field `error`.
 - `FormError` — summary after a failed submit: `title`, `errors` [{ message, fieldId? }]; with `fieldId` (the Field's `id`) each line links to its field.
 
 **Surfaces**
