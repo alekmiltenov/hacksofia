@@ -10,7 +10,6 @@ export default function MoveDeletesTeamDialog({ move, loading, onConfirm, onCanc
       open={move !== null}
       title={t('admin.teams.moveTitle', { team: move?.teamName })}
       confirmLabel={t('admin.teams.move')}
-      cancelLabel={t('admin.resource.cancel')}
       loading={loading}
       onConfirm={onConfirm}
       onCancel={onCancel}
