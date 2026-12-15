@@ -14,7 +14,7 @@ export default function Footer() {
         <Faq />
         <Logo variant="line" className="footer__logo" />
         <div className="footer__meta font-mono">
-          <span>{EVENT.contactEmail || t('footer.contactUnset')} · {venue.full}</span>
+          <span>{EVENT.contactEmail} · {venue.full}</span>
           <span>{t('footer.photoCredit')}</span>
           <span>{t('footer.mapCredit')}</span>
         </div>

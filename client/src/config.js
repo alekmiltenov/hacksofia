@@ -23,7 +23,7 @@ export const EVENT = {
     cityEn: 'Sofia',
     coordinates: '42.65N 23.40E',
   },
-  contactEmail: '', // still to fill in; a placeholder is shown until then
+  contactEmail: 'support@hacksofia.com',
   // The theme stays hidden until announced. Put the real one here when it's public.
   themeBg: '',
   themeEn: '',
