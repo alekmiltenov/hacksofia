@@ -33,19 +33,21 @@ export default function Sponsors() {
           {showSponsorsStrip && (
             <Marquee seconds={36}>
               {sponsors.map((sponsor, i) => (
-                <div key={i} className="sponsors__tile">
-                  {sponsor.logo
-                    ? <img src={sponsor.logo} alt={sponsor.name} className="sponsors__tile-logo" />
-                    : <b className="sponsors__tile-name font-display">{sponsor.name}</b>}
+                <SponsorLink key={i} sponsor={sponsor} className="sponsors__tile">
+                  <SponsorLogo sponsor={sponsor} className="sponsors__tile-logo">
+                    <b className="sponsors__tile-name font-display">{sponsor.name}</b>
+                  </SponsorLogo>
                   <small className={`font-mono sponsors__tier${sponsor.tier === 'ALPHA' ? ' sponsors__tier--gold' : ''}`}>{t(`sponsors.tiers.${sponsor.tier.toLowerCase()}`)}</small>
-                </div>
+                </SponsorLink>
               ))}
             </Marquee>
           )}
           {showPartnersStrip && (
             <Marquee seconds={44} reverse>
-              {partners.map((name, i) => (
-                <span key={i} className="sponsors__partner font-mono">[{name}] <i>✳</i></span>
+              {partners.map((partner, i) => (
+                <SponsorLink key={i} sponsor={partner} className="sponsors__partner font-mono">
+                  <SponsorLogo sponsor={partner} className="sponsors__partner-logo">[{partner.name}]</SponsorLogo> <i>✳</i>
+                </SponsorLink>
               ))}
             </Marquee>
           )}
@@ -60,13 +62,9 @@ export default function Sponsors() {
 
 function HeadlineSponsor({ sponsor }) {
   const { t } = useTranslation();
-  const [logoFailed, setLogoFailed] = useState(false);
-  const showLogo = sponsor.logo && !logoFailed;
   const cardRef = useRef(null);
   const stageRef = useTiltEffect({ track: cardRef });
-  const content = showLogo
-    ? <img src={sponsor.logo} alt={t('sponsors.logoAlt', { name: sponsor.name })} onError={() => setLogoFailed(true)} />
-    : <span className="font-mono">{t('sponsors.logo')}</span>;
+  const content = <SponsorLogo sponsor={sponsor}><span className="font-mono">{t('sponsors.logo')}</span></SponsorLogo>;
 
   return (
     <Card as="article" shadow ref={cardRef} className="headline-sponsor">
@@ -79,11 +77,28 @@ function HeadlineSponsor({ sponsor }) {
       <div ref={stageRef} className="headline-sponsor__stage">
         <span className="headline-sponsor__shadow" aria-hidden="true" />
         {sponsor.url ? (
-          <a className="headline-sponsor__plate" href={sponsor.url} aria-label={t('sponsors.website', { name: sponsor.name })}>{content}</a>
+          <a className="headline-sponsor__plate" href={sponsor.url} target="_blank" rel="noreferrer" aria-label={t('sponsors.website', { name: sponsor.name })}>{content}</a>
         ) : (
           <div className="headline-sponsor__plate">{content}</div>
         )}
       </div>
     </Card>
+  );
+}
+
+// The sponsor's logo, or `children` when it has none or it doesn't load.
+function SponsorLogo({ sponsor, className, children }) {
+  const { t } = useTranslation();
+  const [logoFailed, setLogoFailed] = useState(false);
+  if (!sponsor.logo || logoFailed) return children;
+  return <img src={sponsor.logo} alt={t('sponsors.logoAlt', { name: sponsor.name })} className={className} onError={() => setLogoFailed(true)} />;
+}
+
+// A link to the sponsor's website when it has one.
+function SponsorLink({ sponsor, className, children }) {
+  const { t } = useTranslation();
+  if (!sponsor.url) return <div className={className}>{children}</div>;
+  return (
+    <a className={className} href={sponsor.url} target="_blank" rel="noreferrer" aria-label={t('sponsors.website', { name: sponsor.name })}>{children}</a>
   );
 }
