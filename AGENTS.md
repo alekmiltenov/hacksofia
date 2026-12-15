@@ -302,10 +302,9 @@ The paths for signing in and out are in `server/API.md`.
 - `GET`/`POST`/`PATCH`/`DELETE /api/admin/teams[/:id]`, plus `POST /api/admin/teams/:id/members` (`{ userId }`, moves the user from their current team; a leader with other members must hand over first, and `deletesTeam: true` confirms a move that deletes their solo team), `DELETE /api/admin/teams/:id/members/:userId`, leader and mentor changes through `PATCH`.
 - `GET /api/admin/teams/incomplete`: teams with 1 member or missing project fields, and teamless participants.
 - CRUD `/api/admin/mentors`, `/api/admin/judges`, `/api/admin/sponsors`, `/api/admin/tracks`, `/api/admin/results`. `PUT /api/admin/results/order` sets the order of all results at once.
-- `GET /api/admin/log`.
 - `GET /api/admin/export/participants.csv` and `/teams.csv`.
 - `POST /api/admin/snapshot`: run the repo snapshot by hand, once the deadline has passed.
-- **Master only:** `GET /api/admin/admins`, `POST /api/admin/admins` (`{ userId }`), `DELETE /api/admin/admins/:userId`. The master admin can't be demoted or deleted. Only the master admin can change an admin's email or delete an admin's account in the admin area.
+- **Master only:** `GET /api/admin/log`, `GET /api/admin/admins`, `POST /api/admin/admins` (`{ userId }`), `DELETE /api/admin/admins/:userId`. The master admin can't be demoted or deleted. Only the master admin can change an admin's email or delete an admin's account in the admin area.
 
 ### Permissions summary
 
@@ -322,6 +321,7 @@ The paths for signing in and out are in `server/API.md`.
 | Pick mentor (once, when open) | - | - | - | yes | any time |
 | Leave team | - | - | yes | if alone | - |
 | Admin area | - | - | - | - | yes |
+| Read the admin log | - | - | - | - | master only |
 | Grant/remove admin | - | - | - | - | master only |
 
 Permissions are always checked on the server. Hiding something in a UI is never the protection.
