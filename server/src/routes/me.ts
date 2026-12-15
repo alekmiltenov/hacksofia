@@ -1,11 +1,12 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import type { Prisma } from '../generated/prisma/client.js';
-import { auth, authOrigin, getRole, getSession } from '../lib/auth.js';
+import { auth, getRole, getSession } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import { publicTeamSelect, serializePublicTeam } from '../lib/public-team.js';
 import { requireNoBody } from '../lib/require-no-body.js';
+import { requireSiteOrigin } from '../lib/require-site-origin.js';
 import { isProfileComplete, profilePatch } from '../schemas/profile.js';
 import { deleteAccount } from '../services/delete-account.js';
 
@@ -78,13 +79,7 @@ me.patch('/me', async (req, res) => {
   if (!session) {
     throw new AppError(401, 'not_logged_in', 'Sign in to update your profile.');
   }
-  if (req.get('Origin') !== authOrigin) {
-    throw new AppError(
-      403,
-      'forbidden',
-      'Update your profile from the site origin.',
-    );
-  }
+  requireSiteOrigin(req, 'Update your profile from the site origin.');
 
   empty.parse(req.query);
   const profile = profilePatch.parse(req.body);
@@ -126,13 +121,7 @@ me.delete(
         'Sign in to delete your account.',
       );
     }
-    if (req.get('Origin') !== authOrigin) {
-      throw new AppError(
-        403,
-        'forbidden',
-        'Delete your account from the site origin.',
-      );
-    }
+    requireSiteOrigin(req, 'Delete your account from the site origin.');
 
     const { name, attributes } = (await auth.$context).authCookies.sessionToken;
     await deleteAccount({

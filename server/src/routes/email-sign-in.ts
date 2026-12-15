@@ -3,7 +3,6 @@ import { Router, type RequestHandler, type Response } from 'express';
 import { z } from 'zod';
 import {
   auth,
-  authOrigin,
   getSignInConfirmUrl,
   normalizeEmail,
   withSignInTransaction,
@@ -16,6 +15,7 @@ import {
 } from '../lib/magic-link-record.js';
 import { createRateLimiter } from '../lib/rate-limit.js';
 import { requireNoBody } from '../lib/require-no-body.js';
+import { requireSiteOrigin } from '../lib/require-site-origin.js';
 import { locale } from '../schemas/profile.js';
 import { verifyTurnstile } from '../lib/turnstile.js';
 
@@ -114,9 +114,7 @@ emailSignIn.post(
     }
     const { token } = linkToken.parse(req.body);
     // Stops another site from signing a visitor into the attacker's account.
-    if (req.get('Origin') !== authOrigin) {
-      throw new AppError(403, 'forbidden', 'Confirm sign-in on the site.');
-    }
+    requireSiteOrigin(req, 'Confirm sign-in on the site.');
     const email = await findLinkEmail(token);
     if (!email) throw invalidLink();
 
