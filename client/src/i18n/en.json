@@ -399,7 +399,7 @@
       "text": "Deletes the team and its project. Every member is left without a team.",
       "button": "DELETE TEAM",
       "confirmTitle": "Delete {{name}}?",
-      "confirmText": "This can’t be undone. The project, join requests, invitations and its leaderboard result are deleted too, and every member is left without a team.",
+      "confirmText": "This can’t be undone. The project, the join requests and invitations, and any result on the leaderboard are deleted too, and every member is left without a team.",
       "confirm": "DELETE",
       "done": "The team {{name}} was deleted."
     }

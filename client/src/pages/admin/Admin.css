@@ -44,6 +44,11 @@ a.admin__section:not(.active):hover { color: var(--white); }
 /* Resource lists */
 .admin__search { max-width: 360px; margin-bottom: var(--space-4); }
 .admin__row-actions { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+/* A table that is too wide scrolls under the buttons, so they are always in reach */
+@media (min-width: 641px) {
+  .ui-table td:has(> .admin__row-actions) { position: sticky; right: 0; background: var(--black); }
+  .ui-table tr:hover td:has(> .admin__row-actions) { background: var(--surface); }
+}
 .admin__form, .admin__fields { display: grid; gap: var(--space-4); }
 .admin__fields { margin: 0; padding: 0; border: 0; }
 .admin__bilingual { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
