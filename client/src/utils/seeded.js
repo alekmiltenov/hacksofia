@@ -24,6 +24,3 @@ export function seededRandom(seedText) {
 export function initials(name = '') {
   return name.split(' ').map((word) => word[0] ?? '').join('').slice(0, 2).toUpperCase();
 }
-
-export const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-export const scrollBehavior = () => (prefersReducedMotion() ? 'auto' : 'smooth');

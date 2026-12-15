@@ -5,7 +5,7 @@ import { useTheme } from '../../hooks/useTheme.jsx';
 import { useDeviceTilt, useTiltPermission } from '../../hooks/useDeviceTilt.js';
 import { useEventContent } from '../../hooks/useEventContent.jsx';
 import { localized } from '../../i18n/format.js';
-import { prefersReducedMotion } from '../../utils/seeded.js';
+import { prefersReducedMotion } from '../../utils/motion.js';
 import { heroColours, isMono } from '../../utils/theme.js';
 import Button from '../../ui/Button.jsx';
 import Logo from '../Logo/Logo.jsx';

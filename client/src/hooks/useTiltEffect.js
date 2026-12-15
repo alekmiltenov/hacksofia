@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { prefersReducedMotion } from '../utils/seeded.js';
+import { prefersReducedMotion } from '../utils/motion.js';
 import { subscribeToTilt } from './useDeviceTilt.js';
 
 const MIN_CHANGE = 0.01;

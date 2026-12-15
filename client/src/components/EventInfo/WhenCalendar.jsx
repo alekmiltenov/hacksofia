@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { EVENT } from '../../config.js';
 import { useEventContent } from '../../hooks/useEventContent.jsx';
 import { formatDate } from '../../i18n/format.js';
-import { prefersReducedMotion } from '../../utils/seeded.js';
+import { prefersReducedMotion } from '../../utils/motion.js';
 import ScrambleText from '../ScrambleText.jsx';
 import './WhenCalendar.css';
 

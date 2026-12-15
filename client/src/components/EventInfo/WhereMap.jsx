@@ -4,7 +4,7 @@ import { EVENT } from '../../config.js';
 import { useEventContent } from '../../hooks/useEventContent.jsx';
 import { useTheme } from '../../hooks/useTheme.jsx';
 import { localized } from '../../i18n/format.js';
-import { prefersReducedMotion } from '../../utils/seeded.js';
+import { prefersReducedMotion } from '../../utils/motion.js';
 import { buildPhotoCache } from './fortPhoto.js';
 import { drawFrame } from './whereFrame.js';
 import { dotPattern } from './whereMapLayer.js';
