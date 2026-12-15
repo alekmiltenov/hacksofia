@@ -1,3 +1,6 @@
+/* Small enough on a phone for ПОВЕРИТЕЛНОСТ (11.3em in this font) to stay in one piece */
+.legal-page .ui-page-header__title { font-size: min(var(--type-display-xl), 8.8cqi); }
+
 .legal-text { max-width: 60ch; font-size: var(--type-body); line-height: var(--leading-body); color: var(--text-2); overflow-wrap: anywhere; }
 .legal-text > :first-child { margin-top: 0; }
 .legal-text h2 { margin: var(--space-6) 0 var(--space-3); font-size: var(--type-display-m); line-height: var(--leading-tight); color: var(--white); }

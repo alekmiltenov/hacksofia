@@ -1,15 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { betterAuth } from 'better-auth';
-import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { app } from '../app.js';
-import { auth, authOrigin } from '../lib/auth.js';
+import { authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { logger } from '../lib/logger.js';
 import { hasError } from '../../test/has-error.js';
+import { loginCookie } from '../../test/login.js';
 
-const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const teamId = randomUUID();
 const leaderId = `${teamId}-leader`;
 const memberId = `${teamId}-member`;
@@ -58,9 +56,9 @@ afterEach(async () => {
 
 it('requires a valid session, the site origin, and current leadership for both writes', async () => {
   const [leader, member, admin] = await Promise.all([
-    login(leaderId),
-    login(memberId),
-    login(adminId),
+    loginCookie(leaderId),
+    loginCookie(memberId),
+    loginCookie(adminId),
   ]);
   for (const call of [transfer, remove]) {
     await call(leader)
@@ -79,7 +77,7 @@ it('requires a valid session, the site origin, and current leadership for both w
 });
 
 it('validates path and query parameters and strictly checks the transfer body', async () => {
-  const leader = await login(leaderId);
+  const leader = await loginCookie(leaderId);
   const post = () => write('post', `${path}/leader`, leader);
   for (const invalid of [
     transfer(leader).query({ extra: '1' }),
@@ -107,7 +105,7 @@ it('validates path and query parameters and strictly checks the transfer body', 
 });
 
 it('rejects unknown teams, nonmembers, and the current leader as targets', async () => {
-  const leader = await login(leaderId);
+  const leader = await loginCookie(leaderId);
   const unknown = randomUUID();
   await write('post', `/api/teams/${unknown}/leader`, leader)
     .send({ userId: memberId })
@@ -131,8 +129,8 @@ it('rejects unknown teams, nonmembers, and the current leader as targets', async
 
 it('returns public team data and gives authority to the new leader', async () => {
   const [leader, member] = await Promise.all([
-    login(leaderId),
-    login(memberId),
+    loginCookie(leaderId),
+    loginCookie(memberId),
   ]);
   const team = {
     id: teamId,
@@ -186,8 +184,8 @@ it.each([
   async (locale, notification, status) => {
     await db.user.update({ where: { id: memberId }, data: { locale } });
     const [leader, member] = await Promise.all([
-      login(leaderId),
-      login(memberId),
+      loginCookie(leaderId),
+      loginCookie(memberId),
     ]);
     const warn = vi.spyOn(logger, 'warn');
     let teamAtDelivery: string | null | undefined;
@@ -212,8 +210,7 @@ it.each([
     expect(text).toBe(notification);
     if (status === 503) {
       expect(warn).toHaveBeenCalledExactlyOnceWith(
-        { teamId },
-        'Could not send team removal email',
+        'Could not send the team removal email',
       );
     } else {
       expect(warn).not.toHaveBeenCalled();
@@ -253,8 +250,8 @@ it('rate-limits member removals per user without affecting another user on the s
     });
   });
   const [firstLeader, secondUser] = await Promise.all([
-    login(firstLeaderId),
-    login(secondUserId),
+    loginCookie(firstLeaderId),
+    loginCookie(secondUserId),
   ]);
 
   send.mockResolvedValueOnce(new Response(null, { status: 200 }));
@@ -269,14 +266,6 @@ it('rate-limits member removals per user without affecting another user on the s
     .expect(hasError('too_many_requests'));
   await remove(secondUser).expect(403).expect(hasError('forbidden'));
 });
-
-async function login(userId: string) {
-  const { test } = await testAuth.$context;
-  const {
-    cookies: [session],
-  } = await test.login({ userId });
-  return `${session.name}=${session.value}`;
-}
 
 function transfer(cookie: string, userId = memberId) {
   return write('post', `${path}/leader`, cookie).send({ userId });

@@ -1,7 +1,6 @@
-import { Router, type Response } from 'express';
+import { Router } from 'express';
 import { db } from '../../lib/db.js';
 import { sendTeamRemovalEmail } from '../../lib/email.js';
-import { logger } from '../../lib/logger.js';
 import {
   publicTeamSelect,
   serializePublicTeam,
@@ -16,8 +15,7 @@ import {
   removeTeamMember,
 } from '../../services/team-membership.js';
 import { moveTeamMember } from '../../services/team-write.js';
-
-type AdminResponse = Response<unknown, { adminId: string }>;
+import type { AdminResponse } from '../admin.js';
 
 export const adminTeamMembers = Router();
 
@@ -82,9 +80,7 @@ adminTeamMembers.delete(
       });
       return member;
     });
-    await sendTeamRemovalEmail(email, teamName, locale).catch(() => {
-      logger.warn({ teamId: id }, 'Could not send team removal email');
-    });
+    await sendTeamRemovalEmail(email, teamName, locale);
     return res.status(204).end();
   },
 );

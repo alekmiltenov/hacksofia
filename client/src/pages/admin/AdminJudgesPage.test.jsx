@@ -22,7 +22,7 @@ it('edits a judge from their current details, clearing a field with null', async
   const row = (await screen.findByText('Ana')).closest('tr');
   expect(row).toHaveTextContent('HIDDEN');
 
-  await user.click(within(row).getByRole('button', { name: 'EDIT' }));
+  await user.click(within(row).getByRole('button', { name: /^EDIT/ }));
   const dialog = screen.getByRole('dialog', { name: 'Edit judge' });
   expect(within(dialog).getByRole('textbox', { name: /Bio in Bulgarian/ })).toHaveValue('Жури');
   await user.clear(within(dialog).getByRole('textbox', { name: /Company/ }));

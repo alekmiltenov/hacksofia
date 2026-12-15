@@ -12,8 +12,9 @@ test('a join request is a POST with no body', async () => {
 
   expect(fetch).toHaveBeenCalledWith('/api/teams/team-1/join-requests', {
     method: 'POST',
-    headers: undefined,
+    headers: {},
     body: undefined,
     credentials: 'include',
+    signal: expect.any(AbortSignal),
   });
 });

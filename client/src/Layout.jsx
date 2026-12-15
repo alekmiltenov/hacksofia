@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import Banner from './components/Banner.jsx';
 import Nav from './components/Nav.jsx';
 import Footer from './components/Footer.jsx';
+import ShownAccount from './components/ShownAccount.jsx';
 import ThemePicker from './components/ThemePicker.jsx';
 import { ToastProvider } from './ui/Toast.jsx';
 import { scrollBehavior } from './utils/motion.js';
@@ -12,6 +13,7 @@ export default function Layout() {
   useScrollOnNavigate();
   return (
     <ToastProvider>
+      <ShownAccount />
       <Banner />
       <Nav />
       <main>
@@ -23,7 +25,8 @@ export default function Layout() {
   );
 }
 
-// New page → start at the top. Link to "/#register" → scroll to that section.
+// New page → start at the top. Link to "/#register" → scroll to that section and focus it (if it can take focus), so the
+// next Tab goes on from there, not from the link that was followed.
 function useScrollOnNavigate() {
   const { pathname, hash, key } = useLocation();
   useEffect(() => {
@@ -33,6 +36,7 @@ function useScrollOnNavigate() {
     }
     const target = document.getElementById(hash.slice(1));
     if (!target) return undefined;
+    target.focus({ preventScroll: true });
 
     // Content above the section (banner, lazy map, team tables) changes height while the page loads, so aim again on
     // each change. The observer also fires once right away: that is the first scroll.

@@ -3,11 +3,11 @@ import request from 'supertest';
 import { expect, it } from 'vitest';
 import { app } from '../app.js';
 import { db } from '../lib/db.js';
+import { TERMS_VERSION } from '../schemas/profile.js';
 import { hasError } from '../../test/has-error.js';
 import {
   decision,
   leaderId,
-  login,
   otherLeaderId,
   otherTeamId,
   path,
@@ -18,14 +18,15 @@ import {
   setupJoinRequestTests,
   teamId,
 } from '../../test/join-requests.js';
+import { loginCookie } from '../../test/login.js';
 
 setupJoinRequestTests();
 
 it('checks sessions, write origins, and permissions for every route', async () => {
   const [leader, requester, otherLeader] = await Promise.all([
-    login(leaderId),
-    login(requesterId),
-    login(otherLeaderId),
+    loginCookie(leaderId),
+    loginCookie(requesterId),
+    loginCookie(otherLeaderId),
   ]);
   const row = await db.joinRequest.create({
     data: { teamId, userId: requesterId },
@@ -72,8 +73,8 @@ it('checks sessions, write origins, and permissions for every route', async () =
 
 it('rejects incomplete or already teamed requesters at creation and again at acceptance', async () => {
   const [leader, requester] = await Promise.all([
-    login(leaderId),
-    login(requesterId),
+    loginCookie(leaderId),
+    loginCookie(requesterId),
   ]);
   const row = await db.joinRequest.create({
     data: { teamId, userId: requesterId },
@@ -96,8 +97,8 @@ it('rejects incomplete or already teamed requesters at creation and again at acc
 
 it('keeps the request pending if the team fills before acceptance', async () => {
   const [leader, requester] = await Promise.all([
-    login(leaderId),
-    login(requesterId),
+    loginCookie(leaderId),
+    loginCookie(requesterId),
   ]);
   await post(path, requester).expect(201);
   const { id } = await db.joinRequest.findFirstOrThrow({
@@ -130,11 +131,12 @@ it('rate-limits join request creation per user without affecting another user on
       email: `${id}@example.com`,
       phone: '+359888888888',
       tshirtSize: 'M',
+      termsVersion: TERMS_VERSION,
     })),
   });
   const [firstUser, secondUser] = await Promise.all([
-    login(firstUserId),
-    login(secondUserId),
+    loginCookie(firstUserId),
+    loginCookie(secondUserId),
   ]);
 
   await post(path, firstUser).expect(201);

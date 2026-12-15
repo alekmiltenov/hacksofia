@@ -38,6 +38,7 @@ function renderTicket(address = '/') {
       <SessionProvider>
         <MemoryRouter initialEntries={[address]}>
           <ToastProvider>
+            <a href="/mentors">Elsewhere</a>
             <RegisterTicket />
             <Address />
           </ToastProvider>
@@ -77,6 +78,50 @@ it('sends the link with the bot check token, then asks to check the inbox', asyn
   expect(requestSignInLink).toHaveBeenCalledWith('ana@example.com', 'turnstile-token', 'en');
   expect(await screen.findByText('CHECK YOUR INBOX.')).toBeInTheDocument();
   expect(screen.getByText(/We sent a sign-in link to ana@example.com/)).toBeInTheDocument();
+  expect(screen.getByRole('status')).toHaveFocus();
+});
+
+it('puts focus back in the email field when the form comes back after the notice', async () => {
+  renderTicket();
+  await sendLink('ana@example.com');
+  await userEvent.click(await screen.findByRole('button', { name: 'USE ANOTHER EMAIL' }));
+
+  expect(screen.getByRole('textbox', { name: 'Email address' })).toHaveFocus();
+});
+
+it('leaves focus alone when the person moved on while the link was being sent', async () => {
+  let finishRequest;
+  vi.mocked(requestSignInLink).mockReturnValue(new Promise((resolve) => (finishRequest = resolve)));
+  renderTicket();
+  await sendLink('ana@example.com');
+  const elsewhere = screen.getByRole('link', { name: 'Elsewhere' });
+  elsewhere.focus();
+
+  finishRequest();
+
+  expect(await screen.findByText('CHECK YOUR INBOX.')).toBeInTheDocument();
+  expect(elsewhere).toHaveFocus();
+});
+
+it('keeps the page when the person signed in from another tab while the link was being sent', async () => {
+  const user = userEvent.setup();
+  renderTicket();
+  await sendLink('ana@example.com');
+  await user.click(await screen.findByRole('button', { name: 'USE ANOTHER EMAIL' }));
+  let finishRequest;
+  vi.mocked(requestSignInLink).mockReturnValue(new Promise((resolve) => (finishRequest = resolve)));
+  await sendLink('bo@example.com');
+  vi.mocked(getMe).mockResolvedValue({
+    ...SIGNED_OUT,
+    user: { id: 'u1', name: 'Ana Petrova', email: 'ana@example.com', isProfileComplete: true },
+  });
+  document.dispatchEvent(new Event('visibilitychange'));
+  expect(await screen.findByText('HI, ANA.')).toBeInTheDocument();
+
+  finishRequest();
+
+  await act(async () => {});
+  expect(screen.getByText('HI, ANA.')).toBeInTheDocument();
 });
 
 it('links the privacy policy and the event rules at the form', () => {
@@ -167,6 +212,19 @@ it('shows who is signed in and sends an incomplete profile on to the profile ste
   expect(await screen.findByText('HI, ANA.')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'FINISH YOUR PROFILE →' })).toHaveAttribute('href', '/account');
   expect(screen.queryByRole('textbox', { name: 'Email address' })).not.toBeInTheDocument();
+});
+
+it('tells someone who agreed to older rules that they have changed', async () => {
+  vi.mocked(getMe).mockResolvedValue({
+    ...SIGNED_OUT,
+    user: { id: 'u1', name: 'Ana Petrova', email: 'ana@example.com', isProfileComplete: false, termsVersion: '2026-01-01' },
+    team: { id: 't1', name: 'Rakia' },
+  });
+  renderTicket();
+
+  expect(await screen.findByText(/^Signed in as ana@example\.com\. The event rules or the privacy policy have changed/)).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'FINISH YOUR PROFILE →' })).toHaveAttribute('href', '/account');
+  expect(screen.getByRole('link', { name: 'MY TEAM →' })).toHaveAttribute('href', '/teams/t1');
 });
 
 it('tells someone who has a team so, instead of offering to create or join one', async () => {

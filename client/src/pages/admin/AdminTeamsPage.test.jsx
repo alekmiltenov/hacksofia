@@ -156,7 +156,7 @@ it('opens the members of a new team clicked before the other lists have it', asy
 it('edits a team, sending only what changed, with hidden mentors on offer', async () => {
   const view = await renderPage();
 
-  await view.click(within(rowOf('Rakia')).getByRole('button', { name: 'EDIT' }));
+  await view.click(within(rowOf('Rakia')).getByRole('button', { name: /^EDIT/ }));
   const dialog = screen.getByRole('dialog', { name: 'Edit team' });
   const mentor = within(dialog).getByRole('combobox', { name: 'Mentor' });
   expect(within(mentor).getByRole('option', { name: 'Hugo · hidden · 0/2 teams' })).toBeInTheDocument();
@@ -176,7 +176,7 @@ it('waits for the track and mentor lists instead of saying the team has none, an
   await screen.findByRole('cell', { name: 'Rakia' });
   await screen.findByText('We couldn’t load the people, tracks and mentors');
 
-  await view.click(within(rowOf('Rakia')).getByRole('button', { name: 'EDIT' }));
+  await view.click(within(rowOf('Rakia')).getByRole('button', { name: /^EDIT/ }));
   const dialog = screen.getByRole('dialog', { name: 'Edit team' });
   expect(within(dialog).queryByRole('combobox', { name: 'Mentor' })).not.toBeInTheDocument();
   expect(within(dialog).queryByRole('combobox', { name: 'Track' })).not.toBeInTheDocument();
@@ -184,7 +184,7 @@ it('waits for the track and mentor lists instead of saying the team has none, an
   await view.click(within(dialog).getByRole('button', { name: 'SAVE' }));
   expect(updateTeam).toHaveBeenCalledWith('rakia', { name: 'Rakia 2' });
 
-  await view.click(within(rowOf('Rakia')).getByRole('button', { name: 'EDIT' }));
+  await view.click(within(rowOf('Rakia')).getByRole('button', { name: /^EDIT/ }));
   const again = screen.getByRole('dialog', { name: 'Edit team' });
   vi.mocked(listUsers).mockReturnValue(new Promise(() => {})); // the retry is still loading
   await view.click(within(again).getByRole('button', { name: 'TRY AGAIN' }));
@@ -196,7 +196,7 @@ it('shows the server’s field errors next to their inputs, a list item’s on i
   vi.mocked(updateTeam).mockRejectedValue({ code: 'validation_failed', fields: { repoUrl: 'invalid', 'stack.1': 'too_long' } });
   const view = await renderPage();
 
-  await view.click(within(rowOf('Rakia')).getByRole('button', { name: 'EDIT' }));
+  await view.click(within(rowOf('Rakia')).getByRole('button', { name: /^EDIT/ }));
   const dialog = screen.getByRole('dialog', { name: 'Edit team' });
   await view.type(within(dialog).getByRole('textbox', { name: 'Stack' }), '{Enter}Svelte');
   await view.click(within(dialog).getByRole('button', { name: 'SAVE' }));
@@ -210,7 +210,7 @@ it('explains a full mentor and a taken name', async () => {
   vi.mocked(updateTeam).mockRejectedValueOnce(conflict('mentor_full')).mockRejectedValueOnce(conflict('team_name_taken'));
   const view = await renderPage();
 
-  await view.click(within(rowOf('Five')).getByRole('button', { name: 'EDIT' }));
+  await view.click(within(rowOf('Five')).getByRole('button', { name: /^EDIT/ }));
   const dialog = screen.getByRole('dialog', { name: 'Edit team' });
   await view.selectOptions(within(dialog).getByRole('combobox', { name: 'Mentor' }), 'maria');
   await view.click(within(dialog).getByRole('button', { name: 'SAVE' }));
@@ -223,7 +223,7 @@ it('explains a full mentor and a taken name', async () => {
 it('deletes a team after confirming', async () => {
   const view = await renderPage();
 
-  await view.click(within(rowOf('Solo')).getByRole('button', { name: 'DELETE' }));
+  await view.click(within(rowOf('Solo')).getByRole('button', { name: /^DELETE/ }));
   const confirm = screen.getByRole('alertdialog', { name: 'Delete this team?' });
   expect(confirm).toHaveTextContent('its leaderboard result are deleted');
   expect(confirm).toHaveTextContent('Its 1 member stays, without a team');
@@ -241,7 +241,7 @@ it.each([
   vi.mocked(listTeams).mockResolvedValue(TEAMS.slice(0, 2));
   vi.mocked(getIncompleteTeams).mockResolvedValue({ ...INCOMPLETE, teams: [] });
 
-  await view.click(within(rowOf('Solo')).getByRole('button', { name: open }));
+  await view.click(within(rowOf('Solo')).getByRole('button', { name: new RegExp(`^${open}`) }));
   const dialog = screen.getByRole(role);
   if (call === updateTeam) await view.type(within(dialog).getByRole('textbox', { name: /Name/ }), 's');
   await view.click(within(dialog).getByRole('button', { name: confirm }));
@@ -471,7 +471,7 @@ it('starts a person’s choice over when the chosen team fills up meanwhile', as
 });
 
 it.each([
-  ['EDIT', () => within(rowOf('Rakia')).getByRole('button', { name: 'EDIT' }), 'Edit team', 'Track'],
+  ['EDIT', () => within(rowOf('Rakia')).getByRole('button', { name: /^EDIT/ }), 'Edit team', 'Track'],
   ['NEW TEAM', () => screen.getByRole('button', { name: 'NEW TEAM' }), 'New team', /Leader/],
 ])('keeps focus inside the %s form through TRY AGAIN, so Esc still closes it', async (label, opener, title, firstList) => {
   vi.mocked(listUsers).mockRejectedValueOnce(conflict('unknown_error'));

@@ -3,7 +3,7 @@
 // tracks and the admin area use the API's shapes as they are.
 
 import { EVENT } from '../config.js';
-import { formatDate, formatDateRange, localized } from '../i18n/format.js';
+import { fallbackLang, formatDate, formatDateRange, localized } from '../i18n/format.js';
 import i18n from '../i18n/i18n.js';
 
 // `name` may be empty, and `skills`, `role` and `grade` stay as the API sends them: components translate them when they
@@ -92,9 +92,11 @@ export function toEventSettings(raw) {
     signUp: toSignUp(raw.registrationDeadline),
     discordUrl: raw.discordUrl || null,
     banner: localized(raw, 'banner') || null,
+    bannerLang: fallbackLang(raw, 'banner'),
     leaderboardPublished: Boolean(raw.leaderboardPublished),
     prizeEuros: raw.prizeEuros ?? null, // not shown until the settings are loaded
     isGoogleSignInEnabled: Boolean(raw.isGoogleSignInEnabled),
+    termsVersion: raw.termsVersion ?? null,
   };
 }
 

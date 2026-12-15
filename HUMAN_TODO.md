@@ -52,7 +52,7 @@ Because HackSofia is in Bulgaria (EU) and accepts high-school students (grades 8
   - Under Bulgaria's Personal Data Protection Act (ЗЗЛД, art. 25в), the digital age of consent is **14** — confirm whether any 8th graders could be 13 at registration time (if so, parental consent is required for online signup).
   - For **in-person attendance** by minors (under 18), prepare the physical/signed parental consent declaration required by the venue / organizers.
 - [ ] **Organizer contact details:** The contact email is already in the site footer. Add the organizer / legal entity name to the footer and the Privacy Policy.
-- [ ] **Consent checkbox on signup/profile form (frontend):** Tracked in [issue #334](https://github.com/alekmiltenov/hacksofia/issues/334). Require participants to confirm they have read the Privacy Policy and Event Rules before completing registration.
+- [ ] **Ask everybody to agree to the final texts:** When the final Privacy Policy and Event Rules go live, or either changes in an important way later, set `TERMS_VERSION` in `server/src/schemas/profile.ts` to that date. Until people agree again, they aren't in the "looking for a team" list and can't create or join a team; teams stay as they are.
 - [ ] **Data retention cleanup after the event:** Set a reminder after HackSofia 2027 ends to delete/anonymize personal data (phone numbers, allergies, emails) you no longer have a legal basis to keep.
 
 ---

@@ -162,11 +162,12 @@ Mentors, judges and sponsors have **no accounts**: they're lists admins manage.
 | Bio | no | yes | Max 300 characters |
 | Avatar doodle | no | yes | `v1.` dot grid, see `server/API.md`; admins can only clear it |
 | T-shirt size | yes | no | XS, S, M, L, XL, XXL |
-| Food allergies | no | no | Max 200 characters |
+| Food allergies | no | no | Max 200 characters; saved only with a separate consent (health data) |
 | Phone | yes | no | Valid phone number |
 | Language | - | no | `bg` or `en`, `en` for new accounts; the first profile save sets it to the site's language. Used for emails |
 
-- **Private fields** (email, phone, T-shirt, allergies) are visible only to the user and admins. Public endpoints must never return them. Use separate public and private serializers, and test that public responses don't contain them.
+- **Private fields** (email, phone, T-shirt, allergies, and what the person agreed to and when) are visible only to the user and admins. Public endpoints must never return them. Use separate public and private serializers, and test that public responses don't contain them.
+- **Consent:** the profile is complete only once the person has agreed to the current version of the rules and the privacy policy (`TERMS_VERSION` in `server/src/schemas/profile.ts`). Changing the version asks everybody again; people already in a team stay in it. Admins can't agree for someone.
 - **Skills** (fixed list in code, as keys the frontend translates): `frontend`, `backend`, `mobile`, `ai_ml`, `data`, `design`, `hardware`, `devops`, `gamedev`, `security`, `business`.
 - A participant is **looking for a team** whenever they have no team. That's computed, not stored.
 
@@ -346,7 +347,7 @@ Not now: admin announcement emails.
 
 ## 11. Data model
 
-- **User:** id, email (unique), name, school, grade, skills[], github?, bio?, avatar? (avatar doodle, `v1.` dot grid, see `server/API.md`), tshirtSize, allergies?, phone, locale, role (`participant` / `admin`), teamId?, createdAt
+- **User:** id, email (unique), name, school, grade, skills[], github?, bio?, avatar? (avatar doodle, `v1.` dot grid, see `server/API.md`), tshirtSize, allergies?, phone, termsVersion?, termsAcceptedAt?, allergiesConsentAt?, locale, role (`participant` / `admin`), teamId?, createdAt
 - **Team:** id, name (unique, case-insensitive), leaderId, mentorId?, trackId?, projectTitle?, projectDescription?, repoUrl?, websiteUrl?, stack[], openRoles[], targetSize?, inviteToken, snapshotSha?, snapshotRepoUrl?, snapshotAt?, createdAt
 - **JoinRequest:** id, userId, teamId, status (`pending` / `accepted` / `declined` / `cancelled`), createdAt
 - **Invitation:** id, teamId, userId, status (same), createdAt
@@ -472,7 +473,7 @@ Turn these into issues in this order. Each milestone is several small issues.
 
 ## 17. Not decided yet: don't build
 
-- Parental consent for participants under 18
+- Parental consent on the site for participants under 18: parents sign a paper form, and on the site everyone from 14 up agrees for themselves (section 6)
 - Check-in at the event (QR badges)
 - How long personal data is kept after the event
 - Admin announcement emails

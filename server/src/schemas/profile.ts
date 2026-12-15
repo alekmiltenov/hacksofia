@@ -9,6 +9,10 @@ const avatar = z.string().refine((value) => {
   return bytes.length === 640 && value === `v1.${bytes.toString('base64url')}`;
 });
 
+// The date of the last important change of the rules or the privacy policy.
+// A new date asks everybody to agree again, so a corrected typo keeps the old one.
+export const TERMS_VERSION = '2026-12-15';
+
 export const locale = z.enum(['bg', 'en']);
 
 const requiredProfile = z.object({
@@ -52,7 +56,7 @@ const requiredProfile = z.object({
     .regex(/^(?:\+[1-9]|[0-9])[0-9]{6,14}$/),
 });
 
-export const profilePatch = z
+export const profileFields = z
   .strictObject({
     ...requiredProfile.shape,
     github: z
@@ -68,8 +72,23 @@ export const profilePatch = z
   })
   .partial();
 
+// Only the participant can agree, so these two are not in the admins' patch.
+export const ownProfilePatch = profileFields
+  .extend({
+    termsVersion: z.literal(TERMS_VERSION).optional(),
+    allergiesConsent: z.literal(true).optional(),
+  })
+  .refine((patch) => Object.keys(patch).length > 0)
+  .refine(
+    (patch) => Boolean(patch.allergies) === Boolean(patch.allergiesConsent),
+    { path: ['allergiesConsent'] },
+  );
+
 export function isProfileComplete(
-  profile: Pick<User, keyof z.infer<typeof requiredProfile>>,
+  profile: Pick<User, keyof z.infer<typeof requiredProfile> | 'termsVersion'>,
 ) {
-  return requiredProfile.safeParse(profile).success;
+  return (
+    profile.termsVersion === TERMS_VERSION &&
+    requiredProfile.safeParse(profile).success
+  );
 }

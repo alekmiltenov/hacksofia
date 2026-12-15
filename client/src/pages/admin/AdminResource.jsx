@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useFocusAfterRemoval } from '../../hooks/useFocusAfterRemoval.js';
 import { errorMessage } from '../../i18n/format.js';
 import Button from '../../ui/Button.jsx';
 import ConfirmDialog from '../../ui/ConfirmDialog.jsx';
@@ -12,6 +13,7 @@ import Table from '../../ui/Table.jsx';
 import TextInput from '../../ui/TextInput.jsx';
 import { useToast } from '../../ui/Toast.jsx';
 import AdminFormDialog from './AdminFormDialog.jsx';
+import { useMoveItem } from './useMoveItem.js';
 
 /**
  * One admin list page: search + sortable Table, add/edit in a Dialog form, delete after a ConfirmDialog.
@@ -20,6 +22,7 @@ import AdminFormDialog from './AdminFormDialog.jsx';
 export default function AdminResource({
   section,
   canAdd = true,
+  itemName,
   deleteText,
   noMatches,
   moveUp,
@@ -47,9 +50,9 @@ export default function AdminResource({
   const [editing, setEditing] = useState(null); // { item }, item null for a new one
   const [deleting, setDeleting] = useState(null);
   const [isDeleteBusy, setIsDeleteBusy] = useState(false);
-  const isMoving = useRef(false);
   const latestReload = useRef(0);
-  const movedBy = useRef(null); // the move button to focus again once the list reloads
+  const tableRef = useRef(null);
+  const markRemoving = useFocusAfterRemoval(tableRef, 'tbody tr');
 
   const reload = useCallback(async () => {
     const thisReload = ++latestReload.current;
@@ -67,29 +70,7 @@ export default function AdminResource({
     reload();
   }, [reload]);
 
-  useEffect(() => {
-    const button = movedBy.current;
-    movedBy.current = null;
-    // At the top or bottom it's now disabled: the other arrow is beside it (up first, then down)
-    if (button?.disabled) (button.previousElementSibling ?? button.nextElementSibling).focus();
-    else button?.focus();
-  }, [items]);
-
-  async function move(item, step, button) {
-    if (isMoving.current) return;
-    isMoving.current = true;
-    const ordered = [...items];
-    const from = ordered.indexOf(item);
-    [ordered[from], ordered[from + step]] = [ordered[from + step], item];
-    try {
-      await reorder(ordered);
-    } catch (caught) {
-      showToast(errorMessage(caught.code), { tone: 'error' });
-    }
-    movedBy.current = button;
-    await reload();
-    isMoving.current = false;
-  }
+  const move = useMoveItem(items, reorder, reload);
 
   async function confirmDelete() {
     setIsDeleteBusy(true);
@@ -141,8 +122,12 @@ export default function AdminResource({
             {step < 0 ? '↑' : '↓'}
           </IconButton>
         ))}
-        <Button size="s" variant="outline" onClick={() => setEditing({ item })}>{t('admin.resource.edit')}</Button>
-        <Button size="s" variant="danger" onClick={() => setDeleting(item)}>{t('admin.resource.delete')}</Button>
+        <Button size="s" variant="outline" aria-label={t('admin.resource.editFor', { name: itemName(item) })} onClick={() => setEditing({ item })}>
+          {t('admin.resource.edit')}
+        </Button>
+        <Button size="s" variant="danger" aria-label={t('admin.resource.deleteFor', { name: itemName(item) })} onClick={(event) => { markRemoving(event.currentTarget); setDeleting(item); }}>
+          {t('admin.resource.delete')}
+        </Button>
       </span>
     ),
   };
@@ -166,6 +151,8 @@ export default function AdminResource({
           </Field>
           {filters}
           <Table
+            ref={tableRef}
+            tabIndex={-1}
             caption={text('caption')}
             columns={[...columns, actionsColumn]}
             rows={shownItems}

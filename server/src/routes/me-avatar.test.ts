@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { login } from '../../test/join-requests.js';
+import { loginCookie } from '../../test/login.js';
 import { app } from '../app.js';
 import { authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
@@ -27,8 +27,8 @@ beforeEach(async () => {
       },
     });
   }
-  cookie = await login(userId);
-  adminCookie = await login(adminId);
+  cookie = await loginCookie(userId);
+  adminCookie = await loginCookie(adminId);
 });
 
 afterEach(async () => {

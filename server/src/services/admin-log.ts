@@ -10,6 +10,8 @@ type AdminLogEntry = {
 };
 
 const DELETED = JSON.stringify('[deleted]');
+const TEXT = '[text]';
+const CHANGED_TEXT = '[changed text]';
 
 export async function writeAdminLog(
   tx: Prisma.TransactionClient,
@@ -22,6 +24,13 @@ export async function writeAdminLog(
       after: after ?? Prisma.JsonNull,
     },
   });
+}
+
+// Free text (allergies, a result's note) can name people, so the log only says
+// whether there is one and, given the previous one, whether it changed.
+export function hideText(text: string | null, previous = text) {
+  if (!text) return null;
+  return previous && previous !== text ? CHANGED_TEXT : TEXT;
 }
 
 // A deleted account's profile values must go, but the audit trail stays. Only
@@ -57,26 +66,8 @@ export async function scrubTeamLog(
   const soloTeamIds = await findSoloTeamIds(tx, userId);
   await tx.$executeRaw`
     UPDATE "AdminLog" SET
-      "before" = CASE WHEN jsonb_typeof("before") = 'object' THEN (
-        SELECT COALESCE(jsonb_object_agg(key, CASE
-          WHEN key IN ('stack', 'openRoles') THEN ${DELETED}::jsonb
-          WHEN key = 'project' AND jsonb_typeof(value) = 'object' THEN (
-            SELECT COALESCE(jsonb_object_agg(field, ${DELETED}::jsonb), '{}')
-            FROM jsonb_object_keys(value) AS field
-          )
-          ELSE value END), '{}')
-        FROM jsonb_each("before")
-      ) ELSE "before" END,
-      "after" = CASE WHEN jsonb_typeof("after") = 'object' THEN (
-        SELECT COALESCE(jsonb_object_agg(key, CASE
-          WHEN key IN ('stack', 'openRoles') THEN ${DELETED}::jsonb
-          WHEN key = 'project' AND jsonb_typeof(value) = 'object' THEN (
-            SELECT COALESCE(jsonb_object_agg(field, ${DELETED}::jsonb), '{}')
-            FROM jsonb_object_keys(value) AS field
-          )
-          ELSE value END), '{}')
-        FROM jsonb_each("after")
-      ) ELSE "after" END
+      "before" = ${scrubbedTeamValues('before')},
+      "after" = ${scrubbedTeamValues('after')}
     WHERE "targetType" = 'team'
       AND ("before" ? 'project' OR "after" ? 'project')
       AND ("targetId" = ${soloTeamId} OR (
@@ -124,4 +115,19 @@ async function findSoloTeamIds(
   return [...members]
     .filter(([, ids]) => ids.size === 1 && ids.has(userId))
     .map(([teamId]) => teamId);
+}
+
+// The column is a fixed name, never user input, so Prisma.raw is safe here.
+function scrubbedTeamValues(column: 'before' | 'after') {
+  const name = Prisma.raw(`"${column}"`);
+  return Prisma.sql`CASE WHEN jsonb_typeof(${name}) = 'object' THEN (
+    SELECT COALESCE(jsonb_object_agg(key, CASE
+      WHEN key IN ('stack', 'openRoles') THEN ${DELETED}::jsonb
+      WHEN key = 'project' AND jsonb_typeof(value) = 'object' THEN (
+        SELECT COALESCE(jsonb_object_agg(field, ${DELETED}::jsonb), '{}')
+        FROM jsonb_object_keys(value) AS field
+      )
+      ELSE value END), '{}')
+    FROM jsonb_each(${name})
+  ) ELSE ${name} END`;
 }

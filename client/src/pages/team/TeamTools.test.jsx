@@ -173,6 +173,10 @@ it('accepts a join request, and says so when the team is already full', async ()
   vi.mocked(answerJoinRequest).mockRejectedValueOnce(new ApiError(409, 'already_in_team', 'taken'));
   await user.click(screen.getByRole('button', { name: 'ACCEPT' }));
   expect(await screen.findByText('This person is already in a team. Choose someone else.')).toBeInTheDocument();
+
+  vi.mocked(answerJoinRequest).mockRejectedValueOnce(new ApiError(409, 'profile_incomplete', 'profile'));
+  await user.click(screen.getByRole('button', { name: 'ACCEPT' }));
+  expect(await screen.findByText(/^This person’s profile isn’t complete yet/)).toBeInTheDocument();
 });
 
 it('invites a teamless participant and explains a pending invitation', async () => {
@@ -199,7 +203,7 @@ it('lets a member leave', async () => {
 
   expect(leaveTeam).toHaveBeenCalledWith('t1');
   expect(await screen.findByText('You left the team.')).toBeInTheDocument();
-  await vi.waitFor(() => expect(getMe).toHaveBeenCalledTimes(3)); // on load, before leaving, and again after it
+  await vi.waitFor(() => expect(getMe).toHaveBeenCalledTimes(2)); // on load, and again after leaving
 });
 
 it('warns the leader that leaving deletes the team when the others left after the page loaded', async () => {

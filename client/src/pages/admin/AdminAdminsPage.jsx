@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { grantAdmin, listUsers, revokeAdmin } from '../../api/adminApi.js';
 import { useApi } from '../../hooks/useApi.js';
+import { useFocusAfterRemoval } from '../../hooks/useFocusAfterRemoval.js';
 import { errorMessage, personName } from '../../i18n/format.js';
 import Badge from '../../ui/Badge.jsx';
 import Button from '../../ui/Button.jsx';
@@ -24,8 +25,13 @@ export default function AdminAdminsPage() {
   const [grantingIds, setGrantingIds] = useState([]);
   const [revoking, setRevoking] = useState(null);
   const [isRevokeBusy, setIsRevokeBusy] = useState(false);
+  const adminsRef = useRef(null);
+  const candidatesRef = useRef(null);
+  const markRevoking = useFocusAfterRemoval(adminsRef, 'tbody tr');
+  const markGranting = useFocusAfterRemoval(candidatesRef, 'tbody tr');
 
-  async function grant(person) {
+  async function grant(person, button) {
+    markGranting(button);
     setGrantingIds((ids) => [...ids, person.id]);
     try {
       await grantAdmin(person.id);
@@ -78,7 +84,7 @@ export default function AdminAdminsPage() {
         admin.role === 'master_admin' ? (
           <Badge>{t('admin.admins.master')}</Badge>
         ) : (
-          <Button size="s" variant="danger" onClick={() => setRevoking(admin)}>{t('admin.admins.revoke')}</Button>
+          <Button size="s" variant="danger" onClick={(event) => { markRevoking(event.currentTarget); setRevoking(admin); }}>{t('admin.admins.revoke')}</Button>
         ),
     },
   ];
@@ -89,7 +95,7 @@ export default function AdminAdminsPage() {
       label: t('admin.admins.access'),
       align: 'end',
       render: (person) => (
-        <Button size="s" variant="outline" loading={grantingIds.includes(person.id)} onClick={() => grant(person)}>
+        <Button size="s" variant="outline" loading={grantingIds.includes(person.id)} onClick={(event) => grant(person, event.currentTarget)}>
           {t('admin.admins.grant')}
         </Button>
       ),
@@ -106,6 +112,8 @@ export default function AdminAdminsPage() {
       ) : (
         <>
           <Table
+            ref={adminsRef}
+            tabIndex={-1}
             caption={t('admin.admins.caption')}
             columns={adminColumns}
             rows={admins}
@@ -117,6 +125,8 @@ export default function AdminAdminsPage() {
             </Field>
             {needle && data && (
               <Table
+                ref={candidatesRef}
+                tabIndex={-1}
                 caption={t('admin.admins.searchCaption')}
                 columns={candidateColumns}
                 rows={candidates}

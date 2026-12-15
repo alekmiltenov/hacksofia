@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { normalizeEmail } from '../lib/auth.js';
-import { profilePatch } from './profile.js';
+import { profileFields } from './profile.js';
 
-export const adminUserPatch = profilePatch
+export const adminUserPatch = profileFields
   .extend({
     // Moderation only: admins remove a drawing but never make one.
     avatar: z.null().optional(),

@@ -15,9 +15,9 @@
 
 .team-card__perforation { margin: 0 14px; }
 
-.team-card__body { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 20px 20px 22px; }
+.team-card__body { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 20px 20px 22px; overflow-wrap: anywhere; }
 .team-card__track { font-size: 11px; letter-spacing: 0.14em; color: var(--accent); }
-.team-card__name { margin: 0; font-size: 26px; line-height: 1; overflow-wrap: anywhere; }
+.team-card__name { margin: 0; font-size: 26px; line-height: 1; }
 .team-card__pitch { margin: 0; font-size: 14px; color: var(--text-2); }
 .team-card__footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .team-card__avatars { display: flex; }

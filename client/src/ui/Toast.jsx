@@ -17,7 +17,8 @@ export function ToastProvider({ children }) {
   const showToast = useCallback((message, { tone = 'info', title } = {}) => {
     lastId.current += 1;
     const toast = { id: lastId.current, message, tone, title };
-    setToasts((list) => [...list, toast]);
+    // The same message again takes the old one's place instead of piling up
+    setToasts((list) => [...list.filter((shown) => shown.message !== message || shown.title !== title), toast]);
   }, []);
 
   return (

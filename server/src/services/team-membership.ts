@@ -24,11 +24,20 @@ export async function joinTeam(
     );
   }
 
-  // Serialize joins into different teams, team creation, and account deletion for this user.
+  await requireTeamlessUser(tx, userId);
+  await addTeamMember(tx, id, userId);
+}
+
+// The lock keeps one person from joining or creating two teams at once, and
+// their account from being deleted meanwhile.
+export async function requireTeamlessUser(
+  tx: Prisma.TransactionClient,
+  userId: string,
+) {
   await lockUser(tx, userId);
   const user = await tx.user.findUnique({ where: { id: userId } });
   if (!user) {
-    throw new AppError(401, 'not_logged_in', 'Sign in to manage your team.');
+    throw new AppError(401, 'not_logged_in', 'Sign in to continue.');
   }
   if (!isProfileComplete(user)) {
     throw new AppError(
@@ -40,7 +49,6 @@ export async function joinTeam(
   if (user.teamId !== null) {
     throw new AppError(409, 'already_in_team', 'You already belong to a team.');
   }
-  await addTeamMember(tx, id, userId);
 }
 
 export async function addTeamMember(

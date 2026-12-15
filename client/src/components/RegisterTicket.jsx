@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { getGoogleSignInUrl, requestSignInLink } from '../api/hackathonApi.js';
@@ -30,6 +30,9 @@ export default function RegisterTicket() {
   const [status, setStatus] = useState('idle'); // idle | sending | sent
   const [sentTo, setSentTo] = useState('');
   const [isGoogleBusy, setGoogleBusy] = useState(false);
+  const doneRef = useRef(null); // the "check your inbox" notice
+  const emailRef = useRef(null);
+  const wasSent = useRef(false);
   const googleError = useGoogleError();
   const [error, setError] = useState(googleError); // an ApiError, or { code } from a local check or from Google
   const { containerRef, getToken } = useTurnstile({
@@ -37,6 +40,16 @@ export default function RegisterTicket() {
     language: i18n.language,
   });
   useProfileStepAfterGoogle(session);
+
+  // The form's button is replaced by the notice, and the notice by the form again: focus follows, but only if it fell to
+  // the page. Someone who moved on meanwhile stays where they are, and a sign-in from another tab leaves no notice.
+  useEffect(() => {
+    if (document.activeElement === document.body) {
+      if (status === 'sent') doneRef.current?.focus();
+      else if (wasSent.current) emailRef.current.focus();
+    }
+    wasSent.current = status === 'sent';
+  }, [status]);
 
   const cleanEmail = email.trim().toLowerCase();
   const hasEmail = EMAIL_RE.test(cleanEmail);
@@ -91,7 +104,7 @@ export default function RegisterTicket() {
   }
 
   return (
-    <section id="register" className="section manifesto dots" aria-label={t('signUp.label')}>
+    <section id="register" tabIndex={-1} className="section manifesto dots" aria-label={t('signUp.label')}>
       <div className="container">
         <PageHeader
           titleAs="h2"
@@ -115,15 +128,7 @@ export default function RegisterTicket() {
           {isSignedIn ? (
             <SignedIn session={session} />
           ) : status === 'sent' ? (
-            <div className="manifesto__done" role="status">
-              <Badge className="manifesto__stamp">{t('signUp.sentStamp')}</Badge>
-              <p className="manifesto__done-title font-display">{t('signUp.sentTitle')}</p>
-              <p className="manifesto__done-copy">{t('signUp.sentCopy', { email: sentTo })}</p>
-              <div className="manifesto__done-actions">
-                <Button variant="outline" size="s" onClick={reset}>{t('signUp.otherEmail')}</Button>
-                <Button size="s" to="/teams">{t('signUp.explore')}</Button>
-              </div>
-            </div>
+            <SentNotice ref={doneRef} email={sentTo} onReset={reset} />
           ) : (
             <form className="manifesto__form" onSubmit={submit} noValidate>
               {isRegistrationClosed ? (
@@ -134,6 +139,7 @@ export default function RegisterTicket() {
               <p className="manifesto__sentence font-display">
                 <span>{t('signUp.sentence')} </span>
                 <input
+                  ref={emailRef}
                   className="manifesto__blank manifesto__blank--mono"
                   style={{ '--chars': Math.max(18, email.length + 2) }}
                   type="email"
@@ -163,6 +169,22 @@ export default function RegisterTicket() {
         </Card>
       </div>
     </section>
+  );
+}
+
+// The "check your inbox" notice; the page puts focus on it (`ref`) when it replaces the form.
+function SentNotice({ ref, email, onReset }) {
+  const { t } = useTranslation();
+  return (
+    <div ref={ref} tabIndex={-1} className="manifesto__done" role="status">
+      <Badge className="manifesto__stamp">{t('signUp.sentStamp')}</Badge>
+      <p className="manifesto__done-title font-display">{t('signUp.sentTitle')}</p>
+      <p className="manifesto__done-copy">{t('signUp.sentCopy', { email })}</p>
+      <div className="manifesto__done-actions">
+        <Button variant="outline" size="s" onClick={onReset}>{t('signUp.otherEmail')}</Button>
+        <Button size="s" to="/teams">{t('signUp.explore')}</Button>
+      </div>
+    </div>
   );
 }
 

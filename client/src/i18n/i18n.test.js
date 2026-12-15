@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { gradeName, localized } from './format.js';
+import { fallbackLang, gradeName, localized } from './format.js';
 import i18n from './i18n.js';
 
 it('starts in English for a visitor who hasn’t picked a language', () => {
@@ -7,13 +7,14 @@ it('starts in English for a visitor who hasn’t picked a language', () => {
 });
 
 it.each([
-  ['bg', { bioBg: 'Опит', bioEn: 'Experience' }, 'Опит'],
-  ['bg', { bioBg: null, bioEn: 'Experience' }, 'Experience'],
-  ['en', { bioBg: 'Опит', bioEn: 'Experience' }, 'Experience'],
-  ['en', { bioBg: 'Опит', bioEn: null }, 'Опит'],
-])('in %s, localized() reads %j as %s: the other language when one is empty', async (language, person, expected) => {
+  ['bg', { bioBg: 'Опит', bioEn: 'Experience' }, 'Опит', undefined],
+  ['bg', { bioBg: null, bioEn: 'Experience' }, 'Experience', 'en'],
+  ['en', { bioBg: 'Опит', bioEn: 'Experience' }, 'Experience', undefined],
+  ['en', { bioBg: 'Опит', bioEn: null }, 'Опит', 'bg'],
+])('in %s, localized() reads %j as %s: the other language when one is empty, which fallbackLang() names', async (language, person, expected, lang) => {
   await i18n.changeLanguage(language);
   expect(localized(person, 'bio')).toBe(expected);
+  expect(fallbackLang(person, 'bio')).toBe(lang);
   await i18n.changeLanguage('en');
 });
 

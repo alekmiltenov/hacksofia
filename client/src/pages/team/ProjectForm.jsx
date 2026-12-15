@@ -9,7 +9,7 @@ import Field from '../../ui/Field.jsx';
 import TextArea from '../../ui/TextArea.jsx';
 import TextInput from '../../ui/TextInput.jsx';
 import { useToast } from '../../ui/Toast.jsx';
-import { useTeamAction } from './useTeamAction.js';
+import { useReloadAfterError } from './useReloadAfterError.js';
 
 // The rules are the backend's (server/API.md, PATCH /api/teams/:id); its field errors show next to the inputs.
 const HINTS = { projectTitle: 80, projectDescription: 2000, stack: 10, openRoles: 5 };
@@ -18,7 +18,7 @@ const HINTS = { projectTitle: 80, projectDescription: 2000, stack: 10, openRoles
 export default function ProjectForm({ team, onSaved }) {
   const { t } = useTranslation();
   const showToast = useToast();
-  const { send, reloadAfterError } = useTeamAction(onSaved);
+  const reloadAfterError = useReloadAfterError(onSaved);
   const [initial, setInitial] = useState(() => toForm(team)); // what the form started from, to send only the changes
   const [form, setForm] = useState(initial);
   const [error, setError] = useState(null);
@@ -44,7 +44,7 @@ export default function ProjectForm({ team, onSaved }) {
     setIsSaving(true);
     const submitted = form;
     try {
-      const saved = toForm(await send(() => updateTeam(team.id, body)));
+      const saved = toForm(await updateTeam(team.id, body));
       setInitial(saved);
       // A field typed in while saving keeps what was typed; it differs from the saved value, so the next save sends it
       setForm((current) => keepTyped(current, submitted, saved));

@@ -3,6 +3,7 @@ import { isGoogleSignInEnabled } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { requireNoBody } from '../lib/require-no-body.js';
 import { noInput } from '../schemas/fields.js';
+import { TERMS_VERSION } from '../schemas/profile.js';
 import { settingsDefaults } from '../schemas/settings.js';
 
 export const settings = Router();
@@ -23,6 +24,7 @@ settings.get('/', requireNoBody, async (req, res) => {
       bannerBg: eventSettings.bannerBg || null,
       bannerEn: eventSettings.bannerEn || null,
       isGoogleSignInEnabled,
+      termsVersion: TERMS_VERSION,
     },
   });
 });

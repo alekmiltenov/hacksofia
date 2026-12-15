@@ -1,13 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { betterAuth } from 'better-auth';
-import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { app } from '../../app.js';
-import { auth, authOrigin } from '../../lib/auth.js';
+import { authOrigin } from '../../lib/auth.js';
 import { db } from '../../lib/db.js';
+import { loginCookie } from '../../../test/login.js';
 
-const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const adminId = randomUUID();
 const path = '/api/admin/sponsors';
 
@@ -108,8 +106,5 @@ async function signIn() {
       role: 'admin',
     },
   });
-  const { test } = await testAuth.$context;
-  const { cookies } = await test.login({ userId: adminId });
-  const [cookie] = cookies;
-  return `${cookie.name}=${cookie.value}`;
+  return loginCookie(adminId);
 }

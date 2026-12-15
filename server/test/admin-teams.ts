@@ -4,7 +4,7 @@ import { afterEach, beforeEach } from 'vitest';
 import { app } from '../src/app.js';
 import { authOrigin } from '../src/lib/auth.js';
 import { db } from '../src/lib/db.js';
-import { login } from './join-requests.js';
+import { loginCookie } from './login.js';
 
 export const teamId = randomUUID();
 export const [adminId, leaderId, memberId, candidateId] = [
@@ -46,7 +46,7 @@ export function setupAdminTeams() {
         data: { teamId },
       });
     });
-    adminCookie = await login(adminId);
+    adminCookie = await loginCookie(adminId);
   });
 
   afterEach(async () => {

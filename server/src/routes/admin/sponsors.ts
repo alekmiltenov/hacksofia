@@ -1,4 +1,4 @@
-import { Router, type Response } from 'express';
+import { Router } from 'express';
 import type { Prisma, Sponsor } from '../../generated/prisma/client.js';
 import { db } from '../../lib/db.js';
 import { AppError } from '../../lib/errors.js';
@@ -6,6 +6,7 @@ import { requireNoBody } from '../../lib/require-no-body.js';
 import { idParams, noInput } from '../../schemas/fields.js';
 import { sponsorCreate, sponsorPatch } from '../../schemas/sponsors.js';
 import { writeAdminLog } from '../../services/admin-log.js';
+import type { AdminResponse } from '../admin.js';
 
 const sponsorSelect = {
   id: true,
@@ -27,78 +28,68 @@ adminSponsors.get('/', requireNoBody, async (req, res) => {
   return res.json({ sponsors });
 });
 
-adminSponsors.post(
-  '/',
-  async (req, res: Response<unknown, { adminId: string }>) => {
-    noInput.parse(req.query);
-    const data = sponsorCreate.parse(req.body);
-    const { adminId } = res.locals;
-    const sponsor = await db.$transaction(async (tx) => {
-      const created = await tx.sponsor.create({ data, select: sponsorSelect });
-      await writeAdminLog(tx, {
-        adminId,
-        action: 'sponsor.create',
-        targetType: 'sponsor',
-        targetId: created.id,
-        before: null,
-        after: created,
-      });
-      return created;
+adminSponsors.post('/', async (req, res: AdminResponse) => {
+  noInput.parse(req.query);
+  const data = sponsorCreate.parse(req.body);
+  const { adminId } = res.locals;
+  const sponsor = await db.$transaction(async (tx) => {
+    const created = await tx.sponsor.create({ data, select: sponsorSelect });
+    await writeAdminLog(tx, {
+      adminId,
+      action: 'sponsor.create',
+      targetType: 'sponsor',
+      targetId: created.id,
+      before: null,
+      after: created,
     });
-    return res.status(201).json({ sponsor });
-  },
-);
+    return created;
+  });
+  return res.status(201).json({ sponsor });
+});
 
-adminSponsors.patch(
-  '/:id',
-  async (req, res: Response<unknown, { adminId: string }>) => {
-    noInput.parse(req.query);
-    const { id } = idParams.parse(req.params);
-    const patch = sponsorPatch.parse(req.body);
-    const { adminId } = res.locals;
-    const sponsor = await db.$transaction(async (tx) => {
-      const previous = await lockSponsor(tx, id);
-      const updated = await tx.sponsor.update({
-        where: { id },
-        data: patch,
-        select: sponsorSelect,
-      });
-      await writeAdminLog(tx, {
-        adminId,
-        action: 'sponsor.update',
-        targetType: 'sponsor',
-        targetId: id,
-        before: previous,
-        after: updated,
-      });
-      return updated;
+adminSponsors.patch('/:id', async (req, res: AdminResponse) => {
+  noInput.parse(req.query);
+  const { id } = idParams.parse(req.params);
+  const patch = sponsorPatch.parse(req.body);
+  const { adminId } = res.locals;
+  const sponsor = await db.$transaction(async (tx) => {
+    const previous = await lockSponsor(tx, id);
+    const updated = await tx.sponsor.update({
+      where: { id },
+      data: patch,
+      select: sponsorSelect,
     });
-    return res.json({ sponsor });
-  },
-);
+    await writeAdminLog(tx, {
+      adminId,
+      action: 'sponsor.update',
+      targetType: 'sponsor',
+      targetId: id,
+      before: previous,
+      after: updated,
+    });
+    return updated;
+  });
+  return res.json({ sponsor });
+});
 
-adminSponsors.delete(
-  '/:id',
-  requireNoBody,
-  async (req, res: Response<unknown, { adminId: string }>) => {
-    noInput.parse(req.query);
-    const { id } = idParams.parse(req.params);
-    const { adminId } = res.locals;
-    await db.$transaction(async (tx) => {
-      const previous = await lockSponsor(tx, id);
-      await tx.sponsor.delete({ where: { id } });
-      await writeAdminLog(tx, {
-        adminId,
-        action: 'sponsor.delete',
-        targetType: 'sponsor',
-        targetId: id,
-        before: previous,
-        after: null,
-      });
+adminSponsors.delete('/:id', requireNoBody, async (req, res: AdminResponse) => {
+  noInput.parse(req.query);
+  const { id } = idParams.parse(req.params);
+  const { adminId } = res.locals;
+  await db.$transaction(async (tx) => {
+    const previous = await lockSponsor(tx, id);
+    await tx.sponsor.delete({ where: { id } });
+    await writeAdminLog(tx, {
+      adminId,
+      action: 'sponsor.delete',
+      targetType: 'sponsor',
+      targetId: id,
+      before: previous,
+      after: null,
     });
-    return res.status(204).end();
-  },
-);
+  });
+  return res.status(204).end();
+});
 
 async function lockSponsor(
   tx: Prisma.TransactionClient,

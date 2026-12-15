@@ -7,6 +7,13 @@ import type { Locale } from '../generated/prisma/client.js';
 import { AppError } from './errors.js';
 import { logger } from './logger.js';
 
+type EmailKind =
+  | 'sign-in'
+  | 'team removal'
+  | 'invitation'
+  | 'invitation answer'
+  | 'join request';
+
 export function sendSignInEmail(to: string, link: string, locale: Locale) {
   return sendEmail(to, getSignInEmail(link, locale), 'sign-in');
 }
@@ -16,7 +23,11 @@ export function sendTeamRemovalEmail(
   teamName: string,
   locale: Locale,
 ) {
-  return sendEmail(to, getTeamRemovalEmail(teamName, locale), 'team removal');
+  return sendNotification(
+    to,
+    getTeamRemovalEmail(teamName, locale),
+    'team removal',
+  );
 }
 
 export function sendInvitationReceivedEmail(
@@ -24,7 +35,7 @@ export function sendInvitationReceivedEmail(
   teamName: string,
   locale: Locale,
 ) {
-  return sendEmail(
+  return sendNotification(
     to,
     getInvitationReceivedEmail(teamName, locale),
     'invitation',
@@ -38,7 +49,7 @@ export function sendInvitationAnsweredEmail(
   isAccepted: boolean,
   locale: Locale,
 ) {
-  return sendEmail(
+  return sendNotification(
     to,
     getInvitationAnsweredEmail(name, team, isAccepted, locale),
     'invitation answer',
@@ -51,22 +62,29 @@ export function sendJoinRequestEmail(
   team: { id: string; name: string },
   status: 'pending' | 'accepted' | 'declined',
 ) {
-  return sendEmail(
+  return sendNotification(
     to,
     getJoinRequestEmail(team, locale, status),
     'join request',
   );
 }
 
+// The change it tells about is already saved, so a notification that can't be
+// sent must not answer that change with an error.
+async function sendNotification(
+  to: string,
+  content: { subject: string; text: string; html: string },
+  kind: Exclude<EmailKind, 'sign-in'>,
+) {
+  await sendEmail(to, content, kind).catch(() => {
+    logger.warn(`Could not send the ${kind} email`);
+  });
+}
+
 async function sendEmail(
   to: string,
   { subject, text, html }: { subject: string; text: string; html: string },
-  kind:
-    | 'sign-in'
-    | 'team removal'
-    | 'invitation'
-    | 'invitation answer'
-    | 'join request',
+  kind: EmailKind,
 ) {
   if (process.env.NODE_ENV === 'development') {
     logger.info({ to, subject, text }, `Development ${kind} email`);
