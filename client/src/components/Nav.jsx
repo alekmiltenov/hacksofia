@@ -48,7 +48,7 @@ export default function Nav() {
   const { headerRef, scrolledRef } = useScrolledHeader();
   const { linksRef, indicator, ghost, onHover, onLeave } = useSlidingIndicator(location.pathname, links.length);
   const sheetRef = useRef(null);
-  const { menuButtonRef, isCompact } = useCompactBar(linksRef, sheetRef, links.length);
+  const { menuButtonRef, isCompact } = useCompactBar(linksRef, links.length);
 
   // Keep focus in the bar when the control it was on is hidden by the swap. When the links take the menu's place,
   // also close the menu so it doesn't reopen by itself the next time the bar is compact.
@@ -221,7 +221,7 @@ function useSlidingIndicator(pathname, count) {
  * Whether the bar shows the menu button instead of the links: always on phones, where Nav.css hides the links, and
  * on wider screens when the links don't fit next to the logo and the account controls (#226).
  */
-function useCompactBar(linksRef, sheetRef, count) {
+function useCompactBar(linksRef, count) {
   const { i18n } = useTranslation(); // the labels change width with the language
   const menuButtonRef = useRef(null);
   const [isCompact, setIsCompact] = useState(false);
@@ -241,13 +241,12 @@ function useCompactBar(linksRef, sheetRef, count) {
     ro.observe(box);
     // the links themselves too: their text can grow while the bar keeps its width
     box.querySelectorAll(':scope > a').forEach((link) => ro.observe(link));
-    // Crossing the phone width, the stylesheet at once hides the focused link, or the menu's language switch and
-    // SIGN OUT, and the browser drops focus before React's next render (#269). So move focus off those menu controls
-    // to the menu button now, as the bar can stay compact, and swap now so Nav can move it off a hidden link.
+    // Crossing the phone width, the stylesheet at once hides the focused link, or the language switch and SIGN OUT
+    // of the bar or the menu, and the browser drops focus before React's next render (#269). So move focus off those
+    // buttons to the menu button now, as the bar can stay compact, and swap now so Nav can move it off a hidden link.
     const phone = window.matchMedia?.(PHONE_QUERY);
     const swapNow = () => {
-      const focused = document.activeElement;
-      if (sheetRef.current?.contains(focused) && !focused.matches('a')) menuButtonRef.current.focus();
+      if (document.activeElement.matches('.nav button')) menuButtonRef.current.focus();
       flushSync(measure);
     };
     phone?.addEventListener('change', swapNow);
@@ -258,7 +257,7 @@ function useCompactBar(linksRef, sheetRef, count) {
       ro.disconnect();
       phone?.removeEventListener('change', swapNow);
     };
-  }, [linksRef, sheetRef, count, i18n.language]);
+  }, [linksRef, count, i18n.language]);
 
   return { menuButtonRef, isCompact };
 }
