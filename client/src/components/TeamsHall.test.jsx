@@ -2,10 +2,12 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { listTeams } from '../api/hackathonApi.js';
+import { useEventContent } from '../hooks/useEventContent.jsx';
 import i18n from '../i18n/i18n.js';
 import TeamsHall from './TeamsHall.jsx';
 
 vi.mock('../api/hackathonApi.js', () => ({ listTeams: vi.fn() }));
+vi.mock('../hooks/useEventContent.jsx', () => ({ useEventContent: vi.fn() }));
 
 const member = (id) => ({ id, name: `Person ${id}` });
 const team = (id, name, taken) => ({ id, name, size: 5, openRoles: [], members: Array.from({ length: taken }, (_, i) => member(`${id}${i}`)) });
@@ -22,6 +24,7 @@ beforeAll(() => i18n.changeLanguage('en'));
 
 beforeEach(() => {
   vi.mocked(listTeams).mockReset();
+  vi.mocked(useEventContent).mockReturnValue({ signUp: { isOpen: true } });
 });
 
 it('says it is loading under the section heading', () => {
@@ -54,4 +57,15 @@ it('says so when every team is full', async () => {
 
   expect(await screen.findByText('Every team is full right now. Start your own.')).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: 'VIEW →' })).not.toBeInTheDocument();
+});
+
+it.each([
+  [true, 'SIGN UP TO JOIN'],
+  [false, 'SIGN IN'],
+])('labels the sign-up button for sign-ups open = %s', async (isOpen, label) => {
+  vi.mocked(useEventContent).mockReturnValue({ signUp: { isOpen } });
+  vi.mocked(listTeams).mockResolvedValue([team('a', 'Alpha', 2)]);
+  renderHall();
+
+  expect(await screen.findByRole('link', { name: label })).toHaveAttribute('href', '/#register');
 });
