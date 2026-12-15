@@ -255,6 +255,60 @@ it.each([
 
   const toast = await screen.findByText(fix, { exact: false });
   expect(toast.closest('.ui-alert')).toHaveTextContent(title);
+  expect(dialog).toBeInTheDocument();
+  expect(listTeams).toHaveBeenCalledTimes(2); // the table and the choices, nothing reloaded
+});
+
+it('closes the members dialog and reloads when the team was deleted meanwhile, for good', async () => {
+  vi.mocked(addTeamMember).mockRejectedValue(conflict('not_found'));
+  const view = await renderPage();
+  await view.click(within(rowOf('Solo')).getByRole('button', { name: 'MEMBERS' }));
+  const dialog = screen.getByRole('dialog', { name: 'Members of Solo' });
+  vi.mocked(listTeams).mockResolvedValue(TEAMS.slice(0, 2));
+  vi.mocked(getIncompleteTeams).mockResolvedValue({ ...INCOMPLETE, teams: [] });
+
+  await view.selectOptions(within(dialog).getByRole('combobox', { name: /Add a person/ }), 'tina');
+  await view.click(within(dialog).getByRole('button', { name: 'ADD' }));
+
+  expect(await screen.findByText(/couldn’t find/)).toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  expect(screen.queryByRole('cell', { name: 'Solo' })).not.toBeInTheDocument();
+  expect(screen.getByText('No team has gaps')).toBeInTheDocument();
+
+  // A later failed reload doesn't bring the deleted team's dialog back
+  vi.mocked(listUsers).mockRejectedValueOnce(conflict('unknown_error'));
+  await view.selectOptions(within(screen.getByRole('region', { name: 'Matching' })).getByRole('combobox', { name: 'Put in a team' }), 'rakia');
+  await view.click(within(screen.getByRole('region', { name: 'Matching' })).getByRole('button', { name: 'ADD' }));
+  await screen.findByText('We couldn’t load the people, tracks and mentors');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+it.each([
+  ['adding someone deleted', 'tina', addTeamMember],
+  ['removing someone who left', 'boris', removeTeamMember],
+])('keeps the members dialog open and reloads it after %s meanwhile', async (_, id, call) => {
+  vi.mocked(call).mockRejectedValue(conflict('not_found'));
+  const view = await renderPage();
+  await view.click(within(rowOf('Rakia')).getByRole('button', { name: 'MEMBERS' }));
+  const dialog = screen.getByRole('dialog', { name: 'Members of Rakia' });
+  vi.mocked(listTeams).mockResolvedValue([withoutBoris, TEAMS[1], TEAMS[2]]);
+  vi.mocked(listUsers).mockResolvedValue(USERS.filter((other) => other.id !== 'boris' && other.id !== 'tina'));
+
+  if (call === addTeamMember) {
+    await view.selectOptions(within(dialog).getByRole('combobox', { name: /Add a person/ }), id);
+    await view.click(within(dialog).getByRole('button', { name: 'ADD' }));
+  } else {
+    await view.click(within(within(dialog).getAllByRole('listitem')[1]).getByRole('button', { name: 'REMOVE' }));
+    await view.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'REMOVE' }));
+  }
+
+  expect(await screen.findByText(/couldn’t find/)).toBeInTheDocument();
+  const select = within(dialog).getByRole('combobox', { name: /Add a person/ });
+  await waitFor(() => expect(within(dialog).getAllByRole('listitem')).toHaveLength(1));
+  expect(within(select).queryByRole('option', { name: /Tina/ })).not.toBeInTheDocument();
+  expect(select).toHaveValue('');
+  expect(select).toHaveFocus();
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
 });
 
 it('removes a member after confirming, and explains why the leader can’t be removed', async () => {
@@ -299,6 +353,23 @@ it('matches a teamless person to a team with free spots', async () => {
   await view.click(within(tina).getByRole('button', { name: 'ADD' }));
   expect(addTeamMember).toHaveBeenCalledWith('solo', 'tina');
   expect(await screen.findByText('Tina is now in “Solo”.')).toBeInTheDocument();
+});
+
+it('reloads the matching view when the person or the team was deleted meanwhile, but not on other errors', async () => {
+  vi.mocked(addTeamMember).mockRejectedValueOnce(conflict('team_full')).mockRejectedValueOnce(conflict('not_found'));
+  const view = await renderPage();
+  const tina = within(screen.getByRole('region', { name: 'Matching' })).getByRole('heading', { name: 'Tina' }).closest('li');
+  await view.selectOptions(within(tina).getByRole('combobox', { name: 'Put in a team' }), 'solo');
+
+  await view.click(within(tina).getByRole('button', { name: 'ADD' }));
+  expect(await screen.findByText(/A team has at most 5 members/)).toBeInTheDocument();
+  expect(listTeams).toHaveBeenCalledTimes(2);
+
+  vi.mocked(getIncompleteTeams).mockResolvedValue({ ...INCOMPLETE, teamlessParticipants: [] });
+  await view.click(within(tina).getByRole('button', { name: 'ADD' }));
+  expect(await screen.findByText(/couldn’t find/)).toBeInTheDocument();
+  expect(await screen.findByText('Everyone is in a team')).toBeInTheDocument();
+  expect(tina).not.toBeInTheDocument();
 });
 
 it('starts a person’s choice over when the chosen team fills up meanwhile', async () => {

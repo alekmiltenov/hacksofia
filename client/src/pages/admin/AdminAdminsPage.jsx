@@ -36,6 +36,7 @@ export default function AdminAdminsPage() {
       setAttempt((count) => count + 1);
     } catch (caught) {
       showToast(errorMessage(caught.code), { tone: 'error' });
+      if (caught.code === 'not_found') setAttempt((count) => count + 1); // another admin deleted the account
     } finally {
       setGrantingIds((ids) => ids.filter((id) => id !== person.id));
     }
@@ -50,6 +51,11 @@ export default function AdminAdminsPage() {
       setAttempt((count) => count + 1);
     } catch (caught) {
       showToast(errorMessage(caught.code), { tone: 'error' });
+      // Another admin deleted the account: the question can only fail again
+      if (caught.code === 'not_found') {
+        setRevoking(null);
+        setAttempt((count) => count + 1);
+      }
     } finally {
       setIsRevokeBusy(false);
     }

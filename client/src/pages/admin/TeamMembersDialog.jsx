@@ -49,16 +49,19 @@ export default function TeamMembersDialog({ team, onChanged, onClose }) {
     try {
       await run();
       showToast(successText, { tone: 'success' });
-      setChosenId('');
-      hasChanged.current = true;
-      onChanged();
     } catch (caught) {
       showMemberError(showToast, caught, action);
+      // A not_found means another admin deleted the team or the person, so the lists reload as after a change:
+      // without the team this dialog closes, without the person it stays. Other errors change nothing.
+      if (caught.code !== 'not_found') return;
     } finally {
       setIsBusy(false);
       setRemoving(null); // the toast says how it went
       setIsConfirmingMove(false);
     }
+    setChosenId('');
+    hasChanged.current = true;
+    onChanged();
   }
 
   const add = () => change('move', () => addTeamMember(team.id, chosen.id), t('admin.teams.added', { name: personName(chosen), team: team.name }));
