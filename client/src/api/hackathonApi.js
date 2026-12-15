@@ -1,4 +1,5 @@
-// The ONLY place the frontend talks to the backend.
+// The public and account calls. adminApi.js and teamApi.js hold the admin area's and the team tools'; all three go through
+// request() in client.js.
 // Paths and response shapes are documented in server/API.md.
 
 import { request } from './client.js';

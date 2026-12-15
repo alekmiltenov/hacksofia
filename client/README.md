@@ -25,7 +25,7 @@ React + Vite. Everything it shows comes from the backend in `../server`, so run 
 Every endpoint, its response shape and its error codes are in [`server/API.md`](../server/API.md). Requests send JSON with `credentials: 'include'`, so cookie sessions work.
 Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `src/api/client.js` throws an `ApiError` with `status`, `code` (the stable `error` value), `message` and `fields`. Pages show `errorMessage(error.code)`, in the visitor's language (`src/i18n/README.md`).
 
-- `src/api/hackathonApi.js` holds the calls and their paths.
+- `src/api/hackathonApi.js` holds the public and account calls and their paths; `adminApi.js` and `teamApi.js` hold the admin area's and the team tools' (see "Where things are"). All go through `request`.
 - `src/api/adapters.js` is the only place that reads backend JSON: it turns teams and public profiles into the shapes the components use (the project title becomes the team's pitch, the leader is flagged and listed first). No component reads backend JSON directly.
 
 ## Sign-in and the session
@@ -157,12 +157,15 @@ src/
   Layout.jsx             ← banner + nav + footer + colour picker around every page
   api/
     client.js            ← fetch wrapper (base URL, JSON, errors)
-    hackathonApi.js      ← the backend calls + their paths
+    hackathonApi.js      ← the public and account calls + their paths
     adminApi.js          ← the admin area's calls
     teamApi.js           ← the team tools' calls (project, leave, join requests, invitations)
     adapters.js          ← backend JSON ⇄ UI shapes
   pages/                 ← HomePage, TeamsPage, TeamPage, CreateTeamPage, JoinPage, MentorsPage, BadgePage, LeaderboardPage, SignInConfirmPage, AccountPage, NotFoundPage
     admin/               ← the admin area (see "Admin area" above)
+    account/             ← the account page's parts: profile form, avatar editor, inbox, language, delete account
+    teams/               ← the teams page's people view and person card
+    mentors/             ← the mentor and judge card
     team/                ← the team tools under a team page, for its members (TeamTools.jsx shows them by role), and its public project and mentor
   components/            ← one component per file, CSS next to it
     Logo/                ← the Dissolve logo as inline SVG (takes the text colour)
@@ -202,7 +205,7 @@ src/
       titleDots.js         the title's own dots: sway, breathe, and grow back to solid near the cursor/finger/tilt
                            (drawn over the static SVG; with reduced motion the SVG just stays still)
       dotGrid.js           the picture, as dot sizes (generated — don't hand-edit)
-  hooks/                 ← useApi, useEventContent, useSession, useTurnstile, useTheme, useDeviceTilt, useTiltEffect (lean + light vars), useInView
+  hooks/                 ← useApi (data, error, loading, reload), useEventContent, useSession, useJoinRequest, useTurnstile, useTheme, useDeviceTilt, useTiltEffect (lean + light vars), useInView
   styles/global.css      ← colour/font tokens and shared layout helpers
   utils/theme.js         ← colour theme → CSS variables + hero colours
 scripts/make-dot-grid.py ← turns any photo into dotGrid.js
