@@ -31,6 +31,11 @@ describe('toEventSettings', () => {
     expect(toEventSettings(SETTINGS).theme).toBe('EXAMPLE THEME');
   });
 
+  it('has no prize until the settings say so', () => {
+    expect(toEventSettings({}).prizeEuros).toBeNull();
+    expect(toEventSettings({ prizeEuros: 1000 }).prizeEuros).toBe(1000);
+  });
+
   it('shows translated placeholders for anything unset', async () => {
     for (const language of ['bg', 'en']) {
       await i18n.changeLanguage(language);

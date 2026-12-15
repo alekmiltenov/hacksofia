@@ -156,7 +156,7 @@ describe('MentorsPage', () => {
     expect(alert).toHaveTextContent(i18n.t('mentors.loadFailed'));
     expect(alert).toHaveTextContent(i18n.t('errors.internal_error'));
 
-    await user.click(within(alert).getByRole('button', { name: i18n.t('mentors.retry') }));
+    await user.click(within(alert).getByRole('button', { name: i18n.t('common.retry') }));
     expect(await screen.findByRole('heading', { name: 'Елена Георгиева' })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });

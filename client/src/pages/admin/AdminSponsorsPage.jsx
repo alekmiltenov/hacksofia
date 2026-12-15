@@ -12,17 +12,6 @@ const MAX_NAME_LENGTH = 100; // server/API.md, admin sponsors
 
 export default function AdminSponsorsPage() {
   const { t } = useTranslation();
-  const texts = {
-    title: t('admin.sponsors.title'),
-    description: t('admin.sponsors.description'),
-    caption: t('admin.sponsors.caption'),
-    add: t('admin.sponsors.add'),
-    addTitle: t('admin.sponsors.addTitle'),
-    editTitle: t('admin.sponsors.editTitle'),
-    deleteTitle: t('admin.sponsors.deleteTitle'),
-    deleteText: (sponsor) => t('admin.sponsors.deleteText', { name: sponsor.name }),
-    empty: t('admin.sponsors.empty'),
-  };
   const columns = [
     {
       key: 'name',
@@ -50,7 +39,8 @@ export default function AdminSponsorsPage() {
   ];
   return (
     <AdminResource
-      texts={texts}
+      section="sponsors"
+      deleteText={(sponsor) => t('admin.sponsors.deleteText', { name: sponsor.name })}
       load={sponsorsApi.list}
       columns={columns}
       searchText={(sponsor) => `${sponsor.name} ${t(`sponsors.tiers.${sponsor.tier}`)}`}

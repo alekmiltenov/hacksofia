@@ -9,17 +9,6 @@ const OPTIONAL = ['company', 'expertiseEn', 'bioBg', 'bioEn', 'contact', 'photoU
 
 export default function AdminMentorsPage() {
   const { t } = useTranslation();
-  const texts = {
-    title: t('admin.mentors.title'),
-    description: t('admin.mentors.description'),
-    caption: t('admin.mentors.caption'),
-    add: t('admin.mentors.add'),
-    addTitle: t('admin.mentors.addTitle'),
-    editTitle: t('admin.mentors.editTitle'),
-    deleteTitle: t('admin.mentors.deleteTitle'),
-    deleteText: (mentor) => t('admin.mentors.deleteText', { name: mentor.name, count: mentor.teamCount }),
-    empty: t('admin.mentors.empty'),
-  };
   const columns = [
     {
       key: 'name',
@@ -38,7 +27,8 @@ export default function AdminMentorsPage() {
   ];
   return (
     <AdminResource
-      texts={texts}
+      section="mentors"
+      deleteText={(mentor) => t('admin.mentors.deleteText', { name: mentor.name, count: mentor.teamCount })}
       load={mentorsApi.list}
       columns={columns}
       searchText={(mentor) => `${mentor.name} ${mentor.company ?? ''} ${mentor.expertiseBg} ${mentor.expertiseEn ?? ''}`}

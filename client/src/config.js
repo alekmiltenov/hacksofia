@@ -1,5 +1,5 @@
 // The event details that aren't admin settings, and the colour themes. The site's text is in src/i18n/*.json.
-// The dates, venue, theme, tracks and sponsors shown on the site come from the admin API (see hooks/useEventContent.jsx).
+// The dates, venue, theme, prize, tracks and sponsors shown on the site come from the admin API (see hooks/useEventContent.jsx).
 
 import { formatNumber, localized } from './i18n/format.js';
 
@@ -7,7 +7,6 @@ export const EVENT = {
   name: 'HACKSOFIA',
   durationHours: 48,
   teamSize: { min: 2, max: 5 },
-  prizes: 1000, // euros, shown as "1000+"
   // For the drawn map, and the coordinates next to the venue
   venue: {
     name: 'Capital Fort',
@@ -20,19 +19,19 @@ export const EVENT = {
   contactEmail: 'support@hacksofia.com',
 };
 
-const prizes = (t) => t('event.prizes', { amount: formatNumber(EVENT.prizes) });
+const prizes = (prizeEuros, t) => t('event.prizes', { amount: formatNumber(prizeEuros) });
 
 // The short facts shown in the coloured band under the hero, under the WHEN calendar and WHERE map.
-export const getFacts = ({ theme }, t) => [
+export const getFacts = ({ theme, prizeEuros }, t) => [
   { id: 'format', label: t('facts.format'), value: t('event.hours', { count: EVENT.durationHours }) },
   { id: 'teams', label: t('facts.teams'), value: t('event.teamSize', EVENT.teamSize) },
-  { id: 'prizes', label: t('facts.prizes'), value: prizes(t) },
+  ...(prizeEuros ? [{ id: 'prizes', label: t('facts.prizes'), value: prizes(prizeEuros, t) }] : []),
   { id: 'theme', label: t('facts.theme'), value: theme },
 ];
 
 // HOW IT WORKS, the five steps on the home page. `now: true` lights a step up (it's open / happening).
 // `when` is the small line above each title: put real dates in as they're set.
-export const getSteps = ({ dates, venue, themeRevealed, signUp, discordUrl }, t) => [
+export const getSteps = ({ dates, venue, themeRevealed, signUp, discordUrl, prizeEuros }, t) => [
   { title: t('how.signUpTitle'), text: t('how.signUpText'), when: signUp.when, now: signUp.isOpen },
   {
     title: t('how.teamTitle'),
@@ -47,7 +46,7 @@ export const getSteps = ({ dates, venue, themeRevealed, signUp, discordUrl }, t)
     text: venue.name ? t('how.buildTextAt', { venue: venue.name }) : t('how.buildText'),
     when: dates,
   },
-  { title: t('how.pitchTitle'), text: t('how.pitchText', { prizes: prizes(t) }), when: t('how.lastDay') },
+  { title: t('how.pitchTitle'), text: prizeEuros ? t('how.pitchText', { prizes: prizes(prizeEuros, t) }) : t('how.pitchTextNoPrize'), when: t('how.lastDay') },
 ];
 
 // FAQ in the footer, in this order (two columns on desktop). Answers are plain text.
@@ -62,12 +61,12 @@ export const getFaq = ({ venue, datesText }, t) => [
 ];
 
 // Lines that scroll in the tilted white strip under the hero.
-export const getTicker = ({ dates, venue, theme, trackNames }, t) => [
+export const getTicker = ({ dates, venue, theme, trackNames, prizeEuros }, t) => [
   t('event.hours', { count: EVENT.durationHours }),
   venue.line.toUpperCase(),
   dates,
   t('ticker.teams', EVENT.teamSize),
-  t('ticker.prizes', { prizes: prizes(t) }),
+  ...(prizeEuros ? [t('ticker.prizes', { prizes: prizes(prizeEuros, t) })] : []),
   trackNames.length ? trackNames.map((track) => localized(track, 'name')).join(' · ').toUpperCase() : t('ticker.theme', { theme }),
 ];
 

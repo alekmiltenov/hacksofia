@@ -76,6 +76,7 @@
     "buildTextAt": "Build it, together, at {{venue}}.",
     "pitchTitle": "PITCH",
     "pitchText": "Show it on stage. {{prizes}} in prizes.",
+    "pitchTextNoPrize": "Show it on stage.",
     "lastDay": "LAST DAY"
   },
   "sponsors": {
@@ -192,7 +193,8 @@
     "backHome": "BACK HOME",
     "unnamed": "Unnamed hacker",
     "track": "TRACK · {{name}}",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "retry": "TRY AGAIN"
   },
   "leaveGuard": {
     "title": "Leave without saving?",
@@ -283,7 +285,6 @@
     "cancel": "CANCEL",
     "loading": "Loading…",
     "loadFailed": "Couldn’t load this list",
-    "retry": "TRY AGAIN",
     "project": {
       "title": "Project",
       "save": "SAVE PROJECT",
@@ -475,8 +476,7 @@
     "brokenTitle": "This link doesn’t work any more",
     "brokenText": "Sign-in links work once and expire after 15 minutes. Request a new one.",
     "newLink": "REQUEST A NEW LINK",
-    "loadFailed": "We couldn’t check the link",
-    "retry": "TRY AGAIN"
+    "loadFailed": "We couldn’t check the link"
   },
   "account": {
     "loading": "Loading your account…",
@@ -648,7 +648,6 @@
     "eyebrow": "ADMIN",
     "checking": "Checking your access…",
     "loading": "Loading…",
-    "retry": "TRY AGAIN",
     "loadFailedTitle": "Couldn’t load the admin area",
     "loadFailedText": "The site may have just been updated. Try again to open the new version.",
     "signInTitle": "Sign in first",
@@ -658,7 +657,6 @@
     "forbiddenText": "This part of the site is for the HackSofia organizers only. If you should have access, ask the master admin.",
     "menuLabel": "Admin sections",
     "menu": "MENU",
-    "soon": "SOON",
     "sections": {
       "dashboard": "Dashboard",
       "settings": "Settings",
@@ -736,6 +734,7 @@
       "noChanges": "No fields were changed.",
       "targets": {
         "judge": "Judge",
+        "leaderboard": "Leaderboard",
         "mentor": "Mentor",
         "result": "Result",
         "settings": "Settings",
@@ -754,6 +753,9 @@
           "create": "Judge added",
           "update": "Judge edited",
           "delete": "Judge deleted"
+        },
+        "leaderboard": {
+          "reorder": "Leaderboard reordered"
         },
         "mentor": {
           "create": "Mentor added",
@@ -854,6 +856,7 @@
       "place": "Place and links",
       "theme": "Theme",
       "banner": "Banner",
+      "prize": "Prize",
       "leaderboard": "Leaderboard",
       "fields": {
         "registrationDeadline": "Registration deadline",
@@ -869,6 +872,7 @@
         "themeRevealed": "Theme revealed",
         "bannerBg": "Banner in Bulgarian",
         "bannerEn": "Banner in English",
+        "prizeEuros": "Prize in euros",
         "leaderboardPublished": "Leaderboard published"
       },
       "hints": {
@@ -881,6 +885,7 @@
         "discordUrl": "Must start with https://",
         "themeRevealed": "Everyone sees the theme once you save.",
         "banner": "Shown at the top of every page. With no text in either language there is no banner.",
+        "prizeEuros": "Digits only, like 2500. The site shows 1000 as “1000+”. Leave it empty to hide the prize.",
         "leaderboardPublished": "Everyone sees the results once you save."
       },
       "clear": "CLEAR",
@@ -982,7 +987,7 @@
       "title": "Teams",
       "description": "Every team, its members, mentor and project. Below: teams with one member or a missing project, next to the people without a team.",
       "caption": "Teams",
-      "new": "NEW TEAM",
+      "add": "NEW TEAM",
       "addTitle": "New team",
       "editTitle": "Edit team",
       "deleteTitle": "Delete this team?",
@@ -1024,7 +1029,7 @@
       "removeText": "{{name}} leaves “{{team}}” and gets an email saying so.",
       "addPerson": "Add a person",
       "addPersonHint": "Someone in another team is moved out of it.",
-      "add": "ADD",
+      "addMember": "ADD",
       "noTeam": "no team",
       "moveDeletesTeam": "{{name}} is the only member of “{{team}}”, so moving them deletes that team and its project.",
       "moveTitle": "Move them and delete “{{team}}”?",
@@ -1159,6 +1164,7 @@
     "registration_closed": "Registration is closed.",
     "request_already_pending": "You already have a pending request to this team.",
     "request_not_pending": "This request has already been answered or cancelled.",
+    "results_changed": "The results were changed by someone else, so the move wasn’t saved. The list is up to date now.",
     "submission_deadline_not_set": "Set a submission deadline in Settings first.",
     "submission_deadline_not_passed": "The submission deadline hasn’t passed yet.",
     "submission_deadline_changed": "The submission deadline changed while the snapshot was running, so nothing was saved. Try again.",
@@ -1192,7 +1198,6 @@
     "you": "YOU",
     "loading": "Loading people…",
     "loadFailed": "Couldn’t load the people.",
-    "retry": "TRY AGAIN",
     "emptyTitle": "Everyone has a team",
     "emptyText": "Nobody is looking for a team right now.",
     "noMatchesTitle": "No matches",
@@ -1223,7 +1228,6 @@
     "completeProfile": "COMPLETE YOUR PROFILE",
     "myTeam": "OPEN MY TEAM",
     "allTeams": "ALL TEAMS",
-    "retry": "TRY AGAIN",
     "confirmTitle": "Join this team?",
     "confirm": "JOIN THE TEAM",
     "confirmAs": "Join the team as {{email}}?"
@@ -1234,7 +1238,6 @@
     "description": "Every team picks one mentor. Meet the mentors and the judges.",
     "loading": "Loading mentors and judges…",
     "loadFailed": "Couldn’t load the mentors and judges",
-    "retry": "TRY AGAIN",
     "mentorsTitle": "Mentors",
     "judgesTitle": "Judges",
     "noMentors": "No mentors announced yet.",
@@ -1250,7 +1253,6 @@
     "photo": "Photo of {{name}}"
   },
   "session": {
-    "loadFailedTitle": "Couldn’t check your account",
-    "retry": "TRY AGAIN"
+    "loadFailedTitle": "Couldn’t check your account"
   }
 }

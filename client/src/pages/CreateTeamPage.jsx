@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
 import { createTeam } from '../api/hackathonApi.js';
+import SessionLoadError from '../components/SessionLoadError.jsx';
 import { useSession } from '../hooks/useSession.jsx';
 import { errorMessage } from '../i18n/format.js';
 import Alert from '../ui/Alert.jsx';
@@ -20,12 +21,13 @@ const NAME_MAX = 40;
 // /teams/new: a teamless participant with a complete profile creates a team and becomes its leader.
 export default function CreateTeamPage() {
   const { t } = useTranslation();
-  const { isLoading } = useSession();
+  const { user, isLoading, error } = useSession();
   const [created, setCreated] = useState(null);
 
   if (isLoading) return <PageMessage>{t('createTeam.loading')}</PageMessage>;
   // Rendered instead of calling navigate(), so someone who left while it was saving stays where they went
   if (created) return <Navigate to={`/teams/${created.id}`} replace />;
+  if (!user && error) return <SessionLoadError />;
   return (
     <section className="container section create-team">
       <PageHeader eyebrow={t('createTeam.eyebrow')} title={t('createTeam.title')} description={t('createTeam.description')} />
@@ -90,7 +92,7 @@ function CreateTeamForm({ onCreated }) {
 
   return (
     <Card as="form" shadow className="create-team__form" noValidate onSubmit={submit}>
-      {error?.code && !nameCode && <Alert tone="error">{errorMessage(error.code)}</Alert>}
+      {error && !nameCode && <Alert tone="error">{errorMessage(error.code)}</Alert>}
       <Field
         id="create-team-name"
         label={t('createTeam.name')}

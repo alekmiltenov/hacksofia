@@ -72,7 +72,7 @@ describe('TeamsPage', () => {
   it('shows the loading line until the teams arrive', () => {
     listTeams.mockReturnValue(new Promise(() => {}));
     renderPage();
-    expect(screen.getByText(i18n.t('teams.loading'))).toBeInTheDocument();
+    expect(screen.getByText(i18n.t('teams.loading'))).toHaveAttribute('role', 'status');
   });
 
   it('says when there are no teams', async () => {
@@ -81,10 +81,15 @@ describe('TeamsPage', () => {
     expect(await screen.findByText(i18n.t('teams.empty'))).toBeInTheDocument();
   });
 
-  it('announces a failed load', async () => {
-    listTeams.mockRejectedValue(new ApiError(500, 'internal_error', 'boom'));
+  it('announces a failed load and loads again on retry', async () => {
+    listTeams.mockRejectedValueOnce(new ApiError(500, 'internal_error', 'boom')).mockResolvedValue([open]);
     renderPage();
-    expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('teams.loadFailed'));
-    expect(screen.getByRole('alert')).toHaveTextContent(i18n.t('errors.internal_error'));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(i18n.t('teams.loadFailed'));
+    expect(alert).toHaveTextContent(i18n.t('errors.internal_error'));
+
+    await userEvent.click(within(alert).getByRole('button', { name: i18n.t('common.retry') }));
+    expect(await screen.findByRole('link', { name: i18n.t('teamCard.viewTeam', { name: 'Open Table' }) })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

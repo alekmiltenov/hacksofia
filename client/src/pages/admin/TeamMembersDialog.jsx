@@ -91,7 +91,7 @@ export default function TeamMembersDialog({ team, onChanged, onClose }) {
               <Select ref={selectRef} options={options} placeholder={t('admin.teams.choosePerson')} value={chosenId} onChange={(event) => setChosenId(event.target.value)} />
             </Field>
             <Button onClick={isMoveDeletingTeam ? () => setIsConfirmingMove(true) : add} disabled={!chosen} loading={isBusy && !removing}>
-              {t('admin.teams.add')}
+              {t('admin.teams.addMember')}
             </Button>
           </div>
         </>

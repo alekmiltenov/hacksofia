@@ -11,6 +11,7 @@ test('the admin team calls use the admin routes, with their bodies', async () =>
   const fetch = vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ team: { id: 'rakia' } }))));
   vi.stubGlobal('fetch', fetch);
 
+  await api.listTeams();
   expect(await api.createTeam({ name: 'Rakia', leaderId: 'ana' })).toEqual({ id: 'rakia' });
   await api.updateTeam('rakia', { mentorId: null });
   await api.deleteTeam('rakia');
@@ -18,6 +19,7 @@ test('the admin team calls use the admin routes, with their bodies', async () =>
   await api.removeTeamMember('rakia', 'boris');
 
   expect(fetch.mock.calls).toEqual([
+    ['/api/admin/teams', bare('GET')],
     ['/api/admin/teams', json('POST', { name: 'Rakia', leaderId: 'ana' })],
     ['/api/admin/teams/rakia', json('PATCH', { mentorId: null })],
     ['/api/admin/teams/rakia', bare('DELETE')],
