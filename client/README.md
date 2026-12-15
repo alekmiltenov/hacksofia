@@ -171,7 +171,7 @@ The app uses real URLs (`/teams/rakia`), so the server must return `index.html` 
 
 ```
 src/
-  config.js              ← dates, venue, prizes, tracks, sponsors, colours, and what the facts, steps, FAQ and ticker show
+  config.js              ← dates, venue, tracks, sponsors, colours, and what the facts, steps, FAQ and ticker show
   i18n/                  ← the site's text in Bulgarian and English (see i18n/README.md)
   main.jsx               ← routes
   Layout.jsx             ← banner + nav + footer + colour picker around every page
@@ -233,11 +233,11 @@ public/                  ← static files served as-is: favicon.svg, favicon-32.
 
 ## Common changes
 
-- **Event facts with a backend:** dates, registration deadline, venue, Discord link, banner, theme, tracks and sponsors come from the admin API (`server/API.md`), loaded once by `src/hooks/useEventContent.jsx`; `config.js` is then only the example data, and anything unset shows a placeholder. The drawn map still reads `config.js`.
+- **Event facts with a backend:** dates, registration deadline, venue, Discord link, banner, theme, prize, tracks and sponsors come from the admin API (`server/API.md`), loaded once by `src/hooks/useEventContent.jsx`; `config.js` is then only the example data, and anything unset shows a placeholder. The drawn map still reads `config.js`.
 - **Text:** every word on the site is in `src/i18n/bg.json` and `en.json`. Example data in `config.js` that differs by language has a `Bg` and an `En` field.
 - **Theme and tracks:** `EVENT.themeBg` / `EVENT.themeEn` (empty shows as "THEME · TO BE REVEALED" in the facts and the strip) and `EVENT.tracks`
   (empty = hidden everywhere; fill it to bring back the form field, board column, card line and filters).
-- **Dates, prizes, contact email, venue:** edit `EVENT` in `src/config.js`.
+- **Dates, contact email, venue:** edit `EVENT` in `src/config.js`.
 - **Event month:** `EVENT.calendar` (year + month 1–12) is the date shown on the site and the page the WHEN calendar flips to; the big year above it follows.
 - **Sponsors:** edit `HEADLINE_SPONSOR`, `SPONSORS` and `PARTNERS` in `config.js`. Put logo files in `public/sponsors/`.
 - **Paysafe logo:** `src/assets/sponsors/paysafe.webp` (imported in `config.js`). To swap it, replace that file; `logoFills` says whether it fills the plate or sits on white.

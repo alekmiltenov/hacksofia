@@ -100,6 +100,7 @@ export function toEventSettings(raw) {
     discordUrl: raw.discordUrl || null,
     banner: text('banner') || null,
     leaderboardPublished: Boolean(raw.leaderboardPublished),
+    prizeEuros: raw.prizeEuros ?? null, // not shown until the settings are loaded
   };
 }
 

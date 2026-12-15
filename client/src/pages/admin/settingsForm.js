@@ -1,5 +1,5 @@
 // The settings form's values and the PATCH /api/admin/settings body (server/API.md). Form values have the API's
-// field names: '' for an unset text or date, a boolean for the two switches.
+// field names: '' for an unset text, date or prize, a boolean for the two switches.
 
 import { fromSofiaInput, toSofiaInput } from './sofiaTime.js';
 
@@ -13,6 +13,7 @@ export function toForm(settings) {
     ...DATE_FIELDS.map((field) => [field, toSofiaInput(settings[field])]),
     ...TEXT_FIELDS.map((field) => [field, settings[field] ?? '']),
     ...FLAG_FIELDS.map((field) => [field, settings[field]]),
+    ['prizeEuros', String(settings.prizeEuros ?? '')],
   ]);
 }
 
@@ -27,9 +28,12 @@ export function getChanges(values, saved) {
 
 // An emptied text or date is sent as null, which clears it.
 function toBody(values) {
+  // Anything but digits goes to the API as typed, which says why it isn't a prize
+  const prize = values.prizeEuros.trim();
   return Object.fromEntries([
     ...DATE_FIELDS.map((field) => [field, values[field] ? fromSofiaInput(values[field]) ?? undefined : null]),
     ...TEXT_FIELDS.map((field) => [field, values[field].trim() || null]),
     ...FLAG_FIELDS.map((field) => [field, values[field]]),
+    ['prizeEuros', /^\d+$/.test(prize) ? Number(prize) : prize || null],
   ]);
 }

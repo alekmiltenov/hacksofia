@@ -26,6 +26,7 @@ const emptySettings = {
   bannerBg: null,
   bannerEn: null,
   leaderboardPublished: false,
+  prizeEuros: 1000,
 };
 
 beforeEach(() => {
@@ -131,6 +132,7 @@ it('returns stored settings to the verified master while keeping the public them
     bannerBg: '',
     bannerEn: 'Welcome',
     leaderboardPublished: true,
+    prizeEuros: 2500,
   };
   await db.settings.create({ data: { ...dates, ...content } });
   const settings = { ...dates, ...content };
