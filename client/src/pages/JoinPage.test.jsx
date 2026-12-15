@@ -252,6 +252,22 @@ describe('another tab switched accounts after this page showed one', () => {
   });
 });
 
+it('asks before joining as whoever is signed in once the session can be read again after a failed join', async () => {
+  vi.mocked(joinWithInviteLink).mockRejectedValue(new ApiError(409, 'already_in_team', 'in a team'));
+  renderPage();
+  await screen.findByRole('alert');
+  vi.mocked(signOut).mockResolvedValue(undefined);
+  vi.mocked(getMe)
+    .mockRejectedValueOnce(new ApiError(500, 'internal_error', 'boom')) // right after signing out
+    .mockResolvedValue(signedIn(null, BO)); // who signed in in another tab meanwhile
+  await userEvent.click(screen.getByRole('button', { name: 'sign out' }));
+
+  await userEvent.click(await screen.findByRole('button', { name: 'TRY AGAIN' }));
+
+  expect(await screen.findByText('Join the team as bo@example.com?')).toBeInTheDocument();
+  expect(joinWithInviteLink).toHaveBeenCalledTimes(1);
+});
+
 describe('Back to an invite page that was already used', () => {
   it('asks instead of joining again after a failed join', async () => {
     vi.mocked(getMe).mockResolvedValue(signedIn({ id: 't2', name: 'Mine', members: [] }));
