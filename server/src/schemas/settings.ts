@@ -10,24 +10,23 @@ const nullableDate = z.iso
     (date) => date.getUTCFullYear() >= 1970 && date.getUTCFullYear() <= 9999,
   )
   .nullable();
-const nullableText = text(1).nullable();
-const nullableBanner = text(0).nullable();
 
 export const settingsPatch = z
   .strictObject({
     registrationDeadline: nullableDate,
     startsAt: nullableDate,
     endsAt: nullableDate,
-    locationBg: nullableText,
-    locationEn: nullableText,
+    locationBg: text(1, 200).nullable(),
+    locationEn: text(1, 200).nullable(),
     discordUrl: httpsUrl.nullable(),
     mentorSelectionOpensAt: nullableDate,
     submissionDeadline: nullableDate,
-    themeBg: nullableText,
-    themeEn: nullableText,
+    themeBg: text(1, 100).nullable(),
+    themeEn: text(1, 100).nullable(),
     themeRevealed: z.boolean(),
-    bannerBg: nullableBanner,
-    bannerEn: nullableBanner,
+    // An empty banner hides it, so the minimum is 0.
+    bannerBg: text(0, 300).nullable(),
+    bannerEn: text(0, 300).nullable(),
     leaderboardPublished: z.boolean(),
     // The upper bound keeps the value inside the database column.
     prizeEuros: z.number().int().min(1).max(1_000_000_000).nullable(),
