@@ -51,7 +51,8 @@ adminResults.put(
     const { resultIds } = resultsOrder.parse(req.body);
     await db.$transaction(async (tx) => {
       // Blocks other result writes, so the list below is the one being replaced.
-      await tx.$executeRaw`LOCK TABLE "Result" IN SHARE ROW EXCLUSIVE MODE`;
+      // EXCLUSIVE also waits for the row lock an edit takes first: no deadlock.
+      await tx.$executeRaw`LOCK TABLE "Result" IN EXCLUSIVE MODE`;
       const results = await tx.result.findMany({
         orderBy: [{ order: 'asc' }, { id: 'asc' }],
       });

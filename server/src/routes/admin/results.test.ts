@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { betterAuth } from 'better-auth';
 import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
-import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { app } from '../../app.js';
 import { auth, authOrigin } from '../../lib/auth.js';
 import { db } from '../../lib/db.js';
@@ -289,6 +289,36 @@ it('keeps the order when the list is not exactly the current results', async () 
   expect(await db.adminLog.count({ where: { adminId } })).toBe(1);
   const order = await db.result.findMany({ orderBy: { order: 'asc' } });
   expect(order.map(({ id }) => id)).toEqual([added.id, first.id]);
+});
+
+it('waits for a running edit of a result, so neither fails', async () => {
+  const [first, second] = await Promise.all(
+    [1, 2].map((order) => db.result.create({ data: { teamId, order } })),
+  );
+  let move: Promise<request.Response> | undefined;
+  await db.$transaction(async (tx) => {
+    // An edit locks its row first, then writes it.
+    await tx.$queryRaw`SELECT id FROM "Result" WHERE id = ${first.id} FOR UPDATE`;
+    move = request(app)
+      .put(`${path}/order`)
+      .set('Cookie', adminCookie)
+      .set('Origin', authOrigin)
+      .send({ resultIds: [second.id, first.id] })
+      .then((response) => response);
+    await vi.waitFor(async () => {
+      const waiting = await tx.$queryRaw`
+        SELECT 1 FROM pg_stat_activity
+        WHERE datname = current_database()
+          AND cardinality(pg_blocking_pids(pid)) > 0`;
+      expect(waiting).toHaveLength(1);
+    });
+    await tx.result.update({ where: { id: first.id }, data: { place: 1 } });
+  });
+
+  expect((await move)?.status).toBe(204);
+  expect(await db.result.findUnique({ where: { id: first.id } })).toMatchObject(
+    { place: 1, order: 2 },
+  );
 });
 
 async function sessionCookie(userId: string) {
