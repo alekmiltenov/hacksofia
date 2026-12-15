@@ -114,11 +114,12 @@ it('explains mentor_full when max teams goes below the teams that picked them', 
   expect(screen.getByRole('dialog')).toBeInTheDocument();
 });
 
-it('sends only the changed fields, and nothing when nothing changed', async () => {
+it('sends only the changed fields, and nothing for a space at the end', async () => {
   const user = userEvent.setup();
   await renderPage();
 
   let dialog = await openEdit(user, 'Iva');
+  await user.type(within(dialog).getByRole('textbox', { name: /Name/ }), ' ');
   await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
   await screen.findByText('Saved.');
   expect(writes()).toEqual([]);

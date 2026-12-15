@@ -860,7 +860,7 @@
       "noMatches": "Nobody matches the search",
       "grant": "MAKE ADMIN",
       "grantQuestion": "Make this person an admin?",
-      "grantText": "{{name}} will see everyone’s private details, such as phone numbers and allergies, and can export them.",
+      "grantText": "{{name}} ({{email}}) will see everyone’s private details, such as phone numbers and allergies, and can export them.",
       "granted": "{{name}} is now an admin."
     },
     "dashboard": {

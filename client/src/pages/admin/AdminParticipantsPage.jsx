@@ -77,7 +77,7 @@ function useColumns() {
       key: 'teamName',
       label: t('admin.participants.columns.team'),
       sortable: true,
-      render: (user) => user.teamName ?? <span className="admin-participants__muted">{t('admin.participants.noTeam')}</span>,
+      render: (user) => <Lines main={user.teamName ?? <span className="admin-participants__muted">{t('admin.participants.noTeam')}</span>} />,
     },
     {
       key: 'isProfileComplete',

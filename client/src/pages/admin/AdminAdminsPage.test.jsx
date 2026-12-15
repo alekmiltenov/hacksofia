@@ -62,7 +62,7 @@ it('finds participants by name or email and makes one an admin', async () => {
   await user.type(search, 'vese');
   await askToGrant(user, 'Vesela');
   const confirm = screen.getByRole('alertdialog', { name: 'Make this person an admin?' });
-  expect(confirm).toHaveTextContent('Vesela will see everyone’s private details');
+  expect(confirm).toHaveTextContent('Vesela (vesela@example.test) will see everyone’s private details');
   await user.click(within(confirm).getByRole('button', { name: 'CANCEL' }));
   expect(grantAdmin).not.toHaveBeenCalled();
 

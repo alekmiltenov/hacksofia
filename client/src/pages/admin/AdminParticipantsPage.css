@@ -6,11 +6,14 @@
 /* Eight columns: less space between them lets the table fit on a 1280px screen */
 @media (min-width: 641px) {
   .ui-table:has(.admin-participants__main) :is(th, td) { padding-inline: var(--space-2); }
+  /* Long names without spaces break here instead of widening the table */
+  .admin-participants__main,
+  .admin-participants__sub { max-width: 140px; }
 }
 
 /* A cell with a second, quieter line (email + phone, school + grade, T-shirt + allergies) */
 .admin-participants__main,
-.admin-participants__sub { display: block; overflow-wrap: anywhere; }
+.admin-participants__sub { display: block; overflow-wrap: break-word; }
 .admin-participants__sub,
 .admin-participants__muted { color: var(--text-3); }
 /* Addresses have no spaces: they break first before the @ (a <wbr> in the markup), and anywhere only when a part is still too long */

@@ -88,8 +88,8 @@ function toForm(mentor) {
 
 function saveMentor(values, mentor) {
   return mentorsApi.save(mentor, {
-    name: values.name,
-    expertiseBg: values.expertiseBg,
+    name: values.name.trim(),
+    expertiseBg: values.expertiseBg.trim(),
     ...optionalValues(values, OPTIONAL),
     maxTeams: numberValue(values.maxTeams),
     isVisible: values.isVisible,

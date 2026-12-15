@@ -86,7 +86,7 @@ function SponsorFields(form) {
 
 function saveSponsor(values, sponsor) {
   return sponsorsApi.save(sponsor, {
-    name: values.name,
+    name: values.name.trim(),
     tier: values.tier,
     ...optionalValues(values, OPTIONAL),
     isVisible: values.isVisible,

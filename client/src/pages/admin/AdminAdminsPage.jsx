@@ -159,7 +159,7 @@ export default function AdminAdminsPage() {
         onConfirm={confirmGrant}
         onCancel={() => setGranting(null)}
       >
-        <p>{granting && t('admin.admins.grantText', { name: personName(granting) })}</p>
+        <p>{granting && t('admin.admins.grantText', { name: personName(granting), email: granting.email })}</p>
       </ConfirmDialog>
     </>
   );

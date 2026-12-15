@@ -96,7 +96,7 @@ function contentList(name) {
     list: async () => (await request(path))[name],
     save: async (item, body) => {
       if (!item) return request(path, { method: 'POST', body });
-      const isChanged = ([field, value]) => JSON.stringify(value) !== JSON.stringify(item[field] ?? null);
+      const isChanged = ([field, value]) => value !== (item[field] ?? null);
       const changes = Object.fromEntries(Object.entries(body).filter(isChanged));
       if (Object.keys(changes).length > 0) return request(itemPath(item), { method: 'PATCH', body: changes });
     },
