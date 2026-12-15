@@ -259,6 +259,7 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 - Requires the same admin session as the GET endpoint and an `Origin` header exactly matching the origin of `BETTER_AUTH_URL`. Send no query parameters.
 - Send a nonempty JSON object containing any of the editable fields. Omitted fields keep their values. `null` clears any nullable field.
 - Dates accept ISO 8601 date-times with seconds and a timezone (`Z` or a numeric offset), with a UTC year from 1970 to 9999. `discordUrl` accepts an HTTPS URL or `null`. Location and theme fields accept nonempty trimmed strings or `null`; banner fields accept trimmed strings or `null`, and an empty or whitespace-only banner hides that language's banner. `themeRevealed` and `leaderboardPublished` accept booleans.
+- `endsAt` cannot be before `startsAt` (the same moment is allowed). The check uses the settings as they would be saved, so it also applies when only one of the two dates is sent. A change that breaks it returns `400 validation_failed` with `fields: {"endsAt":"before_start"}` and saves nothing.
 - Returns `200 OK` with the updated `{"settings":{...}}` in the same shape as the admin GET and `Cache-Control: no-store`. The update and its `settings.update` audit entry commit together. The first update has a `null` before snapshot when the singleton is absent.
 - Errors include `400 validation_failed` for invalid, empty, or unknown input, `401 not_logged_in` for an invalid or missing session, `403 forbidden` for participants or a missing or mismatched origin, `413 payload_too_large`, and `500 internal_error`.
 
@@ -346,8 +347,8 @@ Turnstile checks must come from the `BETTER_AUTH_URL` hostname. Outside producti
 
 ### `POST /api/auth/sign-in/magic-link`
 
-- Access is public. Send JSON with `email` and `turnstileToken` only. No query parameters are accepted. The email is trimmed and lowercased before validation and throttling. Pass the Cloudflare Turnstile widget response as `turnstileToken`.
-- Returns `200 OK` with `{"success":true}` once the sign-in email has been sent or logged in development. The response is the same for new and existing addresses. Email uses the account's stored locale. For a new address, which has no locale yet, one email has the English text first and the Bulgarian text under it.
+- Access is public. Send JSON with `email`, `turnstileToken` and `locale` (`bg` or `en`, the language the site is showing) only. No query parameters are accepted. The email is trimmed and lowercased before validation and throttling. Pass the Cloudflare Turnstile widget response as `turnstileToken`.
+- Returns `200 OK` with `{"success":true}` once the sign-in email has been sent or logged in development. The response is the same for new and existing addresses. The email is written in the requested `locale`, whether or not the address already has an account.
 - Each canonicalized address gets five requests with a successful Turnstile check per one-hour window (stripping `+` subaddress tags from the local part, and for `gmail.com` / `googlemail.com`, stripping dots from the local part and normalizing the domain to `gmail.com`, while keeping the stored/delivered address as trimmed and lowercased). This endpoint also accepts 600 requests per minute per IP. A `429 too_many_requests` response includes `Retry-After` in seconds.
 - Other errors are `400 validation_failed`, `403 turnstile_failed` for a rejected challenge, `413 payload_too_large`, `503 turnstile_unavailable`, `503 email_delivery_failed`, and `500 internal_error`.
 

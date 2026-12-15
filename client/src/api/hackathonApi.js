@@ -103,8 +103,8 @@ export async function cancelJoinRequest(joinRequestId) {
   await request(PATHS.cancelJoinRequest(joinRequestId), { method: 'POST' });
 }
 
-export async function requestSignInLink(email, turnstileToken) {
-  if (!USE_MOCK_DATA) await request(PATHS.signInLink, { method: 'POST', body: { email, turnstileToken } });
+export async function requestSignInLink(email, turnstileToken, locale) {
+  if (!USE_MOCK_DATA) await request(PATHS.signInLink, { method: 'POST', body: { email, turnstileToken, locale } });
 }
 
 /** The address an email sign-in link signs in. Doesn't use the link up. */

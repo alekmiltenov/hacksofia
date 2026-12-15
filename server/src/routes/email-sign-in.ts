@@ -16,18 +16,20 @@ import {
 } from '../lib/magic-link-record.js';
 import { createRateLimiter } from '../lib/rate-limit.js';
 import { requireNoBody } from '../lib/require-no-body.js';
+import { locale } from '../schemas/profile.js';
 import { verifyTurnstile } from '../lib/turnstile.js';
 
 const signInRequest = z.strictObject({
   email: z.string().transform(normalizeEmail).pipe(z.email().max(254)),
   turnstileToken: z.string().trim().min(1).max(2048),
+  locale,
 });
 const linkToken = z.strictObject({
   token: z.string().regex(/^[A-Za-z]{32}$/),
 });
 const emptyQuery = z.strictObject({});
 
-type SignInLocals = Pick<z.infer<typeof signInRequest>, 'email'>;
+type SignInLocals = Pick<z.infer<typeof signInRequest>, 'email' | 'locale'>;
 
 const callbackHeaders = {
   'Cache-Control': 'no-store',
@@ -51,9 +53,10 @@ const validateSignIn: RequestHandler<
   if (!req.is('application/json')) {
     throw new AppError(400, 'validation_failed', 'The body must be JSON.');
   }
-  const { email, turnstileToken } = signInRequest.parse(req.body);
+  const { email, turnstileToken, locale } = signInRequest.parse(req.body);
   await verifyTurnstile(turnstileToken);
   res.locals.email = email;
+  res.locals.locale = locale;
   next();
 };
 
@@ -75,10 +78,13 @@ emailSignIn.post(
   validateSignIn,
   limitSignIn,
   async (_req, res: Response<unknown, SignInLocals>) => {
-    const { email } = res.locals;
+    const { email, locale } = res.locals;
     await withSignInTransaction(
       () =>
-        auth.api.signInMagicLink({ body: { email }, headers: new Headers() }),
+        auth.api.signInMagicLink({
+          body: { email, metadata: { locale } },
+          headers: new Headers(),
+        }),
       email,
     );
     res.json({ success: true });

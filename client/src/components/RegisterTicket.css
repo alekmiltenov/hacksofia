@@ -68,107 +68,6 @@
 .manifesto__check { padding-inline: clamp(24px, 4vw, 44px); }
 .manifesto__check iframe { margin-top: var(--space-5); }
 
-/* Terminal slide-to-execute rail */
-.rail {
-  --p: 0;
-  --x: 0px;
-  position: relative;
-  display: flex;
-  align-items: center;
-  height: 62px;
-  padding: 5px;
-  background:
-    repeating-linear-gradient(90deg, color-mix(in srgb, var(--white) 4%, transparent) 0 1px, transparent 1px 16px),
-    color-mix(in srgb, var(--white) 3%, var(--black));
-  border: 2px solid color-mix(in srgb, var(--white) 17%, var(--black));
-  overflow: hidden;
-  user-select: none;
-  touch-action: pan-y;
-  transition: border-color 0.2s;
-}
-.rail--armed,
-.rail--booting { border-color: var(--accent); }
-
-.rail__fill {
-  /* the trail behind the knob: brand dots, sparse far back and dense right behind it */
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: calc(var(--x) + 40px);
-  background: radial-gradient(circle, var(--accent) 1.5px, transparent 1.9px) 0 0 / 8px 8px;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 85%);
-  mask-image: linear-gradient(90deg, transparent, #000 85%);
-  opacity: calc(0.25 + var(--p) * 0.6);
-  pointer-events: none;
-}
-.rail--booting .rail__fill { width: 100%; opacity: 0.85; transition: width 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }
-
-.rail__label {
-  /* lives in the space right of the knob and moves with it; once the knob is home it sits in the trail instead */
-  position: absolute;
-  top: 5px;
-  bottom: 5px;
-  left: calc(5px + var(--x) + var(--knob, 152px) + 16px);
-  right: 12px;
-  display: block;
-  line-height: 48px;
-  text-align: center;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  color: var(--text-4);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  opacity: clamp(0, (0.92 - var(--p)) * 6, 1);
-  pointer-events: none;
-}
-.rail--booting .rail__label { left: 12px; right: calc(var(--knob, 152px) + 24px); opacity: 1; }
-.rail--armed .rail__label,
-.rail--booting .rail__label { color: var(--accent); }
-
-.rail__knob {
-  --lean: 0deg;
-  position: relative;
-  z-index: 1;
-  height: 100%;
-  min-width: 152px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  padding: 0 14px 0 18px;
-  border: 0;
-  background: color-mix(in srgb, var(--white) 14%, var(--black));
-  color: var(--text-3);
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  transform: translateX(var(--x)) skewX(var(--lean));
-  transform-origin: 50% 100%;
-  touch-action: none;
-  transition: background 0.18s, color 0.18s, box-shadow 0.18s;
-}
-.rail--armed .rail__knob,
-.rail--booting .rail__knob { background: var(--accent); color: var(--black); cursor: grab; box-shadow: 4px 0 0 rgba(0, 0, 0, 0.35); }
-.rail--armed .rail__knob:active { cursor: grabbing; box-shadow: 8px 0 0 rgba(0, 0, 0, 0.35); }
-
-/* grip ridges on the knob, like a real slider */
-.rail__grip { display: flex; gap: 3px; height: 22px; }
-.rail__grip i { width: 2px; height: 100%; background: currentColor; opacity: 0.45; }
-
-/* once filled in, the knob nudges right now and then: "pull me" */
-@keyframes rail-nudge { 0%, 82%, 100% { translate: 0 0; } 88% { translate: 14px 0; } 94% { translate: 0 0; } }
-.rail--armed:not(.rail--booting) .rail__knob:not(:active) {
-  animation: rail-nudge 3.2s ease-in-out 1s infinite;
-  animation-play-state: var(--rail-play-state, running);
-}
-.rail[data-paused] { --rail-play-state: paused; }
-
-@media (prefers-reduced-motion: reduce) {
-  .rail--armed:not(.rail--booting) .rail__knob { animation: none; }
-}
-
 /* Confirmed state */
 .manifesto__done {
   display: flex;
@@ -188,6 +87,4 @@
   .manifesto__steps span:nth-child(n + 3) { border-bottom: 0; }
   .manifesto__blank,
   .manifesto__blank--mono { width: 100%; margin: 4px 0 8px; }
-  .rail__label { font-size: 10px; letter-spacing: 0.06em; }
-  .rail__knob { min-width: 0; padding: 0 10px 0 12px; font-size: 11px; gap: 8px; }
 }
