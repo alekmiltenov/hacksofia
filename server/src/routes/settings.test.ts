@@ -1,5 +1,6 @@
+import express from 'express';
 import request from 'supertest';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { app } from '../app.js';
 import { db } from '../lib/db.js';
 
@@ -18,6 +19,7 @@ const emptySettings = {
   bannerBg: null,
   bannerEn: null,
   leaderboardPublished: false,
+  isGoogleSignInEnabled: true, // the test setup has Google's credentials
 };
 
 beforeEach(async () => {
@@ -29,6 +31,21 @@ afterEach(async () => {
 });
 
 describe('GET /api/settings', () => {
+  it('says Google sign-in is off when the server has no credentials', async () => {
+    vi.resetModules();
+    vi.doMock('../lib/auth.js', () => ({ isGoogleSignInEnabled: false }));
+    vi.doMock('../lib/db.js', () => ({ db }));
+    const { settings } = await import('./settings.js');
+
+    await request(express().use('/api/settings', settings))
+      .get('/api/settings')
+      .expect(200, {
+        settings: { ...emptySettings, isGoogleSignInEnabled: false },
+      });
+    vi.doUnmock('../lib/auth.js');
+    vi.doUnmock('../lib/db.js');
+  });
+
   it('returns empty settings when the row does not exist', async () => {
     await request(app)
       .get('/api/settings')
