@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { getEventSettings, getMe, getTeam, getTracks } from '../../api/hackathonApi.js';
+import { getEventSettings, getMe, getMentors, getTeam, getTracks, listPeopleLookingForTeam } from '../../api/hackathonApi.js';
 import { ApiError } from '../../api/client.js';
 import {
   answerJoinRequest,
@@ -14,8 +14,6 @@ import {
   leaveTeam,
   listInvitations,
   listJoinRequests,
-  listMentors,
-  listTeamlessPeople,
   pickMentor,
   removeMember,
   resetInviteLink,
@@ -28,7 +26,14 @@ import i18n from '../../i18n/i18n.js';
 import { ToastProvider } from '../../ui/Toast.jsx';
 import TeamTools from './TeamTools.jsx';
 
-vi.mock('../../api/hackathonApi.js', () => ({ getEventSettings: vi.fn(), getMe: vi.fn(), getTeam: vi.fn(), getTracks: vi.fn() }));
+vi.mock('../../api/hackathonApi.js', () => ({
+  getEventSettings: vi.fn(),
+  getMe: vi.fn(),
+  getMentors: vi.fn(),
+  getTeam: vi.fn(),
+  getTracks: vi.fn(),
+  listPeopleLookingForTeam: vi.fn(),
+}));
 vi.mock('../../api/teamApi.js', () => ({
   answerJoinRequest: vi.fn(),
   cancelInvitation: vi.fn(),
@@ -38,8 +43,6 @@ vi.mock('../../api/teamApi.js', () => ({
   leaveTeam: vi.fn(),
   listInvitations: vi.fn(),
   listJoinRequests: vi.fn(),
-  listMentors: vi.fn(),
-  listTeamlessPeople: vi.fn(),
   pickMentor: vi.fn(),
   removeMember: vi.fn(),
   resetInviteLink: vi.fn(),
@@ -108,8 +111,8 @@ beforeEach(() => {
   vi.mocked(getTracks).mockReset().mockResolvedValue([]);
   vi.mocked(getTeam).mockReset();
   vi.mocked(getEventSettings).mockReset().mockResolvedValue({ mentorSelectionOpensAt: PAST });
-  vi.mocked(listMentors).mockReset().mockResolvedValue([MENTOR]);
-  for (const list of [listInvitations, listJoinRequests, listTeamlessPeople]) vi.mocked(list).mockReset().mockResolvedValue([]);
+  vi.mocked(getMentors).mockReset().mockResolvedValue([MENTOR]);
+  for (const list of [listInvitations, listJoinRequests, listPeopleLookingForTeam]) vi.mocked(list).mockReset().mockResolvedValue([]);
   for (const call of [answerJoinRequest, cancelInvitation, deleteTeam, handOver, invite, leaveTeam, pickMentor, removeMember, resetInviteLink]) {
     vi.mocked(call).mockReset().mockResolvedValue(undefined);
   }
@@ -124,7 +127,7 @@ it('hides the leader tools from members, who only see who picks the mentor', asy
   for (const name of ['Team settings', 'Members', 'Invite link', 'Delete the team']) expect(heading(name)).not.toBeInTheDocument();
   expect(screen.getByText(/Your leader picks one/)).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /^Pick / })).not.toBeInTheDocument();
-  expect(listMentors).not.toHaveBeenCalled();
+  expect(getMentors).not.toHaveBeenCalled();
 });
 
 it('gives the leader the settings, members, invite link, mentor and delete tools', async () => {
@@ -257,7 +260,7 @@ it.each([
   vi.mocked(pickMentor).mockRejectedValueOnce(new ApiError(409, code, code));
   renderTools(signedIn('leader'));
   await user.click(await screen.findByRole('button', { name: 'Pick Vera as the mentor' }));
-  vi.mocked(listMentors).mockReturnValueOnce(new Promise((resolve) => { showMentors = resolve; }));
+  vi.mocked(getMentors).mockReturnValueOnce(new Promise((resolve) => { showMentors = resolve; }));
   await user.click(confirm('PICK'));
   expect(pickMentor).toHaveBeenCalledWith('t1', 'm1');
   expect(await screen.findByText(message)).toBeInTheDocument();
@@ -277,7 +280,7 @@ it('shows the hidden mentor’s 404 and leaves focus with the result when the me
   vi.mocked(pickMentor).mockRejectedValueOnce(new ApiError(404, 'not_found', 'gone'));
   renderTools(signedIn('leader'));
   await user.click(await screen.findByRole('button', { name: 'Pick Vera as the mentor' }));
-  vi.mocked(listMentors).mockResolvedValue([]);
+  vi.mocked(getMentors).mockResolvedValue([]);
   await user.click(confirm('PICK'));
   expect(await screen.findByText('No mentors yet.')).toBeInTheDocument();
   const message = screen.getByText('We couldn’t find what you asked for.');
@@ -307,7 +310,7 @@ it('puts focus on the mentor after a pick, also when the team reloads before the
   renderTools(signedIn('leader'));
   await user.click(await screen.findByRole('button', { name: 'Pick Vera as the mentor' }));
   let showMentors;
-  vi.mocked(listMentors).mockReturnValueOnce(new Promise((resolve) => { showMentors = resolve; }));
+  vi.mocked(getMentors).mockReturnValueOnce(new Promise((resolve) => { showMentors = resolve; }));
   vi.mocked(getMe).mockResolvedValue(signedIn('leader', { ...TEAM, mentor: MENTOR }));
   vi.mocked(getTeam).mockResolvedValue({ ...TEAM, mentor: MENTOR });
   await user.click(confirm('PICK'));
@@ -337,7 +340,7 @@ it.each(['leader', 'member'])('shows the chosen mentor to the %s, with no picker
   expect(await screen.findByText('Vera, Acme')).toBeInTheDocument();
   expect(screen.getByText('Only an organizer can change the team’s mentor.')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /^Pick / })).not.toBeInTheDocument();
-  expect(listMentors).not.toHaveBeenCalled();
+  expect(getMentors).not.toHaveBeenCalled();
 });
 
 it('deletes the team after asking, and drops it from the session even when the refresh fails', async () => {
@@ -403,7 +406,7 @@ it('copies the invite link', async () => {
 async function renderWithPeople() {
   vi.mocked(listJoinRequests).mockResolvedValue([{ id: 'r1', user: person('new', 'Nia') }]);
   vi.mocked(listInvitations).mockResolvedValue([{ id: 'i1', user: person('inv', 'Ina') }]);
-  vi.mocked(listTeamlessPeople).mockResolvedValue([person('free', 'Fea')]);
+  vi.mocked(listPeopleLookingForTeam).mockResolvedValue([person('free', 'Fea')]);
   renderTools(signedIn('leader'));
   for (const name of ['Nia', 'Ina', 'Vera, Acme']) await screen.findByText(name); // every list has loaded
 }

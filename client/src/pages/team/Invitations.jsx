@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { cancelInvitation, invite, listInvitations, listTeamlessPeople } from '../../api/teamApi.js';
+import { listPeopleLookingForTeam } from '../../api/hackathonApi.js';
+import { cancelInvitation, invite, listInvitations } from '../../api/teamApi.js';
 import { useApi } from '../../hooks/useApi.js';
 import { errorMessage, personName } from '../../i18n/format.js';
 import Button from '../../ui/Button.jsx';
@@ -18,7 +19,7 @@ export default function Invitations({ teamId, memberCount, onChange }) {
   const { send, reloadAfterError } = useTeamAction(onChange);
   const { data, error, loading, reload } = useApi(
     async () => {
-      const [invitations, people] = await Promise.all([listInvitations(teamId), listTeamlessPeople()]);
+      const [invitations, people] = await Promise.all([listInvitations(teamId), listPeopleLookingForTeam()]);
       return { invitations, people };
     },
     [teamId, memberCount],
