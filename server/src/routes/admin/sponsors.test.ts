@@ -53,7 +53,12 @@ describe('GET /api/admin/sponsors', () => {
       .expect(200, { sponsors: [alphaA, alphaZ, beta, partner] });
 
     const publicResponse = await request(app).get('/api/sponsors').expect(200);
-    expect(publicResponse.body).toEqual({ sponsors: [alphaZ, beta] });
+    expect(publicResponse.body).toEqual({
+      sponsors: [
+        { ...alphaZ, isVisible: undefined },
+        { ...beta, isVisible: undefined },
+      ],
+    });
   });
 });
 

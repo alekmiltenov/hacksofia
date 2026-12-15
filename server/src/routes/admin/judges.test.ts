@@ -78,9 +78,10 @@ describe('admin judges CRUD', () => {
       .expect('Cache-Control', 'no-store')
       .expect(200, { judges: [expectedAda, zed] });
 
-    await request(app)
-      .get('/api/judges')
-      .expect(200, { judges: [expectedAda] });
+    const publicResponse = await request(app).get('/api/judges').expect(200);
+    expect(publicResponse.body).toEqual({
+      judges: [{ ...expectedAda, isVisible: undefined }],
+    });
   });
 
   it('POST creates a judge with defaults and writes an admin log entry', async () => {

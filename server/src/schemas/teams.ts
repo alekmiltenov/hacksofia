@@ -1,15 +1,19 @@
 import { z } from 'zod';
-import { httpsUrl, id, multilineText, text } from './fields.js';
+import {
+  httpsUrl,
+  id,
+  idParams,
+  multilineText,
+  text,
+  userIdInput,
+} from './fields.js';
 
-export const emptyTeamInput = z.strictObject({});
-export const teamParams = z.strictObject({ id });
-export const teamMemberWrite = z.strictObject({ userId: id });
 // `deletesTeam` confirms that moving a lone leader deletes their old team
-export const adminTeamMemberWrite = teamMemberWrite.extend({
+export const adminTeamMemberWrite = userIdInput.extend({
   deletesTeam: z.literal(true).optional(),
 });
 export const teamMentorWrite = z.strictObject({ mentorId: id });
-export const teamMemberParams = teamParams.extend({ userId: id });
+export const teamMemberParams = idParams.extend({ userId: id });
 export const inviteLinkParams = z.strictObject({ token: id.max(128) });
 export const teamWrite = z.strictObject({ name: text(3, 40) });
 export const adminTeamWrite = teamWrite.extend({ leaderId: id });

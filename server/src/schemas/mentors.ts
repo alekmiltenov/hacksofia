@@ -1,13 +1,9 @@
 import { z } from 'zod';
-import { httpsUrl, id, multilineText, text } from './fields.js';
-
-export const mentorsQuery = z.strictObject({});
+import { httpsUrl, multilineText, text } from './fields.js';
 
 const requiredText = text(1);
 const optionalText = requiredText.nullish();
 const optionalParagraph = multilineText(1).nullish();
-
-export const mentorParams = z.strictObject({ id });
 
 export const mentorWrite = z.strictObject({
   name: requiredText,

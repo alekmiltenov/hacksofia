@@ -1,9 +1,5 @@
 import { z } from 'zod';
-import { httpsUrl, id, text } from './fields.js';
-
-export const sponsorsQuery = z.strictObject({});
-
-export const sponsorParams = z.strictObject({ id });
+import { httpsUrl, text } from './fields.js';
 
 const nullableUrl = httpsUrl.nullable();
 

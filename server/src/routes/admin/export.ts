@@ -3,12 +3,12 @@ import { getRole } from '../../lib/auth.js';
 import { toCsv } from '../../lib/csv.js';
 import { db } from '../../lib/db.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
-import { exportQuery } from '../../schemas/admin-export.js';
+import { noInput } from '../../schemas/fields.js';
 
 export const adminExport = Router();
 
 adminExport.get('/participants.csv', requireNoBody, async (req, res) => {
-  exportQuery.parse(req.query);
+  noInput.parse(req.query);
   const users = await db.user.findMany({
     select: {
       name: true,
@@ -67,7 +67,7 @@ adminExport.get('/participants.csv', requireNoBody, async (req, res) => {
 });
 
 adminExport.get('/teams.csv', requireNoBody, async (req, res) => {
-  exportQuery.parse(req.query);
+  noInput.parse(req.query);
   const teams = await db.team.findMany({
     select: {
       name: true,

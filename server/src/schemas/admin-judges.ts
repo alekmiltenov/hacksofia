@@ -1,8 +1,5 @@
 import { z } from 'zod';
-import { httpsUrl, id, multilineText, text } from './fields.js';
-
-export const adminJudgesQuery = z.strictObject({});
-export const judgeParams = z.strictObject({ id });
+import { httpsUrl, multilineText, text } from './fields.js';
 
 const judgeFields = {
   name: text(2, 100),

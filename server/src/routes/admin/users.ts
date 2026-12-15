@@ -8,11 +8,8 @@ import { db } from '../../lib/db.js';
 import { AppError } from '../../lib/errors.js';
 import { deleteMagicLinks } from '../../lib/magic-link-record.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
-import {
-  adminUserParams,
-  adminUserPatch,
-  adminUsersQuery,
-} from '../../schemas/admin-users.js';
+import { adminUserPatch } from '../../schemas/admin-users.js';
+import { idParams, noInput } from '../../schemas/fields.js';
 import { isProfileComplete } from '../../schemas/profile.js';
 import { writeAdminLog } from '../../services/admin-log.js';
 import { deleteAccount } from '../../services/delete-account.js';
@@ -44,8 +41,7 @@ const userSelect = {
 } satisfies Prisma.UserSelect;
 
 adminUsers.get('/', requireNoBody, async (req, res) => {
-  res.set('Cache-Control', 'no-store');
-  adminUsersQuery.parse(req.query);
+  noInput.parse(req.query);
   const users = await db.user.findMany({
     select: userSelect,
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
@@ -57,9 +53,8 @@ adminUsers.get('/', requireNoBody, async (req, res) => {
 adminUsers.patch(
   '/:id',
   async (req, res: Response<unknown, { adminId: string }>) => {
-    res.set('Cache-Control', 'no-store');
-    const { id } = adminUserParams.parse(req.params);
-    adminUsersQuery.parse(req.query);
+    const { id } = idParams.parse(req.params);
+    noInput.parse(req.query);
     const patch = adminUserPatch.parse(req.body);
     const { adminId } = res.locals;
     let user;
@@ -74,9 +69,8 @@ adminUsers.delete(
   '/:id',
   requireNoBody,
   async (req, res: Response<unknown, { adminId: string }>) => {
-    res.set('Cache-Control', 'no-store');
-    const { id } = adminUserParams.parse(req.params);
-    adminUsersQuery.parse(req.query);
+    const { id } = idParams.parse(req.params);
+    noInput.parse(req.query);
     await deleteAccount({ userId: id, adminId: res.locals.adminId });
     return res.status(204).end();
   },

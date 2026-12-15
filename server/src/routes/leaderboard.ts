@@ -1,12 +1,12 @@
 import { Router } from 'express';
 import { db } from '../lib/db.js';
 import { requireNoBody } from '../lib/require-no-body.js';
-import { resultsQuery } from '../schemas/results.js';
+import { noInput } from '../schemas/fields.js';
 
 export const leaderboard = Router();
 
 leaderboard.get('/', requireNoBody, async (req, res) => {
-  resultsQuery.parse(req.query);
+  noInput.parse(req.query);
   res.set('Cache-Control', 'no-store');
   const response = await db.$transaction(
     async (tx) => {

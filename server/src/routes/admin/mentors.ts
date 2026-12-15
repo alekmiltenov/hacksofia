@@ -2,19 +2,15 @@ import { Router, type Response } from 'express';
 import { db } from '../../lib/db.js';
 import { AppError } from '../../lib/errors.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
-import {
-  mentorParams,
-  mentorPatch,
-  mentorsQuery,
-  mentorWrite,
-} from '../../schemas/mentors.js';
+import { idParams, noInput } from '../../schemas/fields.js';
+import { mentorPatch, mentorWrite } from '../../schemas/mentors.js';
 import { writeAdminLog } from '../../services/admin-log.js';
 import { lockMentor } from '../../services/mentor-lock.js';
 
 export const adminMentors = Router();
 
 adminMentors.get('/', requireNoBody, async (req, res) => {
-  mentorsQuery.parse(req.query);
+  noInput.parse(req.query);
   const mentors = await db.mentor.findMany({
     include: { _count: { select: { teams: true } } },
     orderBy: [{ name: 'asc' }, { id: 'asc' }],
@@ -30,7 +26,7 @@ adminMentors.get('/', requireNoBody, async (req, res) => {
 adminMentors.post(
   '/',
   async (req, res: Response<unknown, { adminId: string }>) => {
-    mentorsQuery.parse(req.query);
+    noInput.parse(req.query);
     const input = mentorWrite.parse(req.body);
     const { adminId } = res.locals;
     const mentor = await db.$transaction(async (tx) => {
@@ -52,8 +48,8 @@ adminMentors.post(
 adminMentors.patch(
   '/:id',
   async (req, res: Response<unknown, { adminId: string }>) => {
-    mentorsQuery.parse(req.query);
-    const { id } = mentorParams.parse(req.params);
+    noInput.parse(req.query);
+    const { id } = idParams.parse(req.params);
     const patch = mentorPatch.parse(req.body);
     const { adminId } = res.locals;
     const mentor = await db.$transaction(
@@ -96,8 +92,8 @@ adminMentors.delete(
   '/:id',
   requireNoBody,
   async (req, res: Response<unknown, { adminId: string }>) => {
-    mentorsQuery.parse(req.query);
-    const { id } = mentorParams.parse(req.params);
+    noInput.parse(req.query);
+    const { id } = idParams.parse(req.params);
     const { adminId } = res.locals;
     await db.$transaction(async (tx) => {
       const previous = await lockMentor(tx, id);

@@ -8,12 +8,8 @@ import {
 } from '../../lib/public-team.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
 import { handleTeamError } from '../../lib/team-errors.js';
-import {
-  adminTeamPatch,
-  adminTeamWrite,
-  emptyTeamInput,
-  teamParams,
-} from '../../schemas/teams.js';
+import { idParams, noInput } from '../../schemas/fields.js';
+import { adminTeamPatch, adminTeamWrite } from '../../schemas/teams.js';
 import { writeAdminLog } from '../../services/admin-log.js';
 import { lockMentor } from '../../services/mentor-lock.js';
 import { lockTeamOrThrow } from '../../services/team-membership.js';
@@ -29,7 +25,7 @@ type AdminResponse = Response<unknown, { adminId: string }>;
 export const adminTeams = Router();
 
 adminTeams.get('/', requireNoBody, async (req, res) => {
-  emptyTeamInput.parse(req.query);
+  noInput.parse(req.query);
   const teams = await db.$transaction(
     (tx) =>
       tx.team.findMany({ select: publicTeamSelect, orderBy: { id: 'asc' } }),
@@ -39,8 +35,8 @@ adminTeams.get('/', requireNoBody, async (req, res) => {
 });
 
 adminTeams.post('/', async (req, res: AdminResponse) => {
-  emptyTeamInput.parse(req.params);
-  emptyTeamInput.parse(req.query);
+  noInput.parse(req.params);
+  noInput.parse(req.query);
   const { name, leaderId } = adminTeamWrite.parse(req.body);
   const team = await db.$transaction(async (tx) => {
     const team = serializePublicTeam(
@@ -60,8 +56,8 @@ adminTeams.post('/', async (req, res: AdminResponse) => {
 });
 
 adminTeams.patch('/:id', async (req, res: AdminResponse) => {
-  const { id } = teamParams.parse(req.params);
-  emptyTeamInput.parse(req.query);
+  const { id } = idParams.parse(req.params);
+  noInput.parse(req.query);
   const patch = adminTeamPatch.parse(req.body);
   const team = await db.$transaction(
     async (tx) => {
@@ -125,8 +121,8 @@ adminTeams.patch('/:id', async (req, res: AdminResponse) => {
 });
 
 adminTeams.delete('/:id', requireNoBody, async (req, res: AdminResponse) => {
-  const { id } = teamParams.parse(req.params);
-  emptyTeamInput.parse(req.query);
+  const { id } = idParams.parse(req.params);
+  noInput.parse(req.query);
   await db.$transaction(async (tx) => {
     const team = await deleteTeam(tx, id);
     await writeAdminLog(tx, {

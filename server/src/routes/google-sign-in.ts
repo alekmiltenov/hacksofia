@@ -10,7 +10,9 @@ import { AppError } from '../lib/errors.js';
 import { logger } from '../lib/logger.js';
 import { createRateLimiter } from '../lib/rate-limit.js';
 import { requireNoBody } from '../lib/require-no-body.js';
+import { requireSiteOrigin } from '../lib/require-site-origin.js';
 import { verifyTurnstile } from '../lib/turnstile.js';
+import { noInput } from '../schemas/fields.js';
 
 const signInRequest = z.strictObject({
   turnstileToken: z.string().trim().min(1).max(2048),
@@ -71,18 +73,12 @@ if (isGoogleSignInEnabled) {
     limitGoogleSignIn,
     async (req, res) => {
       res.set(callbackHeaders);
-      z.strictObject({}).parse(req.query);
+      noInput.parse(req.query);
       if (!req.is('application/json')) {
         throw new AppError(400, 'validation_failed', 'The body must be JSON.');
       }
       const { turnstileToken } = signInRequest.parse(req.body);
-      if (req.get('Origin') !== authOrigin) {
-        throw new AppError(
-          403,
-          'forbidden',
-          'Start sign-in from the site origin.',
-        );
-      }
+      requireSiteOrigin(req, 'Start sign-in from the site origin.');
       await verifyTurnstile(turnstileToken);
 
       const { headers, response } = await auth.api.signInSocial({
