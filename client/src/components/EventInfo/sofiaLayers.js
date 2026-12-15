@@ -76,7 +76,7 @@ export function sofiaLayers() {
 // change of tone instead of a second layer of dots fading over the first.
 
 const DOT_STEP = 6.5;   // CSS px between dots (like the land pattern)
-const CITY_FULL = 0.25; // coverage each grid's top level stands for (see build_map2.mjs)
+const CITY_FULL = 0.25; // coverage each grid's top level stands for
 const NEAR_FULL = 0.45;
 const TONE_FULL = 0.42; // coverage that prints as a full dot
 const NEAR_EDGE = 25;   // cells over which the 40 m grid fades into the city grid

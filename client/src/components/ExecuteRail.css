@@ -95,10 +95,6 @@
 }
 .rail[data-paused] { --rail-play-state: paused; }
 
-@media (prefers-reduced-motion: reduce) {
-  .rail--armed:not(.rail--booting) .rail__knob { animation: none; }
-}
-
 @media (max-width: 640px) {
   .rail__label { font-size: 10px; letter-spacing: 0.06em; }
   .rail__knob { min-width: 0; padding: 0 10px 0 12px; font-size: 11px; gap: 8px; }

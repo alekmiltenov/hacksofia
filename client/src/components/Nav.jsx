@@ -9,7 +9,7 @@ import { isAdmin } from '../pages/admin/AdminGuard.jsx';
 import Button from '../ui/Button.jsx';
 import IconButton from '../ui/IconButton.jsx';
 import { useToast } from '../ui/Toast.jsx';
-import { scrollBehavior } from '../utils/seeded.js';
+import { scrollBehavior } from '../utils/motion.js';
 import LanguageSwitch from './LanguageSwitch.jsx';
 import Logo from './Logo/Logo.jsx';
 import PendingCount from './PendingCount.jsx';

@@ -19,7 +19,6 @@ import Section from './Section.jsx';
 import Select from './Select.jsx';
 import Skeleton from './Skeleton.jsx';
 import Spinner from './Spinner.jsx';
-import Switch from './Switch.jsx';
 import Table from './Table.jsx';
 import Tabs from './Tabs.jsx';
 import TagList from './TagList.jsx';
@@ -49,7 +48,6 @@ const COMPONENTS = [
   ['Select', <Select options={OPTIONS} />, 'select'],
   ['Skeleton', <Skeleton />],
   ['Spinner', <Spinner />],
-  ['Switch', <Switch label="On" />, 'input'],
   ['Table', <Table caption="Teams" columns={[{ key: 'name', label: 'Name' }]} rows={[]} />],
   ['Tabs', <Tabs label="Admin" tabs={[{ id: 'a', label: 'A', content: 'A' }]} value="a" onChange={noop} />],
   ['TagList', <TagList items={['go']} />],

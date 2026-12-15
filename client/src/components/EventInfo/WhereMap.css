@@ -1,5 +1,5 @@
 /* WHERE: the Earth → Bulgaria → Sofia → Capital Fort zoom, on its own dark (theme paper) card */
-.where { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin: 0; }
+.where { display: flex; flex-direction: column; gap: 10px; margin: 0; }
 .where__map {
   position: relative;
   aspect-ratio: 4 / 3;
