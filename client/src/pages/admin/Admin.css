@@ -1,9 +1,8 @@
 /* Admin area layout. Controls come from src/ui; this only places them. */
 .admin { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--space-7); align-items: start; }
 .admin__page { min-width: 0; }
-/* Some titles are one long word ("Направления"), so a title sizes to its own box and never splits: beside an Add button it gets only 420px */
-.admin__page .ui-page-header__text { container-type: inline-size; }
-.admin__page .ui-page-header__title { font-size: min(var(--type-display-l), 9cqi); }
+/* The content sits beside a menu, so its page titles are smaller, and "Направления" is longer than any public title word */
+.admin__page .ui-page-header__title { --type-display-xl: min(var(--type-display-l), 10cqi); }
 
 /* Section menu: a sticky sidebar on desktop */
 .admin__menu { position: sticky; top: calc(var(--control-l) + var(--space-6)); }
