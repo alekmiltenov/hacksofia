@@ -60,7 +60,7 @@ export default function DeleteTeam({ team, onFailed }) {
         confirmLabel={t('teamTools.delete.confirm')}
         cancelLabel={t('teamTools.cancel')}
         onConfirm={remove}
-        onCancel={() => setIsOpen(false)}
+        onCancel={() => !isDeleting && setIsOpen(false)} // closing mid-delete would hide that it still happens
         loading={isDeleting}
       >
         <p>{t('teamTools.delete.confirmText')}</p>

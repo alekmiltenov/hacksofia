@@ -23,9 +23,10 @@ export default function Mentor({ teamId, mentor, isLeader, onPicked }) {
   const resultRef = useRef(null);
 
   // The dialog gives focus back to its opener, but a pick can take the opener away (the picker gives way to the mentor,
-  // or the mentor left the list or filled up). Then keep focus here, where the outcome is, rather than on the page body.
+  // or the mentor left the list or filled up). Then keep focus here, where the outcome is, rather than on the page body
+  // or on the whole team tools, which take focus when the team reloads first.
   useEffect(() => {
-    if (attempts > 0 && document.activeElement === document.body) resultRef.current.focus();
+    if (attempts > 0 && document.activeElement.contains(resultRef.current)) resultRef.current.focus();
   }, [attempts]);
 
   return (

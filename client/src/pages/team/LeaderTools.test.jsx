@@ -280,6 +280,21 @@ it.each([
   await vi.waitFor(() => expectFocusNear(line));
 });
 
+it('puts focus on the mentor after a pick, also when the team reloads before the mentor list', async () => {
+  const user = userEvent.setup();
+  renderTools(signedIn('leader'));
+  await user.click(await screen.findByRole('button', { name: 'Pick Vera as the mentor' }));
+  let showMentors;
+  vi.mocked(listMentors).mockReturnValueOnce(new Promise((resolve) => { showMentors = resolve; }));
+  vi.mocked(getMe).mockResolvedValue(signedIn('leader', { ...TEAM, mentor: MENTOR }));
+  vi.mocked(getTeam).mockResolvedValue({ ...TEAM, mentor: MENTOR });
+  await user.click(confirm('PICK'));
+
+  const line = await screen.findByText('Vera, Acme'); // the team has loaded again, the mentor list not yet
+  await act(async () => showMentors([{ ...MENTOR, freeSpots: 0 }]));
+  await vi.waitFor(() => expect(line.closest('.team-tools__stack')).toHaveFocus());
+});
+
 it('drops the picker after a 403 when the team was handed over meanwhile', async () => {
   const user = userEvent.setup();
   vi.mocked(pickMentor).mockRejectedValueOnce(new ApiError(403, 'forbidden', 'no'));
@@ -315,6 +330,16 @@ it('deletes the team after asking, and drops it from the session even when the r
   expect(screen.getByText('My team: none')).toBeInTheDocument();
   await vi.waitFor(() => expect(getMe).toHaveBeenCalledTimes(2));
   expect(screen.getByText('My team: none')).toBeInTheDocument();
+});
+
+it('keeps the delete dialog open while the request runs', async () => {
+  const user = userEvent.setup();
+  vi.mocked(deleteTeam).mockReturnValue(new Promise(() => {}));
+  renderTools(signedIn('leader'));
+  await user.click(await screen.findByRole('button', { name: 'DELETE TEAM' }));
+  await user.click(confirm('DELETE'));
+  await user.keyboard('{Escape}');
+  expect(screen.getByRole('alertdialog')).toBeInTheDocument();
 });
 
 it('reloads the team after a refused deletion, and keeps the error in sight', async () => {
