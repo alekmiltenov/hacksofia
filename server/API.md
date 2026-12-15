@@ -240,6 +240,7 @@ Send no request body or query parameters. IDs use ASCII letters, digits, hyphens
 
 - Access is public. Send no request body or query parameters.
 - Returns `200 OK` with `{"settings":{...}}`. Dates are ISO 8601 strings. Every field is `null` until an organizer sets it, except the booleans, which default to `false`: `registrationDeadline`, `startsAt`, `endsAt`, `locationBg`, `locationEn`, `discordUrl`, `mentorSelectionOpensAt`, `submissionDeadline`, `themeBg`, `themeEn`, `themeRevealed`, `bannerBg`, `bannerEn`, and `leaderboardPublished`.
+- `isGoogleSignInEnabled` is not an organizer setting. It is `true` only when the server has Google's credentials, so the frontend shows "Continue with Google" only then. When it is `false`, `POST /api/auth/sign-in/google` returns `404 not_found`.
 - `themeBg` and `themeEn` are `null` until `themeRevealed` is `true`. An empty banner is returned as `null`, so the frontend shows a banner only when `bannerBg` or `bannerEn` is set. Pick the language field and fall back to Bulgarian.
 - When no settings exist yet, every field is `null` or `false`.
 - Errors include `400 validation_failed`, `413 payload_too_large`, and `500 internal_error`.
