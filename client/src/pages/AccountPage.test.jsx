@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
@@ -116,7 +116,7 @@ it('shows the backend’s validation_failed fields next to the right inputs', as
   expect(field('GitHub username')).toHaveAccessibleDescription(expect.stringContaining('Too long.'));
   expect(screen.getByRole('group', { name: /Skills/ })).toHaveAccessibleDescription(expect.stringContaining('Not a valid value.'));
   expect(field('Name')).not.toHaveAccessibleDescription(expect.stringContaining('Not a valid value.'));
-  expect(field('GitHub username')).toHaveFocus();
+  await waitFor(() => expect(field('GitHub username')).toHaveFocus());
   expect(field('GitHub username').scrollIntoView).toHaveBeenCalled();
   // Focus is on a field, so the summary is announced as an alert
   expect(screen.getByText('Fix 3 fields to save').closest('.ui-alert')).toHaveAttribute('role', 'alert');
@@ -130,7 +130,7 @@ it('moves focus to the summary when the backend’s field errors aren’t on thi
   await userEvent.click(await saveButton());
 
   const summary = (await screen.findByText('Fix 1 field to save')).closest('.ui-alert');
-  expect(summary).toHaveFocus();
+  await waitFor(() => expect(summary).toHaveFocus());
   expect(summary).not.toHaveAttribute('role'); // focus reads it out; as an alert too it would be read twice
 });
 
@@ -142,7 +142,7 @@ it('moves focus to the message when saving the profile fails without field error
   await userEvent.click(await saveButton());
 
   const box = (await screen.findByText('Something went wrong on our side. Please try again in a moment.')).closest('.ui-alert');
-  expect(box).toHaveFocus();
+  await waitFor(() => expect(box).toHaveFocus());
   expect(box).not.toHaveAttribute('role'); // focus reads it out; as an alert too it would be read twice
 });
 

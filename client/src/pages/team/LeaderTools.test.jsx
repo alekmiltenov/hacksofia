@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -326,7 +326,7 @@ it('deletes the team after asking, and drops it from the session even when the r
   await user.click(confirm('DELETE'));
 
   expect(deleteTeam).toHaveBeenCalledWith('t1');
-  expect(await screen.findByRole('heading', { name: 'All teams' })).toHaveFocus();
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'All teams' })).toHaveFocus());
   expect(screen.getByText('My team: none')).toBeInTheDocument();
   await vi.waitFor(() => expect(getMe).toHaveBeenCalledTimes(2));
   expect(screen.getByText('My team: none')).toBeInTheDocument();

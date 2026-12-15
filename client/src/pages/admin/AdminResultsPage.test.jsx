@@ -192,13 +192,13 @@ it('keeps the focus on the button that moved a result', async () => {
   await user.click(button('Move down: Arrays'));
 
   await waitFor(() => expect(teamCells()).toEqual(['Bytes', 'Arrays', 'Cache']));
-  expect(button('Move down: Arrays')).toHaveFocus();
+  await waitFor(() => expect(button('Move down: Arrays')).toHaveFocus());
 
   // back at the top the up arrow is disabled, so the focus goes to the other one
   vi.mocked(resultsApi.list).mockResolvedValue(RESULTS);
   await user.click(button('Move up: Arrays'));
   await waitFor(() => expect(teamCells()).toEqual(['Arrays', 'Bytes', 'Cache']));
-  expect(button('Move down: Arrays')).toHaveFocus();
+  await waitFor(() => expect(button('Move down: Arrays')).toHaveFocus());
 });
 
 it('explains a failed move and shows what is saved', async () => {
