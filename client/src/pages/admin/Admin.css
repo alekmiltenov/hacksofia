@@ -24,7 +24,7 @@
   color: var(--text-2);
 }
 a.admin__section:not(.active):hover { color: var(--white); }
-.admin__section.active { background: var(--accent-fill); background-size: var(--accent-size); animation: var(--accent-anim); color: var(--black); }
+.admin__section.active { background: var(--accent-fill); color: var(--black); }
 .admin__section--soon { color: var(--text-4); }
 
 /* Dashboard */

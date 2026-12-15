@@ -11,6 +11,6 @@
 .admin-settings__preview p { margin: 0; }
 .admin-settings__caption { font-family: var(--font-mono); font-size: var(--type-label-s); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--text-3); }
 .admin-settings__no-banner { padding: var(--space-2) var(--space-4); border: var(--border-2) dashed var(--line-2); color: var(--text-4); font-size: var(--type-body-s); text-align: center; }
-.admin-settings__theme { display: grid; gap: var(--space-2); padding: var(--space-4); border: var(--border-2) solid var(--line-2); background: var(--accent-fill-2); background-size: var(--accent-size); animation: var(--accent-anim); color: var(--black); overflow-wrap: anywhere; }
+.admin-settings__theme { display: grid; gap: var(--space-2); padding: var(--space-4); border: var(--border-2) solid var(--line-2); background: var(--accent-fill-2); color: var(--black); overflow-wrap: anywhere; }
 .admin-settings__theme-label { font-size: var(--type-label-s); font-weight: 700; letter-spacing: var(--tracking-label); }
 .admin-settings__theme-value { font-size: var(--type-display-m); line-height: 0.95; }

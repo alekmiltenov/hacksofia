@@ -4,7 +4,7 @@ import { CELL, DOT_COUNT, DOT_POSITIONS, MAX_RADIUS, PUSH_PX, SWAY_PX } from './
 import { FRAGMENT_SHADER, VERTEX_SHADER } from './halftoneShaders.js';
 
 const UNIFORMS = ['uSize', 'uScale', 'uOffset', 'uTime', 'uMotion', 'uPointer', 'uGlitch', 'uSeed', 'uDpr', 'uMaxR',
-  'uInkA', 'uInkB', 'uInkC', 'uInkStops', 'uFlow'];
+  'uInkA', 'uInkB', 'uInkC', 'uInkStops'];
 
 export function createWebGLRenderer(canvas, grid) {
   const gl = canvas.getContext('webgl', { antialias: false, alpha: true, powerPreference: 'low-power' });
@@ -100,7 +100,6 @@ function setUniforms(state, f) {
     gl.uniform1f(u.uInkStops, f.ink.length);
     state.ink = f.ink;
   }
-  gl.uniform1f(u.uFlow, f.inkFlow ?? -1);
 }
 
 function linkProgram(gl, owned) {

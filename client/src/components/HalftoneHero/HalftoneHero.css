@@ -8,8 +8,6 @@
   height: clamp(540px, 42vw, 620px);
   overflow: hidden;
   background: var(--hero-bg);
-  background-size: var(--accent-size);
-  animation: var(--accent-anim);
   color: var(--hero-ink);
   cursor: crosshair;
   touch-action: pan-y;
@@ -60,12 +58,8 @@
   padding-block: 15px;
   line-height: var(--leading-body);
   background: var(--hero-bg);
-  background-size: var(--accent-size);
-  animation: var(--accent-anim);
 }
 .hero .hero__tilt { font-family: var(--font-mono); font-stretch: normal; font-weight: 700; letter-spacing: 0.1em; color: var(--hero-paper); background: var(--hero-ink); }
-.hero__location { padding: 4px 8px; font-size: 12px; font-weight: 700; background: var(--hero-bg); background-size: var(--accent-size); animation: var(--accent-anim); }
-/* after the rules above: their `animation` would set it running again */
-.hero--paused, .hero--paused :is(.hero__cta, .hero__location) { animation-play-state: paused; }
+.hero__location { padding: 4px 8px; font-size: 12px; font-weight: 700; background: var(--hero-bg); }
 
 .hero--glitch .hero__heading { transform: translateX(-6px) skewX(-4deg); }

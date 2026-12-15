@@ -8,8 +8,6 @@
   --accent-2: #0B0B0B;
   --accent-fill: #0B0B0B;
   --accent-fill-2: #0B0B0B;
-  --accent-size: 100% 100%;
-  --accent-anim: none;
   --accent-on-dark: #F2F2F2; /* the accent inside always-dark parts (white when the accent itself is black) */
   --accent-fill-on-dark: #F2F2F2;
   --black: #F2F2F2; /* the page, and --white the text: a light theme swaps the two */
@@ -95,9 +93,6 @@ a { color: inherit; }
 .container { max-width: 1280px; margin: 0 auto; padding-inline: var(--space-gutter); }
 .section { padding-block: clamp(56px, 7vw, 88px); }
 .label { font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.14em; color: var(--text-3); }
-
-/* Big accent areas use var(--accent-fill) with this flow, so animated gradient themes move (see utils/theme.js) */
-@keyframes accent-flow { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
 
 /* Halftone dot texture used on several surfaces */
 .dots { background: radial-gradient(circle, var(--dot-colour, var(--grey-line)) 1.4px, transparent 1.7px) 0 0 / 10px 10px; }

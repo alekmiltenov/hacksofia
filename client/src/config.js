@@ -142,9 +142,6 @@ export const THEMES = [
   { name: 'White with black', style: 'mono', mix: 'mixed', colors: ['#0B0B0B'] },
 ];
 
-// Seconds for an animated gradient to flow from one end to the other (and the same back).
-export const GRADIENT_FLOW_SECONDS = 7;
-
 // Hero animation settings.
 export const HERO = {
   flashEverySeconds: 6, // how often the hero flashes and swaps ink and paper

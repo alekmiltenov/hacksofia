@@ -22,7 +22,7 @@
 .ink-block .ui-tabs__tab:not([aria-selected='true']):hover { text-decoration: underline; }
 /* Black & white themes: the accent is the light area's own page colour there, so the open tab is filled with its ink */
 [data-mix] .ink-block .ui-tabs__tab[aria-selected='true'] { background: var(--black); color: var(--white); }
-.ui-tabs__tab[aria-selected='true'] { background: var(--accent-fill); background-size: var(--accent-size); animation: var(--accent-anim); color: var(--black); }
+.ui-tabs__tab[aria-selected='true'] { background: var(--accent-fill); color: var(--black); }
 /* the row clips outlines, so the ring sits inside the tab, in the tab's own text colour */
 .ui-tabs__tab:focus-visible { outline: var(--focus-width) solid currentColor; outline-offset: calc(-2 * var(--focus-width)); }
 .ui-tabs__panel { padding-top: var(--space-5); }

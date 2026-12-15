@@ -25,7 +25,7 @@
 .ui-button--s { min-height: var(--control-s); padding: 6px 12px; font-size: 12px; }
 .ui-button--l { min-height: var(--control-l); padding: 14px 24px; font-size: 16px; }
 
-.ui-button--accent { background: var(--accent-fill); background-origin: border-box; background-size: var(--accent-size); animation: var(--accent-anim); color: var(--black); }
+.ui-button--accent { background: var(--accent-fill); background-origin: border-box; color: var(--black); }
 .ui-button--dark { --button-shadow: var(--accent-2); background: var(--black); color: var(--accent); } /* for light areas */
 .ui-button--light { --button-shadow: var(--accent-2); background: var(--white); color: var(--black); }
 .ui-button--danger { background: var(--danger); color: var(--black); }
@@ -74,7 +74,6 @@
   border: var(--border-2) dashed var(--line-2);
   color: var(--text-4);
   box-shadow: none;
-  animation: none;
   cursor: not-allowed;
 }
 .ui-button[aria-busy='true'] { cursor: progress; }

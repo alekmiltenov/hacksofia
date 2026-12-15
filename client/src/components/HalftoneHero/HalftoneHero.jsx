@@ -6,7 +6,7 @@ import { useDeviceTilt, useTiltPermission } from '../../hooks/useDeviceTilt.js';
 import { useEventContent } from '../../hooks/useEventContent.jsx';
 import { localized } from '../../i18n/format.js';
 import { prefersReducedMotion } from '../../utils/seeded.js';
-import { heroColours, isAnimated, isMono } from '../../utils/theme.js';
+import { heroColours, isMono } from '../../utils/theme.js';
 import Button from '../../ui/Button.jsx';
 import Logo from '../Logo/Logo.jsx';
 import { DOT_GRID } from './dotGrid.js';
@@ -41,7 +41,6 @@ export default function HalftoneHero({ onRegisterClick, grid = DOT_GRID }) {
   // Values the animation loop reads every frame without re-rendering React.
   const live = useRef({});
   live.current.dots = colours.dots;
-  live.current.flow = isAnimated(theme);
   live.current.titleInk = colours.text;
 
   useHeroAnimation({ heroRef, canvasRef, fallbackRef, titleRef, titleCanvasRef, taglineRef, tilt, live, grid, visible, colours });
@@ -50,7 +49,7 @@ export default function HalftoneHero({ onRegisterClick, grid = DOT_GRID }) {
   return (
     <section
       ref={heroRef}
-      className={`hero${visible ? '' : ' hero--paused'}${glitching && visible && canFlash ? ' hero--glitch' : ''}`}
+      className={`hero${glitching && visible && canFlash ? ' hero--glitch' : ''}`}
       style={{ '--hero-bg': colours.background, '--hero-paper': colours.paper, '--hero-ink': colours.text, '--hero-outline': colours.outline }}
       aria-label={t('hero.label', { name: EVENT.name, hours: EVENT.durationHours, city: localized(EVENT.venue, 'city') })}
     >
