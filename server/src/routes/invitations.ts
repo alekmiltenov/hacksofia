@@ -146,7 +146,7 @@ const answerInvitation =
     emptyTeamInput.parse(req.query);
     const userId = await requireTeamUser(req);
 
-    const { team, leader, name } = await db.$transaction(async (tx) => {
+    const { team, joined, leader, name } = await db.$transaction(async (tx) => {
       const { team, name } = await lockPendingInvitation(
         tx,
         id,
@@ -162,10 +162,13 @@ const answerInvitation =
         data: { status: isAccepted ? 'accepted' : 'declined' },
       });
       return {
-        team: await tx.team.findUniqueOrThrow({
-          where: { id: team.id },
-          select: publicTeamSelect,
-        }),
+        team,
+        joined: isAccepted
+          ? await tx.team.findUniqueOrThrow({
+              where: { id: team.id },
+              select: publicTeamSelect,
+            })
+          : undefined,
         leader: await tx.user.findUniqueOrThrow({
           where: { id: team.leaderId },
           select: { email: true, locale: true },
@@ -183,8 +186,8 @@ const answerInvitation =
     ).catch(() => {
       logger.warn({ teamId: team.id }, 'Could not send invitation answer');
     });
-    if (isAccepted) {
-      return res.json({ team: serializePublicTeam(team) });
+    if (joined) {
+      return res.json({ team: serializePublicTeam(joined) });
     }
     return res.status(204).end();
   };

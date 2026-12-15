@@ -22,11 +22,12 @@ import {
 } from '../schemas/teams.js';
 import {
   deleteLoneLeaderTeam,
+  lockLeaderTeam,
   lockTeamOrThrow,
   removeMember,
   transferLeadership,
 } from '../services/team-membership.js';
-import { createTeam, deleteTeam } from '../services/team-write.js';
+import { createTeam } from '../services/team-write.js';
 import { selectMentor } from './team-mentor.js';
 import { updateTeam } from './team-update.js';
 
@@ -100,7 +101,8 @@ const removeTeamMembership: RequestHandler = async (req, res) => {
 
   await db.$transaction(async (tx) => {
     if (req.method === 'DELETE') {
-      await deleteTeam(tx, id, userId);
+      await lockLeaderTeam(tx, id, userId, 'delete the team');
+      await tx.team.delete({ where: { id } });
       return;
     }
     const team = await lockTeamOrThrow(tx, id);

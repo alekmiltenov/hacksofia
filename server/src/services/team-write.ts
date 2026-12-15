@@ -7,7 +7,6 @@ import {
   addTeamMember,
   cancelPendingTeamItems,
   deleteLoneLeaderTeam,
-  lockLeaderTeam,
   lockTeam,
   lockTeamOrThrow,
   lockUser,
@@ -60,16 +59,8 @@ export async function createTeam(
   return tx.team.findUniqueOrThrow({ where: { id }, select: publicTeamSelect });
 }
 
-export async function deleteTeam(
-  tx: Prisma.TransactionClient,
-  id: string,
-  leaderId?: string,
-) {
-  if (leaderId === undefined) {
-    await lockTeamOrThrow(tx, id);
-  } else {
-    await lockLeaderTeam(tx, id, leaderId, 'delete the team');
-  }
+export async function deleteTeam(tx: Prisma.TransactionClient, id: string) {
+  await lockTeamOrThrow(tx, id);
   const team = await tx.team.findUniqueOrThrow({
     where: { id },
     select: publicTeamSelect,
