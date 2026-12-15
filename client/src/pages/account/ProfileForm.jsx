@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
+import { Navigate } from 'react-router-dom';
 import { updateMe } from '../../api/hackathonApi.js';
 import { useEventContent } from '../../hooks/useEventContent.jsx';
 import { useSession } from '../../hooks/useSession.jsx';
 import { errorMessage, formatDate, skillName } from '../../i18n/format.js';
+import { takeAfterSignIn } from '../../utils/afterSignIn.js';
 import { keepTyped } from '../../utils/keepTyped.js';
 import Alert from '../../ui/Alert.jsx';
 import Badge from '../../ui/Badge.jsx';
@@ -39,6 +41,7 @@ export default function ProfileForm({ user, form, onChange }) {
   const [errors, setErrors] = useState({}); // { field: code }
   const [saveError, setSaveError] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [returnPath, setReturnPath] = useState(null);
 
   const label = (field) => t(`account.profile.fields.${field}`);
   // The consents have their own words for some codes
@@ -111,6 +114,7 @@ export default function ProfileForm({ user, form, onChange }) {
       await refresh();
       onChange((current) => keepTyped(current, submitted, toOwnForm(saved.user))); // the server's trimmed values, but not over text typed meanwhile
       showToast(t('account.profile.saved'), { tone: 'success' });
+      if (!user.isProfileComplete) setReturnPath(takeAfterSignIn());
     } catch (caught) {
       hasNewErrors.current = true;
       const fields = toFieldErrors(caught);
@@ -126,6 +130,9 @@ export default function ProfileForm({ user, form, onChange }) {
     }
   }
 
+  // A completed profile brings someone who came for an invite link back to it, to press Join. Rendered instead of calling
+  // navigate(), so someone who left while it was saving stays where they went. An unsaved avatar drawing stays a draft.
+  if (returnPath) return <Navigate to={returnPath} replace state={{ askFirst: true }} />;
   return (
     <form ref={formRef} className="account-profile" noValidate onSubmit={save} aria-label={t('account.profile.label')}>
       {errorList.length > 0 && <FormError tabIndex={-1} role={hasInvalidField ? undefined : null} title={t('account.profile.fixFields', { count: errorList.length })} errors={errorList} />}

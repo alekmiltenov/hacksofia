@@ -18,6 +18,7 @@ const DEAD_LINK_CODES = ['not_found', 'validation_failed'];
 // /join/:token, a team's invite link. A signed-in teamless participant with a complete profile who opens it joins at
 // once and lands on the team page. Signed-out visitors sign in first and are brought back here (utils/afterSignIn.js),
 // and then press Join: whoever signs in next in this browser may not be the person who opened the link.
+// Someone with an incomplete profile is sent to complete it first; saving it brings them back here the same way.
 // Only the first try joins by itself. Once it failed, or on coming Back to this history entry later, it takes a press.
 export default function JoinPage() {
   const { t } = useTranslation();
@@ -32,9 +33,9 @@ export default function JoinPage() {
     if (!state?.askFirst) navigate(pathname, { replace: true, state: { askFirst: true } });
   }, [state, pathname, navigate]);
 
-  // Whoever signs in while this page is open (another tab) may not be the person who opened the link
+  // Whoever signs in or completes a profile while this page is open (another tab) may not be the person who opened the link
   useEffect(() => {
-    if (!isLoading && !user) setAskFirst(true);
+    if (!isLoading && !user?.isProfileComplete) setAskFirst(true);
   }, [isLoading, user]);
 
   // Rendered instead of calling navigate(), so someone who left while it was joining stays where they went
@@ -46,6 +47,14 @@ export default function JoinPage() {
       <section className="container section">
         <PageHeader eyebrow={t('join.eyebrow')} title={t('join.signInTitle')} description={t('join.signInText')} />
         <Button to="/#register" onClick={() => rememberAfterSignIn(pathname)}>{t('join.signIn')}</Button>
+      </section>
+    );
+  }
+  if (!user.isProfileComplete) {
+    return (
+      <section className="container section">
+        <PageHeader eyebrow={t('join.eyebrow')} title={t('join.profileTitle')} description={t('join.profileText')} />
+        <Button to="/account" onClick={() => rememberAfterSignIn(pathname)}>{t('join.completeProfile')}</Button>
       </section>
     );
   }
@@ -97,7 +106,6 @@ function JoinTeam({ token, askFirst, onJoined, onFailed }) {
           action={way ?? <Button to="/teams">{t('join.allTeams')}</Button>}
         >
           {isDeadLink ? t('join.deadLink') : errorMessage(error.code)}
-          {error.code === 'profile_incomplete' && <> {t('join.completeProfileText')}</>}
         </ErrorState>
       </section>
     );
@@ -120,7 +128,6 @@ function JoinTeam({ token, askFirst, onJoined, onFailed }) {
 
 /** Where to go after a rule conflict, or null when trying again may help. */
 function errorWay(code, team, t) {
-  if (code === 'profile_incomplete') return <Button to="/account">{t('join.completeProfile')}</Button>;
   if (code === 'already_in_team' && team) return <Button to={`/teams/${team.id}`}>{t('join.myTeam')}</Button>;
   if (code === 'team_full' || code === 'already_in_team') return <Button to="/teams">{t('join.allTeams')}</Button>;
   return null;

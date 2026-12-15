@@ -14,6 +14,7 @@ vi.mock('../api/hackathonApi.js', () => ({ getMe: vi.fn(), joinWithInviteLink: v
 
 const SIGNED_OUT = { user: null, team: null, joinRequests: [], invitations: [] };
 const USER = { id: 'u1', name: 'Ana', email: 'ana@example.com', isProfileComplete: true };
+const NEW_USER = { ...USER, isProfileComplete: false };
 const BO = { id: 'u2', name: 'Bo', email: 'bo@example.com', isProfileComplete: true };
 const signedIn = (team = null, user = USER) => ({ ...SIGNED_OUT, user, team });
 
@@ -95,15 +96,19 @@ it('asks a visitor to sign in and remembers the link once they go to sign in', a
   expect(takeAfterSignIn()).toBe('/join/tok-1');
 });
 
-it('asks before joining when someone signs in in another tab while the page shows "Sign in first"', async () => {
-  vi.mocked(getMe).mockResolvedValue(SIGNED_OUT);
+it.each([
+  ['Sign in first', 'someone signs in', SIGNED_OUT, USER],
+  ['Complete your profile first', 'the profile is completed', signedIn(null, NEW_USER), USER],
+  ['Complete your profile first', 'someone else signs in', signedIn(null, NEW_USER), BO],
+])('asks before joining when the page shows "%s" and %s in another tab', async (title, _, before, person) => {
+  vi.mocked(getMe).mockResolvedValue(before);
   renderPage();
-  await screen.findByRole('heading', { level: 1, name: 'Sign in first' });
+  await screen.findByRole('heading', { level: 1, name: title });
 
-  vi.mocked(getMe).mockResolvedValue(signedIn());
+  vi.mocked(getMe).mockResolvedValue(signedIn(null, person));
   await act(async () => document.dispatchEvent(new Event('visibilitychange')));
 
-  expect(await screen.findByRole('heading', { level: 1, name: 'Join this team?' })).toBeInTheDocument();
+  expect(await screen.findByText(`Join the team as ${person.email}?`)).toBeInTheDocument();
   expect(joinWithInviteLink).not.toHaveBeenCalled();
 });
 
@@ -194,12 +199,25 @@ it('points someone already in a team to their team', async () => {
   expect(screen.getByRole('link', { name: 'OPEN MY TEAM' })).toHaveAttribute('href', '/teams/t2');
 });
 
-it('sends an incomplete profile to the account page', async () => {
+it('sends an incomplete profile to the account page without joining, and remembers the link', async () => {
+  vi.mocked(getMe).mockResolvedValue(signedIn(null, NEW_USER));
+  renderPage();
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'Complete your profile first' })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('link', { name: 'COMPLETE YOUR PROFILE' }));
+
+  expect(joinWithInviteLink).not.toHaveBeenCalled();
+  expect(takeAfterSignIn()).toBe('/join/tok-1');
+});
+
+it('shows the profile step too when the server says the profile is incomplete after the page thought it was not', async () => {
+  vi.mocked(getMe).mockResolvedValueOnce(signedIn()).mockResolvedValue(signedIn(null, NEW_USER));
   vi.mocked(joinWithInviteLink).mockRejectedValue(new ApiError(409, 'profile_incomplete', 'profile'));
   renderPage();
 
-  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.profile_incomplete'));
-  expect(screen.getByRole('link', { name: 'COMPLETE YOUR PROFILE' })).toHaveAttribute('href', '/account');
+  expect(await screen.findByRole('heading', { level: 1, name: 'Complete your profile first' })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('link', { name: 'COMPLETE YOUR PROFILE' }));
+  expect(takeAfterSignIn()).toBe('/join/tok-1');
 });
 
 it('lets the person try again after other errors, and first names who is signed in by then', async () => {

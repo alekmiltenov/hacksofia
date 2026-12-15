@@ -79,8 +79,8 @@ A read without an answer ends after 20 seconds as a `TypeError`, like a lost con
 - **Join request:** on the team page, `hooks/useJoinRequest.js` sends the request and cancels it; the pending one comes
   from `joinRequests` in `useSession()`. The panel is `pages/team/JoinRequestPanel.jsx`.
 - **Invite link:** `/join/:token` (`pages/JoinPage.jsx`) joins at once and opens the team page. Signed-out visitors are
-  asked to sign in; `utils/afterSignIn.js` remembers the link, and the sign-in confirm page and the return from Google go
-  back to it. There the page asks "Join the team as {email}?" and joins only on the button: the next person to sign in
+  asked to sign in, and new people to complete their profile; `utils/afterSignIn.js` remembers the link, and the sign-in
+  confirm page, the return from Google and the save that completes the profile go back to it. There the page asks "Join the team as {email}?" and joins only on the button: the next person to sign in
   in that browser may be someone else. Back to an invite page that was already shown also asks instead of joining.
 - **Team tools:** `pages/team/TeamTools.jsx`, under a team page for its own people. After an error, a tool
   loads the team again (`useReloadAfterError.js`).

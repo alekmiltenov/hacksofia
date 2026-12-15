@@ -1,4 +1,4 @@
-// Where to go once someone signs in, for a page that needs a signed-in visitor (an invite link, /join/:token).
+// Where to go once someone signs in or completes their profile, for a page that needs a signed-in visitor (an invite link, /join/:token).
 // The backend's sign-in always ends on /sign-in/confirm (email) or / (Google), so the page is remembered here.
 // localStorage, because the email link often opens in a new tab. It's forgotten on sign-out and when read, and
 // ignored when read more than an hour later (an idle browser keeps it until then). The page it leads back to must
