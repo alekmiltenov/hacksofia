@@ -70,7 +70,7 @@ Opening a page by its address (such as `/teams`) is limited to 6000 requests per
 
 ## Public profiles
 
-A public profile contains `id`, `name`, `school`, `grade`, `skills`, `github`, `bio`, `avatar`, and `lookingForTeam`. `school`, `grade`, `github`, `bio`, and `avatar` (an [avatar doodle](#avatar-doodle)) can be `null`. Profiles are available from signup, and a new account can have an empty `name` and `skills` array. All accounts use the same public fields. `lookingForTeam` is `true` when the account belongs to no team. Creating or joining a team requires profile completion.
+A public profile contains `id`, `name`, `school`, `grade`, `skills`, `github`, `bio`, `avatar`, and `lookingForTeam`. `school`, `grade`, `github`, `bio`, and `avatar` (an [avatar doodle](#avatar-doodle)) can be `null`. Profiles are available from signup, and a new account can have an empty `name` and `skills` array. All accounts use the same public fields. `lookingForTeam` is `true` when the account belongs to no team (but see `GET /api/people/:id` for admins). Creating or joining a team requires profile completion.
 
 ### `GET /api/people`
 
@@ -81,7 +81,7 @@ A public profile contains `id`, `name`, `school`, `grade`, `skills`, `github`, `
 ### `GET /api/people/:id`
 
 - Access is public. Send no request body or query parameters. The `id` path parameter uses ASCII letters, digits, hyphens, and underscores.
-- Returns `200 OK` with `{"person":{...}}` containing the public profile.
+- Returns `200 OK` with `{"person":{...}}` containing the public profile. `lookingForTeam` is always `false` for admins and the master admin: they aren't participants.
 - Errors include `400 validation_failed`, `404 not_found` for an unknown ID, `413 payload_too_large`, and `500 internal_error`.
 
 ## Public teams

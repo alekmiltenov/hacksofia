@@ -36,6 +36,7 @@ export default function BadgePage() {
   const { person, team } = data;
   const name = personName(person);
   const grade = person.grade.startsWith('uni') ? gradeName(person.grade) : person.grade;
+  const hasTeamInfo = Boolean(team) || person.lookingForTeam; // an organizer without a team isn't looking for one
   const teammates = team ? team.members.filter((m) => m.id !== person.id) : [];
   const badgeNumber = String((hashString(person.id) % 900) + 100).padStart(4, '0');
   const skillRandom = seededRandom(`${person.id}-skills`);
@@ -70,7 +71,7 @@ export default function BadgePage() {
                 </div>
                 <div className="badge__footer">
                   <dl className="badge__facts font-mono">
-                    <dt>{t('badge.team')}</dt><dd>{team ? team.name.toUpperCase() : t('badge.noTeam')}</dd>
+                    {hasTeamInfo && <><dt>{t('badge.team')}</dt><dd>{team ? team.name.toUpperCase() : t('badge.noTeam')}</dd></>}
                     {person.school && <><dt>{t('badge.school')}</dt><dd>{person.school.toUpperCase()}</dd></>}
                     {grade && <><dt>{t('badge.grade')}</dt><dd>{grade.toUpperCase()}</dd></>}
                     {person.handle && <><dt>GITHUB</dt><dd>@{person.handle}</dd></>}
@@ -80,16 +81,20 @@ export default function BadgePage() {
               </div>
             </article>
           </div>
-          <Button size="l" shadow to={team ? `/teams/${team.id}` : '/teams'}>
-            {team ? t('badge.seeTeam', { name: team.name.toUpperCase() }) : t('badge.findTeam')}
-          </Button>
+          {hasTeamInfo && (
+            <Button size="l" shadow to={team ? `/teams/${team.id}` : '/teams'}>
+              {team ? t('badge.seeTeam', { name: team.name.toUpperCase() }) : t('badge.findTeam')}
+            </Button>
+          )}
         </div>
 
         <div className="badge-page__right">
-          <div>
-            <span className="badge-page__status font-mono">{team ? t('badge.inTeam', { name: team.name.toUpperCase() }) : t('badge.lookingForTeam')}</span>
-            {person.bio && <p className="badge-page__bio">{person.bio}</p>}
-          </div>
+          {(hasTeamInfo || person.bio) && (
+            <div>
+              {hasTeamInfo && <span className="badge-page__status font-mono">{team ? t('badge.inTeam', { name: team.name.toUpperCase() }) : t('badge.lookingForTeam')}</span>}
+              {person.bio && <p className="badge-page__bio">{person.bio}</p>}
+            </div>
+          )}
           {person.skills.length > 0 && (
             <div>
               <h2 className="label badge-page__label">{t('badge.skills')}</h2>
