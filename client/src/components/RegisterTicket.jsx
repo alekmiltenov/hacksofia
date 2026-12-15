@@ -105,10 +105,10 @@ export default function RegisterTicket() {
     setStatus('idle');
   }
 
-  // The next person at this computer gets an empty form after a sign-out
+  // The next person at this computer gets an empty form after a sign-out, also when a request answers after the sign-in
   useEffect(() => {
     if (isSignedIn) reset();
-  }, [isSignedIn]);
+  }, [isSignedIn, status, error]);
 
   return (
     <section id="register" tabIndex={-1} className="section manifesto dots" aria-label={t('signUp.label')}>
