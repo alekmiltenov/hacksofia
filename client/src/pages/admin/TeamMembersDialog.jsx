@@ -10,6 +10,7 @@ import Field from '../../ui/Field.jsx';
 import Select from '../../ui/Select.jsx';
 import { useToast } from '../../ui/Toast.jsx';
 import { memberCount, showMemberError } from './memberChange.js';
+import MoveDeletesTeamDialog from './MoveDeletesTeamDialog.jsx';
 import { ChoicesPending, TeamChoices } from './TeamFields.jsx';
 
 // A team's members: remove one, or add anyone (a teamless user, or someone moved out of another team).
@@ -21,18 +22,18 @@ export default function TeamMembersDialog({ team, onChanged, onClose }) {
   const users = choices?.users ?? []; // none after a failed reload, when team is out of date too
   const [chosenId, setChosenId] = useState('');
   const [removing, setRemoving] = useState(null);
-  const [isConfirmingMove, setIsConfirmingMove] = useState(false);
+  const [move, setMove] = useState(null); // asked by the server: { name, teamName }
   const [isBusy, setIsBusy] = useState(false);
   const selectRef = useRef(null);
   const hasChanged = useRef(false);
-  // A choice or a question from the old lists doesn't wait for the new ones
+  // A choice from the old lists doesn't wait for the new ones
   if (!choices && (chosenId || removing)) {
     setChosenId('');
     setRemoving(null);
-    setIsConfirmingMove(false);
   }
   const chosen = users.find((user) => user.id === chosenId);
-  const isMoveDeletingTeam = Boolean(chosen) && isSoloInTeam(chosen, users);
+  // The server's question can arrive after a reload that lost the person (or failed), and MOVE needs them
+  if (move && !chosen) setMove(null);
   const others = users.filter((user) => user.teamId !== team.id).sort((a, b) => (a.teamId ? 1 : 0) - (b.teamId ? 1 : 0)); // teamless first
   const options = others.map((user) => ({ value: user.id, label: userLabel(t, user) }));
 
@@ -46,10 +47,15 @@ export default function TeamMembersDialog({ team, onChanged, onClose }) {
 
   async function change(action, run, successText) {
     setIsBusy(true);
+    let question = null;
     try {
       await run();
       showToast(successText, { tone: 'success' });
     } catch (caught) {
+      if (caught.code === 'move_deletes_team') {
+        question = { name: personName(chosen), teamName: caught.fields.teamName };
+        return;
+      }
       showMemberError(showToast, caught, action);
       // A not_found means another admin deleted the team or the person, so the lists reload as after a change:
       // without the team this dialog closes, without the person it stays. Other errors change nothing.
@@ -57,14 +63,14 @@ export default function TeamMembersDialog({ team, onChanged, onClose }) {
     } finally {
       setIsBusy(false);
       setRemoving(null); // the toast says how it went
-      setIsConfirmingMove(false);
+      setMove(question);
     }
     setChosenId('');
     hasChanged.current = true;
     onChanged();
   }
 
-  const add = () => change('move', () => addTeamMember(team.id, chosen.id), t('admin.teams.added', { name: personName(chosen), team: team.name }));
+  const add = (deletesTeam) => change('move', () => addTeamMember(team.id, chosen.id, deletesTeam), t('admin.teams.added', { name: personName(chosen), team: team.name }));
   const remove = () => change('remove', () => removeTeamMember(team.id, removing.id), t('admin.teams.removed', { name: personName(removing), team: team.name }));
   // Closing mid-change would hide whether it went through
   const close = () => !isBusy && onClose();
@@ -90,23 +96,13 @@ export default function TeamMembersDialog({ team, onChanged, onClose }) {
             <Field className="admin__add-field" label={t('admin.teams.addPerson')} hint={t('admin.teams.addPersonHint')}>
               <Select ref={selectRef} options={options} placeholder={t('admin.teams.choosePerson')} value={chosenId} onChange={(event) => setChosenId(event.target.value)} />
             </Field>
-            <Button onClick={isMoveDeletingTeam ? () => setIsConfirmingMove(true) : add} disabled={!chosen} loading={isBusy && !removing}>
+            <Button onClick={() => add(false)} disabled={!chosen} loading={isBusy && !removing}>
               {t('admin.teams.addMember')}
             </Button>
           </div>
         </>
       )}
-      <ConfirmDialog
-        open={isConfirmingMove}
-        title={t('admin.teams.moveTitle', { team: chosen?.teamName })}
-        confirmLabel={t('admin.teams.move')}
-        cancelLabel={t('admin.resource.cancel')}
-        loading={isBusy}
-        onConfirm={add}
-        onCancel={() => !isBusy && setIsConfirmingMove(false)}
-      >
-        <p>{isMoveDeletingTeam && t('admin.teams.moveDeletesTeam', { name: personName(chosen), team: chosen.teamName })}</p>
-      </ConfirmDialog>
+      <MoveDeletesTeamDialog move={move} loading={isBusy} onConfirm={() => add(true)} onCancel={() => !isBusy && setMove(null)} />
       <ConfirmDialog
         open={removing !== null}
         title={t('admin.teams.removeTitle')}
@@ -125,9 +121,4 @@ export default function TeamMembersDialog({ team, onChanged, onClose }) {
 // "Ana · ana@example.com · Rakia" or "… · no team"
 function userLabel(t, user) {
   return [personName(user), user.email, user.teamName ?? t('admin.teams.noTeam')].join(' · ');
-}
-
-// Moving the only member of a team deletes that team (server/API.md, "Admin team membership")
-function isSoloInTeam(user, users) {
-  return Boolean(user.teamId) && users.filter((other) => other.teamId === user.teamId).length === 1;
 }
