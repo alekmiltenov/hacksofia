@@ -11,8 +11,8 @@ const SWELL_RADIUS_PX = 130; // same spot size as the background swell
 const HEAL = 0.8; // how far dots in the spot grow back towards solid (0–1)
 
 /** Parses the logo once: caches static solids + fixed dots as Path2Ds, leaving only moving dots per frame. */
-export function createTitleDots(variant = 'stack') {
-  const logo = LOGOS[variant];
+export function createTitleDots() {
+  const logo = LOGOS.stack;
   const [vx, vy, vw] = logo.viewBox.split(' ').map(Number);
   const solids = [...logo.mask.matchAll(/<polygon[^>]*points="([^"]+)"/g)].map((m) =>
     m[1].trim().split(/\s+/).map((pair) => pair.split(',').map(Number)),
@@ -22,7 +22,6 @@ export function createTitleDots(variant = 'stack') {
   const rows = [...new Set(found.map((m) => +m[2]))].sort((a, b) => a - b);
   let cell = Infinity;
   for (let i = 1; i < rows.length; i++) if (rows[i] - rows[i - 1] > 0.5) cell = Math.min(cell, rows[i] - rows[i - 1]);
-  if (!Number.isFinite(cell)) cell = 8;
 
   const solidPath = new Path2D();
   for (const poly of solids) {

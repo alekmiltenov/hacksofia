@@ -106,9 +106,9 @@ export default function ExecuteRail({ armed, booting, onSlideComplete }) {
     return () => ro.disconnect();
   }, []);
 
-  // when the form becomes unfilled again (or after a reset), the knob slides home
+  // when the form becomes unfilled again, or a send failed (the rail is armed again then), the knob slides home
   useEffect(() => {
-    if (!armed && !booting && sim.current.x > 0) { sim.current.target = 0; run(); }
+    if (!booting && sim.current.x > 0) { sim.current.target = 0; run(); }
   }, [armed, booting]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onPointerDown = (e) => {
