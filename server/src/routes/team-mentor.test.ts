@@ -1,14 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { betterAuth } from 'better-auth';
-import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { app } from '../app.js';
-import { auth, authOrigin } from '../lib/auth.js';
+import { authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { hasError } from '../../test/has-error.js';
+import { loginCookie } from '../../test/login.js';
 
-const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const teamId = randomUUID();
 const otherTeamId = randomUUID();
 const leaderId = `${teamId}-leader`;
@@ -32,6 +30,7 @@ const mentor = {
   contact: 'Discord: @mentor',
   photoUrl: 'https://example.com/mentor.jpg',
 };
+const secondMentor = { ...mentor, id: randomUUID(), name: 'Second mentor' };
 const path = `/api/teams/${teamId}/mentor`;
 let leaderCookie: string;
 
@@ -62,7 +61,7 @@ beforeEach(async () => {
     db.mentor.create({ data: { ...mentor, bioBg: 'Bio' } }),
     db.settings.create({ data: { mentorSelectionOpensAt: new Date(0) } }),
   ]);
-  leaderCookie = await login(leaderId);
+  leaderCookie = await loginCookie(leaderId);
 });
 
 afterEach(async () => {
@@ -70,7 +69,9 @@ afterEach(async () => {
   await db.$transaction([
     db.team.deleteMany({ where: { id: { in: [teamId, otherTeamId] } } }),
     db.user.deleteMany({ where: { id: { in: userIds } } }),
-    db.mentor.deleteMany({ where: { id: mentor.id } }),
+    db.mentor.deleteMany({
+      where: { id: { in: [mentor.id, secondMentor.id] } },
+    }),
     db.track.deleteMany({ where: { id: teamId } }),
     db.settings.deleteMany({ where: { id: 1 } }),
   ]);
@@ -109,7 +110,7 @@ it('publishes the selected mentor, preserves the track and project, and uses one
   await pick(leaderCookie)
     .expect(409)
     .expect(hasError('mentor_already_chosen'));
-  await pick(await login(otherLeaderId), otherTeamId)
+  await pick(await loginCookie(otherLeaderId), otherTeamId)
     .expect(409)
     .expect(hasError('mentor_full'));
 });
@@ -126,10 +127,10 @@ it('requires a valid session, the site origin, and the team leader', async () =>
     .send({ mentorId: mentor.id })
     .expect(403)
     .expect(hasError('forbidden'));
-  await pick(await login(memberId))
+  await pick(await loginCookie(memberId))
     .expect(403)
     .expect(hasError('forbidden'));
-  await pick(await login(otherLeaderId))
+  await pick(await loginCookie(otherLeaderId))
     .expect(403)
     .expect(hasError('forbidden'));
 });
@@ -185,7 +186,7 @@ it('returns not found for an unknown team or an unknown or hidden mentor', async
 });
 
 it('lets exactly one leader take the last spot when both are waiting for it', async () => {
-  const otherCookie = await login(otherLeaderId);
+  const otherCookie = await loginCookie(otherLeaderId);
   let responses: Promise<request.Response[]> | undefined;
   try {
     await db.$transaction(async (tx) => {
@@ -214,6 +215,41 @@ it('lets exactly one leader take the last spot when both are waiting for it', as
   expect(await db.team.count({ where: { mentorId: mentor.id } })).toBe(1);
 });
 
+it('lets only one of two picks by the same leader through when they arrive together', async () => {
+  await db.mentor.create({ data: secondMentor });
+  let responses: Promise<request.Response[]> | undefined;
+  try {
+    await db.$transaction(async (tx) => {
+      // Both picks pass the mentor locks, then wait for the team row.
+      await tx.$queryRaw`SELECT id FROM "Team" WHERE id = ${teamId} FOR UPDATE`;
+      responses = Promise.all([
+        pick(leaderCookie, teamId, mentor.id),
+        pick(leaderCookie, teamId, secondMentor.id),
+      ]);
+      await vi.waitFor(async () => {
+        const [{ waiting }] = await db.$queryRaw<{ waiting: number }[]>`
+          SELECT count(*)::int AS waiting FROM pg_stat_activity
+          WHERE datname = current_database()
+            AND query LIKE '%FROM "Team" WHERE id =%FOR UPDATE%'
+            AND cardinality(pg_blocking_pids(pid)) > 0`;
+        expect(waiting).toBe(2);
+      });
+    });
+  } finally {
+    await responses;
+  }
+  const results = await responses;
+  expect(results?.map(({ status }) => status).sort()).toEqual([200, 409]);
+  expect(results?.find(({ status }) => status === 409)?.body).toMatchObject({
+    error: 'mentor_already_chosen',
+  });
+  const winner = results?.find(({ status }) => status === 200);
+  const team = await db.team.findUniqueOrThrow({ where: { id: teamId } });
+  expect(winner?.body).toMatchObject({
+    team: { mentor: { id: team.mentorId } },
+  });
+});
+
 function pick(
   cookie: string,
   id: string = teamId,
@@ -224,12 +260,4 @@ function pick(
 
 function post(cookie: string, url = path) {
   return request(app).post(url).set('Cookie', cookie).set('Origin', authOrigin);
-}
-
-async function login(userId: string) {
-  const { test } = await testAuth.$context;
-  const {
-    cookies: [session],
-  } = await test.login({ userId });
-  return `${session.name}=${session.value}`;
 }

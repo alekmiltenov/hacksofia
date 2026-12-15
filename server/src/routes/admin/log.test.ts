@@ -1,15 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { betterAuth } from 'better-auth';
-import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
 import { afterEach, it } from 'vitest';
 import { app } from '../../app.js';
 import { Prisma } from '../../generated/prisma/client.js';
-import { auth, authOrigin } from '../../lib/auth.js';
+import { authOrigin } from '../../lib/auth.js';
 import { db } from '../../lib/db.js';
 import { hasError } from '../../../test/has-error.js';
+import { loginCookie } from '../../../test/login.js';
 
-const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const adminId = randomUUID();
 const otherAdminId = randomUUID();
 const adminName = 'Test Admin';
@@ -157,8 +155,5 @@ async function signIn(role: 'participant' | 'admin') {
       role,
     },
   });
-  const { test } = await testAuth.$context;
-  const { cookies } = await test.login({ userId: adminId });
-  const [cookie] = cookies;
-  return `${cookie.name}=${cookie.value}`;
+  return loginCookie(adminId);
 }

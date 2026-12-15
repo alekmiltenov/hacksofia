@@ -1,14 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { betterAuth } from 'better-auth';
-import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { app } from '../app.js';
-import { auth, authOrigin } from '../lib/auth.js';
+import { authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { hasError } from '../../test/has-error.js';
+import { loginCookie } from '../../test/login.js';
 
-const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const prefix = randomUUID();
 const profile = {
   name: 'Participant',
@@ -287,11 +285,7 @@ async function createUser(overrides: { role?: 'admin' } = {}) {
       ...overrides,
     },
   });
-  const { test } = await testAuth.$context;
-  const {
-    cookies: [session],
-  } = await test.login({ userId: id });
-  return { id, cookie: `${session.name}=${session.value}` };
+  return { id, cookie: await loginCookie(id) };
 }
 
 function patch(cookie: string, body: object, id: string = teamId) {
