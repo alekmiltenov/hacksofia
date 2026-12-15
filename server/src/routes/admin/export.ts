@@ -74,7 +74,7 @@ adminExport.get('/teams.csv', requireNoBody, async (req, res) => {
       leader: { select: { name: true, email: true } },
       members: {
         select: { name: true, email: true },
-        orderBy: { name: 'asc' },
+        orderBy: [{ name: 'asc' }, { email: 'asc' }],
       },
       track: { select: { nameBg: true } },
       mentor: { select: { name: true } },
