@@ -567,7 +567,7 @@ it('sends a new request when the table’s TRY AGAIN follows a failed load', asy
   vi.mocked(listTeams).mockRejectedValueOnce(conflict('unknown_error'));
   const view = userEvent.setup();
   render(<ToastProvider><AdminTeamsPage /></ToastProvider>);
-  const alert = (await screen.findByText('We couldn\'t load the list')).closest('[role="alert"]');
+  const alert = (await screen.findByText('We couldn’t load the list')).closest('[role="alert"]');
   expect(listTeams).toHaveBeenCalledTimes(1);
 
   await view.click(within(alert).getByRole('button', { name: 'TRY AGAIN' }));
