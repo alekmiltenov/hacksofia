@@ -6,6 +6,7 @@ import { ApiError } from '../api/client.js';
 import { deleteMe, getMe, signOut, updateMe } from '../api/hackathonApi.js';
 import { SessionProvider } from '../hooks/useSession.jsx';
 import i18n from '../i18n/i18n.js';
+import { rememberAfterSignIn, takeAfterSignIn } from '../utils/afterSignIn.js';
 import { ToastProvider } from '../ui/Toast.jsx';
 import AccountPage from './AccountPage.jsx';
 
@@ -85,6 +86,7 @@ beforeEach(async () => {
   eventContent.refreshSettings.mockReset();
   vi.mocked(getMe).mockReset().mockResolvedValue(signedIn(NEW_USER));
   vi.mocked(updateMe).mockReset();
+  localStorage.clear();
   vi.mocked(deleteMe).mockReset().mockResolvedValue(undefined);
   vi.mocked(signOut).mockReset().mockResolvedValue(undefined);
 });
@@ -240,6 +242,51 @@ it('saves trimmed values, clears emptied optional fields and refreshes the sessi
 
   await userEvent.click(screen.getByRole('tab', { name: 'Language' }));
   expect(screen.getByRole('radio', { name: 'English' })).toBeChecked();
+});
+
+describe('after the first save', () => {
+  async function completeProfile() {
+    vi.mocked(getMe).mockResolvedValueOnce(signedIn(NEW_USER)).mockResolvedValue(signedIn(COMPLETE_USER));
+    vi.mocked(updateMe).mockResolvedValue(signedIn(COMPLETE_USER));
+    renderPage();
+    await saveButton();
+    await userEvent.type(field('Name'), 'Ana Petrova');
+    await userEvent.type(field('School or university'), 'SMG');
+    await userEvent.selectOptions(field('Grade or year'), 'Grade 11');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Frontend' }));
+    await userEvent.type(field('Phone'), '+359888123456');
+    await userEvent.click(screen.getByRole('radio', { name: 'M' }));
+    await userEvent.click(termsBox());
+    await userEvent.click(await saveButton());
+  }
+
+  it('goes back to the page that was remembered, which is then forgotten', async () => {
+    rememberAfterSignIn('/join/tok-1');
+    await completeProfile();
+
+    expect(await screen.findByText('landed on /join/tok-1')).toBeInTheDocument();
+    expect(takeAfterSignIn()).toBeNull();
+  });
+
+  it('stays on the account page when no page was remembered', async () => {
+    await completeProfile();
+
+    expect(await screen.findByText('Profile saved.')).toBeInTheDocument();
+    expect(screen.queryByText(/landed on/)).not.toBeInTheDocument();
+  });
+
+  it('leaves the remembered page alone when a complete profile is saved again', async () => {
+    rememberAfterSignIn('/join/tok-1');
+    vi.mocked(getMe).mockResolvedValue(signedIn(COMPLETE_USER));
+    vi.mocked(updateMe).mockResolvedValue(signedIn(COMPLETE_USER));
+    renderPage();
+    await saveButton();
+    await userEvent.type(field('About you'), 'Hi');
+    await userEvent.click(await saveButton());
+
+    expect(await screen.findByText('Profile saved.')).toBeInTheDocument();
+    expect(takeAfterSignIn()).toBe('/join/tok-1');
+  });
 });
 
 it('stores Bulgarian when the first save happens on the Bulgarian site', async () => {

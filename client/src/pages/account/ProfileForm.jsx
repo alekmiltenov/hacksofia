@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import { updateMe } from '../../api/hackathonApi.js';
 import { useEventContent } from '../../hooks/useEventContent.jsx';
 import { useSession } from '../../hooks/useSession.jsx';
 import { errorMessage, formatDate, skillName } from '../../i18n/format.js';
+import { takeAfterSignIn } from '../../utils/afterSignIn.js';
 import { keepTyped } from '../../utils/keepTyped.js';
 import Alert from '../../ui/Alert.jsx';
 import Badge from '../../ui/Badge.jsx';
@@ -31,6 +33,7 @@ const fieldId = (field) => `account-${field}`;
 // Every profile field from AGENTS.md §6. `form` lives in the page, so a draft survives switching tabs.
 export default function ProfileForm({ user, form, onChange }) {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
   const { refresh } = useSession();
   const { termsVersion, refreshSettings } = useEventContent();
   const showToast = useToast();
@@ -111,6 +114,10 @@ export default function ProfileForm({ user, form, onChange }) {
       await refresh();
       onChange((current) => keepTyped(current, submitted, toOwnForm(saved.user))); // the server's trimmed values, but not over text typed meanwhile
       showToast(t('account.profile.saved'), { tone: 'success' });
+      // The first complete profile brings someone who came for an invite link back to it, to press Join.
+      // An unsaved avatar drawing isn't lost by leaving: it's kept as a draft (useAvatarDraft).
+      const returnPath = user.isProfileComplete ? null : takeAfterSignIn();
+      if (returnPath) navigate(returnPath, { state: { askFirst: true } });
     } catch (caught) {
       hasNewErrors.current = true;
       const fields = toFieldErrors(caught);
