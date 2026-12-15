@@ -3,11 +3,12 @@ import { THEMES } from '../config.js';
 import { tintFavicon } from '../utils/favicon.js';
 import { isMono, isValidTheme, themeCssVars } from '../utils/theme.js';
 
-// The visitor's colour theme. Remembered in localStorage and applied as CSS variables on <html>
+// The visitor's colour theme, or the default. Remembered in localStorage and applied as CSS variables on <html>
 // (see themeCssVars), so stylesheets just use var(--accent), var(--accent-fill), ...
 // and only the hero banner and the picker need this hook directly.
 
-const STORAGE_KEY = 'hacksofia-theme';
+// Not 'hacksofia-theme': there an older version also saved its yellow default for visitors who never picked a theme
+const STORAGE_KEY = 'hacksofia-colour-theme';
 const ThemeContext = createContext(null);
 
 export function ThemeProvider({ children }) {
@@ -26,7 +27,9 @@ export function ThemeProvider({ children }) {
       /* icon fetch failed: the black-and-white default stays */
     });
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(theme));
+      // The default isn’t saved, so visitors who never picked a theme get the new one when it changes
+      if (theme === THEMES[0]) localStorage.removeItem(STORAGE_KEY);
+      else localStorage.setItem(STORAGE_KEY, JSON.stringify(theme));
     } catch {
       /* storage blocked: fine, the theme just won't be remembered */
     }
