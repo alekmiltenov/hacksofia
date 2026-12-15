@@ -22,7 +22,7 @@ describe('Table', () => {
   it('has a caption, column headers and cells, using render where given', () => {
     render(<Table caption="Teams" columns={COLUMNS} rows={TEAMS} />);
     expect(screen.getByRole('table', { name: 'Teams' })).toBeInTheDocument();
-    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Name↕', 'Members↕', 'Track']);
+    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Name↕\uFE0E', 'Members↕\uFE0E', 'Track']);
     expect(screen.getAllByRole('cell', { name: 'AI' })).toHaveLength(1);
   });
 
