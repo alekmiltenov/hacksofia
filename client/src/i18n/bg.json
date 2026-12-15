@@ -770,8 +770,7 @@
       "before": "Преди",
       "after": "След",
       "noChanges": "Няма променени полета.",
-      "position": "позиция {{order}}",
-      "replacedCommit": "{{name}}: беше {{sha}}",
+      "order": "ред {{order}}",
       "targets": {
         "judge": "Член на журито",
         "leaderboard": "Класиране",
@@ -886,9 +885,7 @@
       "snapshotWithoutRepo_one": "{{count}} отбор без хранилище",
       "snapshotWithoutRepo_other": "{{count}} отбора без хранилище",
       "snapshotFailed_one": "{{count}} отбор без записан комит",
-      "snapshotFailed_other": "{{count}} отбора без записан комит",
-      "snapshotReplaced_one": "Заменен е по-ранният комит на {{count}} отбор (виж дневника)",
-      "snapshotReplaced_other": "Заменени са по-ранните комити на {{count}} отбора (виж дневника)"
+      "snapshotFailed_other": "{{count}} отбора без записан комит"
     },
     "settings": {
       "title": "Настройки",

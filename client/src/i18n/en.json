@@ -770,8 +770,7 @@
       "before": "Before",
       "after": "After",
       "noChanges": "No fields were changed.",
-      "position": "position {{order}}",
-      "replacedCommit": "{{name}}: was {{sha}}",
+      "order": "order {{order}}",
       "targets": {
         "judge": "Judge",
         "leaderboard": "Leaderboard",
@@ -886,9 +885,7 @@
       "snapshotWithoutRepo_one": "{{count}} team without a repo",
       "snapshotWithoutRepo_other": "{{count}} teams without a repo",
       "snapshotFailed_one": "{{count}} team not recorded",
-      "snapshotFailed_other": "{{count}} teams not recorded",
-      "snapshotReplaced_one": "{{count}} team’s earlier commit replaced (see the log)",
-      "snapshotReplaced_other": "{{count}} teams’ earlier commits replaced (see the log)"
+      "snapshotFailed_other": "{{count}} teams not recorded"
     },
     "settings": {
       "title": "Settings",

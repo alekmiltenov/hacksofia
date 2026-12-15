@@ -16,6 +16,7 @@ import {
 import { app } from '../../app.js';
 import { authOrigin } from '../../lib/auth.js';
 import { db } from '../../lib/db.js';
+import { deleteAccount } from '../../services/delete-account.js';
 import { recordSnapshots } from '../../services/repo-snapshot.js';
 
 const participantId = `${prefix}-participant`;
@@ -57,6 +58,10 @@ function runSnapshot() {
 async function getProject(teamId: string) {
   const response = await request(app).get(`/api/teams/${teamId}`).expect(200);
   return (response.body as TeamBody).team.project;
+}
+
+function findReplacedCommits() {
+  return db.adminLog.findMany({ where: { adminId, action: 'team.update' } });
 }
 
 it('rejects visitors and participants', async () => {
@@ -119,7 +124,6 @@ it('records each team and reports the ones that failed', async () => {
       name: `Team ${repo}`,
       reason,
     })),
-    replaced: [],
   };
   await runSnapshot().expect(200, { snapshot });
   // GitHub includes a commit made exactly at `until`.
@@ -152,32 +156,66 @@ it('records each team and reports the ones that failed', async () => {
   ]);
 });
 
-it('lists the commits a run replaced, not a first or an unchanged one', async () => {
+it('logs the commit a run replaced, not a first or an unchanged one', async () => {
   await setDeadline(deadline);
-  await createTeam('ok', oldSha);
+  const teamId = await createTeam('ok', oldSha);
+  const earlierRepo = 'https://github.com/owner/earlier';
+  await db.team.update({
+    where: { id: teamId },
+    data: { snapshotRepoUrl: earlierRepo },
+  });
   await createTeam('also-ok', sha);
-  await createTeam('first');
-  github.mockImplementation(() => Promise.resolve(Response.json([{ sha }])));
+  await createTeam('ok.git');
 
-  const response = await runSnapshot().expect(200);
-  expect(response.body).toMatchObject({
-    snapshot: {
-      recorded: 3,
-      replaced: [{ teamId: `${prefix}-ok`, name: 'Team ok', sha: oldSha }],
+  await recordSnapshots(deadline, adminId);
+  await recordSnapshots(deadline, adminId);
+
+  expect(await findReplacedCommits()).toMatchObject([
+    {
+      targetId: teamId,
+      before: {
+        memberIds: [teamId],
+        project: { repoUrl: earlierRepo, snapshotSha: oldSha },
+      },
+      after: {
+        memberIds: [teamId],
+        project: { repoUrl: 'https://github.com/owner/ok', snapshotSha: sha },
+      },
     },
-  });
-  const [entry] = await db.adminLog.findMany({ where: { adminId } });
-  expect(entry.after).toMatchObject({
-    replaced: [{ teamId: `${prefix}-ok`, name: 'Team ok', sha: oldSha }],
-  });
+  ]);
+});
 
-  // The same commit again replaces nothing.
-  await runSnapshot().expect(200);
-  const entries = await db.adminLog.findMany({
-    where: { adminId },
-    orderBy: { createdAt: 'desc' },
-  });
-  expect(entries[0].after).toMatchObject({ replaced: [] });
+it('logs the commit that another run saved meanwhile', async () => {
+  await setDeadline(deadline);
+  await createTeam('slow');
+  const slowRun = recordSnapshots(deadline, adminId);
+  await vi.waitFor(() => expect(slowAnswers).toHaveLength(1));
+  const fastRun = recordSnapshots(deadline, adminId);
+  await vi.waitFor(() => expect(slowAnswers).toHaveLength(2));
+  slowAnswers[1](Response.json([{ sha: oldSha }]));
+  await fastRun;
+  slowAnswers[0](Response.json([{ sha }]));
+  await slowRun;
+
+  expect(await findReplacedCommits()).toMatchObject([
+    {
+      before: { project: { snapshotSha: oldSha } },
+      after: { project: { snapshotSha: sha } },
+    },
+  ]);
+});
+
+it('clears a replaced commit from the log with the account of the only member', async () => {
+  await setDeadline(deadline);
+  const userId = await createTeam('ok', oldSha);
+  await recordSnapshots(deadline, adminId);
+
+  await deleteAccount({ userId, adminId });
+
+  const project = { repoUrl: '[deleted]', snapshotSha: '[deleted]' };
+  expect(await findReplacedCommits()).toMatchObject([
+    { before: { project }, after: { project } },
+  ]);
 });
 
 it('asks for commits before a deadline with milliseconds', async () => {

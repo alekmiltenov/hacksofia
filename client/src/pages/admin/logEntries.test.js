@@ -44,7 +44,7 @@ it('writes values as text: names for known ids, Sofia time for dates, a dash for
   const result = { id: 'r1', place: 1, awardBg: 'Първо място', awardEn: null };
   expect(formatValue([result], names)).toBe('1 · Първо място');
   expect(formatValue([{ id: 'r2', place: null, awardBg: null, awardEn: null }], names)).toBe('—');
-  expect(formatValue([{ ...result, order: 2 }], names)).toBe('1 · Първо място · position 2');
+  expect(formatValue([{ ...result, order: 2 }], names)).toBe('1 · Първо място · order 2');
   expect(formatValue('', names)).toBe('""');
   expect(formatValue(null, names)).toBe('—');
   expect(formatValue(false, names)).toBe('false');
