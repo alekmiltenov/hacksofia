@@ -46,6 +46,14 @@ it('writes values as text: names for known ids, Sofia time for dates, a dash for
   expect(formatValue('2027-02-01T22:30:00.000Z', names)).toBe('2 Feb 2027, 00:30');
 });
 
+it('shows a leaderboard move as the teams in their old and new order', () => {
+  const names = namesById([], [{ id: 'u1', name: 'Ana', teamId: 'tm1', teamName: 'Rakia' }, { id: 'u2', name: 'Bo', teamId: 'tm2', teamName: 'Byte' }]);
+  const [row] = diffFields({ teamIds: ['tm1', 'tm2'] }, { teamIds: ['tm2', 'tm1'] });
+
+  expect(row.isChanged).toBe(true);
+  expect([row.before, row.after].map((ids) => formatValue(ids, names))).toEqual(['Rakia, Byte', 'Byte, Rakia']);
+});
+
 it('names targets from the accounts, then from the newest snapshot, and falls back to the id', () => {
   const entries = [
     { targetType: 'track', targetId: 't1', before: { nameBg: 'Ново' }, after: null },
@@ -58,6 +66,7 @@ it('names targets from the accounts, then from the newest snapshot, and falls ba
   expect(targetLabel({ targetType: 'team', targetId: 'tm1' }, names)).toBe('Team · Rakia');
   expect(targetLabel({ targetType: 'user', targetId: 'u2' }, names)).toBe('Account · u2');
   expect(targetLabel({ targetType: 'settings', targetId: '1' }, names)).toBe('Settings');
+  expect(targetLabel({ targetType: 'leaderboard', targetId: 'results' }, names)).toBe('Leaderboard');
 });
 
 // What the server leaves of the entries about a deleted account (server/API.md)
