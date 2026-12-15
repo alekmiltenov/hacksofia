@@ -26,10 +26,9 @@ export default function SignInConfirmPage() {
   const navigate = useNavigate();
   const session = useSession();
   const token = useSearchParams()[0].get('token') ?? '';
-  const [attempt, setAttempt] = useState(0);
   const link = useApi(
     () => (token ? getSignInLinkEmail(token) : Promise.reject({ code: 'invalid_sign_in_link' })),
-    [token, attempt],
+    [token],
   );
   const [isConfirming, setConfirming] = useState(false);
   const [confirmError, setConfirmError] = useState(null);
@@ -70,7 +69,7 @@ export default function SignInConfirmPage() {
   if (link.error) {
     return (
       <section className="container section sign-in-confirm">
-        <ErrorState title={t('signInConfirm.loadFailed')} onRetry={() => setAttempt((n) => n + 1)} retryLabel={t('common.retry')}>
+        <ErrorState title={t('signInConfirm.loadFailed')} onRetry={link.reload} retryLabel={t('common.retry')}>
           {errorMessage(link.error.code)}
         </ErrorState>
       </section>

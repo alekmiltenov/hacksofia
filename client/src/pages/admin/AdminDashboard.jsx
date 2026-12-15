@@ -17,14 +17,13 @@ const COUNT_KEYS = ['users', 'completeProfiles', 'teams', 'teamless', 'incomplet
 
 export default function AdminDashboard() {
   const { t } = useTranslation();
-  const [attempt, setAttempt] = useState(0);
-  const { data: counts, error, loading } = useApi(loadCounts, [attempt]);
+  const { data: counts, error, loading, reload } = useApi(loadCounts, []);
 
   return (
     <>
       <PageHeader eyebrow={t('admin.eyebrow')} title={t('admin.dashboard.title')} description={t('admin.dashboard.description')} />
       {error ? (
-        <ErrorState title={t('admin.dashboard.loadFailed')} retryLabel={t('common.retry')} onRetry={() => setAttempt(attempt + 1)}>
+        <ErrorState title={t('admin.dashboard.loadFailed')} retryLabel={t('common.retry')} onRetry={reload}>
           {errorMessage(error.code)}
         </ErrorState>
       ) : (

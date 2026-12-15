@@ -16,8 +16,7 @@ export default function ResultsPublishing() {
   const { t } = useTranslation();
   const showToast = useToast();
   const { refreshSettings } = useEventContent();
-  const [attempt, setAttempt] = useState(0);
-  const { data: settings, error } = useApi(getAdminSettings, [attempt]);
+  const { data: settings, error, reload } = useApi(getAdminSettings, []);
   const [savedState, setSavedState] = useState(null); // what the last publish or unpublish returned
   const [isConfirming, setIsConfirming] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -41,7 +40,7 @@ export default function ResultsPublishing() {
   return (
     <Section title={t('admin.results.publishing')} className="admin__publishing">
       {error && (
-        <ErrorState title={t('admin.results.statusFailed')} retryLabel={t('common.retry')} onRetry={() => setAttempt(attempt + 1)}>
+        <ErrorState title={t('admin.results.statusFailed')} retryLabel={t('common.retry')} onRetry={reload}>
           {errorMessage(error.code)}
         </ErrorState>
       )}
