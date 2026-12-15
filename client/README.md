@@ -101,8 +101,10 @@ itself; the screens only follow it.
 - **Settings:** `AdminSettingsPage.jsx` loads them; `SettingsForm.jsx` saves only what changed (`settingsForm.js`) and asks
   before revealing the theme or publishing the leaderboard. Dates are typed in Sofia time and sent with its offset
   (`sofiaTime.js`).
-- **Participants:** `AdminParticipantsPage.jsx`, every account with its private details, on `AdminResource` with extra
-  filters (`ParticipantFilters.jsx`) and no "new" button (accounts come from signing in). The edit form
+- **Participants:** `AdminParticipantsPage.jsx`, everyone who signed up except the admins, with their private details, on
+  `AdminResource` with extra filters (`ParticipantFilters.jsx`) and no "new" button (accounts come from signing in).
+  `listParticipants` (`adminApi.js`) is `listUsers` without the admins: the dashboard's counts, this page and the choices on the
+  Teams page all use it, so an admin is never counted, listed, or offered as a new team's leader or someone to add. The edit form
   (`ParticipantFields.jsx`, `participant.js`) uses the account page's profile rules and words (`pages/account/profile.js`),
   sends only the changed fields, warns before an email change, and lets admins remove a drawing. The list stays in the
   page's state: private details are never written to `localStorage` or anywhere else in the browser.
@@ -116,7 +118,7 @@ itself; the screens only follow it.
   link there only once published; publishing or unpublishing reads the public settings again, so they follow at once.
 - **Log:** `AdminLogPage.jsx`, every admin change with its before/after (`logEntries.js` reads the entries), for the
   master admin only. It can hold private data, so it is never stored in the browser.
-- **Admins:** `AdminAdminsPage.jsx` (admins and grant candidates both come from `listUsers`, by role), for the master admin only (`isMasterOnly` in `SECTIONS` hides it from others).
+- **Admins:** `AdminAdminsPage.jsx` (admins and grant candidates both come from `listUsers`, which keeps the admins, by role), for the master admin only (`isMasterOnly` in `SECTIONS` hides it from others).
 
 ### Add a list section
 

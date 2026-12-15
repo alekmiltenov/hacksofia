@@ -6,8 +6,8 @@ import {
   createTeam,
   deleteTeam,
   getIncompleteTeams,
+  listParticipants,
   listTeams,
-  listUsers,
   mentorsApi,
   removeTeamMember,
   tracksApi,
@@ -18,8 +18,8 @@ import { ToastProvider } from '../../ui/Toast.jsx';
 import AdminTeamsPage from './AdminTeamsPage.jsx';
 
 vi.mock('../../api/adminApi.js', () => ({
+  listParticipants: vi.fn(),
   listTeams: vi.fn(),
-  listUsers: vi.fn(),
   tracksApi: { list: vi.fn() },
   mentorsApi: { list: vi.fn() },
   getIncompleteTeams: vi.fn(),
@@ -92,7 +92,7 @@ beforeAll(() => i18n.changeLanguage('en'));
 
 beforeEach(() => {
   vi.mocked(listTeams).mockReset().mockResolvedValue(TEAMS);
-  vi.mocked(listUsers).mockReset().mockResolvedValue(USERS);
+  vi.mocked(listParticipants).mockReset().mockResolvedValue(USERS);
   vi.mocked(tracksApi.list).mockReset().mockResolvedValue([{ id: 'health', nameBg: 'Здраве', nameEn: 'Health' }]);
   vi.mocked(mentorsApi.list).mockReset().mockResolvedValue(MENTORS);
   vi.mocked(getIncompleteTeams).mockReset().mockResolvedValue(INCOMPLETE);
@@ -139,7 +139,7 @@ it('opens the members of a new team clicked before the other lists have it', asy
   const view = await renderPage();
   let finishLoading;
   vi.mocked(listTeams).mockResolvedValue([...TEAMS, { ...TEAMS[2], id: 'newbies', name: 'Newbies' }]);
-  vi.mocked(listUsers).mockReturnValue(new Promise((resolve) => (finishLoading = resolve)));
+  vi.mocked(listParticipants).mockReturnValue(new Promise((resolve) => (finishLoading = resolve)));
 
   await view.click(screen.getByRole('button', { name: 'NEW TEAM' }));
   const dialog = screen.getByRole('dialog', { name: 'New team' });
@@ -170,7 +170,7 @@ it('edits a team, sending only what changed, with hidden mentors on offer', asyn
 });
 
 it('waits for the track and mentor lists instead of saying the team has none, and saves without clearing them', async () => {
-  vi.mocked(listUsers).mockRejectedValue(conflict('unknown_error'));
+  vi.mocked(listParticipants).mockRejectedValue(conflict('unknown_error'));
   const view = userEvent.setup();
   render(<ToastProvider><AdminTeamsPage /></ToastProvider>);
   await screen.findByRole('cell', { name: 'Rakia' });
@@ -186,7 +186,7 @@ it('waits for the track and mentor lists instead of saying the team has none, an
 
   await view.click(within(rowOf('Rakia')).getByRole('button', { name: /^EDIT/ }));
   const again = screen.getByRole('dialog', { name: 'Edit team' });
-  vi.mocked(listUsers).mockReturnValue(new Promise(() => {})); // the retry is still loading
+  vi.mocked(listParticipants).mockReturnValue(new Promise(() => {})); // the retry is still loading
   await view.click(within(again).getByRole('button', { name: 'TRY AGAIN' }));
   expect(within(again).getByRole('button', { name: 'TRY AGAIN' })).toHaveAttribute('aria-busy', 'true');
   expect(within(again).queryByRole('combobox', { name: 'Mentor' })).not.toBeInTheDocument();
@@ -310,7 +310,7 @@ it('closes the members dialog and reloads when the team was deleted meanwhile, f
   expect(screen.getByText('No team has gaps')).toBeInTheDocument();
 
   // A later failed reload doesn't bring the deleted team's dialog back
-  vi.mocked(listUsers).mockRejectedValueOnce(conflict('unknown_error'));
+  vi.mocked(listParticipants).mockRejectedValueOnce(conflict('unknown_error'));
   await view.selectOptions(within(screen.getByRole('region', { name: 'Matching' })).getByRole('combobox', { name: 'Put in a team' }), 'rakia');
   await view.click(within(screen.getByRole('region', { name: 'Matching' })).getByRole('button', { name: 'ADD' }));
   await screen.findByText('We couldn’t load the people, tracks and mentors');
@@ -326,7 +326,7 @@ it.each([
   await view.click(within(rowOf('Rakia')).getByRole('button', { name: 'MEMBERS' }));
   const dialog = screen.getByRole('dialog', { name: 'Members of Rakia' });
   vi.mocked(listTeams).mockResolvedValue([withoutBoris, TEAMS[1], TEAMS[2]]);
-  vi.mocked(listUsers).mockResolvedValue(USERS.filter((other) => other.id !== 'boris' && other.id !== 'tina'));
+  vi.mocked(listParticipants).mockResolvedValue(USERS.filter((other) => other.id !== 'boris' && other.id !== 'tina'));
 
   if (call === addTeamMember) {
     await view.selectOptions(within(dialog).getByRole('combobox', { name: /Add a person/ }), id);
@@ -494,7 +494,7 @@ it.each([
   ['EDIT', () => within(rowOf('Rakia')).getByRole('button', { name: /^EDIT/ }), 'Edit team', 'Track'],
   ['NEW TEAM', () => screen.getByRole('button', { name: 'NEW TEAM' }), 'New team', /Leader/],
 ])('keeps focus inside the %s form through TRY AGAIN, so Esc still closes it', async (label, opener, title, firstList) => {
-  vi.mocked(listUsers).mockRejectedValueOnce(conflict('unknown_error'));
+  vi.mocked(listParticipants).mockRejectedValueOnce(conflict('unknown_error'));
   const view = userEvent.setup();
   render(<ToastProvider><AdminTeamsPage /></ToastProvider>);
   await screen.findByRole('cell', { name: 'Rakia' });
@@ -502,7 +502,7 @@ it.each([
   await view.click(opener());
   const dialog = screen.getByRole('dialog', { name: title });
   let finishLoading;
-  vi.mocked(listUsers).mockReturnValue(new Promise((resolve) => (finishLoading = resolve)));
+  vi.mocked(listParticipants).mockReturnValue(new Promise((resolve) => (finishLoading = resolve)));
 
   const retry = within(dialog).getByRole('button', { name: 'TRY AGAIN' });
   await view.click(retry);
@@ -516,14 +516,14 @@ it.each([
 });
 
 it('announces a TRY AGAIN that fails the same way again, keeping focus on the button', async () => {
-  vi.mocked(listUsers).mockRejectedValue(conflict('unknown_error'));
+  vi.mocked(listParticipants).mockRejectedValue(conflict('unknown_error'));
   const view = userEvent.setup();
   render(<ToastProvider><AdminTeamsPage /></ToastProvider>);
   const alert = (await screen.findByText('We couldn’t load the people, tracks and mentors')).closest('[role="alert"]');
   const reason = alert.querySelector('.ui-state__text');
   const retry = within(alert).getByRole('button', { name: 'TRY AGAIN' });
   let fail;
-  vi.mocked(listUsers).mockReturnValue(new Promise((resolve, reject) => (fail = reject)));
+  vi.mocked(listParticipants).mockReturnValue(new Promise((resolve, reject) => (fail = reject)));
 
   await view.click(retry);
   expect(alert.querySelector('.ui-state__text')).toBeNull();
@@ -539,7 +539,7 @@ it('announces a TRY AGAIN that fails the same way again, keeping focus on the bu
 async function removeBorisAndFailTheReload(view) {
   await view.click(within(rowOf('Rakia')).getByRole('button', { name: 'MEMBERS' }));
   const dialog = screen.getByRole('dialog', { name: 'Members of Rakia' });
-  vi.mocked(listUsers).mockRejectedValueOnce(conflict('unknown_error'));
+  vi.mocked(listParticipants).mockRejectedValueOnce(conflict('unknown_error'));
   await view.click(within(within(dialog).getAllByRole('listitem')[1]).getByRole('button', { name: 'REMOVE' }));
   await view.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'REMOVE' }));
   await within(dialog).findByRole('alert');
@@ -577,7 +577,7 @@ it('drops a question asked on the old lists when the reload fails, rather than a
   await view.click(within(rowOf('Rakia')).getByRole('button', { name: 'MEMBERS' }));
   const dialog = screen.getByRole('dialog', { name: 'Members of Rakia' });
   let failLoading;
-  vi.mocked(listUsers).mockReturnValueOnce(new Promise((resolve, reject) => (failLoading = reject)));
+  vi.mocked(listParticipants).mockReturnValueOnce(new Promise((resolve, reject) => (failLoading = reject)));
   await view.click(within(within(dialog).getAllByRole('listitem')[1]).getByRole('button', { name: 'REMOVE' }));
   await view.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'REMOVE' }));
   // While that reload is still going, the admin starts a move that would delete “Solo”
@@ -616,7 +616,7 @@ it('drops a question that arrives after a reload that failed, instead of opening
   const dialog = screen.getByRole('dialog', { name: 'Members of Rakia' });
   let failLoading;
   let refuse;
-  vi.mocked(listUsers).mockReturnValueOnce(new Promise((resolve, reject) => (failLoading = reject)));
+  vi.mocked(listParticipants).mockReturnValueOnce(new Promise((resolve, reject) => (failLoading = reject)));
   await view.click(within(within(dialog).getAllByRole('listitem')[1]).getByRole('button', { name: 'REMOVE' }));
   await view.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'REMOVE' }));
   vi.mocked(addTeamMember).mockReturnValueOnce(new Promise((resolve, reject) => (refuse = reject)));

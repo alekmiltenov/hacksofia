@@ -9,7 +9,7 @@ export const adminExport = Router();
 
 adminExport.get('/participants.csv', requireNoBody, async (req, res) => {
   noInput.parse(req.query);
-  const users = await db.user.findMany({
+  const everyone = await db.user.findMany({
     select: {
       name: true,
       email: true,
@@ -29,6 +29,8 @@ adminExport.get('/participants.csv', requireNoBody, async (req, res) => {
     },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
   });
+  // The master admin's stored role is 'participant', so the role has to come from getRole
+  const users = everyone.filter((user) => getRole(user) === 'participant');
   const header = [
     'name',
     'email',
@@ -41,7 +43,6 @@ adminExport.get('/participants.csv', requireNoBody, async (req, res) => {
     'allergies',
     'phone',
     'locale',
-    'role',
     'team',
     'createdAt',
   ];
@@ -57,7 +58,6 @@ adminExport.get('/participants.csv', requireNoBody, async (req, res) => {
     user.allergies,
     user.phone,
     user.locale,
-    getRole(user),
     user.team?.name ?? null,
     user.createdAt.toISOString(),
   ]);

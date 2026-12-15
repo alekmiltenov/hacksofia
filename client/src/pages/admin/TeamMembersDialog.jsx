@@ -13,8 +13,8 @@ import { memberCount, showMemberError } from './memberChange.js';
 import MoveDeletesTeamDialog from './MoveDeletesTeamDialog.jsx';
 import { ChoicesPending, TeamChoices } from './TeamFields.jsx';
 
-// A team's members: remove one, or add anyone (a teamless user, or someone moved out of another team).
-// team is the public team; TeamChoices has all accounts from GET /api/admin/users. onChanged reloads both.
+// A team's members: remove one, or add any participant (a teamless one, or someone moved out of another team).
+// team is the public team; TeamChoices has the participants (no admins). onChanged reloads both.
 export default function TeamMembersDialog({ team, onChanged, onClose }) {
   const { t } = useTranslation();
   const showToast = useToast();

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { createTeam, deleteTeam, getIncompleteTeams, listTeams, listUsers, mentorsApi, tracksApi, updateTeam } from '../../api/adminApi.js';
+import { createTeam, deleteTeam, getIncompleteTeams, listParticipants, listTeams, mentorsApi, tracksApi, updateTeam } from '../../api/adminApi.js';
 import { useApi } from '../../hooks/useApi.js';
 import { localized, personErrorMessage, personName } from '../../i18n/format.js';
 import Badge from '../../ui/Badge.jsx';
@@ -96,7 +96,7 @@ function ProjectBadge({ team }) {
 
 // The table only waits for the teams, so a failed ancillary list doesn't hide it
 function startLoading() {
-  const request = { teams: listTeams(), rest: Promise.all([listUsers(), tracksApi.list(), mentorsApi.list(), getIncompleteTeams()]) };
+  const request = { teams: listTeams(), rest: Promise.all([listParticipants(), tracksApi.list(), mentorsApi.list(), getIncompleteTeams()]) };
   // The table and loadChoices pick these up in effects, after a failure may already have happened
   request.teams.catch(() => {});
   request.rest.catch(() => {});
