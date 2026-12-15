@@ -202,7 +202,7 @@ describe('PATCH /api/me', () => {
     [{ name: 'Ada\nLovelace' }, 'name', 'invalid'],
     [{ name: 'Ada\u2028Lovelace' }, 'name', 'invalid'],
     [{ name: 'Ada\u202Eevol' }, 'name', 'invalid'],
-    [{ name: '\u200B\u200B' }, 'name', 'invalid'],
+    [{ name: '\u200B\u200B' }, 'name', 'too_short'],
     [{ school: 'School\nTwo' }, 'school', 'invalid'],
     [{ school: 'School\ud800' }, 'school', 'invalid'],
     [{ bio: 'Bio\ud800' }, 'bio', 'invalid'],
