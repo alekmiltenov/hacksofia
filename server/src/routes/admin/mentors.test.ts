@@ -64,6 +64,7 @@ it('rejects invalid input and returns not found for missing mentors', async () =
   for (const body of [
     { name: mentorInput.name },
     { ...mentorInput, name: ' ' },
+    { ...mentorInput, name: 'M' },
     { ...mentorInput, maxTeams: 0 },
     { ...mentorInput, maxTeams: 1.5 },
     { ...mentorInput, photoUrl: 'http://example.com/photo.jpg' },
@@ -101,6 +102,33 @@ it('rejects invalid input and returns not found for missing mentors', async () =
     .expect(404)
     .expect(hasError('not_found'));
   expect(await db.adminLog.count({ where: { adminId: userId } })).toBe(0);
+});
+
+it.each([
+  ['name', 100],
+  ['company', 100],
+  ['expertiseBg', 200],
+  ['expertiseEn', 200],
+  ['bioBg', 1000],
+  ['bioEn', 1000],
+  ['contact', 200],
+])('limits the mentor %s to %i characters', async (field, limit) => {
+  const cookie = await signIn();
+  await write('post', cookie)
+    .send({ ...mentorInput, [field]: 'Ж'.repeat(limit + 1) })
+    .expect(400)
+    .expect(hasError('validation_failed'))
+    .expect(({ body }: { body: { fields: unknown } }) => {
+      expect(body.fields).toEqual({ [field]: 'too_long' });
+    });
+  expect(await db.mentor.count({ where: { name: mentorInput.name } })).toBe(0);
+});
+
+it('counts an emoji as one character when checking the limit', async () => {
+  const cookie = await signIn();
+  await write('post', cookie)
+    .send({ ...mentorInput, company: '🧩'.repeat(100) })
+    .expect(201);
 });
 
 it('manages hidden and visible mentors, counts assigned teams, and logs all writes', async () => {

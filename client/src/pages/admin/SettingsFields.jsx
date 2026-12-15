@@ -39,22 +39,22 @@ export default function SettingsFields({ values, errors, onChange }) {
       </Section>
       <Section title={t('admin.settings.place')}>
         <div className="admin-settings__grid">
-          <Field {...props('locationBg')} hint={t('admin.settings.hints.location')}>{input('locationBg')}</Field>
-          <Field {...props('locationEn')}>{input('locationEn')}</Field>
+          <Field {...props('locationBg')} hint={t('admin.settings.hints.location')}>{input('locationBg', { maxLength: 200 })}</Field>
+          <Field {...props('locationEn')}>{input('locationEn', { maxLength: 200 })}</Field>
           <Field {...props('discordUrl')} hint={t('admin.settings.hints.discordUrl')}>{input('discordUrl', { type: 'url' })}</Field>
         </div>
       </Section>
       <Section title={t('admin.settings.theme')}>
         <div className="admin-settings__grid">
-          <Field {...props('themeBg')}>{input('themeBg')}</Field>
-          <Field {...props('themeEn')}>{input('themeEn')}</Field>
+          <Field {...props('themeBg')}>{input('themeBg', { maxLength: 100 })}</Field>
+          <Field {...props('themeEn')}>{input('themeEn', { maxLength: 100 })}</Field>
         </div>
         {checkbox('themeRevealed')}
       </Section>
       <Section title={t('admin.settings.banner')}>
         <div className="admin-settings__grid">
-          <Field {...props('bannerBg')} hint={t('admin.settings.hints.banner')}>{input('bannerBg')}</Field>
-          <Field {...props('bannerEn')}>{input('bannerEn')}</Field>
+          <Field {...props('bannerBg')} hint={t('admin.settings.hints.banner')}>{input('bannerBg', { maxLength: 300 })}</Field>
+          <Field {...props('bannerEn')}>{input('bannerEn', { maxLength: 300 })}</Field>
         </div>
       </Section>
       <Section title={t('admin.settings.prize')}>

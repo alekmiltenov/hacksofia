@@ -152,6 +152,27 @@ it.each([
   expect(await db.adminLog.count()).toBe(0);
 });
 
+it.each([
+  ['locationBg', 200],
+  ['locationEn', 200],
+  ['themeBg', 100],
+  ['themeEn', 100],
+  ['bannerBg', 300],
+  ['bannerEn', 300],
+])('limits %s to %i characters', async (field, limit) => {
+  const { cookie } = await signIn();
+  await patchSettings(cookie, { [field]: 'Ж'.repeat(limit + 1) })
+    .expect(400)
+    .expect(hasError('validation_failed'))
+    .expect(({ body }: { body: { fields: unknown } }) => {
+      expect(body.fields).toEqual({ [field]: 'too_long' });
+    });
+  await expectUntouched();
+
+  // Emoji count as one character each, so this is exactly at the limit
+  await patchSettings(cookie, { [field]: '🧩'.repeat(limit) }).expect(200);
+});
+
 it('names invalid fields and rejects query parameters and malformed bodies', async () => {
   const { cookie } = await signIn();
   await patchSettings(cookie, { themeRevealed: 'yes', theme: 'x' })
