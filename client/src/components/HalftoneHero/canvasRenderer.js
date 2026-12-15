@@ -1,8 +1,9 @@
 // Draws the halftone dots on a plain 2D canvas, for browsers without working WebGL.
 // The frame it draws is described in halftoneGrid.js.
+import { DOT_GRID } from './dotGrid.js';
 import { CELL, COLS, MAX_RADIUS, PUSH_PX, ROWS, SWAY_PX, SWELL_ADD_PX, SWELL_GROWTH, SWELL_RADIUS } from './halftoneGrid.js';
 
-export function createCanvasRenderer(canvas, grid) {
+export function createCanvasRenderer(canvas) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
   let lastInk, lastWidth, lastDpr, fill;
@@ -25,7 +26,7 @@ export function createCanvasRenderer(canvas, grid) {
       ctx.fillStyle = fill;
       ctx.beginPath();
       const step = f.lite ? 2 : 1; // lite: every other row and column, with bigger dots
-      for (let row = 0; row < ROWS; row += step) traceRow(ctx, f, grid.values, row, step);
+      for (let row = 0; row < ROWS; row += step) traceRow(ctx, f, DOT_GRID.values, row, step);
       ctx.fill();
     },
   };

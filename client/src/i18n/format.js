@@ -46,7 +46,7 @@ export function personName(person) {
   return person.name || i18n.t('common.unnamed');
 }
 
-/** A skill key from the API. The example data's free-text skills and roles are shown as they are. */
+/** A skill key from the API. */
 export function skillName(skill) {
-  return skill && i18n.t(`skills.${skill}`, skill);
+  return skill && i18n.t(`skills.${skill}`);
 }

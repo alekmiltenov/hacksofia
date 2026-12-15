@@ -1,5 +1,4 @@
 // The admin area's backend calls (server/API.md, "Admin API"). Errors are ApiErrors from client.js, like the public calls.
-// The admin area only works with a backend: without one nobody is signed in, so it never opens.
 
 import { API_URL, request } from './client.js';
 
