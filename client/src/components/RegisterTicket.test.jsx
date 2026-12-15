@@ -179,6 +179,7 @@ it('tells someone who agreed to older rules that they have changed', async () =>
 
   expect(await screen.findByText(/^Signed in as ana@example\.com\. The event rules or the privacy policy have changed/)).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'FINISH YOUR PROFILE →' })).toHaveAttribute('href', '/account');
+  expect(screen.getByRole('link', { name: 'MY TEAM →' })).toHaveAttribute('href', '/teams/t1');
 });
 
 it('tells someone who has a team so, instead of offering to create or join one', async () => {

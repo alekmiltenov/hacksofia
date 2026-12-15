@@ -20,7 +20,7 @@ export default function BadgePage() {
   const { t } = useTranslation();
   const { personId } = useParams();
   const navigate = useNavigate();
-  const { data, error, loading } = useApi(async () => {
+  const { data, error, loading, reload } = useApi(async () => {
     const person = await getPerson(personId);
     // A public profile doesn't name its team, so find the team that lists this person.
     const team = person.lookingForTeam ? null : (await listTeams()).find((t) => t.members.some((m) => m.id === person.id)) ?? null;
@@ -31,7 +31,7 @@ export default function BadgePage() {
 
   if (loading) return <PageMessage>{t('badge.loading')}</PageMessage>;
   if (error?.status === 404) return <NotFoundPage />;
-  if (error) return <PageMessage title={t('badge.loadFailed')}>{errorMessage(error.code)}</PageMessage>;
+  if (error) return <PageMessage title={t('badge.loadFailed')} onRetry={reload}>{errorMessage(error.code)}</PageMessage>;
 
   const { person, team } = data;
   const name = personName(person);

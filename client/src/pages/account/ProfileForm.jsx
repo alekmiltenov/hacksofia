@@ -59,8 +59,9 @@ export default function ProfileForm({ user, form, onChange }) {
   // so it isn't an alert as well, which would read it twice.
   const hasInvalidField = errorList.some((error) => error.fieldId);
 
-  // Until the settings are loaded, only someone who has never agreed is asked
-  const asksForTerms = user.termsVersion === null || (termsVersion !== null && user.termsVersion !== termsVersion);
+  // After the first save only a new version of the terms makes a profile incomplete. A complete one has to agree as soon as
+  // this tab knows of a newer version.
+  const asksForTerms = !user.isProfileComplete || (termsVersion !== null && user.termsVersion !== termsVersion);
 
   // The terms may have changed since this tab loaded the settings
   useEffect(() => {
@@ -89,9 +90,12 @@ export default function ProfileForm({ user, form, onChange }) {
     }
     if (asksForTerms && !termsVersion) {
       // The settings didn't load, so there is no version to agree to yet: ask for them again
-      refreshSettings();
+      setIsSaving(true);
+      const hasLoaded = await refreshSettings();
+      setIsSaving(false);
       hasNewErrors.current = true;
-      setSaveError({ code: 'unknown' });
+      if (hasLoaded) setErrors({ termsVersion: 'required' });
+      else setSaveError({ code: 'terms_not_loaded' });
       return;
     }
     setIsSaving(true);
@@ -114,6 +118,11 @@ export default function ProfileForm({ user, form, onChange }) {
       } else {
         hasNewErrors.current = true;
         const fields = toFieldErrors(caught);
+        if (fields.termsVersion) {
+          // There is a newer version than this tab knows: get it, so it can be read and agreed to
+          refreshSettings();
+          onChange((current) => ({ ...current, termsVersion: '' }));
+        }
         setErrors(fields);
         if (Object.keys(fields).length === 0) setSaveError(caught); // else the list names the fields
       }
@@ -199,7 +208,7 @@ export default function ProfileForm({ user, form, onChange }) {
         <Field {...props('termsVersion')} required group>
           <Checkbox
             label={<Trans i18nKey="account.profile.terms" components={TERMS_LINKS} />}
-            hint={t('account.profile.termsHint')}
+            hint={t(termsVersion ? 'account.profile.termsHint' : 'account.profile.termsMissing')}
             checked={form.termsVersion !== ''}
             onChange={(event) => change('termsVersion', event.target.checked ? termsVersion : '')}
             disabled={!termsVersion}

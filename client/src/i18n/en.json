@@ -213,6 +213,10 @@
     "confirm": "LEAVE",
     "cancel": "STAY"
   },
+  "crash": {
+    "title": "Something went wrong",
+    "text": "This page couldn’t be shown. Load it again, and if it keeps happening, come back in a few minutes."
+  },
   "notFound": {
     "message": "This page doesn’t exist."
   },
@@ -341,7 +345,7 @@
       "title": "Invite people",
       "who": "Participant without a team",
       "pick": "Choose a person",
-      "nobody": "Everyone without a team is already invited, or there’s nobody without a team.",
+      "nobody": "Nobody left to invite: everyone with a finished profile is in a team or already invited.",
       "invite": "INVITE",
       "pending": "Pending invitations",
       "cancel": "CANCEL INVITATION"
@@ -506,7 +510,7 @@
     },
     "termsChanged": {
       "title": "The event rules or the privacy policy have changed",
-      "text": "Please read the new version and accept it at the end of your profile. Until then you can’t create or join a team. If you’re already in a team, you stay in it."
+      "text": "Please read the new version and accept it at the bottom of your profile. Until then you can’t create or join a team. If you’re already in a team, you stay in it."
     },
     "tabs": {
       "label": "Account sections",
@@ -541,13 +545,14 @@
         "allergiesConsent": { "required": "Tick this box, or empty the allergies field." },
         "termsVersion": {
           "required": "Tick this box to save your profile.",
-          "invalid": "The rules or the privacy policy have changed. Copy anything you don’t want to type again, then reload the page to see the new version."
+          "invalid": "The event rules or the privacy policy have just changed. Read the new version and tick this box again."
         }
       },
       "allergiesConsent": "I agree that the organizers may store my food allergies and use them to make the food at the event safe for me.",
       "allergiesConsentHint": "You can withdraw this at any time: empty the field and save your profile.",
       "terms": "I’m at least 14 years old. I accept the <rules>event rules</rules> and I’ve read the <privacy>privacy policy</privacy>.",
       "termsHint": "The links open in a new tab, so nothing you’ve typed is lost.",
+      "termsMissing": "You can tick this box once the rules have loaded. If it stays grey, press Save to load them again.",
       "termsAgreed": "You accepted the <rules>event rules</rules> and confirmed that you’ve read the <privacy>privacy policy</privacy> on {{date}}.",
       "required": "required",
       "lengthHint": "{{min}}–{{max}} characters",
@@ -752,6 +757,8 @@
       "automatic": "automatic",
       "erased": "erased with the account",
       "erasedNote": "Some values were erased when an account was deleted, so what changed in them can’t be shown.",
+      "text": "a text (not kept here)",
+      "changedText": "a different text (not kept here)",
       "show": "SHOW CHANGES",
       "hide": "HIDE CHANGES",
       "field": "Field",
@@ -1003,9 +1010,9 @@
       "emailAdminHint": "Only the master admin can change an admin’s email.",
       "emailChangeTitle": "Saving a new email signs them out",
       "emailChangeText": "The new address counts as unverified, Google sign-in is unlinked, and every session and sign-in link of both addresses stops working. They keep their profile and team, and sign in again with a link sent to the new address.",
-      "allergiesConsent": "Agreed to us storing the allergies on {{date}}.",
-      "noAllergiesConsent": "Hasn’t agreed to us storing the allergies yet.",
-      "terms": "Accepted the event rules and read the privacy policy on {{date}} (version of {{version}}).",
+      "allergiesConsent": "Consent to store the allergies: given on {{date}}.",
+      "noAllergiesConsent": "Consent to store the allergies: not given yet.",
+      "terms": "Accepted the event rules and read the privacy policy on {{date}} (rules version: {{version}}).",
       "noTerms": "Hasn’t accepted the event rules yet.",
       "locale": "Language for emails",
       "localeHint": "The language of the emails we send them.",
@@ -1190,8 +1197,9 @@
     "mentor_full": "This mentor has no free spots. Pick another one.",
     "mentor_selection_closed": "Mentor selection isn’t open yet. See the Mentors page for when it opens.",
     "move_deletes_team": "Moving this person would delete their team. Confirm that first.",
-    "profile_incomplete": "Complete your profile first.",
+    "profile_incomplete": "Complete your profile first. If it already was, the event rules have changed: accept the new version there.",
     "person_profile_incomplete": "This person’s profile isn’t complete yet, for example because the event rules have changed. They need to open their account and finish it first.",
+    "terms_not_loaded": "The event rules haven’t loaded, so your profile isn’t saved yet. Please try again in a moment.",
     "registration_closed": "Sign-ups are closed, so you can’t create a new account. If you already have one, sign in with the email you used for it.",
     "request_already_pending": "You already have a pending request to this team.",
     "request_not_pending": "This request has already been answered or cancelled.",

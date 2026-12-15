@@ -33,13 +33,9 @@ export default function SignedIn({ session }) {
         {t(copyKey, { email: user.email })}
       </p>
       <div className="manifesto__done-actions">
-        {!user.isProfileComplete ? (
-          <Button size="s" to="/account">{t('signUp.finishProfile')}</Button>
-        ) : team ? (
-          <Button size="s" to={`/teams/${team.id}`}>{t('signUp.myTeam')}</Button>
-        ) : (
-          <Button size="s" to="/teams">{t('signUp.explore')}</Button>
-        )}
+        {!user.isProfileComplete && <Button size="s" to="/account">{t('signUp.finishProfile')}</Button>}
+        {team && <Button size="s" to={`/teams/${team.id}`}>{t('signUp.myTeam')}</Button>}
+        {user.isProfileComplete && !team && <Button size="s" to="/teams">{t('signUp.explore')}</Button>}
         <Button variant="outline" size="s" loading={isSigningOut} onClick={signOut}>{t('signUp.signOut')}</Button>
       </div>
     </div>

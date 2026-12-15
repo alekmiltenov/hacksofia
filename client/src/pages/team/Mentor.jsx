@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getEventSettings, getMentors } from '../../api/hackathonApi.js';
 import { pickMentor } from '../../api/teamApi.js';
+import { useHasOpened } from '../../hooks/useHasOpened.js';
 import { errorMessage, formatDate, localized } from '../../i18n/format.js';
 import Alert from '../../ui/Alert.jsx';
 import Button from '../../ui/Button.jsx';
@@ -11,9 +12,6 @@ import ErrorState from '../../ui/ErrorState.jsx';
 import Spinner from '../../ui/Spinner.jsx';
 import { useToast } from '../../ui/Toast.jsx';
 import { useTeamAction } from './useTeamAction.js';
-
-// Browsers can't wait longer than this (about 24.8 days); nobody keeps the page open that long
-const MAX_TIMER_MS = 2 ** 31 - 1;
 
 // The team's mentor (AGENTS.md §8). Once selection opens, the leader picks one with a free spot, first come first
 // served. The pick can't be changed: only organizers can. Every member sees the chosen mentor.
@@ -117,7 +115,7 @@ function MentorPicker({ teamId, onPicked, onError, onSettled }) {
         title={chosen && t('teamTools.mentor.confirmTitle', { name: chosen.name })}
         confirmLabel={t('teamTools.mentor.pick')}
         onConfirm={pick}
-        onCancel={() => !isPicking && setChosen(null)}
+        onCancel={() => setChosen(null)}
         loading={isPicking}
       >
         <p>{t('teamTools.mentor.confirmText')}</p>
@@ -138,21 +136,4 @@ function MentorLine({ mentor, spots, children }) {
       {children && <span className="team-tools__actions">{children}</span>}
     </li>
   );
-}
-
-// Whether selection has opened. A leader may wait on the page for the moment it opens (first come, first served),
-// so this renders again at the opening time. The server checks the time anyway.
-function useHasOpened(opensAt) {
-  const [checkedAt, setCheckedAt] = useState(0); // set by the timer, to check again
-  const opensAtMs = opensAt ? new Date(opensAt).getTime() : null;
-  const hasOpened = opensAtMs !== null && opensAtMs <= Date.now();
-
-  useEffect(() => {
-    const wait = opensAtMs - Date.now();
-    if (opensAtMs === null || hasOpened || wait > MAX_TIMER_MS) return undefined;
-    const timer = setTimeout(() => setCheckedAt(Date.now()), wait);
-    return () => clearTimeout(timer);
-  }, [opensAtMs, hasOpened, checkedAt]);
-
-  return hasOpened;
 }

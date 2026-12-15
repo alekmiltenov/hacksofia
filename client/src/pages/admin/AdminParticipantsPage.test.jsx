@@ -189,13 +189,13 @@ it('shows what each person has agreed to', async () => {
   const user = userEvent.setup();
   await renderPage();
   const dialog = await openEdit(user, 'Ana Petrova');
-  expect(within(dialog).getByText(/on 10 January 2027 \(version of 15 December 2026\)/)).toBeInTheDocument();
-  expect(within(dialog).getByText(/allergies on 11 January 2027/)).toBeInTheDocument();
+  expect(within(dialog).getByText(/on 10 January 2027 \(rules version: 15 December 2026\)/)).toBeInTheDocument();
+  expect(within(dialog).getByText(/store the allergies: given on 11 January 2027/)).toBeInTheDocument();
   await user.click(within(dialog).getByRole('button', { name: 'CANCEL' }));
 
   const newcomer = await openEdit(user, 'Unnamed hacker');
   expect(within(newcomer).getByText('Hasn’t accepted the event rules yet.')).toBeInTheDocument();
-  expect(within(newcomer).queryByText(/storing the allergies/)).not.toBeInTheDocument();
+  expect(within(newcomer).queryByText(/store the allergies/)).not.toBeInTheDocument();
 });
 
 it('removes a drawing (moderation) and can take that back before saving', async () => {

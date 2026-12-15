@@ -4,7 +4,7 @@ import { toEventSettings, toSponsors } from '../api/adapters.js';
 import { getEventSettings, getSponsors, getTracks } from '../api/hackathonApi.js';
 
 // The event facts admins can change. They start as placeholders and fill in from the API, loaded once for the whole site.
-// refreshSettings() reads the settings again, after an admin changes one that visitors see.
+// refreshSettings() reads the settings again, after an admin changes one that visitors see. It resolves to false when that failed.
 
 const EventContext = createContext(null);
 
@@ -12,11 +12,14 @@ export function EventContentProvider({ children }) {
   const { i18n } = useTranslation();
   const [loaded, setLoaded] = useState({ settings: {}, sponsors: [], tracks: [] });
 
-  const load = useCallback((part, request) => {
+  const load = useCallback((part, request) => (
     request()
-      .then((raw) => setLoaded((old) => ({ ...old, [part]: raw })))
-      .catch(() => {}); // a failed request leaves what was there (at first the placeholders) in place
-  }, []);
+      .then((raw) => {
+        setLoaded((old) => ({ ...old, [part]: raw }));
+        return true;
+      })
+      .catch(() => false) // a failed request leaves what was there (at first the placeholders) in place
+  ), []);
   const refreshSettings = useCallback(() => load('settings', getEventSettings), [load]);
 
   useEffect(() => {

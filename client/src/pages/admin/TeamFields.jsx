@@ -109,7 +109,7 @@ export function ChoicesPending() {
   const retryRef = useRef(null);
   // An effect, not a callback ref: a question closing in the same render has to let go of the page first
   useEffect(() => takeLostFocus(retryRef.current), [error]);
-  if (!error) return <Spinner label={t('common.loading')} />;
+  if (!error) return <Spinner />;
   // The button stays, busy, while the retry loads, so the focus on it stays too
   const button = <Button ref={retryRef} variant="outline" size="s" loading={isLoading} onClick={retry}>{t('common.retry')}</Button>;
   // The reason goes while TRY AGAIN loads: a new failure adds it back, so screen readers announce that one too

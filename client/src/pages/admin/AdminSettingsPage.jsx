@@ -19,7 +19,7 @@ export default function AdminSettingsPage() {
           {errorMessage(error.code)}
         </ErrorState>
       )}
-      {!error && (settings ? <SettingsForm settings={settings} /> : <Spinner label={t('common.loading')} />)}
+      {!error && (settings ? <SettingsForm settings={settings} /> : <Spinner />)}
     </>
   );
 }

@@ -236,12 +236,13 @@ it('saves trimmed values, clears emptied optional fields and refreshes the sessi
 });
 
 it('stores Bulgarian when the first save happens on the Bulgarian site', async () => {
-  vi.mocked(getMe).mockResolvedValue(signedIn({ ...COMPLETE_USER, school: null, locale: 'en', isProfileComplete: false }));
+  vi.mocked(getMe).mockResolvedValue(signedIn({ ...COMPLETE_USER, school: null, termsVersion: null, locale: 'en', isProfileComplete: false }));
   vi.mocked(updateMe).mockResolvedValue(signedIn(COMPLETE_USER));
   await i18n.changeLanguage('bg');
   renderPage();
 
   await userEvent.type(await screen.findByLabelText(/^Училище или университет/), 'СМГ');
+  await userEvent.click(screen.getByRole('checkbox', { name: /^Имам поне 14 години/ }));
   await userEvent.click(await screen.findByRole('button', { name: 'ЗАПАЗИ ПРОФИЛА' }));
   expect(updateMe).toHaveBeenCalledWith(expect.objectContaining({ locale: 'bg' }));
 });
@@ -374,15 +375,19 @@ describe('consents', () => {
     expect(screen.queryByRole('checkbox', { name: /14 years/ })).not.toBeInTheDocument();
   });
 
-  it('asks to reload when the server has a newer version than this tab', async () => {
+  it('gets the newer version the server has and asks for it, without a reload', async () => {
     vi.mocked(getMe).mockResolvedValue(signedIn(AGREED_BEFORE));
     vi.mocked(updateMe).mockRejectedValue({ code: 'validation_failed', fields: { termsVersion: 'invalid' } });
     renderPage();
     await saveButton();
     await userEvent.click(termsBox());
+    eventContent.refreshSettings.mockClear();
     await userEvent.click(await saveButton());
 
-    expect(await screen.findByRole('group', { name: /^Rules and privacy/ })).toHaveAccessibleDescription(expect.stringContaining('reload the page'));
+    expect(await screen.findByRole('group', { name: /^Rules and privacy/ })).toHaveAccessibleDescription(expect.stringContaining('have just changed'));
+    expect(eventContent.refreshSettings).toHaveBeenCalledOnce();
+    expect(termsBox()).not.toBeChecked();
+    expect(termsBox()).toHaveFocus();
   });
 
   it('reads the settings again once the profile stops being complete', async () => {
@@ -395,17 +400,29 @@ describe('consents', () => {
     expect(eventContent.refreshSettings).toHaveBeenCalledOnce();
   });
 
-  it('can’t be agreed to while the settings are missing, and a save asks for them again', async () => {
+  it.each([
+    ['never agreed', { ...AGREED_BEFORE, termsVersion: null, termsAcceptedAt: null }],
+    ['agreed to an older version', AGREED_BEFORE],
+  ])('can’t be given while the settings are missing by someone who %s; a save asks for them again', async (_, user) => {
     eventContent.termsVersion = null;
-    vi.mocked(getMe).mockResolvedValue(signedIn({ ...COMPLETE_USER, termsVersion: null, termsAcceptedAt: null, isProfileComplete: false }));
+    vi.mocked(getMe).mockResolvedValue(signedIn(user));
     renderPage();
     await saveButton();
     expect(termsBox()).toBeDisabled();
-    eventContent.refreshSettings.mockClear();
+    expect(screen.getByText(/once the rules have loaded/)).toBeInTheDocument();
 
+    eventContent.refreshSettings.mockResolvedValueOnce(false);
     await userEvent.click(await saveButton());
-    expect(eventContent.refreshSettings).toHaveBeenCalledOnce();
-    expect(document.activeElement).toHaveTextContent('Something went wrong. Please try again in a moment.');
+    expect(document.activeElement).toHaveTextContent('The event rules haven’t loaded, so your profile isn’t saved yet.');
+
+    eventContent.refreshSettings.mockImplementationOnce(async () => {
+      eventContent.termsVersion = '2026-12-15';
+      return true;
+    });
+    await userEvent.click(await saveButton());
+    expect(termsBox()).toHaveFocus();
+    expect(screen.getByText('Tick this box to save your profile.')).toBeInTheDocument();
+    expect(screen.queryByText(/haven’t loaded/)).not.toBeInTheDocument();
     expect(updateMe).not.toHaveBeenCalled();
   });
 
