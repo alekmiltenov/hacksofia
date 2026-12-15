@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import ConfirmDialog from '../../ui/ConfirmDialog.jsx';
+import ConfirmDialog from '../ui/ConfirmDialog.jsx';
 
 // While `isBlocking`, asks before the page is left: the browser's own prompt when the tab is closed or reloaded,
 // and a dialog when a link to another page of the site is followed. The app uses <BrowserRouter>, which has no
@@ -41,9 +41,9 @@ export default function LeaveGuard({ isBlocking, children }) {
   return (
     <ConfirmDialog
       open={link !== null}
-      title={t('account.leave.title')}
-      confirmLabel={t('account.leave.confirm')}
-      cancelLabel={t('account.leave.cancel')}
+      title={t('leaveGuard.title')}
+      confirmLabel={t('leaveGuard.confirm')}
+      cancelLabel={t('leaveGuard.cancel')}
       onConfirm={leave}
       onCancel={() => setLink(null)}
     >

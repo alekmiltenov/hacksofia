@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { updateAdminSettings } from '../../api/adminApi.js';
+import LeaveGuard from '../../components/LeaveGuard.jsx';
+import { useEventContent } from '../../hooks/useEventContent.jsx';
 import { errorMessage } from '../../i18n/format.js';
 import Button from '../../ui/Button.jsx';
 import ConfirmDialog from '../../ui/ConfirmDialog.jsx';
@@ -18,6 +20,7 @@ const DATE_ERRORS = { invalid_time: 'admin.settings.invalidTime', incomplete_dat
 export default function SettingsForm({ settings }) {
   const { t } = useTranslation();
   const showToast = useToast();
+  const { refreshSettings } = useEventContent();
   const formRef = useRef(null);
   const [saved, setSaved] = useState(() => toForm(settings));
   const [values, setValues] = useState(saved);
@@ -58,6 +61,7 @@ export default function SettingsForm({ settings }) {
       setSaved(fresh);
       // Show the server's version, but keep whatever was typed while the request was on its way
       setValues((now) => keepTyped(now, sent, fresh));
+      refreshSettings(); // the header banner and the event facts show what was just saved
       showToast(t('admin.settings.saved'), { tone: 'success' });
     } catch (caught) {
       setError(caught);
@@ -84,6 +88,7 @@ export default function SettingsForm({ settings }) {
       >
         {publishing.map((field) => <p key={field}>{t(`admin.settings.confirmText.${field}`)}</p>)}
       </ConfirmDialog>
+      <LeaveGuard isBlocking={isChanged}>{t('admin.settings.unsaved')}</LeaveGuard>
     </form>
   );
 }

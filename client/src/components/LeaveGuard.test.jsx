@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { beforeAll, expect, it } from 'vitest';
-import i18n from '../../i18n/i18n.js';
+import i18n from '../i18n/i18n.js';
 import LeaveGuard from './LeaveGuard.jsx';
 
 beforeAll(() => i18n.changeLanguage('en'));

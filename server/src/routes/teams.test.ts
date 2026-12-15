@@ -45,6 +45,8 @@ const teams = [
       description: 'Project description',
       repoUrl: 'https://github.com/owner/repo',
       websiteUrl: 'https://example.com',
+      snapshotSha: null,
+      snapshotAt: null,
     },
   },
   {
@@ -62,6 +64,8 @@ const teams = [
       description: null,
       repoUrl: null,
       websiteUrl: null,
+      snapshotSha: null,
+      snapshotAt: null,
     },
   },
 ];

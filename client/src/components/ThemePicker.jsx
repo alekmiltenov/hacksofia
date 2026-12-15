@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { THEMES } from '../config.js';
 import { useTheme } from '../hooks/useTheme.jsx';
@@ -39,15 +39,21 @@ export default function ThemePicker() {
   const { t } = useTranslation();
   const { theme, setTheme } = useTheme();
   const [open, setOpen] = useState(false);
+  const toggleRef = useRef(null);
 
   const pickTheme = (next) => setTheme((cur) => (cur.banner ? { ...next, banner: cur.banner } : next));
   const setBanner = (banner) => setTheme((cur) => {
     const { banner: _, ...rest } = cur;
     return banner ? { ...rest, banner } : rest;
   });
+  const closeOnEscape = (e) => {
+    if (e.key !== 'Escape' || !open) return;
+    setOpen(false);
+    toggleRef.current.focus();
+  };
 
   return (
-    <div className={`theme-picker font-mono${open ? ' theme-picker--open' : ''}`}>
+    <div className={`theme-picker font-mono${open ? ' theme-picker--open' : ''}`} onKeyDown={closeOnEscape}>
       {open && (
         <Card className="theme-picker__panel" role="group" aria-label={t('themePicker.label')}>
           <div className="theme-picker__now">
@@ -71,7 +77,14 @@ export default function ThemePicker() {
           <CopyButton theme={theme} />
         </Card>
       )}
-      <Button variant="chip" size="s" className="theme-picker__toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <Button
+        ref={toggleRef}
+        variant="chip"
+        size="s"
+        className="theme-picker__toggle"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
         <span
           className={`theme-picker__dot${isAnimated(theme) ? ' theme-picker__flow' : ''}`}
           style={{ background: swatchBackground(theme) }}

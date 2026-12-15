@@ -158,6 +158,8 @@ it('returns public team data and gives authority to the new leader', async () =>
       description: null,
       repoUrl: null,
       websiteUrl: null,
+      snapshotSha: null,
+      snapshotAt: null,
     },
   };
   await transfer(leader).expect(200, { team });

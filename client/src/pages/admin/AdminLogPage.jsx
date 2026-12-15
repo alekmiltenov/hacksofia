@@ -10,7 +10,7 @@ import PageHeader from '../../ui/PageHeader.jsx';
 import Select from '../../ui/Select.jsx';
 import Spinner from '../../ui/Spinner.jsx';
 import LogEntry from './LogEntry.jsx';
-import { namesById, targetLabel } from './logEntries.js';
+import { isAutomatic, namesById, targetLabel } from './logEntries.js';
 import './AdminLog.css';
 
 const NO_FILTERS = { action: '', target: '', admin: '' };
@@ -40,8 +40,11 @@ function LogList({ entries, names }) {
   const [filters, setFilters] = useState(NO_FILTERS);
   if (entries.length === 0) return <EmptyState title={t('admin.log.empty')} />;
 
-  const adminName = ({ adminId, adminName: name }) =>
-    name === null ? t('admin.log.deletedAccount', { id: adminId }) : name || t('common.unnamed');
+  const adminName = (entry) => {
+    if (isAutomatic(entry)) return t('admin.log.automatic');
+    if (entry.adminName === null) return t('admin.log.deletedAccount', { id: entry.adminId });
+    return entry.adminName || t('common.unnamed');
+  };
   const shownEntries = entries.filter(
     (entry) =>
       (!filters.action || entry.action === filters.action) &&
