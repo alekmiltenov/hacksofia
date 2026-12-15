@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { listPeopleLookingForTeam } from '../../api/hackathonApi.js';
@@ -12,9 +11,8 @@ import './TeamViews.css';
 export default function TeamViews({ children }) {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
-  const [attempt, setAttempt] = useState(0);
   // Loaded here, not in the view: the tab shows the count before it's opened
-  const people = useApi(listPeopleLookingForTeam, [attempt]);
+  const people = useApi(listPeopleLookingForTeam, []);
 
   return (
     <Tabs
@@ -27,7 +25,7 @@ export default function TeamViews({ children }) {
         {
           id: 'people',
           label: people.data ? t('people.tabCount', { count: people.data.length }) : t('people.tab'),
-          content: <PeopleView {...people} onRetry={() => setAttempt(attempt + 1)} />,
+          content: <PeopleView {...people} onRetry={people.reload} />,
         },
       ]}
     />

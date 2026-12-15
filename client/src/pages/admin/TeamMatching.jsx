@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addTeamMember } from '../../api/adminApi.js';
-import { personName, skillName } from '../../i18n/format.js';
+import { gradeName, personName, skillName } from '../../i18n/format.js';
 import Badge from '../../ui/Badge.jsx';
 import Button from '../../ui/Button.jsx';
 import Card from '../../ui/Card.jsx';
@@ -12,6 +12,7 @@ import Select from '../../ui/Select.jsx';
 import TagList from '../../ui/TagList.jsx';
 import { useToast } from '../../ui/Toast.jsx';
 import { memberCount, showMemberError } from './memberChange.js';
+import MoveDeletesTeamDialog from './MoveDeletesTeamDialog.jsx';
 import { MAX_TEAM_SIZE } from './teamForm.js';
 
 // AGENTS.md §7 "Teams under 2": incomplete teams (GET /api/admin/teams/incomplete) next to the people without a team,
@@ -68,24 +69,32 @@ function TeamlessPerson({ person, teams, onChanged }) {
   const showToast = useToast();
   const [teamId, setTeamId] = useState('');
   const [isBusy, setIsBusy] = useState(false);
+  const [move, setMove] = useState(null); // asked by the server: { name, teamName }
   const team = teams.find((option) => option.id === teamId);
   const options = teams.map((option) => ({ value: option.id, label: `${option.name} · ${memberCount(option)}` }));
 
-  async function add() {
+  async function add(deletesTeam) {
     setIsBusy(true);
     try {
-      await addTeamMember(team.id, person.id);
+      await addTeamMember(team.id, person.id, deletesTeam);
       showToast(t('admin.teams.added', { name: personName(person), team: team.name }), { tone: 'success' });
+      setMove(null);
       onChanged();
     } catch (caught) {
-      showMemberError(showToast, caught, 'move');
       setIsBusy(false);
+      // Someone made a team since the list loaded: the admin decides, knowing which team goes
+      if (caught.code === 'move_deletes_team') {
+        setMove({ name: personName(person), teamName: caught.fields.teamName });
+        return;
+      }
+      setMove(null);
+      showMemberError(showToast, caught, 'move');
       // Another admin deleted the person or the team: the current lists drop them
       if (caught.code === 'not_found') onChanged();
     }
   }
 
-  const details = [person.email, gradeLabel(t, person.grade), person.school].filter(Boolean).join(' · ');
+  const details = [person.email, gradeName(person.grade), person.school].filter(Boolean).join(' · ');
   return (
     <Card as="li" className="admin__card">
       <h4 className="admin__card-title">{personName(person)}</h4>
@@ -96,14 +105,9 @@ function TeamlessPerson({ person, teams, onChanged }) {
           {/* A chosen team that has filled up since is no longer an option, so the choice starts over */}
           <Select options={options} placeholder={t('admin.teams.chooseTeam')} value={team ? teamId : ''} onChange={(event) => setTeamId(event.target.value)} />
         </Field>
-        <Button onClick={add} disabled={!team} loading={isBusy}>{t('admin.teams.addMember')}</Button>
+        <Button onClick={() => add(false)} disabled={!team} loading={isBusy && !move}>{t('admin.teams.addMember')}</Button>
       </div>
+      <MoveDeletesTeamDialog move={move} loading={isBusy} onConfirm={() => add(true)} onCancel={() => !isBusy && setMove(null)} />
     </Card>
   );
-}
-
-// '8'–'12' are school grades, 'uni1'–'uni6' university years (AGENTS.md §6); null until the profile has one
-function gradeLabel(t, grade) {
-  if (!grade) return '';
-  return grade.startsWith('uni') ? t('admin.teams.universityYear', { year: grade.slice(3) }) : t('admin.teams.schoolGrade', { grade });
 }

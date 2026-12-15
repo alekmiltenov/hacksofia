@@ -180,7 +180,6 @@ async function findLinkEmail(token: string) {
 
 function getEmailRateLimitKey(email: string) {
   const atIndex = email.lastIndexOf('@');
-  if (atIndex <= 0) return email;
   let local = email.slice(0, atIndex).split('+', 1)[0];
   let domain = email.slice(atIndex + 1);
   if (domain === 'gmail.com' || domain === 'googlemail.com') {

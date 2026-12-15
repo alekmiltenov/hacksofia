@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getEventSettings } from '../../api/hackathonApi.js';
-import { listMentors, pickMentor } from '../../api/teamApi.js';
+import { getEventSettings, getMentors } from '../../api/hackathonApi.js';
+import { pickMentor } from '../../api/teamApi.js';
 import { errorMessage, formatDate, localized } from '../../i18n/format.js';
 import Alert from '../../ui/Alert.jsx';
 import Button from '../../ui/Button.jsx';
@@ -60,7 +60,7 @@ function MentorPicker({ teamId, onPicked, onError, onSettled }) {
   const load = useCallback(async () => {
     setLoadError(null);
     try {
-      const [mentors, settings] = await Promise.all([listMentors(), getEventSettings()]);
+      const [mentors, settings] = await Promise.all([getMentors(), getEventSettings()]);
       setOptions({ mentors, opensAt: settings.mentorSelectionOpensAt });
     } catch (caught) {
       setLoadError(caught);
@@ -90,7 +90,7 @@ function MentorPicker({ teamId, onPicked, onError, onSettled }) {
     onSettled();
   }
 
-  if (loadError) return <ErrorState title={t('teamTools.loadFailed')} onRetry={load} retryLabel={t('common.retry')}>{errorMessage(loadError.code)}</ErrorState>;
+  if (loadError) return <ErrorState title={t('teamTools.loadFailed')} onRetry={load}>{errorMessage(loadError.code)}</ErrorState>;
   if (!options) return <Spinner label={t('teamTools.loading')} />;
   return (
     <>
@@ -116,7 +116,6 @@ function MentorPicker({ teamId, onPicked, onError, onSettled }) {
         open={chosen !== null}
         title={chosen && t('teamTools.mentor.confirmTitle', { name: chosen.name })}
         confirmLabel={t('teamTools.mentor.pick')}
-        cancelLabel={t('teamTools.cancel')}
         onConfirm={pick}
         onCancel={() => !isPicking && setChosen(null)}
         loading={isPicking}

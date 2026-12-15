@@ -7,7 +7,6 @@ import {
   addTeamMember,
   cancelPendingTeamItems,
   deleteLoneLeaderTeam,
-  lockLeaderTeam,
   lockTeam,
   lockTeamOrThrow,
   lockUser,
@@ -60,16 +59,8 @@ export async function createTeam(
   return tx.team.findUniqueOrThrow({ where: { id }, select: publicTeamSelect });
 }
 
-export async function deleteTeam(
-  tx: Prisma.TransactionClient,
-  id: string,
-  leaderId?: string,
-) {
-  if (leaderId === undefined) {
-    await lockTeamOrThrow(tx, id);
-  } else {
-    await lockLeaderTeam(tx, id, leaderId, 'delete the team');
-  }
+export async function deleteTeam(tx: Prisma.TransactionClient, id: string) {
+  await lockTeamOrThrow(tx, id);
   const team = await tx.team.findUniqueOrThrow({
     where: { id },
     select: publicTeamSelect,
@@ -82,6 +73,7 @@ export async function moveTeamMember(
   tx: Prisma.TransactionClient,
   id: string,
   userId: string,
+  deletesTeam = false,
 ) {
   const userQuery = {
     where: { id: userId },
@@ -124,6 +116,16 @@ export async function moveTeamMember(
     await deleteLoneLeaderTeam(tx, current.teamId);
   }
   await addTeamMember(tx, id, userId);
+  // Last, so nobody is asked about a move that can't happen (a full team answers team_full first). Both teams are
+  // locked, and throwing undoes the deletion, so the answer can't be out of date.
+  if (deletedTeam && !deletesTeam) {
+    throw new AppError(
+      409,
+      'move_deletes_team',
+      'Moving this user deletes their team, which has no other members.',
+      { teamName: deletedTeam.name },
+    );
+  }
   return { teamId: current.teamId, deletedTeam };
 }
 

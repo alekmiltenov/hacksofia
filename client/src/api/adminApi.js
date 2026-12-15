@@ -1,5 +1,4 @@
 // The admin area's backend calls (server/API.md, "Admin API"). Errors are ApiErrors from client.js, like the public calls.
-// The admin area only works with a backend: without one nobody is signed in, so it never opens.
 
 import { API_URL, request } from './client.js';
 
@@ -68,9 +67,13 @@ export async function deleteTeam(teamId) {
   await request(PATHS.adminTeam(teamId), { method: 'DELETE' });
 }
 
-/** Adds a teamless user, or moves them from their current team. */
-export async function addTeamMember(teamId, userId) {
-  return (await request(PATHS.teamMembers(teamId), { method: 'POST', body: { userId } })).team;
+/**
+ * Adds a teamless user, or moves them from their current team. Moving someone who is alone in their team deletes it:
+ * without `deletesTeam` that fails with `move_deletes_team`, and `error.fields.teamName` names the team.
+ */
+export async function addTeamMember(teamId, userId, deletesTeam = false) {
+  const body = deletesTeam ? { userId, deletesTeam } : { userId };
+  return (await request(PATHS.teamMembers(teamId), { method: 'POST', body })).team;
 }
 
 export async function removeTeamMember(teamId, userId) {

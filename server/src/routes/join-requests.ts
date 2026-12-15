@@ -8,7 +8,7 @@ import {
   publicProfileSelect,
   serializePublicProfile,
 } from '../lib/public-profile.js';
-import { createRateLimiter } from '../lib/rate-limit.js';
+import { createRateLimiter, createUserRateLimiter } from '../lib/rate-limit.js';
 import { requireNoBody } from '../lib/require-no-body.js';
 import {
   authenticateTeamUser,
@@ -21,14 +21,11 @@ import {
   resolveJoinRequest,
   joinRequestSelect,
 } from '../services/join-requests.js';
+import { requireLeader } from '../services/team-membership.js';
 
 export const joinRequests = Router();
 const limitJoinRequests = createRateLimiter();
-const limitJoinRequestsPerUser = createRateLimiter({
-  windowMs: 60 * 60 * 1000,
-  limit: 20,
-  keyGenerator: (_req, res) => res.locals.userId as string,
-});
+const limitJoinRequestsPerUser = createUserRateLimiter();
 
 joinRequests.post(
   '/teams/:id/join-requests',
@@ -79,16 +76,7 @@ joinRequests.get(
           where: { id },
           select: { leaderId: true },
         });
-        if (!team) {
-          throw new AppError(404, 'not_found', 'This team does not exist.');
-        }
-        if (team.leaderId !== session.user.id) {
-          throw new AppError(
-            403,
-            'forbidden',
-            'Only the leader can view join requests.',
-          );
-        }
+        requireLeader(team, session.user.id, 'view join requests');
         return tx.joinRequest.findMany({
           where: { teamId: id, status: 'pending' },
           select: {

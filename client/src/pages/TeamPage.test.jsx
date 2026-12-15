@@ -17,8 +17,10 @@ vi.mock('../api/hackathonApi.js', () => ({
   cancelJoinRequest: vi.fn(),
   getEventSettings: vi.fn(() => Promise.resolve({})),
   getMe: vi.fn(),
+  getMentors: vi.fn(() => Promise.resolve([])),
   getTeam: vi.fn(),
   getTracks: vi.fn(() => Promise.resolve([])),
+  listPeopleLookingForTeam: vi.fn(() => Promise.resolve([])),
   requestToJoin: vi.fn(),
   signOut: vi.fn(),
 }));
@@ -26,8 +28,6 @@ vi.mock('../api/teamApi.js', () => ({
   leaveTeam: vi.fn(),
   listInvitations: vi.fn(() => Promise.resolve([])),
   listJoinRequests: vi.fn(() => Promise.resolve([])),
-  listMentors: vi.fn(() => Promise.resolve([])),
-  listTeamlessPeople: vi.fn(() => Promise.resolve([])),
   updateTeam: vi.fn(),
 }));
 
@@ -41,6 +41,7 @@ const TEAM = {
   stack: [],
   members: [{ id: 'u9', name: 'Bo Ivanov', role: 'backend', skills: ['backend'], isLeader: true }],
   openRoles: [],
+  project: { title: null, description: null, repoUrl: null, websiteUrl: null },
   size: 3,
 };
 const TEAM_WITH_PROJECT = {
@@ -180,6 +181,9 @@ it("stands each member who drew a doodle in the lineup as it, and the others as 
     name: 'Night Owls',
     leaderId: 'a',
     members: [{ id: 'a', name: 'Ana Petrova', skills: ['design'], avatar }, { id: 'b', name: 'Boris Kolev', skills: ['backend'], avatar: null }],
+    stack: [],
+    openRoles: [],
+    project: {},
   }));
   renderPage();
 

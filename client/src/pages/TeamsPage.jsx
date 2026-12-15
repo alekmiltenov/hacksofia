@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { listTeams } from '../api/hackathonApi.js';
-import { USE_MOCK_DATA } from '../api/client.js';
 import TeamCard from '../components/TeamCard.jsx';
 import { useApi } from '../hooks/useApi.js';
 import { useEventContent } from '../hooks/useEventContent.jsx';
@@ -20,8 +19,7 @@ import './TeamsPage.css';
 
 export default function TeamsPage() {
   const { t } = useTranslation();
-  const [attempt, setAttempt] = useState(0);
-  const { data: teams, error, loading } = useApi(listTeams, [attempt]);
+  const { data: teams, error, loading, reload } = useApi(listTeams, []);
   const [filter, setFilter] = useState('ALL');
   const { trackNames } = useEventContent();
   const { user, team } = useSession();
@@ -60,9 +58,8 @@ export default function TeamsPage() {
         />
 
         <TeamViews>
-          {USE_MOCK_DATA && <p className="teams__status font-mono">{t('teams.exampleData')}</p>}
           {loading && <p className="teams__status font-mono" role="status"><Spinner label={null} size="s" /> {t('teams.loading')}</p>}
-          {error && <ErrorState title={t('teams.loadFailed')} onRetry={() => setAttempt(attempt + 1)} retryLabel={t('common.retry')}>{errorMessage(error.code)}</ErrorState>}
+          {error && <ErrorState title={t('teams.loadFailed')} onRetry={reload}>{errorMessage(error.code)}</ErrorState>}
           {!loading && !error && visible.length === 0 && <EmptyState title={t(emptyMessageKey(teams.length, filter))} />}
 
           <div className="teams__grid">

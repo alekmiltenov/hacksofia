@@ -86,7 +86,6 @@ export default function SettingsForm({ settings }) {
         open={isConfirming}
         title={t('admin.settings.confirmTitle')}
         confirmLabel={t('admin.settings.confirm')}
-        cancelLabel={t('admin.resource.cancel')}
         onConfirm={save}
         onCancel={() => setIsConfirming(false)}
       >

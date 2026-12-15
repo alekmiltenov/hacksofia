@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { createHeroLoop } from './heroLoop.js';
 
 // Connects the hero's draw loop (heroLoop.js) to React: starts it, tells it about resizes and visibility, stops it.
-export function useHeroAnimation({ heroRef, canvasRef, fallbackRef, titleRef, titleCanvasRef, taglineRef, tilt, live, grid, visible, colours }) {
+export function useHeroAnimation({ heroRef, canvasRef, fallbackRef, titleRef, titleCanvasRef, taglineRef, tilt, live, visible, colours }) {
   const { i18n } = useTranslation();
   const loopRef = useRef(null);
   const isVisible = useRef(visible);
@@ -13,7 +13,7 @@ export function useHeroAnimation({ heroRef, canvasRef, fallbackRef, titleRef, ti
     const hero = heroRef.current;
     const tagline = taglineRef.current;
     const els = { hero, canvas: canvasRef.current, fallback: fallbackRef.current, titleEl: titleRef.current, titleCanvas: titleCanvasRef.current, tagline };
-    const loop = createHeroLoop(els, { tilt, live, grid });
+    const loop = createHeroLoop(els, { tilt, live });
     let isDisposed = false;
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(loop.invalidate) : null;
     ro?.observe(hero);
@@ -29,7 +29,7 @@ export function useHeroAnimation({ heroRef, canvasRef, fallbackRef, titleRef, ti
       loop.destroy();
       loopRef.current = null;
     };
-  }, [heroRef, canvasRef, fallbackRef, titleRef, titleCanvasRef, taglineRef, tilt, live, grid]);
+  }, [heroRef, canvasRef, fallbackRef, titleRef, titleCanvasRef, taglineRef, tilt, live]);
 
   // A new language means new words to keep the dots off, even if the tagline keeps its size.
   useEffect(() => { loopRef.current?.invalidate(); }, [i18n.language]);

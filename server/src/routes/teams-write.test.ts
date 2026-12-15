@@ -6,6 +6,7 @@ import { afterEach, expect, it } from 'vitest';
 import { app } from '../app.js';
 import { auth, authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
+import { hasError } from '../../test/has-error.js';
 
 const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const prefix = randomUUID();
@@ -62,6 +63,11 @@ it.each(['post', 'patch'] as const)(
     for (const [name, code] of [
       ['  🧩🧩  ', 'too_short'],
       ['🧩'.repeat(41), 'too_long'],
+      ['Team\nOne', 'invalid'],
+      ['Team\u2029One', 'invalid'],
+      ['Team\u202EOne', 'invalid'],
+      ['A\u202E', 'invalid'],
+      ['\u200B\u200B\u200B', 'invalid'],
     ]) {
       await call()
         .send({ name })
@@ -265,8 +271,4 @@ function write(
     [method](path)
     .set('Cookie', cookie)
     .set('Origin', authOrigin);
-}
-
-function hasError(error: string) {
-  return ({ body }: { body: unknown }) => expect(body).toMatchObject({ error });
 }

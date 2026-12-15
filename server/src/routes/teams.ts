@@ -4,7 +4,7 @@ import { sendTeamRemovalEmail } from '../lib/email.js';
 import { AppError } from '../lib/errors.js';
 import { logger } from '../lib/logger.js';
 import { serializePublicTeam, visitorTeamSelect } from '../lib/public-team.js';
-import { createRateLimiter } from '../lib/rate-limit.js';
+import { createRateLimiter, createUserRateLimiter } from '../lib/rate-limit.js';
 import { requireNoBody } from '../lib/require-no-body.js';
 import {
   authenticateTeamUser,
@@ -22,22 +22,19 @@ import {
 } from '../schemas/teams.js';
 import {
   deleteLoneLeaderTeam,
+  lockLeaderTeam,
   lockTeamOrThrow,
   removeMember,
   transferLeadership,
 } from '../services/team-membership.js';
-import { createTeam, deleteTeam } from '../services/team-write.js';
+import { createTeam } from '../services/team-write.js';
 import { selectMentor } from './team-mentor.js';
 import { updateTeam } from './team-update.js';
 
 export const teams = Router();
 
 const limitMemberRemovalTraffic = createRateLimiter();
-const limitMemberRemovalPerUser = createRateLimiter({
-  windowMs: 60 * 60 * 1000,
-  limit: 20,
-  keyGenerator: (_req, res) => res.locals.userId as string,
-});
+const limitMemberRemovalPerUser = createUserRateLimiter();
 
 teams.get('/', requireNoBody, async (req, res) => {
   emptyTeamInput.parse(req.query);
@@ -100,7 +97,8 @@ const removeTeamMembership: RequestHandler = async (req, res) => {
 
   await db.$transaction(async (tx) => {
     if (req.method === 'DELETE') {
-      await deleteTeam(tx, id, userId);
+      await lockLeaderTeam(tx, id, userId, 'delete the team');
+      await tx.team.delete({ where: { id } });
       return;
     }
     const team = await lockTeamOrThrow(tx, id);

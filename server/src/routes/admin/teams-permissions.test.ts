@@ -3,7 +3,8 @@ import { expect, it, vi } from 'vitest';
 import { app } from '../../app.js';
 import { db } from '../../lib/db.js';
 import { authOrigin } from '../../lib/auth.js';
-import { hasError, login } from '../../../test/join-requests.js';
+import { hasError } from '../../../test/has-error.js';
+import { login } from '../../../test/join-requests.js';
 import {
   adminCookie,
   adminId,

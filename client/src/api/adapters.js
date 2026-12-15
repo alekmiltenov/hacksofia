@@ -1,6 +1,5 @@
 // Converts backend JSON (shapes in server/API.md) into the shapes the UI uses.
-// The example data in mockApi.js still uses the prototype's names (pitch, displayRole, handle, teamId, track as text),
-// so each field falls back to those. No component reads backend JSON directly.
+// No component reads backend JSON directly.
 
 import { EVENT } from '../config.js';
 import { formatDate, formatDateRange, localized } from '../i18n/format.js';
@@ -11,18 +10,17 @@ import i18n from '../i18n/i18n.js';
 
 /** UI shape: { id, name, role, handle, bio, school, grade, skills[], avatar, lookingForTeam } (avatar: the `v1.` doodle or null) */
 export function toPerson(raw) {
-  const skills = raw.skills ?? [];
   return {
     id: String(raw.id),
     name: raw.name ?? '', // a new account has an empty name until the profile is filled in
-    role: raw.displayRole ?? skills[0] ?? '', // real profiles have no job title, so the first skill stands in for it
-    handle: raw.github ?? raw.handle ?? '',
+    role: raw.skills[0] ?? '', // profiles have no job title, so the first skill stands in for it
+    handle: raw.github ?? '',
     bio: raw.bio ?? '',
     school: raw.school ?? '',
     grade: raw.grade ?? '',
-    skills,
-    avatar: raw.avatar ?? null,
-    lookingForTeam: raw.lookingForTeam ?? !raw.teamId,
+    skills: raw.skills,
+    avatar: raw.avatar,
+    lookingForTeam: raw.lookingForTeam,
   };
 }
 
@@ -33,26 +31,22 @@ export function toPerson(raw) {
  * maximum, so a team stays open until it's full. Never below its member count.
  */
 export function toTeam(raw) {
-  const leaderId = String(raw.leaderId ?? raw.members[0]?.id);
   const members = raw.members
-    .map((member) => ({ ...toPerson(member), isLeader: String(member.id) === leaderId }))
+    .map((member) => ({ ...toPerson(member), isLeader: member.id === raw.leaderId }))
     .sort((a, b) => b.isLeader - a.isLeader);
-  const openRoles = raw.openRoles ?? [];
-  const wanted = Number(raw.targetSize) || EVENT.teamSize.max;
+  const wanted = raw.targetSize ?? EVENT.teamSize.max;
   return {
     id: String(raw.id),
     name: raw.name,
-    // { nameBg, nameEn } or null. The example data has it as plain text.
-    track: typeof raw.track === 'string' ? { nameBg: raw.track } : raw.track ?? null,
-    pitch: raw.project?.title ?? raw.pitch ?? '',
-    // { title, description, repoUrl, websiteUrl }, each a string or null, for the team tools. The example data has none.
-    project: raw.project ?? null,
-    stack: raw.stack ?? [],
+    track: raw.track, // { id, nameBg, nameEn } or null
+    pitch: raw.project.title ?? '',
+    project: raw.project, // { title, description, repoUrl, websiteUrl }, each a string or null, for the team tools
+    stack: raw.stack,
     members,
-    openRoles,
+    openRoles: raw.openRoles,
     size: Math.min(EVENT.teamSize.max, Math.max(EVENT.teamSize.min, members.length, wanted)),
-    targetSize: raw.targetSize ?? null, // as the leader set it (2–5), or null, for the team tools
-    mentor: raw.mentor ?? null, // the API's mentor fields (server/API.md, "Public teams"), or null
+    targetSize: raw.targetSize, // as the leader set it (2–5), or null, for the team tools
+    mentor: raw.mentor, // the API's mentor fields (server/API.md, "Public teams"), or null
   };
 }
 
@@ -112,11 +106,6 @@ export function toSponsors(raw) {
     sponsors: all.filter((s) => s !== headlineSponsor && s.tier !== 'PARTNER'),
     partners: all.filter((s) => s.tier === 'PARTNER').map((s) => s.name),
   };
-}
-
-/** GET /tracks → the names in both languages, for localized(). */
-export function toTracks(raw) {
-  return { trackNames: raw };
 }
 
 /** The month the WHEN calendar flips to (month 1–12) and which of its days are event days. */

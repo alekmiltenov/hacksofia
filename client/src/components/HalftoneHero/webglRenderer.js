@@ -1,12 +1,13 @@
 // Draws the halftone dots with the GPU. Returns null when WebGL is missing or fails, so the hero falls back to canvasRenderer.js.
 // The frame it draws is described in halftoneGrid.js.
+import { DOT_GRID } from './dotGrid.js';
 import { CELL, DOT_COUNT, DOT_POSITIONS, MAX_RADIUS, PUSH_PX, SWAY_PX } from './halftoneGrid.js';
 import { FRAGMENT_SHADER, VERTEX_SHADER } from './halftoneShaders.js';
 
 const UNIFORMS = ['uSize', 'uScale', 'uOffset', 'uTime', 'uMotion', 'uPointer', 'uGlitch', 'uSeed', 'uDpr', 'uMaxR',
   'uInkA', 'uInkB', 'uInkC', 'uInkStops'];
 
-export function createWebGLRenderer(canvas, grid) {
+export function createWebGLRenderer(canvas) {
   const gl = canvas.getContext('webgl', { antialias: false, alpha: true, powerPreference: 'low-power' });
   if (!gl || gl.isContextLost()) return null;
 
@@ -20,7 +21,7 @@ export function createWebGLRenderer(canvas, grid) {
 
   try {
     const program = linkProgram(gl, owned);
-    uploadDots(gl, program, grid, owned);
+    uploadDots(gl, program, owned);
     const state = {
       gl,
       canvas,
@@ -127,12 +128,12 @@ function compileShader(gl, owned, type, source) {
 }
 
 // Static per-dot data: position x, y, darkness, row.
-function uploadDots(gl, program, grid, owned) {
+function uploadDots(gl, program, owned) {
   const dots = new Float32Array(DOT_COUNT * 4);
   for (let i = 0; i < DOT_COUNT; i++) {
     dots[i * 4] = DOT_POSITIONS[i * 3];
     dots[i * 4 + 1] = DOT_POSITIONS[i * 3 + 1];
-    dots[i * 4 + 2] = grid.values[i];
+    dots[i * 4 + 2] = DOT_GRID.values[i];
     dots[i * 4 + 3] = DOT_POSITIONS[i * 3 + 2];
   }
   gl.bindBuffer(gl.ARRAY_BUFFER, createBuffer(gl, owned));

@@ -41,7 +41,13 @@ export function personName(person) {
   return person.name || i18n.t('common.unnamed');
 }
 
-/** A skill key from the API. The example data's free-text skills and roles are shown as they are. */
+/** A skill key from the API. */
 export function skillName(skill) {
-  return skill && i18n.t(`skills.${skill}`, skill);
+  return skill && i18n.t(`skills.${skill}`);
+}
+
+/** A grade from the API: '8'–'12' are school grades, 'uni1'–'uni6' university years (AGENTS.md §6). */
+export function gradeName(grade) {
+  if (!grade) return '';
+  return grade.startsWith('uni') ? i18n.t('grades.university', { year: grade.slice(3) }) : i18n.t('grades.school', { grade });
 }

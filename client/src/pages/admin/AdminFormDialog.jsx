@@ -44,12 +44,12 @@ export default function AdminFormDialog({ title, size, initialValues, Fields, su
   const close = () => !isSaving && onClose();
   const actions = (
     <>
-      <Button variant="outline" onClick={close}>{t('admin.resource.cancel')}</Button>
+      <Button variant="outline" onClick={close}>{t('common.cancel')}</Button>
       <Button ref={saveRef} type="submit" form={formId} loading={isSaving}>{t('admin.resource.save')}</Button>
     </>
   );
   return (
-    <Dialog open title={title} size={size} onClose={close} actions={actions} closeLabel={t('common.dismiss')}>
+    <Dialog open title={title} size={size} onClose={close} actions={actions}>
       <form ref={formRef} id={formId} className="admin__form" noValidate onSubmit={onSubmit}>
         {error && <FormError title={errorText(error)} />}
         {/* Typing during the save would be lost when the dialog closes */}

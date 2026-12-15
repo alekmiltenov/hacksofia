@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { afterEach, expect, it } from 'vitest';
+import i18n from '../i18n/i18n.js';
 import ErrorState from './ErrorState.jsx';
 
 it('can be the whole page: the title as its <h1>, with another way out than retrying', () => {
@@ -12,6 +13,15 @@ it('can be the whole page: the title as its <h1>, with another way out than retr
 it('offers retry instead of the action when it can retry', () => {
   render(<ErrorState title="Couldn’t load" onRetry={() => {}} action={<a href="/">Home</a>} />);
 
-  expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'TRY AGAIN' })).toBeTruthy();
   expect(screen.queryByRole('link')).toBeNull();
+});
+
+afterEach(() => i18n.changeLanguage('en'));
+
+it('says its retry in the page language', async () => {
+  await i18n.changeLanguage('bg');
+  render(<ErrorState title="Не се зареди" onRetry={() => {}} />);
+
+  expect(screen.getByRole('button', { name: 'ОПИТАЙ ПАК' })).toBeTruthy();
 });

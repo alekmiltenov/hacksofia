@@ -27,7 +27,7 @@ export default function ParticipantFilters({ filters, onChange }) {
   const isFiltered = Object.keys(NO_FILTERS).some((field) => filters[field] !== NO_FILTERS[field]);
   const selects = [
     { field: 'role', options: ROLES.map((role) => ({ value: role, label: t(`admin.participants.roles.${role}`) })) },
-    { field: 'grade', options: gradeOptions(t) },
+    { field: 'grade', options: gradeOptions() },
     { field: 'skill', options: SKILLS.map((skill) => ({ value: skill, label: skillName(skill) })) },
     { field: 'tshirtSize', options: TSHIRT_SIZES.map((size) => ({ value: size, label: size })) },
   ];

@@ -29,6 +29,8 @@ import AdminFormDialog from './AdminFormDialog.jsx';
  * Fields   component ({ values, errors, onChange(field, value) }) with the form's Fields
  * save(values, item) creates (item null) or updates; remove(item) deletes
  * dialogSize: the form Dialog's size, 'l' for side by side fields
+ * onRetry()  optional: what TRY AGAIN runs after a failed load; by default it calls load() again. For a load() whose
+ *          answer is already in hand, so calling it again sends no request.
  * reorder(items)   optional, for lists load() returns in a saved order: adds up and down buttons to each row and saves the
  *                  new order. Needs moveUp(item) and moveDown(item), the buttons' labels; leave the columns unsortable.
  */
@@ -50,6 +52,7 @@ export default function AdminResource({
   save,
   remove,
   errorText = (error) => errorMessage(error.code),
+  onRetry,
   reorder,
 }) {
   const { t } = useTranslation();
@@ -62,14 +65,18 @@ export default function AdminResource({
   const [deleting, setDeleting] = useState(null);
   const [isDeleteBusy, setIsDeleteBusy] = useState(false);
   const isMoving = useRef(false);
+  const latestReload = useRef(0);
   const movedBy = useRef(null); // the move button to focus again once the list reloads
 
   const reload = useCallback(async () => {
+    const thisReload = ++latestReload.current;
     setLoadError(null);
     try {
-      setItems(await load());
+      const loaded = await load();
+      // A slower, older answer must not replace a newer one
+      if (thisReload === latestReload.current) setItems(loaded);
     } catch (caught) {
-      setLoadError(caught);
+      if (thisReload === latestReload.current) setLoadError(caught);
     }
   }, [load]);
 
@@ -166,7 +173,7 @@ export default function AdminResource({
         actions={canAdd && <Button disabled={items === null} onClick={() => setEditing({ item: null })}>{text('add')}</Button>}
       />
       {loadError ? (
-        <ErrorState title={t('admin.resource.loadFailed')} retryLabel={t('common.retry')} onRetry={reload}>
+        <ErrorState title={t('admin.resource.loadFailed')} onRetry={onRetry ?? reload}>
           {errorMessage(loadError.code)}
         </ErrorState>
       ) : (
@@ -180,7 +187,6 @@ export default function AdminResource({
             columns={[...columns, actionsColumn]}
             rows={shownItems}
             loading={items === null}
-            loadingLabel={t('admin.loading')}
             empty={<EmptyState title={items?.length ? (noMatches ?? t('admin.resource.noMatches')) : text('empty')} />}
           />
         </>
@@ -202,7 +208,6 @@ export default function AdminResource({
         open={deleting !== null}
         title={text('deleteTitle')}
         confirmLabel={t('admin.resource.delete')}
-        cancelLabel={t('admin.resource.cancel')}
         loading={isDeleteBusy}
         onConfirm={confirmDelete}
         onCancel={() => !isDeleteBusy && setDeleting(null)}

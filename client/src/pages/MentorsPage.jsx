@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { USE_MOCK_DATA } from '../api/client.js';
 import { getEventSettings, getJudges, getMentors } from '../api/hackathonApi.js';
 import { useApi } from '../hooks/useApi.js';
 import { errorMessage, formatDate, localized } from '../i18n/format.js';
@@ -21,8 +20,7 @@ const MAX_TIMER_DELAY = 2 ** 31 - 1;
 
 export default function MentorsPage() {
   const { t } = useTranslation();
-  const [attempt, setAttempt] = useState(0);
-  const { data, error, loading } = useApi(loadPeople, [attempt]);
+  const { data, error, loading, reload } = useApi(loadPeople, []);
 
   return (
     <section className="section mentors">
@@ -31,7 +29,7 @@ export default function MentorsPage() {
 
         {loading && <p className="mentors__status font-mono" role="status"><Spinner label={null} size="s" /> {t('mentors.loading')}</p>}
         {error && (
-          <ErrorState title={t('mentors.loadFailed')} onRetry={() => setAttempt(attempt + 1)} retryLabel={t('common.retry')}>
+          <ErrorState title={t('mentors.loadFailed')} onRetry={reload}>
             {errorMessage(error.code)}
           </ErrorState>
         )}
@@ -111,9 +109,7 @@ function MentorCard({ mentor }) {
   );
 }
 
-// Without a backend there are no mentors or judges, and mentor selection has no date.
 async function loadPeople() {
-  if (USE_MOCK_DATA) return { mentors: [], judges: [], mentorSelectionOpensAt: null };
   const [mentors, judges, settings] = await Promise.all([getMentors(), getJudges(), getEventSettings()]);
   return { mentors, judges, mentorSelectionOpensAt: settings.mentorSelectionOpensAt };
 }

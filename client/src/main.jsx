@@ -2,7 +2,7 @@ import './styles/global.css'; // first, so component styles can override it
 import './i18n/i18n.js';
 import React, { lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, HashRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import Layout from './Layout.jsx';
 import HomePage from './pages/HomePage.jsx';
 import TeamsPage from './pages/TeamsPage.jsx';
@@ -26,16 +26,13 @@ const StyleGuidePage = import.meta.env.DEV ? lazy(() => import('./pages/stylegui
 // The admin area is its own chunk, downloaded only after AdminGuard lets an admin in.
 const AdminArea = lazy(() => import('./pages/admin/AdminArea.jsx').catch(() => ({ default: AdminLoadError })));
 
-// Normal build: real URLs (/teams/rakia). Single-file build: #/teams/rakia (see vite.config.js).
-const Router = __HASH_ROUTER__ ? HashRouter : BrowserRouter;
-
 // Routes of the site. Add a page: create it in /pages and add a <Route> here.
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ThemeProvider>
       <EventContentProvider>
         <SessionProvider>
-          <Router>
+          <BrowserRouter>
             <Routes>
               <Route element={<Layout />}>
                 <Route index element={<HomePage />} />
@@ -53,7 +50,7 @@ createRoot(document.getElementById('root')).render(
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
             </Routes>
-          </Router>
+          </BrowserRouter>
         </SessionProvider>
       </EventContentProvider>
     </ThemeProvider>

@@ -37,7 +37,7 @@ export default function ParticipantFields({ values, errors, onChange }) {
         <TextInput value={values.school} onChange={update('school')} autoComplete="off" />
       </Field>
       <Field label={label('grade')} required error={errors.grade}>
-        <Select options={gradeOptions(t)} placeholder={t('account.profile.gradePlaceholder')} value={values.grade} onChange={update('grade')} />
+        <Select options={gradeOptions()} placeholder={t('account.profile.gradePlaceholder')} value={values.grade} onChange={update('grade')} />
       </Field>
       <Field label={label('skills')} hint={t('account.profile.skillsHint')} required group requiredLabel={t('account.profile.required')} error={errors.skills}>
         <ChipSelect

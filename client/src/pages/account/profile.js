@@ -1,3 +1,5 @@
+import { gradeName } from '../../i18n/format.js';
+
 // The profile rules from AGENTS.md §6, checked here the way the backend checks them (server/src/schemas/profile.ts),
 // so most mistakes show before saving. The backend stays the judge: its `fields` codes use the same names.
 
@@ -5,12 +7,8 @@ const GRADES = ['8', '9', '10', '11', '12', 'uni1', 'uni2', 'uni3', 'uni4', 'uni
 export const SKILLS = ['frontend', 'backend', 'mobile', 'ai_ml', 'data', 'design', 'hardware', 'devops', 'gamedev', 'security', 'business'];
 export const TSHIRT_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 
-// '8'–'12' are school grades, 'uni1'–'uni6' university years (AGENTS.md §6)
-export function gradeOptions(t) {
-  return GRADES.map((grade) => ({
-    value: grade,
-    label: grade.startsWith('uni') ? t('account.profile.universityYear', { year: grade.slice(3) }) : t('account.profile.schoolGrade', { grade }),
-  }));
+export function gradeOptions() {
+  return GRADES.map((grade) => ({ value: grade, label: gradeName(grade) }));
 }
 
 // [min, max] characters after trimming; min 0 = optional

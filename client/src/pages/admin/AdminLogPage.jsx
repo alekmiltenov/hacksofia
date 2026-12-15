@@ -18,18 +18,17 @@ const NO_FILTERS = { action: '', target: '', admin: '' };
 // Entries can hold private data (emails, phones), so they live in this page's state only and are never stored.
 export default function AdminLogPage() {
   const { t } = useTranslation();
-  const [attempt, setAttempt] = useState(0);
-  const { data, error } = useApi(loadLog, [attempt]);
+  const { data, error, reload } = useApi(loadLog, []);
 
   return (
     <>
       <PageHeader eyebrow={t('admin.eyebrow')} title={t('admin.log.title')} description={t('admin.log.description')} />
       {error && (
-        <ErrorState title={t('admin.log.loadFailed')} retryLabel={t('common.retry')} onRetry={() => setAttempt(attempt + 1)}>
+        <ErrorState title={t('admin.log.loadFailed')} onRetry={reload}>
           {errorMessage(error.code)}
         </ErrorState>
       )}
-      {!error && !data && <Spinner label={t('admin.loading')} />}
+      {!error && !data && <Spinner label={t('common.loading')} />}
       {data && <LogList entries={data.entries} names={data.names} />}
     </>
   );

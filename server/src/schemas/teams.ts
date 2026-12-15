@@ -1,9 +1,13 @@
 import { z } from 'zod';
-import { httpsUrl, id, text } from './fields.js';
+import { httpsUrl, id, multilineText, text } from './fields.js';
 
 export const emptyTeamInput = z.strictObject({});
 export const teamParams = z.strictObject({ id });
 export const teamMemberWrite = z.strictObject({ userId: id });
+// `deletesTeam` confirms that moving a lone leader deletes their old team
+export const adminTeamMemberWrite = teamMemberWrite.extend({
+  deletesTeam: z.literal(true).optional(),
+});
 export const teamMentorWrite = z.strictObject({ mentorId: id });
 export const teamMemberParams = teamParams.extend({ userId: id });
 export const inviteLinkParams = z.strictObject({ token: id.max(128) });
@@ -19,7 +23,7 @@ export const teamPatch = z
     name: teamWrite.shape.name,
     trackId: id.nullable(),
     projectTitle: text(1, 80).nullable(),
-    projectDescription: text(1, 2000).nullable(),
+    projectDescription: multilineText(1, 2000).nullable(),
     repoUrl: z.string().trim().regex(githubRepoUrl).nullable(),
     websiteUrl: httpsUrl.nullable(),
     stack: uniqueTextList(10, 30),

@@ -13,7 +13,7 @@ import {
   serializePublicProfile,
 } from '../lib/public-profile.js';
 import { publicTeamSelect, serializePublicTeam } from '../lib/public-team.js';
-import { createRateLimiter } from '../lib/rate-limit.js';
+import { createRateLimiter, createUserRateLimiter } from '../lib/rate-limit.js';
 import { requireNoBody } from '../lib/require-no-body.js';
 import {
   authenticateTeamUser,
@@ -23,16 +23,16 @@ import {
 import { invitationParams, invitationWrite } from '../schemas/invitations.js';
 import { emptyTeamInput, teamParams } from '../schemas/teams.js';
 import { lockPendingInvitation } from '../services/invitations.js';
-import { joinTeam, lockLeaderTeam } from '../services/team-membership.js';
+import {
+  joinTeam,
+  lockLeaderTeam,
+  requireLeader,
+} from '../services/team-membership.js';
 
 export const invitations = Router();
 
 const limitInvitations = createRateLimiter();
-const limitInvitationsPerUser = createRateLimiter({
-  windowMs: 60 * 60 * 1000,
-  limit: 20,
-  keyGenerator: (_req, res) => res.locals.userId as string,
-});
+const limitInvitationsPerUser = createUserRateLimiter();
 
 invitations.post(
   '/teams/:id/invitations',
@@ -113,16 +113,7 @@ invitations.get('/teams/:id/invitations', requireNoBody, async (req, res) => {
         where: { id },
         select: { leaderId: true },
       });
-      if (!team) {
-        throw new AppError(404, 'not_found', 'This team does not exist.');
-      }
-      if (team.leaderId !== session.user.id) {
-        throw new AppError(
-          403,
-          'forbidden',
-          'Only the leader can view invitations.',
-        );
-      }
+      requireLeader(team, session.user.id, 'view invitations');
       return tx.invitation.findMany({
         where: { teamId: id, status: 'pending' },
         select: {
@@ -151,33 +142,38 @@ const answerInvitation =
     emptyTeamInput.parse(req.query);
     const userId = await requireTeamUser(req);
 
-    const { team, leader, name } = await db.$transaction(async (tx) => {
-      const { team, name } = await lockPendingInvitation(
-        tx,
-        id,
-        userId,
-        'invitee',
-      );
-      if (isAccepted) {
-        // This also cancels every pending invitation of the invitee, including this one.
-        await joinTeam(tx, team.id, userId);
-      }
-      await tx.invitation.update({
-        where: { id },
-        data: { status: isAccepted ? 'accepted' : 'declined' },
-      });
-      return {
-        team: await tx.team.findUniqueOrThrow({
-          where: { id: team.id },
-          select: publicTeamSelect,
-        }),
-        leader: await tx.user.findUniqueOrThrow({
-          where: { id: team.leaderId },
-          select: { email: true, locale: true },
-        }),
-        name,
-      };
-    });
+    const { team, joinedTeam, leader, name } = await db.$transaction(
+      async (tx) => {
+        const { team, name } = await lockPendingInvitation(
+          tx,
+          id,
+          userId,
+          'invitee',
+        );
+        if (isAccepted) {
+          // This also cancels every pending invitation of the invitee, including this one.
+          await joinTeam(tx, team.id, userId);
+        }
+        await tx.invitation.update({
+          where: { id },
+          data: { status: isAccepted ? 'accepted' : 'declined' },
+        });
+        return {
+          team,
+          joinedTeam: isAccepted
+            ? await tx.team.findUniqueOrThrow({
+                where: { id: team.id },
+                select: publicTeamSelect,
+              })
+            : undefined,
+          leader: await tx.user.findUniqueOrThrow({
+            where: { id: team.leaderId },
+            select: { email: true, locale: true },
+          }),
+          name,
+        };
+      },
+    );
 
     await sendInvitationAnsweredEmail(
       leader.email,
@@ -188,8 +184,8 @@ const answerInvitation =
     ).catch(() => {
       logger.warn({ teamId: team.id }, 'Could not send invitation answer');
     });
-    if (isAccepted) {
-      return res.json({ team: serializePublicTeam(team) });
+    if (joinedTeam) {
+      return res.json({ team: serializePublicTeam(joinedTeam) });
     }
     return res.status(204).end();
   };

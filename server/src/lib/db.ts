@@ -7,10 +7,11 @@ if (!connectionString) {
   throw new Error('DATABASE_URL is required.');
 }
 
-const poolOptions = { connectionString, connectionTimeoutMillis: 5000 };
-const transactionOptions = { maxWait: 5000 };
+// When many people act in the same second, requests wait for a connection instead of failing.
+const poolOptions = { connectionString, connectionTimeoutMillis: 30000 };
+const transactionOptions = { maxWait: 30000 };
 
-// Render's ~100 connections leave room for both pools across two deploy instances and migrations.
+// Render's ~100 connections leave room for all three pools across two deploy instances and migrations.
 export const db = new PrismaClient({
   adapter: new PrismaPg(
     { ...poolOptions, max: 20 },
@@ -28,4 +29,14 @@ export const db = new PrismaClient({
 export const googleSignInDb = new PrismaClient({
   adapter: new PrismaPg({ ...poolOptions, max: 5 }),
   transactionOptions,
+});
+
+// One connection of its own, so the health check answers while the pools above are full.
+export const healthDb = new PrismaClient({
+  adapter: new PrismaPg({
+    connectionString,
+    connectionTimeoutMillis: 5000,
+    query_timeout: 5000,
+    max: 1,
+  }),
 });
