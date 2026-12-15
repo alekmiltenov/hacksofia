@@ -31,6 +31,8 @@ export const settingsPatch = z
     bannerBg: nullableBanner,
     bannerEn: nullableBanner,
     leaderboardPublished: z.boolean(),
+    // The upper bound keeps the value inside the database column.
+    prizeEuros: z.number().int().min(1).max(1_000_000_000).nullable(),
   })
   .partial()
   .refine((patch) => Object.keys(patch).length > 0);
@@ -50,4 +52,5 @@ export const settingsDefaults = {
   bannerBg: null,
   bannerEn: null,
   leaderboardPublished: false,
+  prizeEuros: 1000,
 } satisfies Omit<Settings, 'id'>;

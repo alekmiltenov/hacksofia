@@ -90,7 +90,6 @@
 .hall__key { display: block; width: 22px; height: 10px; border: 2px solid var(--white); background: var(--black); }
 .hall__key--full { background: var(--accent); }
 .hall__key--free { border-style: dashed; border-color: var(--line-2); }
-.hall__demo { margin-left: auto; }
 
 /* hiring now */
 .hall__side { display: flex; flex-direction: column; gap: 6px; }

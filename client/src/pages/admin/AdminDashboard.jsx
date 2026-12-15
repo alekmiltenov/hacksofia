@@ -24,12 +24,12 @@ export default function AdminDashboard() {
     <>
       <PageHeader eyebrow={t('admin.eyebrow')} title={t('admin.dashboard.title')} description={t('admin.dashboard.description')} />
       {error ? (
-        <ErrorState title={t('admin.dashboard.loadFailed')} retryLabel={t('admin.retry')} onRetry={() => setAttempt(attempt + 1)}>
+        <ErrorState title={t('admin.dashboard.loadFailed')} onRetry={() => setAttempt(attempt + 1)}>
           {errorMessage(error.code)}
         </ErrorState>
       ) : (
         <>
-          {loading && <Spinner label={t('admin.loading')} className="visually-hidden" />}
+          {loading && <Spinner label={t('common.loading')} className="visually-hidden" />}
           <dl className="admin__stats">
             {COUNT_KEYS.map((key) => (
               <Card key={key} className="admin__stat">
@@ -90,7 +90,6 @@ function SnapshotSection() {
         open={isConfirming}
         title={t('admin.dashboard.snapshotConfirmTitle')}
         confirmLabel={t('admin.dashboard.runSnapshot')}
-        cancelLabel={t('admin.resource.cancel')}
         loading={isRunning}
         onConfirm={takeSnapshot}
         onCancel={() => !isRunning && setIsConfirming(false)}

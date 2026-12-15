@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import Alert from './Alert.jsx';
 import './Toast.css';
 
@@ -8,7 +9,7 @@ const VISIBLE_MS = 6000;
 
 // The list is a polite live region that's always on the page, so screen readers announce each new toast.
 // It sits directly in <body>, outside the app, so an open Dialog (which makes the app inert) leaves it working.
-export function ToastProvider({ dismissLabel = 'Dismiss', children }) {
+export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
   const lastId = useRef(0);
   const isWindowFocused = useWindowFocus();
@@ -26,7 +27,7 @@ export function ToastProvider({ dismissLabel = 'Dismiss', children }) {
       {createPortal(
         <div className="ui-toasts" aria-live="polite">
           {toasts.map((toast) => (
-            <ToastItem key={toast.id} toast={toast} isWindowFocused={isWindowFocused} dismissLabel={dismissLabel} onDismiss={dismiss} />
+            <ToastItem key={toast.id} toast={toast} isWindowFocused={isWindowFocused} onDismiss={dismiss} />
           ))}
         </div>,
         document.body,
@@ -44,7 +45,8 @@ export function useToast() {
 
 // A timed toast waits while it's hovered or focused, and while the window is in the background, so nobody
 // loses it mid-read or has its Dismiss button vanish under the keyboard. The full time restarts after.
-function ToastItem({ toast, isWindowFocused, dismissLabel, onDismiss }) {
+function ToastItem({ toast, isWindowFocused, onDismiss }) {
+  const { t } = useTranslation();
   const [isHovered, setIsHovered] = useState(false);
   const [hasFocus, setHasFocus] = useState(false);
   const isPaused = isHovered || hasFocus || !isWindowFocused;
@@ -61,7 +63,7 @@ function ToastItem({ toast, isWindowFocused, dismissLabel, onDismiss }) {
       title={toast.title}
       role={null}
       className="ui-toast"
-      dismissLabel={dismissLabel}
+      dismissLabel={t('common.dismiss')}
       onDismiss={() => onDismiss(toast.id)}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}

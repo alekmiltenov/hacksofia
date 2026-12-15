@@ -9,7 +9,7 @@ export default function SessionLoadError() {
   const { error, refresh } = useSession();
   return (
     <section className="container section">
-      <ErrorState titleAs="h1" title={t('session.loadFailedTitle')} onRetry={refresh} retryLabel={t('session.retry')}>
+      <ErrorState titleAs="h1" title={t('session.loadFailedTitle')} onRetry={refresh}>
         {errorMessage(error.code)}
       </ErrorState>
     </section>

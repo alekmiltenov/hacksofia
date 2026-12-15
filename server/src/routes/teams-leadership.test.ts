@@ -7,6 +7,7 @@ import { app } from '../app.js';
 import { auth, authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { logger } from '../lib/logger.js';
+import { hasError } from '../../test/has-error.js';
 
 const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const teamId = randomUUID();
@@ -290,8 +291,4 @@ function write(method: 'post' | 'delete', url: string, cookie: string) {
     [method](url)
     .set('Cookie', cookie)
     .set('Origin', authOrigin);
-}
-
-function hasError(error: string) {
-  return ({ body }: { body: unknown }) => expect(body).toMatchObject({ error });
 }

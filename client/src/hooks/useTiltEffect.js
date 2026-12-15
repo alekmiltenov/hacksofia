@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { prefersReducedMotion } from '../utils/motion.js';
 import { subscribeToTilt } from './useDeviceTilt.js';
 
@@ -18,10 +18,10 @@ const clamp = (v) => Math.max(-1, Math.min(1, v));
 
 // CSS drives the visual effect from --lean-x and --lean-y, without React updates.
 export function useTiltEffect({ track } = {}) {
-  const ref = useRef(null);
+  // A callback ref: the element can appear after the first render, such as once a page has loaded
+  const [el, setEl] = useState(null);
 
   useEffect(() => {
-    const el = ref.current;
     const area = track?.current ?? el;
     if (!el || prefersReducedMotion()) return undefined;
 
@@ -125,7 +125,7 @@ export function useTiltEffect({ track } = {}) {
       window.removeEventListener('resize', invalidateRect);
       window.removeEventListener('scroll', invalidateRect, true);
     };
-  }, [track]);
+  }, [el, track]);
 
-  return ref;
+  return setEl;
 }

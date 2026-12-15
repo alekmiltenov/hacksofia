@@ -19,6 +19,7 @@ const emptySettings = {
   bannerBg: null,
   bannerEn: null,
   leaderboardPublished: false,
+  prizeEuros: 1000,
   isGoogleSignInEnabled: true, // the test setup has Google's credentials
 };
 
@@ -77,6 +78,18 @@ describe('GET /api/settings', () => {
           leaderboardPublished: true,
         },
       });
+  });
+
+  it('returns the prize, or null once an organizer hides it', async () => {
+    await db.settings.create({ data: { prizeEuros: 2500 } });
+    await request(app)
+      .get('/api/settings')
+      .expect(200, { settings: { ...emptySettings, prizeEuros: 2500 } });
+
+    await db.settings.update({ where: { id: 1 }, data: { prizeEuros: null } });
+    await request(app)
+      .get('/api/settings')
+      .expect(200, { settings: { ...emptySettings, prizeEuros: null } });
   });
 
   it('returns the theme once it is revealed', async () => {

@@ -202,13 +202,14 @@ describe('built frontend', () => {
     expect(response.body).toMatchObject({ error: 'not_found' });
   });
 
-  it('allows only HTTPS images, Google Fonts and Turnstile from elsewhere', async () => {
+  it('allows only HTTPS images and Turnstile from elsewhere', async () => {
     const response = await request(site).get('/').expect(200);
     const policy = response.get('Content-Security-Policy');
 
     expect(policy).toContain("img-src 'self' data: https:;");
-    expect(policy).toContain("style-src 'self' https://fonts.googleapis.com;");
-    expect(policy).toContain("font-src 'self' https://fonts.gstatic.com");
+    expect(policy).toContain("style-src 'self';");
+    expect(policy).toContain("font-src 'self';");
+    expect(policy).not.toContain('google');
     expect(policy).toContain(
       "script-src 'self' https://challenges.cloudflare.com;",
     );
@@ -223,12 +224,37 @@ describe('built frontend', () => {
     vi.unstubAllEnvs();
     const production = createApp(dist);
 
-    for (const path of ['/', '/api/health', '/api/unknown']) {
+    for (const path of ['/', '/mentors', '/missing.js']) {
       const stagingResponse = await request(staging).get(path);
       const productionResponse = await request(production).get(path);
 
       expect(stagingResponse.get('X-Robots-Tag')).toBe('noindex');
       expect(productionResponse.get('X-Robots-Tag')).toBeUndefined();
+    }
+  });
+
+  it('sends X-Robots-Tag: noindex on pages with participants, also in production', async () => {
+    const production = createApp(dist);
+    const noindexPaths = [
+      '/api/health',
+      '/api/people',
+      '/hackers/abc',
+      '/teams',
+      '/teams/abc',
+      '/Teams/abc',
+      '/account',
+      '/admin/participants',
+    ];
+
+    for (const path of noindexPaths) {
+      const response = await request(production).get(path);
+
+      expect(response.get('X-Robots-Tag'), path).toBe('noindex');
+    }
+    for (const path of ['/', '/mentors', '/leaderboard', '/teamsx']) {
+      const response = await request(production).get(path);
+
+      expect(response.get('X-Robots-Tag'), path).toBeUndefined();
     }
   });
 

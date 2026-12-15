@@ -14,6 +14,7 @@ let teamCount = 0;
 // Each team's repo name picks the GitHub answer below.
 const repos: Record<string, () => Response | Promise<Response>> = {
   ok: () => Response.json([{ sha }]),
+  'also-ok': () => Response.json([{ sha }]),
   missing: () => Response.json({ message: 'Not Found' }, { status: 404 }),
   empty: () => Response.json([]),
   'empty-repo': () => Response.json({}, { status: 409 }),

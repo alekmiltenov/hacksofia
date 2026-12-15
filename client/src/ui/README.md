@@ -23,8 +23,9 @@ Switch themes there with the COLOUR button.
    `--focus-*`. Display text uses `font-stretch: var(--font-display-stretch)` and `font-weight: var(--font-display-weight)` (global.css, next to the font).
    Phones are `max-width: 640px` (media queries can't use variables). Controls are at least 44px tall on touch
    screens (`@media (pointer: coarse)`), even the `s` sizes.
-5. **Text in props.** Components have English defaults for their few built-in words (`closeLabel`, `dismissLabel`,
-   `loadingLabel`, `retryLabel`, `cancelLabel`); pass translated text when i18n lands.
+5. **Built-in words.** `ConfirmDialog` (CANCEL), `ErrorState` (TRY AGAIN), `Dialog` (×), `Table` (loading) and
+   `ToastProvider` (dismiss) read them from `common.*` in the language files, so a page can't forget them. Everything
+   else is text a page passes in as props, translated. A `ConfirmDialog` that needs other words than CANCEL takes `cancelLabel`.
 6. Import each component from its own file: `import Button from '../ui/Button.jsx'`. There's no index file.
 
 **`className`, `ref` and other props.** Every component except the overlays (`Dialog`, `ConfirmDialog`,
@@ -66,11 +67,11 @@ Switch themes there with the COLOUR button.
 - `Spinner` — busy indicator; `label` (screen readers; `null` = decoration), `size` s | m.
 - `Skeleton` — dotted placeholder while loading; `width`. Hidden from screen readers.
 - `EmptyState` — dashed "nothing here yet" box: `title`, children, `action`, `titleAs` (the title's element, `p`; `h1` when the box is the whole page).
-- `ErrorState` — loading failed: `title`, children, `onRetry`, `retryLabel`, `action` (another way out, shown when there's no `onRetry`), `titleAs`. Role alert.
+- `ErrorState` — loading failed: `title`, children, `onRetry`, `action` (another way out, shown when there's no `onRetry`), `titleAs`. Role alert.
 
 **Overlays**
 - `Dialog` — modal: `open`, `onClose`, `title`, children, `actions`, `size` s | m | l. Focuses the first control (not the ×) or `initialFocusRef`, keeps Tab inside (skipping hidden and disabled controls), makes the rest of the page `inert`, Esc closes, locks page scroll, gives focus back to the opener, `aria-modal`. Dialogs can open from inside dialogs. A bottom sheet on phones. Don't use `autoFocus` inside.
-- `ConfirmDialog` — "are you sure?" before anything that can't be undone: `open`, `title`, children, `confirmLabel`, `onConfirm`, `onCancel`, `loading`. Focus starts on Cancel, even when the text has a link.
+- `ConfirmDialog` — "are you sure?" before anything that can't be undone: `open`, `title`, children, `confirmLabel`, `cancelLabel` (only when not CANCEL), `onConfirm`, `onCancel`, `loading`. Focus starts on Cancel, even when the text has a link.
 
 **Structure**
 - `PageHeader` — top of a page: `eyebrow` (wrap a part in `<b>` to colour it; in light areas it sits on an ink chip), `title` (the page's `<h1>`), `description`, `actions`. `titleAs="h2"` heads a section of a longer page (the home sections): the title sizes to itself, so the actions only wrap when they don't fit beside it. A `ghost` button in `actions` lines its text up with the page edge.

@@ -6,6 +6,8 @@ import i18n from '../../i18n/i18n.js';
 const API_DATE = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/;
 // What the server puts in place of every value it erases when an account is deleted
 const DELETED = '[deleted]';
+// One row of settings, one leaderboard: they need no name
+export const SINGLE_TARGETS = ['settings', 'leaderboard'];
 
 /** A change the server made by itself (the timed repo snapshot), with no account behind it. */
 export const isAutomatic = ({ adminId }) => adminId === 'system';
@@ -47,8 +49,7 @@ export function namesById(entries, users) {
 
 export function targetLabel({ targetType, targetId }, names) {
   const type = i18n.t(`admin.log.targets.${targetType}`, targetType);
-  // There is only one row of settings, so it needs no name
-  if (targetType === 'settings') return type;
+  if (SINGLE_TARGETS.includes(targetType)) return type;
   const isGone = targetType === 'user' && !names.has(targetId);
   // A snapshot run's id is the deadline it ran for, so it reads as a date
   const name = isGone ? i18n.t('admin.log.deletedAccount', { id: targetId }) : formatValue(targetId, names);

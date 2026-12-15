@@ -9,14 +9,13 @@ import { prefersReducedMotion } from '../../utils/motion.js';
 import { heroColours, isMono } from '../../utils/theme.js';
 import Button from '../../ui/Button.jsx';
 import Logo from '../Logo/Logo.jsx';
-import { DOT_GRID } from './dotGrid.js';
 import { useHeroAnimation } from './useHeroAnimation.js';
 import './HalftoneHero.css';
 
 // The live halftone banner: dots sway, swell under the cursor / finger / phone tilt,
 // and every few seconds the hero flashes and swaps ink and paper colours.
-// `grid` is the dot picture (default: dotGrid.js, NDK). Other editions pass their own, e.g. dotGrid.nevsky.js.
-export default function HalftoneHero({ onRegisterClick, grid = DOT_GRID }) {
+// The dot picture is dotGrid.js (NDK).
+export default function HalftoneHero({ onRegisterClick }) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const { dates, venue } = useEventContent();
@@ -43,7 +42,7 @@ export default function HalftoneHero({ onRegisterClick, grid = DOT_GRID }) {
   live.current.dots = colours.dots;
   live.current.titleInk = colours.text;
 
-  useHeroAnimation({ heroRef, canvasRef, fallbackRef, titleRef, titleCanvasRef, taglineRef, tilt, live, grid, visible, colours });
+  useHeroAnimation({ heroRef, canvasRef, fallbackRef, titleRef, titleCanvasRef, taglineRef, tilt, live, visible, colours });
   useFlashCycle({ live, setInverted, setGlitching, enabled: canFlash && visible });
 
   return (

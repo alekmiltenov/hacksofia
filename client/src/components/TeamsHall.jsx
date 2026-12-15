@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { USE_MOCK_DATA } from '../api/client.js';
 import { listTeams } from '../api/hackathonApi.js';
 import { useApi } from '../hooks/useApi.js';
 import { useInView } from '../hooks/useInView.js';
@@ -68,7 +67,6 @@ export default function TeamsHall() {
               <span><i className="hall__key hall__key--full" />{t('hall.full')}</span>
               <span><i className="hall__key" />{t('hall.hasSeats')}</span>
               <span><i className="hall__key hall__key--free" />{t('hall.freeTable')}</span>
-              {USE_MOCK_DATA && <span className="hall__demo">{t('hall.demo')}</span>}
             </div>
           </div>
 

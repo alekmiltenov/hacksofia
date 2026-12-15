@@ -198,6 +198,8 @@ model Settings {
   bannerBg               String?
   bannerEn               String?
   leaderboardPublished   Boolean   @default(false)
+  // Whole euros shown as "1000+"; null hides the prize.
+  prizeEuros             Int?      @default(1000)
 }
 
 model AdminLog {

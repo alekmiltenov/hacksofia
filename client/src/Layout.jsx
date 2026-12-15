@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation } from 'react-router-dom';
 import Banner from './components/Banner.jsx';
 import Nav from './components/Nav.jsx';
@@ -10,10 +9,9 @@ import { scrollBehavior } from './utils/motion.js';
 
 // Frame around every page: navigation, page content, footer, colour picker.
 export default function Layout() {
-  const { t } = useTranslation();
   useScrollOnNavigate();
   return (
-    <ToastProvider dismissLabel={t('common.dismiss')}>
+    <ToastProvider>
       <Banner />
       <Nav />
       <main>
@@ -27,7 +25,7 @@ export default function Layout() {
 
 // New page → start at the top. Link to "/#register" → scroll to that section.
 function useScrollOnNavigate() {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, key } = useLocation();
   useEffect(() => {
     if (!hash) {
       window.scrollTo(0, 0);
@@ -53,5 +51,5 @@ function useScrollOnNavigate() {
       clearTimeout(timer);
       stop();
     };
-  }, [pathname, hash]);
+  }, [pathname, hash, hash && key]); // every click on a link to a section has a new key, so the second one scrolls again
 }

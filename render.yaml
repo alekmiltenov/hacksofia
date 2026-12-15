@@ -6,7 +6,7 @@ services:
     plan: 0.5c-512mb
     branch: main
     autoDeployTrigger: commit
-    buildCommand: npm ci --include=dev && npm exec --workspace server -- prisma generate && npm run build && cd client && npm ci --include=dev && VITE_API_URL=/api npm run build
+    buildCommand: npm ci --include=dev && npm exec --workspace server -- prisma generate && npm run build && cd client && npm ci --include=dev && npm run build
     preDeployCommand: npm exec --workspace server -- prisma migrate deploy
     startCommand: npm start
     healthCheckPath: /api/health
@@ -19,8 +19,6 @@ services:
         value: production
       - key: NOINDEX
         value: 'true'
-      - key: TEST_DATABASE_URL
-        sync: false
       - key: BETTER_AUTH_URL
         sync: false
       - key: BETTER_AUTH_SECRET

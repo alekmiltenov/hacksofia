@@ -1,5 +1,6 @@
 /* Colours, fonts and the few shared building blocks. Component styles live next to each component. */
 @import './tokens.css'; /* sizes, type scale, motion, layers and status colours for src/ui */
+@import './fonts.css'; /* the self-hosted Roboto Flex, JetBrains Mono and Inter */
 
 :root {
   color-scheme: light;
@@ -14,7 +15,7 @@
   --white: #0B0B0B;
   --font-display: 'Roboto Flex', Impact, sans-serif;
   --font-display-stretch: 151%; /* the display font's widest and heaviest cut: change these with the font, */
-  --font-display-weight: 1000; /* and the ranges requested in index.html */
+  --font-display-weight: 1000; /* and the ranges in fonts.css */
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   --font-body: 'Inter', system-ui, sans-serif;
 }

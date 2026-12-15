@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import Skeleton from './Skeleton.jsx';
 import './Table.css';
 
@@ -13,10 +14,10 @@ export default function Table({
   rowKey = 'id',
   loading = false,
   empty = null,
-  loadingLabel = 'Loading',
   className = '',
   ...props
 }) {
+  const { t } = useTranslation();
   const baseId = useId();
   const headerId = (column) => `${baseId}-${column.key}`;
   const [sort, setSort] = useState(null); // { key, direction: 'ascending' | 'descending' }
@@ -30,7 +31,7 @@ export default function Table({
 
   return (
     <div className={`ui-table-wrap ${className}`} {...props}>
-      <span className="visually-hidden" role="status">{loading ? loadingLabel : ''}</span>
+      <span className="visually-hidden" role="status">{loading ? t('common.loading') : ''}</span>
       <table className="ui-table" role="table" aria-busy={loading || undefined}>
         <caption className="visually-hidden">{caption}</caption>
         <thead role="rowgroup">

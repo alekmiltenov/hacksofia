@@ -26,6 +26,7 @@ const SETTINGS = {
   bannerBg: null,
   bannerEn: null,
   leaderboardPublished: false,
+  prizeEuros: 1000,
 };
 
 // What the server answers: the stored settings with the change applied
@@ -103,6 +104,33 @@ it('clears a date and a text with null', async () => {
   await user.click(saveButton());
 
   expect(updateAdminSettings).toHaveBeenCalledWith({ registrationDeadline: null, locationBg: null });
+});
+
+it('changes the prize, and clears it with null', async () => {
+  const user = await renderPage();
+
+  expect(field('Prize in euros')).toHaveValue('1000');
+  expect(field('Prize in euros')).toHaveAccessibleDescription(/“1000\+”.*hide the prize/);
+  await user.clear(field('Prize in euros'));
+  await user.type(field('Prize in euros'), ' 2500 ');
+  await user.click(saveButton());
+  expect(updateAdminSettings).toHaveBeenLastCalledWith({ prizeEuros: 2500 });
+
+  await user.clear(field('Prize in euros'));
+  await user.click(saveButton());
+  expect(updateAdminSettings).toHaveBeenLastCalledWith({ prizeEuros: null });
+});
+
+it('lets the server refuse a prize that is not a whole number instead of clearing it', async () => {
+  vi.mocked(updateAdminSettings).mockRejectedValue({ code: 'validation_failed', fields: { prizeEuros: 'invalid' } });
+  const user = await renderPage();
+
+  await user.clear(field('Prize in euros'));
+  await user.type(field('Prize in euros'), '10.5');
+  await user.click(saveButton());
+
+  expect(updateAdminSettings).toHaveBeenCalledExactlyOnceWith({ prizeEuros: '10.5' });
+  expect(await screen.findByRole('link', { name: 'Prize in euros: Not a valid value.' })).toBeInTheDocument();
 });
 
 it('has nothing to save once an edit is undone or is only spaces', async () => {

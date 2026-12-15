@@ -159,7 +159,7 @@ function CustomTheme({ theme, onChange }) {
       <span className="theme-picker__label">{t('themePicker.makeYourOwn')}</span>
       <div className="theme-picker__custom">
         <ColourInput label={t('themePicker.colour', { number: 1 })} value={colorA} onChange={(a) => update({ a })} />
-        <ColourInput label={t('themePicker.colour', { number: 2 })} value={colorB} onChange={(b) => update({ b })} />
+        <ColourInput label={t('themePicker.colour', { number: 2 })} value={colorB} onChange={(b) => update({ b, style: 'gradient' })} />
         <div className="theme-picker__styles">
           {CUSTOM_STYLES.map((style) => (
             <Button

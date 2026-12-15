@@ -14,3 +14,8 @@ export const resultCreate = z.strictObject({
 export const resultPatch = resultCreate
   .partial()
   .refine((patch) => Object.keys(patch).length > 0);
+export const resultsOrder = z.strictObject({
+  resultIds: z
+    .array(id)
+    .refine((resultIds) => new Set(resultIds).size === resultIds.length),
+});

@@ -7,6 +7,7 @@ import { app } from '../app.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { auth, authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
+import { hasError } from '../../test/has-error.js';
 
 const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const teamId = randomUUID();
@@ -287,10 +288,6 @@ function change(
     [method](url)
     .set('Cookie', cookie)
     .set('Origin', authOrigin);
-}
-
-function hasError(error: string) {
-  return ({ body }: { body: unknown }) => expect(body).toMatchObject({ error });
 }
 
 async function expectBlockedWriter(tx: Prisma.TransactionClient) {

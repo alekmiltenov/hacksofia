@@ -18,6 +18,7 @@ export function useTurnstile({ enabled, language }) {
   const containerRef = useRef(null);
   const widgetId = useRef(null);
   const pending = useRef(null); // { resolve, reject } while a check runs
+  const showWidget = useRef(null); // loads the script if it isn't there yet, then draws the widget; set by the effect
 
   useEffect(() => {
     if (!enabled || !SITE_KEY) return undefined;
@@ -26,9 +27,9 @@ export function useTurnstile({ enabled, language }) {
       pending.current?.[action](value);
       pending.current = null;
     };
-    loadScript()
-      .then((turnstile) => {
-        if (isCancelled) return;
+    showWidget.current = () =>
+      loadScript().then((turnstile) => {
+        if (isCancelled || widgetId.current !== null) return;
         widgetId.current = turnstile.render(containerRef.current, {
           sitekey: SITE_KEY,
           execution: 'execute',
@@ -39,8 +40,8 @@ export function useTurnstile({ enabled, language }) {
           'error-callback': () => settle('reject', { code: 'turnstile_failed' }),
           'timeout-callback': () => settle('reject', { code: 'turnstile_failed' }),
         });
-      })
-      .catch(() => {}); // getToken() reports it when the visitor tries
+      });
+    showWidget.current().catch(() => {}); // getToken() reports it when the visitor tries
     return () => {
       isCancelled = true;
       if (widgetId.current !== null) window.turnstile.remove(widgetId.current);
@@ -49,17 +50,18 @@ export function useTurnstile({ enabled, language }) {
     };
   }, [enabled, language]);
 
-  const getToken = useCallback(() => new Promise((resolve, reject) => {
-    if (widgetId.current === null) {
-      reject({ code: 'turnstile_unavailable' });
-      return;
-    }
-    pending.current?.reject({ code: 'turnstile_failed' });
-    pending.current = { resolve, reject };
-    // A token works once, so every attempt starts a new check
-    window.turnstile.reset(widgetId.current);
-    window.turnstile.execute(widgetId.current);
-  }), []);
+  // Waits for a load that is still running and starts a new one after a failed load
+  const getToken = useCallback(async () => {
+    await showWidget.current?.().catch(() => {});
+    if (widgetId.current === null) throw { code: 'turnstile_unavailable' };
+    return new Promise((resolve, reject) => {
+      pending.current?.reject({ code: 'turnstile_failed' });
+      pending.current = { resolve, reject };
+      // A token works once, so every attempt starts a new check
+      window.turnstile.reset(widgetId.current);
+      window.turnstile.execute(widgetId.current);
+    });
+  }, []);
 
   return { containerRef, getToken };
 }
