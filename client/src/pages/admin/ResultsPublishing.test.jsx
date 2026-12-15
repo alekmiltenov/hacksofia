@@ -13,7 +13,6 @@ import ResultsPublishing from './ResultsPublishing.jsx';
 
 // Publishing changes what the rest of the site shows, without a reload
 
-vi.mock('../../api/client.js', () => ({ USE_MOCK_DATA: false }));
 vi.mock('../../api/adminApi.js', () => ({ getAdminSettings: vi.fn(), updateAdminSettings: vi.fn() }));
 vi.mock('../../api/hackathonApi.js', () => ({ getEventSettings: vi.fn(), getSponsors: vi.fn(), getTracks: vi.fn() }));
 vi.mock('../../hooks/useSession.jsx', () => ({ useSession: () => ({ user: null, team: null }) }));
