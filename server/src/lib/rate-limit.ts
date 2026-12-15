@@ -4,7 +4,7 @@ import { AppError } from './errors.js';
 
 type RateLimiterOptions = Pick<
   Partial<Options>,
-  'windowMs' | 'limit' | 'keyGenerator' | 'skip'
+  'windowMs' | 'limit' | 'keyGenerator'
 > & {
   headers?: Record<string, string>;
 };
@@ -17,14 +17,12 @@ export function createRateLimiter({
   windowMs = DEFAULT_WINDOW_MS,
   limit = DEFAULT_LIMIT,
   keyGenerator = getVisitorIp,
-  skip,
   headers,
 }: RateLimiterOptions = {}) {
   return rateLimit({
     windowMs,
     limit,
     keyGenerator,
-    ...(skip && { skip }),
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     handler: (_req, res, next) => {
