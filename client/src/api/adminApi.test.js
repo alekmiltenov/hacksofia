@@ -35,3 +35,14 @@ test('the admin team calls use the admin routes, with their bodies', async () =>
     ['/api/admin/teams/rakia/members/boris', bare('DELETE')],
   ]);
 });
+
+test('runSnapshot posts to /api/admin/snapshot and returns the snapshot summary', async () => {
+  vi.stubEnv('VITE_API_URL', '/api');
+  const snapshot = { deadline: '2027-02-08T12:00:00.000Z', recorded: 2, withoutRepo: 1, failed: [] };
+  const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ snapshot })));
+  vi.stubGlobal('fetch', fetch);
+  const api = await import('./adminApi.js');
+
+  expect(await api.runSnapshot()).toEqual(snapshot);
+  expect(fetch).toHaveBeenCalledWith('/api/admin/snapshot', bare('POST'));
+});

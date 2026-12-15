@@ -62,9 +62,9 @@ it('adds a result for a picked team, last in the order, with empty fields sent a
   const dialog = screen.getByRole('dialog', { name: 'New result' });
   const picker = within(dialog).getByRole('combobox', { name: /Team/ });
   expect(within(picker).getAllByRole('option').map((option) => option.textContent)).toEqual(['Choose a team', 'Arrays', 'Bytes', 'Cache']);
-  expect(within(dialog).getByRole('spinbutton', { name: /Order/ })).toHaveValue(6);
+  expect(within(dialog).getByRole('textbox', { name: /Order/ })).toHaveValue('6');
   await user.selectOptions(picker, 'Cache');
-  await user.type(within(dialog).getByRole('spinbutton', { name: /Place/ }), '3');
+  await user.type(within(dialog).getByRole('textbox', { name: /Place/ }), '3');
   await user.type(within(dialog).getByRole('textbox', { name: /Award in English/ }), 'Best design');
   await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
 
@@ -80,7 +80,7 @@ it('edits a result from its current values and can clear them', async () => {
   await user.click(within(rowOf('Bytes')).getByRole('button', { name: 'EDIT' }));
   const dialog = screen.getByRole('dialog', { name: 'Edit result' });
   expect(within(dialog).getByRole('combobox', { name: /Team/ })).toHaveValue('b');
-  await user.clear(within(dialog).getByRole('spinbutton', { name: /Place/ }));
+  await user.clear(within(dialog).getByRole('textbox', { name: /Place/ }));
   await user.clear(within(dialog).getByRole('textbox', { name: /Note or score/ }));
   await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
 
@@ -94,7 +94,7 @@ it('sends a result’s order when the edit changes it', async () => {
 
   await user.click(within(rowOf('Bytes')).getByRole('button', { name: 'EDIT' }));
   const dialog = screen.getByRole('dialog', { name: 'Edit result' });
-  const order = within(dialog).getByRole('spinbutton', { name: /Order/ });
+  const order = within(dialog).getByRole('textbox', { name: /Order/ });
   await user.clear(order);
   await user.type(order, '2');
   await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
@@ -130,7 +130,27 @@ it('shows the server’s field errors next to their inputs', async () => {
 
   expect(await within(dialog).findByRole('alert')).toHaveTextContent('Some of the details are not valid');
   expect(within(dialog).getByRole('combobox', { name: /Team/ })).toHaveAccessibleDescription('Not a valid value.');
-  expect(within(dialog).getByRole('spinbutton', { name: /Order/ })).toHaveAccessibleDescription(/Too high\./);
+  expect(within(dialog).getByRole('textbox', { name: /Order/ })).toHaveAccessibleDescription(/Too high\./);
+});
+
+it.each([
+  ['', null],
+  ['1e', '1e'],
+])('sends a number field left as “%s” for the server to check, not as 0 or empty', async (typed, sent) => {
+  const user = userEvent.setup();
+  renderPage();
+  await loaded();
+
+  await user.click(within(rowOf('Bytes')).getByRole('button', { name: 'EDIT' }));
+  const dialog = screen.getByRole('dialog', { name: 'Edit result' });
+  for (const name of [/Place/, /Order/]) {
+    const field = within(dialog).getByRole('textbox', { name });
+    await user.clear(field);
+    if (typed) await user.type(field, typed);
+  }
+  await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
+
+  expect(vi.mocked(resultsApi.save).mock.lastCall[1]).toMatchObject({ place: sent, order: sent });
 });
 
 it('deletes a result after confirming', async () => {

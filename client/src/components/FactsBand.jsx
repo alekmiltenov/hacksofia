@@ -31,7 +31,14 @@ export default function FactsBand() {
           {facts.map((fact, i) => (
             <div key={fact.id} className="facts__item" style={{ transitionDelay: `${i * 110}ms` }}>
               <span className="facts__label font-mono">{fact.label}</span>
-              <ScrambleText as="strong" className="facts__value font-display" text={fact.value} play={factsInView} delayMs={200 + i * 110} />
+              <ScrambleText
+                as="strong"
+                className="facts__value font-display"
+                style={{ '--letters': Math.max(...fact.value.split(/[ -]/).map((word) => word.length)) }}
+                text={fact.value}
+                play={factsInView}
+                delayMs={200 + i * 110}
+              />
             </div>
           ))}
         </div>

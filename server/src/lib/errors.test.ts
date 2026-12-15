@@ -53,6 +53,8 @@ describe('handleError', () => {
     const body = z.strictObject({
       low: z.int32().min(1),
       high: z.number().max(5),
+      tiny: z.int32(),
+      huge: z.int32(),
       name: z.string().min(2),
     });
 
@@ -65,10 +67,16 @@ describe('handleError', () => {
 
     const response = await request(app)
       .post('/validate')
-      .send({ low: 0, high: 6, name: 'A' });
+      .send({ low: 0, high: 6, tiny: -1e20, huge: 1e20, name: 'A' });
 
     expect(response.body).toMatchObject({
-      fields: { low: 'too_low', high: 'too_high', name: 'too_short' },
+      fields: {
+        low: 'too_low',
+        high: 'too_high',
+        tiny: 'too_low',
+        huge: 'too_high',
+        name: 'too_short',
+      },
     });
   });
 

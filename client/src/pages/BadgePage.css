@@ -1,7 +1,8 @@
 .badge-page { --dot-colour: var(--grey-line); }
-.badge-page__inner { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 48px; padding-block: 28px 88px; }
+/* The longest names, bios and team names wrap inside their boxes, even without spaces */
+.badge-page__inner { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 48px; padding-block: 28px 88px; overflow-wrap: anywhere; }
 
-.badge-page__left { flex: 1 1 320px; max-width: 420px; display: flex; flex-direction: column; gap: 22px; }
+.badge-page__left { flex: 1 1 420px; max-width: 420px; display: flex; flex-direction: column; gap: 22px; }
 .badge-page__back { align-self: flex-start; }
 
 .badge__strap { width: 14px; height: 70px; margin: 0 auto; background: linear-gradient(90deg, #2A2A2A, #444, #2A2A2A); }
@@ -10,7 +11,9 @@
 .badge__head span:first-child { font-size: 16px; }
 .badge__head::before { content: ''; position: absolute; top: 9px; left: 50%; width: 46px; height: 9px; margin-left: -23px; border-radius: 5px; background: var(--black); } /* lanyard slot */
 .badge__body { display: flex; flex-direction: column; gap: 16px; padding: 22px; }
-.badge__identity { display: flex; align-items: center; gap: 16px; }
+.badge__identity { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+/* A name with a word too wide for the space beside the photo moves under it, and only breaks mid-word if it's wider than the badge */
+.badge__identity > div { flex: 1 1 0; min-width: auto; max-width: 100%; overflow-wrap: break-word; } /* min-width: global.css sets 0 */
 .badge__photo {
   flex: none;
   width: 104px;
@@ -30,7 +33,7 @@
 .badge__facts { margin: 0; display: grid; gap: 4px; font-size: 12px; }
 .badge__facts dt { color: var(--muted-on-white); }
 .badge__facts dd { margin: 0 0 6px; font-weight: 700; }
-.badge__qr { display: grid; grid-template-columns: repeat(11, 6px); gap: 1px; }
+.badge__qr { flex: none; display: grid; grid-template-columns: repeat(11, 6px); gap: 1px; }
 .badge__qr i { width: 6px; height: 6px; }
 
 .badge-page__right { flex: 999 1 460px; display: flex; flex-direction: column; gap: 40px; padding-top: 20px; }

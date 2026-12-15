@@ -65,8 +65,8 @@ it('adds a mentor, sending empty optional fields as null', async () => {
   await user.type(field(/^Name/), 'Maria');
   await user.type(field(/Expertise in Bulgarian/), 'Дизайн');
   await user.type(field(/Bio in English/), 'Designs things');
-  await user.clear(within(dialog).getByRole('spinbutton', { name: /Max teams/ }));
-  await user.type(within(dialog).getByRole('spinbutton', { name: /Max teams/ }), '2');
+  await user.clear(within(dialog).getByRole('textbox', { name: /Max teams/ }));
+  await user.type(within(dialog).getByRole('textbox', { name: /Max teams/ }), '2');
   await user.click(within(dialog).getByRole('checkbox', { name: 'Visible on the site' }));
   await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
 
@@ -102,7 +102,7 @@ it('explains mentor_full when max teams goes below the teams that picked them', 
   await renderPage();
 
   const dialog = await openEdit(user, 'Iva');
-  const maxTeams = within(dialog).getByRole('spinbutton', { name: /Max teams/ });
+  const maxTeams = within(dialog).getByRole('textbox', { name: /Max teams/ });
   expect(maxTeams).toHaveAccessibleDescription('2 teams have picked this mentor.');
   await user.clear(maxTeams);
   await user.type(maxTeams, '1');
@@ -112,6 +112,17 @@ it('explains mentor_full when max teams goes below the teams that picked them', 
   expect(writes()[0][1]).toMatchObject({ method: 'PATCH', body: { maxTeams: 1 } });
   expect(await within(dialog).findByRole('alert')).toHaveTextContent('the maximum can’t be this low');
   expect(screen.getByRole('dialog')).toBeInTheDocument();
+});
+
+it('sends an empty max teams as null, not 0', async () => {
+  const user = userEvent.setup();
+  await renderPage();
+
+  const dialog = await openEdit(user, 'Iva');
+  await user.clear(within(dialog).getByRole('textbox', { name: /Max teams/ }));
+  await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
+
+  expect(writes()[0][1].body).toMatchObject({ maxTeams: null });
 });
 
 it('shows the server’s field errors next to their inputs, in Bulgarian too', async () => {
