@@ -101,7 +101,7 @@ it('shows the form’s own checks next to the fields and saves nothing', async (
   renderPage();
   await saveButton();
   await userEvent.type(field('Name'), 'A');
-  await userEvent.type(field('Phone'), '0888 123');
+  await userEvent.type(field('Phone'), '0888 1');
 
   await userEvent.click(await saveButton());
 
@@ -131,6 +131,35 @@ it('shows the backend’s validation_failed fields next to the right inputs', as
   expect(field('GitHub username').scrollIntoView).toHaveBeenCalled();
   // Focus is on a field, so the summary is announced as an alert
   expect(screen.getByText('Fix 3 fields to save').closest('.ui-alert')).toHaveAttribute('role', 'alert');
+});
+
+it('drops the "check them" message once the field the server refused is corrected', async () => {
+  vi.mocked(getMe).mockResolvedValue(signedIn(COMPLETE_USER));
+  vi.mocked(updateMe).mockRejectedValue({ code: 'validation_failed', fields: { name: 'invalid' } });
+  renderPage();
+  await userEvent.click(await saveButton());
+  await screen.findByText('Fix 1 field to save');
+
+  await userEvent.type(field('Name'), 'x');
+
+  expect(screen.queryByText('Fix 1 field to save')).not.toBeInTheDocument();
+  expect(screen.queryByText(/not valid/)).not.toBeInTheDocument();
+});
+
+it('keeps text typed while the profile is saving', async () => {
+  vi.mocked(getMe).mockResolvedValue(signedIn(COMPLETE_USER));
+  let finishSave;
+  vi.mocked(updateMe).mockReturnValue(new Promise((resolve) => { finishSave = resolve; }));
+  renderPage();
+  await userEvent.type(await screen.findByLabelText('About you'), 'first');
+  await userEvent.click(await saveButton());
+  await waitFor(() => expect(updateMe).toHaveBeenCalled());
+
+  await userEvent.type(field('About you'), ' typed while saving');
+  await act(async () => finishSave(signedIn({ ...COMPLETE_USER, bio: 'first' })));
+
+  expect(await screen.findByText('Profile saved.')).toBeInTheDocument();
+  expect(field('About you')).toHaveValue('first typed while saving');
 });
 
 it('moves focus to the summary when the backend’s field errors aren’t on this form', async () => {
@@ -168,7 +197,7 @@ it('saves trimmed values, clears emptied optional fields and refreshes the sessi
   await userEvent.selectOptions(field('Grade or year'), 'Grade 11');
   await userEvent.click(screen.getByRole('checkbox', { name: 'Frontend' }));
   await userEvent.clear(field('About you'));
-  await userEvent.type(field('Phone'), '+359888123456');
+  await userEvent.type(field('Phone'), '+359 (88) 812-3456');
   await userEvent.click(screen.getByRole('radio', { name: 'M' }));
   await userEvent.click(await saveButton());
 
@@ -185,7 +214,7 @@ it('saves trimmed values, clears emptied optional fields and refreshes the sessi
     locale: 'en', // the first save takes the site's language
   });
   expect(await screen.findByText('Profile saved.')).toBeInTheDocument();
-  expect(getMe).toHaveBeenCalledTimes(2);
+  expect(getMe).toHaveBeenCalledTimes(3); // the first read, the check before saving, the read after
   expect(screen.queryByText('Finish your profile')).not.toBeInTheDocument();
 
   await userEvent.click(screen.getByRole('tab', { name: 'Language' }));
@@ -213,6 +242,95 @@ it('leaves the language alone when a complete profile is saved again', async () 
 
   expect(await screen.findByText('Profile saved.')).toBeInTheDocument();
   expect(updateMe.mock.calls[0][0]).not.toHaveProperty('locale');
+});
+
+it('takes away a field’s error as soon as that field changes, without moving the focus', async () => {
+  renderPage();
+  await saveButton();
+  await userEvent.click(await saveButton());
+  expect(await screen.findByText('Fix 6 fields to save')).toBeInTheDocument();
+  expect(field('Name')).toHaveFocus();
+
+  await userEvent.type(field('School or university'), 'SMG');
+
+  expect(field('School or university')).not.toHaveAccessibleDescription(expect.stringContaining('Fill this in.'));
+  expect(field('Name')).toHaveAccessibleDescription(expect.stringContaining('Fill this in.'));
+  expect(screen.getByText('Fix 5 fields to save')).toBeInTheDocument();
+  expect(field('School or university')).toHaveFocus();
+  await userEvent.click(screen.getByRole('checkbox', { name: 'Frontend' }));
+  await userEvent.click(screen.getByRole('radio', { name: 'M' }));
+  expect(screen.getByText('Fix 3 fields to save')).toBeInTheDocument();
+});
+
+it('keeps unsaved profile edits when the tab is shown again', async () => {
+  renderPage();
+  await saveButton();
+  await userEvent.type(field('Name'), 'Ana');
+
+  await act(async () => document.dispatchEvent(new Event('visibilitychange')));
+
+  expect(getMe).toHaveBeenCalledTimes(2);
+  expect(field('Name')).toHaveValue('Ana');
+});
+
+describe('when another tab switched to another account', () => {
+  const BORIS = { ...COMPLETE_USER, id: 'u2', name: 'Boris Ivanov', email: 'boris@example.com' };
+  const message = 'You signed in or out in another tab, so nothing was sent. Check which account is open and try again.';
+
+  // The first read shows Ana; the check right before the action finds Boris
+  function openAsAna() {
+    vi.mocked(getMe).mockResolvedValueOnce(signedIn(COMPLETE_USER)).mockResolvedValue(signedIn(BORIS));
+    renderPage();
+  }
+
+  it('sends nothing on Save, and the form shows the account signed in now, not what was typed', async () => {
+    openAsAna();
+    await userEvent.type(await screen.findByLabelText('About you'), 'Ana’s own words');
+
+    await userEvent.click(await saveButton());
+
+    expect(updateMe).not.toHaveBeenCalled();
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Boris Ivanov/ })).toBeInTheDocument();
+    expect(field('Name')).toHaveValue('Boris Ivanov');
+    expect(field('About you')).toHaveValue('');
+  });
+
+  it('sends nothing when the language is chosen', async () => {
+    openAsAna();
+    await userEvent.click(await screen.findByRole('tab', { name: 'Language' }));
+
+    await userEvent.click(screen.getByRole('radio', { name: 'English' })); // Ana's language is Bulgarian
+
+    expect(updateMe).not.toHaveBeenCalled();
+    expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+
+  it('keeps the confirm step open when CANCEL is pressed during the check', async () => {
+    let answerCheck;
+    vi.mocked(getMe).mockResolvedValueOnce(signedIn(COMPLETE_USER)).mockReturnValue(new Promise((resolve) => { answerCheck = resolve; }));
+    renderPage();
+    await userEvent.click(await screen.findByRole('tab', { name: 'Danger zone' }));
+    await userEvent.click(screen.getByRole('button', { name: 'DELETE MY ACCOUNT' }));
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'DELETE' }));
+
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'CANCEL' }));
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    await act(async () => answerCheck(signedIn(COMPLETE_USER)));
+    expect(deleteMe).toHaveBeenCalledOnce();
+  });
+
+  it('deletes nothing', async () => {
+    openAsAna();
+    await userEvent.click(await screen.findByRole('tab', { name: 'Danger zone' }));
+    await userEvent.click(screen.getByRole('button', { name: 'DELETE MY ACCOUNT' }));
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'DELETE' }));
+
+    expect(deleteMe).not.toHaveBeenCalled();
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(signOut).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
 });
 
 it('keeps unsaved profile edits when switching tabs', async () => {

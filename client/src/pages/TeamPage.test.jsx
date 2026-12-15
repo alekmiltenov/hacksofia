@@ -167,6 +167,19 @@ it('shows that the team is gone when it was deleted before LEAVE TEAM was presse
   expect(await screen.findByRole('heading', { level: 1, name: 'Team not found' })).toBeInTheDocument();
 });
 
+it('shows the team as joined when the session says a leader accepted this person’s request', async () => {
+  renderPage();
+  await screen.findAllByText('WANTED');
+  const ana = { id: 'u1', name: 'Ana', role: '', skills: [], isLeader: false };
+  const joined = { ...TEAM, members: [...TEAM.members, ana] };
+  vi.mocked(getMe).mockResolvedValue({ ...SIGNED_IN, team: joined });
+  vi.mocked(getTeam).mockResolvedValue(joined);
+  await act(async () => document.dispatchEvent(new Event('visibilitychange')));
+
+  expect(await screen.findByText(/^2\/3 /)).toBeInTheDocument();
+  expect(screen.getAllByText('WANTED')).toHaveLength(1);
+});
+
 it('offers open spots to someone without a team', async () => {
   renderPage();
   expect(await screen.findAllByRole('button', { name: 'Request to join, open role: ANY ROLE' })).toHaveLength(2);

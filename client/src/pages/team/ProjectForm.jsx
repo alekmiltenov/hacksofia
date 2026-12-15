@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { updateTeam } from '../../api/teamApi.js';
 import { errorMessage } from '../../i18n/format.js';
+import { keepTyped } from '../../utils/keepTyped.js';
 import Alert from '../../ui/Alert.jsx';
 import Button from '../../ui/Button.jsx';
 import Field from '../../ui/Field.jsx';
@@ -46,7 +47,7 @@ export default function ProjectForm({ team, onSaved }) {
       const saved = toForm(await send(() => updateTeam(team.id, body)));
       setInitial(saved);
       // A field typed in while saving keeps what was typed; it differs from the saved value, so the next save sends it
-      setForm((current) => Object.fromEntries(Object.entries(saved).map(([field, value]) => [field, current[field] === submitted[field] ? value : current[field]])));
+      setForm((current) => keepTyped(current, submitted, saved));
       showToast(t('teamTools.project.saved'), { tone: 'success' });
       await onSaved();
     } catch (caught) {
