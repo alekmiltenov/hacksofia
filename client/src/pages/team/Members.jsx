@@ -41,11 +41,6 @@ export default function Members({ team, onChange }) {
     await onChange();
   }
 
-  function askRemove(member, button) {
-    markRemoving(button);
-    setPending({ action: 'remove', member });
-  }
-
   const name = pending && personName(pending.member);
   return (
     <div ref={rootRef} tabIndex={-1} className="team-tools__stack">
@@ -58,7 +53,7 @@ export default function Members({ team, onChange }) {
               <Button size="s" variant="outline" aria-label={t('teamTools.members.handOverFor', { name: personName(member) })} onClick={() => setPending({ action: 'handOver', member })}>
                 {t('teamTools.members.handOver')}
               </Button>
-              <Button size="s" variant="danger" aria-label={t('teamTools.members.removeFor', { name: personName(member) })} onClick={(event) => askRemove(member, event.currentTarget)}>
+              <Button size="s" variant="danger" aria-label={t('teamTools.members.removeFor', { name: personName(member) })} onClick={(event) => { markRemoving(event.currentTarget); setPending({ action: 'remove', member }); }}>
                 {t('teamTools.members.remove')}
               </Button>
             </PersonLine>

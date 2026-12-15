@@ -45,11 +45,6 @@ export default function AdminAdminsPage() {
     }
   }
 
-  function askRevoke(admin, button) {
-    markRevoking(button);
-    setRevoking(admin);
-  }
-
   async function confirmRevoke() {
     setIsRevokeBusy(true);
     try {
@@ -89,7 +84,7 @@ export default function AdminAdminsPage() {
         admin.role === 'master_admin' ? (
           <Badge>{t('admin.admins.master')}</Badge>
         ) : (
-          <Button size="s" variant="danger" onClick={(event) => askRevoke(admin, event.currentTarget)}>{t('admin.admins.revoke')}</Button>
+          <Button size="s" variant="danger" onClick={(event) => { markRevoking(event.currentTarget); setRevoking(admin); }}>{t('admin.admins.revoke')}</Button>
         ),
     },
   ];

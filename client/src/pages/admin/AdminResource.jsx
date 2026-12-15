@@ -95,11 +95,6 @@ export default function AdminResource({
     isMoving.current = false;
   }
 
-  function askDelete(item, button) {
-    markRemoving(button);
-    setDeleting(item);
-  }
-
   async function confirmDelete() {
     setIsDeleteBusy(true);
     try {
@@ -153,7 +148,7 @@ export default function AdminResource({
         <Button size="s" variant="outline" aria-label={t('admin.resource.editFor', { name: itemName(item) })} onClick={() => setEditing({ item })}>
           {t('admin.resource.edit')}
         </Button>
-        <Button size="s" variant="danger" aria-label={t('admin.resource.deleteFor', { name: itemName(item) })} onClick={(event) => askDelete(item, event.currentTarget)}>
+        <Button size="s" variant="danger" aria-label={t('admin.resource.deleteFor', { name: itemName(item) })} onClick={(event) => { markRemoving(event.currentTarget); setDeleting(item); }}>
           {t('admin.resource.delete')}
         </Button>
       </span>
