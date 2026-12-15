@@ -1,4 +1,4 @@
-.theme-picker { position: fixed; right: 14px; bottom: 14px; z-index: 40; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.theme-picker { position: fixed; right: 14px; bottom: 14px; z-index: var(--z-picker); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 
 .theme-picker .theme-picker__panel {
   display: flex;

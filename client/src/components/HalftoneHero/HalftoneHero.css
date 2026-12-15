@@ -58,7 +58,7 @@
 /* outline Buttons in the banner's own colours, which swap on every flash */
 .hero .hero__cta {
   padding-block: 15px;
-  line-height: 1.55;
+  line-height: var(--leading-body);
   background: var(--hero-bg);
   background-size: var(--accent-size);
   animation: var(--accent-anim);

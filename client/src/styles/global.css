@@ -77,7 +77,7 @@ body {
   margin: 0;
   background: var(--black);
   color: var(--white);
-  font: 16px/1.55 var(--font-body);
+  font: 16px/var(--leading-body) var(--font-body);
   overflow-x: clip;
 }
 button { font: inherit; color: inherit; cursor: pointer; }
@@ -92,7 +92,7 @@ a { color: inherit; }
 .font-mono { font-family: var(--font-mono); }
 
 /* Layout helpers */
-.container { max-width: 1280px; margin: 0 auto; padding-inline: clamp(16px, 3vw, 32px); }
+.container { max-width: 1280px; margin: 0 auto; padding-inline: var(--space-gutter); }
 .section { padding-block: clamp(56px, 7vw, 88px); }
 .label { font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.14em; color: var(--text-3); }
 

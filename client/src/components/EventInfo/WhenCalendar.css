@@ -8,7 +8,7 @@
 /* Stacked layout: the calendar spans the screen, so clip flipping pages at the screen edges (the .container gutter)
    or they widen the page. Side by side they need the room next to the calendar, so no clip there. */
 @media (max-width: 860px) {
-  .cal { --gutter: clamp(16px, 3vw, 32px); margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); overflow-x: clip; }
+  .cal { --gutter: var(--space-gutter); margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); overflow-x: clip; }
 }
 
 .cal__pad { display: grid; margin-top: 8px; perspective: 1400px; }
@@ -20,7 +20,7 @@
   padding: 0 0 14px;
   background: var(--white);
   color: var(--black);
-  border: 3px solid var(--black);
+  border: var(--border-3) solid var(--black);
   box-shadow: 8px 8px 0 var(--black);
   transform-origin: 50% 0;
   transition:
