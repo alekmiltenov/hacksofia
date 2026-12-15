@@ -10,13 +10,13 @@ import Field from '../../ui/Field.jsx';
 import Select from '../../ui/Select.jsx';
 import Spinner from '../../ui/Spinner.jsx';
 import PersonLine from './PersonLine.jsx';
-import { useTeamAction } from './useTeamAction.js';
+import { useReloadAfterError } from './useReloadAfterError.js';
 
 // The leader invites people without a team and sees or cancels the invitations still pending.
 // memberCount reloads the people list when someone joins or leaves.
 export default function Invitations({ teamId, memberCount, onChange }) {
   const { t } = useTranslation();
-  const { send, reloadAfterError } = useTeamAction(onChange);
+  const reloadAfterError = useReloadAfterError(onChange);
   const { data, error, loading, reload } = useApi(
     async () => {
       const [invitations, people] = await Promise.all([listInvitations(teamId), listPeopleLookingForTeam()]);
@@ -33,7 +33,7 @@ export default function Invitations({ teamId, memberCount, onChange }) {
     if (busyId || loading) return;
     setBusyId(id);
     try {
-      await send(action);
+      await action();
     } catch (caught) {
       await reloadAfterError(caught);
     } finally {

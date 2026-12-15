@@ -19,8 +19,7 @@ vi.mock('../../api/hackathonApi.js', () => ({
 const SIGNED_OUT = { user: null, team: null, joinRequests: [], invitations: [] };
 const USER = { id: 'u1', name: 'Ana', isProfileComplete: true };
 const PENDING = { id: 'jr1', createdAt: '2026-12-14T10:00:00Z', team: { id: 't1', name: 'Rakia' } };
-const BO = { id: 'u2', name: 'Bo', isProfileComplete: true };
-const signedIn = (joinRequests = [], user = USER) => ({ ...SIGNED_OUT, user, joinRequests });
+const signedIn = (joinRequests = []) => ({ ...SIGNED_OUT, user: USER, joinRequests });
 
 // The panel as the team page uses it, for team t1
 function TeamJoin({ isFull = false }) {
@@ -61,7 +60,7 @@ it('sends a request and then shows it as pending, from the refreshed session', a
   expect(screen.getByText(i18n.t('team.join.pendingText')).parentElement).toHaveFocus();
 });
 
-it('says so when a request was sent but the session can’t be read again, and doesn’t send it twice', async () => {
+it('says so when a request was sent but the session can’t be read again, and shows it as pending once it can', async () => {
   vi.mocked(requestToJoin).mockImplementation(async () => {
     vi.mocked(getMe).mockRejectedValue(new ApiError(500, 'internal_error', 'boom'));
   });
@@ -69,27 +68,12 @@ it('says so when a request was sent but the session can’t be read again, and d
   await userEvent.click(await screen.findByRole('button', { name: 'REQUEST TO JOIN →' }));
   expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.internal_error'));
   vi.mocked(getMe).mockResolvedValue(signedIn([PENDING]));
+  vi.mocked(requestToJoin).mockRejectedValue(new ApiError(409, 'request_already_pending', 'pending'));
 
   await userEvent.click(screen.getByRole('button', { name: 'REQUEST TO JOIN →' }));
 
   expect(await screen.findByText('REQUEST PENDING')).toBeInTheDocument();
-  expect(requestToJoin).toHaveBeenCalledTimes(1);
-});
-
-it('doesn’t cancel twice when the session couldn’t be read after the first time', async () => {
-  vi.mocked(getMe).mockResolvedValue(signedIn([PENDING]));
-  vi.mocked(cancelJoinRequest).mockImplementation(async () => {
-    vi.mocked(getMe).mockRejectedValue(new ApiError(500, 'internal_error', 'boom'));
-  });
-  renderPanel();
-  await userEvent.click(await screen.findByRole('button', { name: 'CANCEL REQUEST' }));
-  await screen.findByRole('alert');
-  vi.mocked(getMe).mockResolvedValue(signedIn());
-
-  await userEvent.click(screen.getByRole('button', { name: 'CANCEL REQUEST' }));
-
-  expect(await screen.findByRole('button', { name: 'REQUEST TO JOIN →' })).toBeInTheDocument();
-  expect(cancelJoinRequest).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('alert')).toHaveTextContent(i18n.t('errors.request_already_pending'));
 });
 
 it('says nothing about a failed session read where there is nothing to press', async () => {
@@ -164,30 +148,6 @@ it('links to all teams when the team is gone', async () => {
 
   expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.not_found'));
   expect(screen.getByRole('link', { name: 'ALL TEAMS →' })).toHaveAttribute('href', '/teams');
-});
-
-it('sends nothing for an account another tab signed in as since the page was shown', async () => {
-  renderPanel();
-  await screen.findByRole('button', { name: 'REQUEST TO JOIN →' });
-  vi.mocked(getMe).mockResolvedValue(signedIn([], BO));
-
-  await userEvent.click(screen.getByRole('button', { name: 'REQUEST TO JOIN →' }));
-
-  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.account_changed'));
-  expect(requestToJoin).not.toHaveBeenCalled();
-});
-
-it('cancels nothing for an account another tab signed in as since the page was shown', async () => {
-  vi.mocked(getMe).mockResolvedValue(signedIn([PENDING]));
-  renderPanel();
-  await screen.findByRole('button', { name: 'CANCEL REQUEST' });
-  vi.mocked(getMe).mockResolvedValue(signedIn([], BO));
-
-  await userEvent.click(screen.getByRole('button', { name: 'CANCEL REQUEST' }));
-
-  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.account_changed'));
-  expect(cancelJoinRequest).not.toHaveBeenCalled();
-  expect(screen.getByRole('button', { name: 'REQUEST TO JOIN →' })).toBeInTheDocument(); // Bo's own state
 });
 
 it('asks a visitor to sign in', async () => {

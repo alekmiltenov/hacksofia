@@ -57,12 +57,12 @@ function CreateTeamGate({ onCreated }) {
       </Alert>
     );
   }
-  return <CreateTeamForm onCreated={onCreated} />;
+  return <CreateTeamForm key={user.id} onCreated={onCreated} />; // someone else who signs in starts with an empty form
 }
 
 function CreateTeamForm({ onCreated }) {
   const { t } = useTranslation();
-  const { user, refresh, checkSignedInAs } = useSession();
+  const { refresh } = useSession();
   const [name, setName] = useState('');
   const [error, setError] = useState(null); // an ApiError, or { fields } from the check below
   const [isSaving, setSaving] = useState(false);
@@ -78,12 +78,11 @@ function CreateTeamForm({ onCreated }) {
     setError(null);
     setSaving(true);
     try {
-      await checkSignedInAs(user.id); // another tab may have switched accounts since this form was shown
       const created = await createTeam(name.trim());
       await refresh();
       onCreated(created);
     } catch (caught) {
-      // A lapsed session, another account, an incomplete profile or a team joined meanwhile: the gate then shows the way
+      // A lapsed session, an incomplete profile or a team joined meanwhile: the gate then shows the way
       await refresh();
       setError(caught);
       setSaving(false);

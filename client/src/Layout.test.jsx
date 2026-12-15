@@ -7,6 +7,7 @@ import Layout from './Layout.jsx';
 vi.mock('./components/Banner.jsx', () => ({ default: () => null }));
 vi.mock('./components/Nav.jsx', () => ({ default: () => null }));
 vi.mock('./components/Footer.jsx', () => ({ default: () => null }));
+vi.mock('./components/ShownAccount.jsx', () => ({ default: () => null }));
 vi.mock('./components/ThemePicker.jsx', () => ({ default: () => null }));
 
 const Home = () => (

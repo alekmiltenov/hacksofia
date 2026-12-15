@@ -15,16 +15,29 @@ export class ApiError extends Error {
   }
 }
 
+// The account the pages show, { id, onChanged }, or null when signed out. components/ShownAccount.jsx keeps it up to date.
+let shownAccount = null;
+
+export function setShownAccount(account) {
+  shownAccount = account;
+}
+
 export async function request(path, { method = 'GET', body } = {}) {
+  // Every change names the account it was made for: the server refuses it once another tab has signed in as someone else
+  const account = method === 'GET' ? null : shownAccount;
   const response = await fetch(API_URL + path, {
     method,
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    headers: {
+      ...(body && { 'Content-Type': 'application/json' }),
+      ...(account && { 'X-Account-Id': account.id }),
+    },
     body: body ? JSON.stringify(body) : undefined,
     credentials: 'include', // sends the session cookie
   });
 
   if (!response.ok) {
     const { error, message, fields } = await readErrorBody(response);
+    if (error === 'account_changed') await account.onChanged();
     const retryAfter = Number(response.headers.get('Retry-After')) || undefined;
     throw new ApiError(response.status, error ?? 'unknown_error', message ?? response.statusText, fields, retryAfter);
   }

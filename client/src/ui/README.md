@@ -63,7 +63,7 @@ Switch themes there with the COLOUR button.
 
 **Feedback**
 - `Alert` — message in the page: `tone` info | success | warning | error, `title`, children, `onDismiss`. Errors and warnings use role alert, the others role status.
-- `ToastProvider` + `useToast` — wrap the app once; `const showToast = useToast(); showToast('Saved', { tone: 'success', title })`. Errors stay until dismissed, the rest leave after 6 s, counted only while the toast isn't hovered or focused and the window is in front. Announced through a polite live region. On phones they move to the top while a dialog is open, and the dialog's sheet gets shorter, so a toast never covers its buttons.
+- `ToastProvider` + `useToast` — wrap the app once; `const showToast = useToast(); showToast('Saved', { tone: 'success', title })`. Errors stay until dismissed, the rest leave after 6 s, counted only while the toast isn't hovered or focused and the window is in front. The same message again takes the old one's place. Announced through a polite live region. On phones they move to the top while a dialog is open, and the dialog's sheet gets shorter, so a toast never covers its buttons.
 - `Spinner` — busy indicator; `label` (screen readers; `null` = decoration), `size` s | m.
 - `Skeleton` — dotted placeholder while loading; `width`. Hidden from screen readers.
 - `EmptyState` — dashed "nothing here yet" box: `title`, children, `action`, `titleAs` (the title's element, `p`; `h1` when the box is the whole page).

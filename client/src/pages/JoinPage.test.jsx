@@ -173,6 +173,8 @@ it('offers a retry when the session can’t be read, instead of asking a signed-
   expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.internal_error'));
   expect(localStorage.getItem('hacksofia-after-sign-in')).toBeNull();
   await userEvent.click(screen.getByRole('button', { name: 'TRY AGAIN' }));
+  // Whoever is signed in by then may not be who opened the link, so it asks
+  await userEvent.click(await screen.findByRole('button', { name: 'JOIN THE TEAM' }));
   expect(await screen.findByText('landed on /teams/t5')).toBeInTheDocument();
 });
 
@@ -219,49 +221,6 @@ it('lets the person try again after other errors', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'TRY AGAIN' }));
   expect(await screen.findByText('landed on /teams/t5')).toBeInTheDocument();
   expect(joinWithInviteLink).toHaveBeenCalledTimes(2);
-});
-
-describe('another tab switched accounts after this page showed one', () => {
-  it('asks again, naming the account signed in now, instead of joining as it', async () => {
-    vi.mocked(joinWithInviteLink).mockResolvedValue({ id: 't5', name: 'Rakia' });
-    renderPage(AFTER_SIGN_IN);
-    expect(await screen.findByText(/as ana@example.com\?/)).toBeInTheDocument();
-    vi.mocked(getMe).mockResolvedValue(signedIn(null, BO));
-
-    await userEvent.click(screen.getByRole('button', { name: 'JOIN THE TEAM' }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.account_changed'));
-    expect(screen.getByText(/as bo@example.com\?/)).toBeInTheDocument();
-    expect(joinWithInviteLink).not.toHaveBeenCalled();
-
-    await userEvent.click(screen.getByRole('button', { name: 'JOIN THE TEAM' }));
-    expect(await screen.findByText('landed on /teams/t5')).toBeInTheDocument();
-    expect(joinWithInviteLink).toHaveBeenCalledTimes(1);
-  });
-
-  it('asks to sign in when the other tab signed out', async () => {
-    renderPage(AFTER_SIGN_IN);
-    await screen.findByRole('button', { name: 'JOIN THE TEAM' });
-    vi.mocked(getMe).mockResolvedValue(SIGNED_OUT);
-
-    await userEvent.click(screen.getByRole('button', { name: 'JOIN THE TEAM' }));
-
-    expect(await screen.findByRole('heading', { level: 1, name: 'Sign in first' })).toBeInTheDocument();
-    expect(joinWithInviteLink).not.toHaveBeenCalled();
-  });
-
-  it('asks before a retry joins as someone else', async () => {
-    vi.mocked(joinWithInviteLink).mockRejectedValue(new ApiError(500, 'internal_error', 'boom'));
-    renderPage();
-    await screen.findByRole('alert');
-    vi.mocked(getMe).mockResolvedValue(signedIn(null, BO));
-
-    await userEvent.click(screen.getByRole('button', { name: 'TRY AGAIN' }));
-
-    expect(await screen.findByRole('heading', { level: 1, name: 'Join this team?' })).toBeInTheDocument();
-    expect(screen.getByText('Join the team as bo@example.com?')).toBeInTheDocument();
-    expect(joinWithInviteLink).toHaveBeenCalledTimes(1); // only the first, automatic try
-  });
 });
 
 it('asks before joining as whoever is signed in once the session can be read again after a failed join', async () => {
