@@ -9,7 +9,7 @@ import {
   resultPatch,
   resultsOrder,
 } from '../../schemas/results.js';
-import { writeAdminLog } from '../../services/admin-log.js';
+import { hideText, writeAdminLog } from '../../services/admin-log.js';
 
 export const adminResults = Router();
 
@@ -35,7 +35,7 @@ adminResults.post(
         targetType: 'result',
         targetId: created.id,
         before: null,
-        after: created,
+        after: { ...created, note: hideText(created.note) },
       });
       return created;
     });
@@ -101,8 +101,8 @@ adminResults.patch(
         action: 'result.update',
         targetType: 'result',
         targetId: id,
-        before,
-        after,
+        before: { ...before, note: hideText(before.note) },
+        after: { ...after, note: hideText(after.note, before.note) },
       });
       return after;
     });
@@ -124,7 +124,7 @@ adminResults.delete(
         action: 'result.delete',
         targetType: 'result',
         targetId: id,
-        before,
+        before: { ...before, note: hideText(before.note) },
         after: null,
       });
     });
