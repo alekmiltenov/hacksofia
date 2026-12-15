@@ -23,6 +23,8 @@ const emptyProject = {
   description: null,
   repoUrl: null,
   websiteUrl: null,
+  snapshotSha: null,
+  snapshotAt: null,
 };
 let teamId: string;
 let teamName: string;
@@ -69,6 +71,8 @@ it('lets any member edit the project and shows it publicly', async () => {
     description: fields.projectDescription,
     repoUrl: fields.repoUrl,
     websiteUrl: fields.websiteUrl,
+    snapshotSha: null,
+    snapshotAt: null,
   };
   const response = await patch(member.cookie, fields).expect(200);
   expect((response.body as TeamBody).team).toMatchObject({

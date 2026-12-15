@@ -2,7 +2,7 @@
 // Paths and response shapes are documented in server/API.md.
 
 import { request, USE_MOCK_DATA } from './client.js';
-import { toMe, toPerson, toTeam } from './adapters.js';
+import { toLeaderboard, toMe, toPerson, toTeam } from './adapters.js';
 import * as mock from './mockApi.js';
 
 const PATHS = {
@@ -15,6 +15,7 @@ const PATHS = {
   settings: '/settings',
   sponsors: '/sponsors',
   tracks: '/tracks',
+  leaderboard: '/leaderboard',
   me: '/me',
   invitation: (id, action) => `/invitations/${encodeURIComponent(id)}/${action}`,
   cancelJoinRequest: (id) => `/join-requests/${encodeURIComponent(id)}/cancel`,
@@ -67,6 +68,11 @@ export async function getSponsors() {
 
 export async function getTracks() {
   return (await request(PATHS.tracks)).tracks;
+}
+
+// The example data has no results, so without a backend the leaderboard is never published.
+export async function getLeaderboard() {
+  return toLeaderboard(USE_MOCK_DATA ? { published: false } : await request(PATHS.leaderboard));
 }
 
 // Sessions. The example data has no accounts, so without a backend nobody is ever signed in.
@@ -125,4 +131,13 @@ export async function listPeopleLookingForTeam() {
   // Everyone in the example data is on a team
   const raw = USE_MOCK_DATA ? [] : (await request(PATHS.peopleLookingForTeam)).people;
   return raw.map(toPerson);
+}
+
+// Mentors and judges for the mentors page. Only called with a backend: the example data has none.
+export async function getMentors() {
+  return (await request('/mentors')).mentors;
+}
+
+export async function getJudges() {
+  return (await request('/judges')).judges;
 }

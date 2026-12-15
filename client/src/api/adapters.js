@@ -9,7 +9,7 @@ import i18n from '../i18n/i18n.js';
 // `name` may be empty, and `skills`, `role` and `grade` stay as the API sends them: components translate them when they
 // render, so they follow the language switch (personName and skillName in i18n/format.js).
 
-/** UI shape: { id, name, role, handle, bio, school, grade, skills[], lookingForTeam } */
+/** UI shape: { id, name, role, handle, bio, school, grade, skills[], avatar, lookingForTeam } (avatar: the `v1.` doodle or null) */
 export function toPerson(raw) {
   const skills = raw.skills ?? [];
   return {
@@ -21,12 +21,14 @@ export function toPerson(raw) {
     school: raw.school ?? '',
     grade: raw.grade ?? '',
     skills,
+    avatar: raw.avatar ?? null,
     lookingForTeam: raw.lookingForTeam ?? !raw.teamId,
   };
 }
 
 /**
- * UI shape: { id, name, track, pitch, project, stack[], members[] (each with isLeader, leader first), openRoles[], size }
+ * UI shape: { id, name, track, pitch, project, stack[], members[] (each with isLeader, leader first), openRoles[], size,
+ * targetSize, mentor }
  * size = how many people the team wants in total (its seats): targetSize if the team set one, else the event's
  * maximum, so a team stays open until it's full. Never below its member count.
  */
@@ -49,6 +51,8 @@ export function toTeam(raw) {
     members,
     openRoles,
     size: Math.min(EVENT.teamSize.max, Math.max(EVENT.teamSize.min, members.length, wanted)),
+    targetSize: raw.targetSize ?? null, // as the leader set it (2–5), or null, for the team tools
+    mentor: raw.mentor ?? null, // the API's mentor fields (server/API.md, "Public teams"), or null
   };
 }
 
@@ -63,6 +67,12 @@ export function toMe(raw) {
     joinRequests: raw.joinRequests ?? [],
     invitations: raw.invitations ?? [],
   };
+}
+
+/** GET /leaderboard → { published, results[] } in leaderboard order; no results until it's published. */
+export function toLeaderboard(raw) {
+  const results = (raw.results ?? []).map(({ team, ...result }) => ({ ...result, teamName: team.name, projectTitle: team.projectTitle }));
+  return { published: raw.published, results };
 }
 
 // Event dates are Sofia dates, wherever the visitor is.

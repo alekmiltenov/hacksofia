@@ -37,14 +37,23 @@ if (process.env.NODE_ENV === 'production') {
   }
 }
 
-const [{ app }, { db, googleSignInDb }, { createShutdownHandler }] =
-  await Promise.all([
-    import('./app.js'),
-    import('./lib/db.js'),
-    import('./lib/shutdown.js'),
-  ]);
+const [
+  { app },
+  { db, googleSignInDb },
+  { createShutdownHandler },
+  { startSnapshotTimer },
+] = await Promise.all([
+  import('./app.js'),
+  import('./lib/db.js'),
+  import('./lib/shutdown.js'),
+  import('./services/repo-snapshot.js'),
+]);
 
 const server = app.listen(port);
+// Tests that start the server must not call GitHub or touch snapshots.
+if (process.env.NODE_ENV !== 'test') {
+  startSnapshotTimer();
+}
 const shutdown = createShutdownHandler({
   server,
   async disconnect() {

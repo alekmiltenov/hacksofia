@@ -2,10 +2,13 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { toTeam } from '../api/adapters.js';
 import { ApiError } from '../api/client.js';
 import { getMe, getTeam, requestToJoin } from '../api/hackathonApi.js';
 import { SessionProvider } from '../hooks/useSession.jsx';
 import i18n from '../i18n/i18n.js';
+import { doodleMask, encodeDoodle } from '../utils/doodle.js';
+import { silhouetteDoodle } from '../utils/figure.js';
 import TeamPage from './TeamPage.jsx';
 
 vi.mock('../api/hackathonApi.js', () => ({
@@ -28,6 +31,8 @@ const TEAM = {
   openRoles: [],
   size: 3,
 };
+
+const avatar = encodeDoodle(silhouetteDoodle());
 
 function renderPage() {
   render(
@@ -74,4 +79,21 @@ it('only shows open spots to someone with a team, as their request could never w
 
   await waitFor(() => expect(screen.queryByRole('button')).not.toBeInTheDocument()); // once the session has loaded
   expect(screen.getAllByText('WANTED')).toHaveLength(2);
+});
+
+it("stands each member who drew a doodle in the lineup as it, and the others as the plain figure", async () => {
+  vi.mocked(getTeam).mockResolvedValue(toTeam({
+    id: 't1',
+    name: 'Night Owls',
+    leaderId: 'a',
+    members: [{ id: 'a', name: 'Ana Petrova', skills: ['design'], avatar }, { id: 'b', name: 'Boris Kolev', skills: ['backend'], avatar: null }],
+  }));
+  renderPage();
+
+  const ana = await screen.findByRole('link', { name: /^Ana Petrova/ });
+  const boris = screen.getByRole('link', { name: /^Boris Kolev/ });
+  expect(ana.querySelector('.lineup__figure')).toHaveClass('lineup__figure--doodle');
+  expect(ana.querySelector('.lineup__figure').style.maskImage).toBe(doodleMask(avatar));
+  expect(boris.querySelector('.lineup__figure')).not.toHaveClass('lineup__figure--doodle');
+  expect(boris.querySelector('.lineup__figure').style.maskImage).toMatch(/^url\("data:image\/svg\+xml,/);
 });

@@ -96,7 +96,7 @@ export async function deleteTrack(trackId) {
   await request(PATHS.track(trackId), { method: 'DELETE' });
 }
 
-// Mentors, judges and sponsors share one shape: GET and POST /admin/<name>, PATCH and DELETE /admin/<name>/:id.
+// Mentors, judges, sponsors and results share one shape: GET and POST /admin/<name>, PATCH and DELETE /admin/<name>/:id.
 // list() → the items; save(item, body) creates (item null) or updates; remove(item) deletes.
 function contentList(name) {
   const path = `/admin/${name}`;
@@ -111,6 +111,7 @@ function contentList(name) {
 export const mentorsApi = contentList('mentors');
 export const judgesApi = contentList('judges');
 export const sponsorsApi = contentList('sponsors');
+export const resultsApi = contentList('results'); // listed in leaderboard order
 
 /** Every admin change, newest first. */
 export async function listLogEntries() {

@@ -43,19 +43,22 @@ export function SessionProvider({ children }) {
     if (next.user?.id !== userId) throw new ApiError(null, 'account_changed', 'Signed in as someone else');
   }, []);
 
+  // After the team is deleted: drop it at once, so a failed refresh can't keep pointing at it
+  const forgetTeam = useCallback(() => setMe((current) => current && { ...current, team: null }), []);
+
   useEffect(() => {
     refresh();
   }, [refresh]);
 
   const value = useMemo(
-    () => ({ ...(me ?? SIGNED_OUT), isLoading: me === null, error, refresh, signOut, checkSignedInAs }),
-    [me, error, refresh, signOut, checkSignedInAs],
+    () => ({ ...(me ?? SIGNED_OUT), isLoading: me === null, error, refresh, signOut, checkSignedInAs, forgetTeam }),
+    [me, error, refresh, signOut, checkSignedInAs, forgetTeam],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 
 /**
- * { user, team, joinRequests, invitations, isLoading, error, refresh, signOut, checkSignedInAs }.
+ * { user, team, joinRequests, invitations, isLoading, error, refresh, signOut, checkSignedInAs, forgetTeam }.
  * `user` is null when signed out.
  */
 export function useSession() {

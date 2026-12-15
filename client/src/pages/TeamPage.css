@@ -61,6 +61,7 @@
   transition: transform 0.25s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 .lineup__spot--leader .lineup__figure { --dot: var(--accent); }
+.lineup__figure--doodle { background: var(--dot); } /* the drawn dots, as drawn (the mask holds them) */
 .lineup__outline { width: 92%; overflow: visible; }
 .lineup__outline path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 5; }
 .lineup__outline text { fill: var(--accent); font-size: 30px; }

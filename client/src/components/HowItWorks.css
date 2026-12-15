@@ -34,6 +34,11 @@
 .how__steps--in .how__num, .how__steps--in .how__when, .how__steps--in .how__title, .how__steps--in .how__text { opacity: 1; transform: none; }
 .how__steps--in .how__line::before, .how__steps--in .how__line--done::after { transform: none; }
 
+/* tablets: the five columns are narrow, so the titles shrink until the longest word (ПРЕЗЕНТАЦИЯ) fits */
+@media (min-width: 761px) and (max-width: 960px) {
+  .how__title { font-size: 2.05vw; }
+}
+
 /* phones: a vertical timeline, the line running down the left */
 @media (max-width: 760px) {
   .how__steps { grid-template-columns: minmax(0, 1fr); }

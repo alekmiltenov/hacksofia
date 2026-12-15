@@ -4,6 +4,7 @@
     "mobile": "Mobile",
     "home": "HOME",
     "teams": "TEAMS",
+    "leaderboard": "LEADERBOARD",
     "myTeam": "MY TEAM",
     "myBadge": "MY BADGE",
     "register": "REGISTER",
@@ -11,7 +12,8 @@
     "closeMenu": "Close menu",
     "account": "MY ACCOUNT",
     "signOut": "SIGN OUT",
-    "admin": "ADMIN"
+    "admin": "ADMIN",
+    "mentors": "MENTORS"
   },
   "meta": {
     "title": "HackSofia — 48h hackathon",
@@ -199,6 +201,11 @@
     "track": "TRACK · {{name}}",
     "dismiss": "Dismiss"
   },
+  "leaveGuard": {
+    "title": "Leave without saving?",
+    "confirm": "LEAVE",
+    "cancel": "STAY"
+  },
   "notFound": {
     "message": "This page doesn’t exist."
   },
@@ -330,6 +337,71 @@
       "invite": "INVITE",
       "pending": "Pending invitations",
       "cancel": "CANCEL INVITATION"
+    },
+    "settings": {
+      "title": "Team settings",
+      "name": "Team name",
+      "nameHint": "3 to 40 characters. No two teams can have the same name.",
+      "track": "Track",
+      "noTrack": "No track",
+      "size": "Team size you want",
+      "sizeHint": "How many people, you included. Until it’s set, the team stays open up to 5.",
+      "noSize": "Not set",
+      "save": "SAVE SETTINGS",
+      "saved": "Team settings saved.",
+      "unchanged": "Nothing changed, so there was nothing to save."
+    },
+    "members": {
+      "title": "Members",
+      "alone": "You’re the only member so far.",
+      "handOver": "MAKE LEADER",
+      "handOverFor": "Make {{name}} the leader",
+      "remove": "REMOVE",
+      "removeFor": "Remove {{name}} from the team",
+      "handOverTitle": "Make {{name}} the leader?",
+      "handOverText": "You stay in the team as a member, and {{name}} gets the leader’s tools. Only the new leader can hand the team back.",
+      "removeTitle": "Remove {{name}}?",
+      "removeText": "{{name}} gets an email and becomes teamless. If they saved the invite link, they can join again with it: reset the link to stop that.",
+      "handOverDone": "{{name}} is now the leader.",
+      "removeDone": "{{name}} was removed from the team."
+    },
+    "inviteLink": {
+      "title": "Invite link",
+      "text": "Anyone signed in without a team who opens this link joins the team at once. Share it only with people you want.",
+      "label": "Your team’s link",
+      "copy": "COPY LINK",
+      "copied": "Link copied.",
+      "copyFailed": "Couldn’t copy the link. Select it and copy it yourself.",
+      "reset": "RESET LINK",
+      "resetTitle": "Reset the invite link?",
+      "resetText": "The current link stops working at once, and you get a new one to share.",
+      "resetConfirm": "RESET",
+      "resetDone": "The invite link was reset."
+    },
+    "mentor": {
+      "title": "Mentor",
+      "eyebrow": "THE LEADER PICKS ONCE",
+      "fixed": "Only an organizer can change the team’s mentor.",
+      "leaderPicks": "No mentor yet. Your leader picks one once mentor selection opens.",
+      "opensOn": "Mentor selection opens on {{date}}.",
+      "notOpen": "Mentor selection isn’t open yet. The organizers will announce when it opens.",
+      "none": "No mentors yet.",
+      "spots_one": "{{count}} free spot",
+      "spots_other": "{{count}} free spots",
+      "pick": "PICK",
+      "pickFor": "Pick {{name}} as the mentor",
+      "picked": "{{name}} is your team’s mentor.",
+      "confirmTitle": "Pick {{name}}?",
+      "confirmText": "You can’t change the mentor afterwards: only an organizer can."
+    },
+    "delete": {
+      "title": "Delete the team",
+      "text": "Deletes the team and its project. Every member becomes teamless.",
+      "button": "DELETE TEAM",
+      "confirmTitle": "Delete {{name}}?",
+      "confirmText": "This can’t be undone. The project, join requests and invitations are deleted too, and every member becomes teamless.",
+      "confirm": "DELETE",
+      "done": "The team {{name}} was deleted."
     }
   },
   "themePicker": {
@@ -560,11 +632,20 @@
     "createTeam": "CREATE A TEAM",
     "findTeam": "FIND A TEAM",
     "leave": {
-      "title": "Leave without saving?",
-      "confirm": "LEAVE",
-      "cancel": "STAY",
       "avatar": "Your avatar has unsaved changes. The draft stays in this browser, but nobody sees it until you save it."
     }
+  },
+  "leaderboard": {
+    "eyebrow": "LEADERBOARD",
+    "title": "RESULTS",
+    "loading": "Loading the results…",
+    "loadFailed": "We couldn't load the results",
+    "soon": "Results coming soon",
+    "soonText": "The organizers publish them after the presentations. Check back later.",
+    "none": "No results yet",
+    "place": "Place",
+    "homeTitle": "THE RESULTS ARE IN",
+    "homeButton": "SEE THE LEADERBOARD →"
   },
   "admin": {
     "eyebrow": "ADMIN",
@@ -592,9 +673,44 @@
       "log": "Log",
       "admins": "Admins"
     },
+    "results": {
+      "title": "Results",
+      "description": "The leaderboard, in the order visitors see it. Nothing shows until you publish it.",
+      "caption": "Results",
+      "add": "NEW RESULT",
+      "addTitle": "New result",
+      "editTitle": "Edit result",
+      "deleteTitle": "Delete this result?",
+      "deleteText": "The result of “{{name}}” is removed from the leaderboard.",
+      "empty": "No results yet",
+      "team": "Team",
+      "chooseTeam": "Choose a team",
+      "place": "Place",
+      "placeHint": "Optional: leave empty for an award without a place.",
+      "award": "Award",
+      "note": "Note or score",
+      "noteHint": "Optional. Everyone can see it once published.",
+      "order": "Order",
+      "orderHint": "Lower numbers come first.",
+      "moveUp": "Move up: {{name}}",
+      "moveDown": "Move down: {{name}}",
+      "publishing": "Public leaderboard",
+      "published": "Published: everyone can see these results.",
+      "hidden": "Not published: visitors see “Results coming soon”.",
+      "statusFailed": "We couldn't check whether it's published",
+      "view": "VIEW PAGE",
+      "publish": "PUBLISH",
+      "publishTitle": "Publish the leaderboard?",
+      "publishText": "Everyone will see the results, and the site will link to them.",
+      "publishDone": "Leaderboard published.",
+      "unpublish": "UNPUBLISH",
+      "unpublishTitle": "Hide the leaderboard?",
+      "unpublishText": "Visitors will no longer see the results. The entries are kept.",
+      "unpublishDone": "Leaderboard hidden."
+    },
     "log": {
       "title": "Log",
-      "description": "Every change made by organizers, newest first. Times are Sofia time.",
+      "description": "Every change made by organizers, and the automatic repo snapshots, newest first. Times are Sofia time.",
       "loadFailed": "We couldn’t load the log",
       "empty": "Nothing has been changed yet",
       "noMatches": "No entries match the filters",
@@ -609,6 +725,7 @@
       "allOfType": "{{type}} (all)",
       "by": "by {{name}}",
       "deletedAccount": "deleted account ({{id}})",
+      "automatic": "automatic",
       "erased": "erased with the account",
       "erasedNote": "Some values were erased when an account was deleted, so what changed in them can’t be shown.",
       "show": "SHOW CHANGES",
@@ -623,6 +740,7 @@
         "mentor": "Mentor",
         "result": "Result",
         "settings": "Settings",
+        "snapshot": "Snapshot",
         "sponsor": "Sponsor",
         "team": "Team",
         "track": "Track",
@@ -651,6 +769,9 @@
         "settings": {
           "update": "Settings changed"
         },
+        "snapshot": {
+          "run": "Repo snapshot taken"
+        },
         "sponsor": {
           "create": "Sponsor added",
           "update": "Sponsor edited",
@@ -672,6 +793,12 @@
           "update": "Account edited",
           "delete": "Account deleted"
         }
+      },
+      "reasons": {
+        "repo_not_found": "repository missing or private",
+        "no_commits": "no commit before the deadline",
+        "rate_limited": "GitHub request limit reached",
+        "github_error": "GitHub error"
       }
     },
     "admins": {
@@ -754,6 +881,7 @@
       "noBanner": "No banner",
       "save": "SAVE CHANGES",
       "saved": "Settings saved.",
+      "unsaved": "The settings have unsaved changes. If you leave now, they are lost.",
       "errorLine": "{{field}}: {{message}}",
       "invalidTime": "This isn’t a valid time in Sofia. One hour is skipped when the clocks go forward in spring.",
       "incompleteDate": "Fill in the whole date and time, or erase all of it.",
@@ -1084,5 +1212,26 @@
     "confirm": "JOIN THE TEAM",
     "sessionFailedTitle": "Couldn’t check your account",
     "confirmAs": "Join the team as {{email}}?"
+  },
+  "mentors": {
+    "eyebrow": "MENTORS · JUDGES",
+    "title": "Mentors and judges",
+    "description": "Every team picks one mentor. Meet the mentors and the judges.",
+    "loading": "Loading mentors and judges…",
+    "loadFailed": "Couldn’t load the mentors and judges",
+    "retry": "TRY AGAIN",
+    "mentorsTitle": "Mentors",
+    "judgesTitle": "Judges",
+    "noMentors": "No mentors announced yet.",
+    "noJudges": "No judges announced yet.",
+    "selectionOpen": "Mentor selection is open. Your team’s leader picks a mentor on the team page.",
+    "selectionOpens": "Mentor selection opens on {{date}}. Then your team’s leader picks a mentor on the team page.",
+    "selectionUnannounced": "The date mentor selection opens hasn’t been announced yet.",
+    "freeSpots_one": "{{count}} FREE SPOT",
+    "freeSpots_other": "{{count}} FREE SPOTS",
+    "full": "FULL",
+    "expertise": "Expertise",
+    "contact": "Contact",
+    "photo": "Photo of {{name}}"
   }
 }

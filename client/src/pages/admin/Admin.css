@@ -71,6 +71,8 @@ a.admin__section:not(.active):hover { color: var(--white); }
 .admin__reasons { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; }
 /* Admins: the grant search under the list */
 .admin__grant { margin-top: var(--space-7); }
+/* Results: the publish controls under the list */
+.admin__publishing { margin-top: var(--space-7); }
 
 @media (max-width: 640px) {
   .admin { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }

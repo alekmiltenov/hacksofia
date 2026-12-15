@@ -1,7 +1,15 @@
 import { readFileSync } from 'node:fs';
-import { render } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { expect, it, vi } from 'vitest';
+import { toPerson, toTeam } from '../api/adapters.js';
+import { getPerson, listTeams } from '../api/hackathonApi.js';
 import Avatar from '../components/Avatar.jsx';
+import { doodleMask, encodeDoodle } from '../utils/doodle.js';
+import { BUST_BOX, HEAD_BOX, silhouetteDoodle } from '../utils/figure.js';
+import BadgePage from './BadgePage.jsx';
+
+vi.mock('../api/hackathonApi.js', () => ({ getPerson: vi.fn(), listTeams: vi.fn() }));
 
 // Vitest doesn't apply imported stylesheets, so add the two that meet on a teammate card, in page order.
 it("keeps the teammate avatar's own centring", () => {
@@ -17,4 +25,29 @@ it("keeps the teammate avatar's own centring", () => {
 
   expect(getComputedStyle(avatar).display).toBe('grid'); // inline-grid, blockified inside the flex card
   expect(getComputedStyle(text).flexDirection).toBe('column');
+});
+
+it("puts the person's doodle in the badge photo and on their teammates, keeping their initials for screen readers", async () => {
+  const avatar = encodeDoodle(silhouetteDoodle());
+  const ana = { id: 'a', name: 'Ana Petrova', skills: ['design'], avatar, teamId: 't1' };
+  const boris = { id: 'b', name: 'Boris Kolev', skills: ['backend'], avatar, teamId: 't1' };
+  getPerson.mockResolvedValue(toPerson(ana));
+  listTeams.mockResolvedValue([toTeam({ id: 't1', name: 'Night Owls', leaderId: 'a', members: [ana, boris] })]);
+  const { container } = render(<MemoryRouter initialEntries={['/hackers/a']}><Routes><Route path="/hackers/:personId" element={<BadgePage />} /></Routes></MemoryRouter>);
+
+  await screen.findByRole('heading', { name: 'Ana Petrova' });
+  const photo = container.querySelector('.badge__photo');
+  expect(photo.querySelector('.badge__doodle').style.maskImage).toBe(doodleMask(avatar, BUST_BOX));
+  expect(photo.querySelector('.visually-hidden')).toHaveTextContent('AP');
+  const mate = screen.getByRole('link', { name: /Boris Kolev/ });
+  expect(mate.querySelector('.avatar__doodle').style.maskImage).toBe(doodleMask(avatar, HEAD_BOX));
+});
+
+it('keeps the halftone initials in the badge photo without a doodle', async () => {
+  getPerson.mockResolvedValue(toPerson({ id: 'c', name: 'Vera Ivanova', skills: [], avatar: null }));
+  const { container } = render(<MemoryRouter initialEntries={['/hackers/c']}><Routes><Route path="/hackers/:personId" element={<BadgePage />} /></Routes></MemoryRouter>);
+
+  await screen.findByRole('heading', { name: 'Vera Ivanova' });
+  expect(container.querySelector('.badge__photo')).toHaveTextContent('VI');
+  expect(container.querySelector('.badge__doodle')).toBeNull();
 });

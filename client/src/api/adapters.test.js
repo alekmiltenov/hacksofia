@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import i18n from '../i18n/i18n.js';
-import { toEventSettings } from './adapters.js';
+import { toEventSettings, toPerson, toTeam } from './adapters.js';
 
 const SETTINGS = {
   startsAt: '2027-02-05T16:00:00.000Z',
@@ -40,5 +40,13 @@ describe('toEventSettings', () => {
         theme: i18n.t('event.themeUnset').toUpperCase(),
       });
     }
+  });
+});
+
+describe('toPerson', () => {
+  it("keeps the person's avatar doodle, and null when there is none", () => {
+    expect(toPerson({ id: 1, avatar: 'v1.abc' }).avatar).toBe('v1.abc');
+    expect(toPerson({ id: 1 }).avatar).toBeNull();
+    expect(toTeam({ id: 't', name: 'T', members: [{ id: 1, avatar: 'v1.abc' }] }).members[0].avatar).toBe('v1.abc');
   });
 });

@@ -7,6 +7,8 @@ import { useJoinRequest } from '../hooks/useJoinRequest.js';
 import { useSession } from '../hooks/useSession.jsx';
 import { useTiltEffect } from '../hooks/useTiltEffect.js';
 import { errorMessage, localized, personName, skillName } from '../i18n/format.js';
+import { doodleMask } from '../utils/doodle.js';
+import { FIGURE_PATH } from '../utils/figure.js';
 import { seededRandom } from '../utils/seeded.js';
 import Button from '../ui/Button.jsx';
 import Card from '../ui/Card.jsx';
@@ -20,8 +22,7 @@ import './TeamPage.css';
 // Team page as a "lineup": members stand against a height-chart wall as halftone silhouettes holding
 // name placards (tap one for their badge); open spots are dashed outlines you can request to fill.
 
-// Head-and-shoulders outline in a 100 x 160 box, used for the dotted figures (as a mask) and the dashed open spots.
-const FIGURE_PATH = 'M50 15a21 21 0 1 1 0 42a21 21 0 1 1 0-42Z M4 160C4 100 22 64 50 64s46 36 46 96Z';
+// The figure outline as a mask, for the dotted silhouette of members without a doodle.
 const FIGURE_MASK = `url("data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 160'><path d='${FIGURE_PATH}'/></svg>`,
 )}")`;
@@ -100,17 +101,19 @@ export default function TeamPage() {
   );
 }
 
-/** A member: dotted silhouette (height varies per person) + placard. Links to their badge. */
+/** A member: their doodle, or a dotted silhouette (height varies per person) + placard. Links to their badge. */
 function Suspect({ member, number }) {
   const { t } = useTranslation();
   const height = 80 + seededRandom(member.id)() * 20; // figure size, % of the tallest
   const name = personName(member);
   const role = skillName(member.role);
+  const doodle = doodleMask(member.avatar);
+  const mask = doodle ?? FIGURE_MASK;
   return (
     <li className={`lineup__spot${member.isLeader ? ' lineup__spot--leader' : ''}`}>
       <Link to={`/hackers/${member.id}`} className="lineup__link" aria-label={role ? `${name}, ${role}` : name}>
         <span className="lineup__stage">
-          <span className="lineup__figure" style={{ width: `${height}%`, WebkitMaskImage: FIGURE_MASK, maskImage: FIGURE_MASK }} />
+          <span className={`lineup__figure${doodle ? ' lineup__figure--doodle' : ''}`} aria-hidden="true" style={{ width: `${height}%`, WebkitMaskImage: mask, maskImage: mask }} />
         </span>
         <Placard number={number} title={name.split(' ')[0]} subtitle={member.isLeader ? t('team.leader') : role} />
       </Link>

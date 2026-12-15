@@ -13,7 +13,7 @@ import AvatarEditor from './account/AvatarEditor.jsx';
 import DeleteAccount from './account/DeleteAccount.jsx';
 import Inbox from './account/Inbox.jsx';
 import LanguageSettings from './account/LanguageSettings.jsx';
-import LeaveGuard from './account/LeaveGuard.jsx';
+import LeaveGuard from '../components/LeaveGuard.jsx';
 import ProfileForm from './account/ProfileForm.jsx';
 import { toForm } from './account/profile.js';
 import { useAvatarDraft } from './account/useAvatarDraft.js';
