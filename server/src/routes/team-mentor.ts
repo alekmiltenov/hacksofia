@@ -1,19 +1,21 @@
-import type { RequestHandler } from 'express';
+import type { Request, Response } from 'express';
+import type { UserLocals } from '../lib/authenticate-user.js';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import { publicTeamSelect, serializePublicTeam } from '../lib/public-team.js';
-import { requireTeamUser } from '../lib/require-team-user.js';
 import { idParams, noInput } from '../schemas/fields.js';
 import { teamMentorWrite } from '../schemas/teams.js';
 import { lockMentor } from '../services/mentor-lock.js';
 import { lockLeaderTeam } from '../services/team-membership.js';
 import { requireMentorSpot } from '../services/team-mentor.js';
 
-export const selectMentor: RequestHandler = async (req, res) => {
-  res.set('Cache-Control', 'no-store');
+export async function selectMentor(
+  req: Request,
+  res: Response<unknown, UserLocals>,
+) {
   const { id } = idParams.parse(req.params);
   noInput.parse(req.query);
-  const leaderId = await requireTeamUser(req);
+  const { userId: leaderId } = res.locals;
   const { mentorId } = teamMentorWrite.parse(req.body);
 
   const team = await db.$transaction(
@@ -55,4 +57,4 @@ export const selectMentor: RequestHandler = async (req, res) => {
     { isolationLevel: 'ReadCommitted' },
   );
   return res.json({ team: serializePublicTeam(team) });
-};
+}

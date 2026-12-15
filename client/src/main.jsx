@@ -12,6 +12,7 @@ import JoinPage from './pages/JoinPage.jsx';
 import MentorsPage from './pages/MentorsPage.jsx';
 import BadgePage from './pages/BadgePage.jsx';
 import LeaderboardPage from './pages/LeaderboardPage.jsx';
+import LegalPage from './pages/LegalPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import SignInConfirmPage from './pages/SignInConfirmPage.jsx';
 import AccountPage from './pages/AccountPage.jsx';
@@ -43,6 +44,8 @@ createRoot(document.getElementById('root')).render(
                 <Route path="mentors" element={<MentorsPage />} />
                 <Route path="hackers/:personId" element={<BadgePage />} />
                 <Route path="leaderboard" element={<LeaderboardPage />} />
+                <Route path="privacy" element={<LegalPage kind="privacy" />} />
+                <Route path="rules" element={<LegalPage kind="rules" />} />
                 <Route path="sign-in/confirm" element={<SignInConfirmPage />} />
                 <Route path="account" element={<AccountPage />} />
                 <Route path="admin/*" element={<AdminGuard><AdminArea /></AdminGuard>} />

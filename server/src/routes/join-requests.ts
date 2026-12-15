@@ -1,5 +1,6 @@
 import { Router, type Response } from 'express';
 import { getSession } from '../lib/auth.js';
+import { authenticateUser, type UserLocals } from '../lib/authenticate-user.js';
 import { db } from '../lib/db.js';
 import { sendJoinRequestEmail } from '../lib/email.js';
 import { AppError } from '../lib/errors.js';
@@ -8,13 +9,8 @@ import {
   publicProfileSelect,
   serializePublicProfile,
 } from '../lib/public-profile.js';
-import { createRateLimiter, createUserRateLimiter } from '../lib/rate-limit.js';
+import { limitUserChanges, createUserRateLimiter } from '../lib/rate-limit.js';
 import { requireNoBody } from '../lib/require-no-body.js';
-import {
-  authenticateTeamUser,
-  requireTeamUser,
-  type TeamUserLocals,
-} from '../lib/require-team-user.js';
 import { idParams, noInput } from '../schemas/fields.js';
 import {
   createJoinRequest,
@@ -24,16 +20,15 @@ import {
 import { requireLeader } from '../services/team-membership.js';
 
 export const joinRequests = Router();
-const limitJoinRequests = createRateLimiter();
 const limitJoinRequestsPerUser = createUserRateLimiter();
 
 joinRequests.post(
   '/teams/:id/join-requests',
-  limitJoinRequests,
-  requireNoBody,
-  authenticateTeamUser,
+  authenticateUser,
+  limitUserChanges,
   limitJoinRequestsPerUser,
-  async (req, res: Response<unknown, TeamUserLocals>) => {
+  requireNoBody,
+  async (req, res: Response<unknown, UserLocals>) => {
     const { id } = idParams.parse(req.params);
     noInput.parse(req.query);
     const { userId } = res.locals;
@@ -104,13 +99,13 @@ for (const [action, status] of [
 ] as const) {
   joinRequests.post(
     `/join-requests/:id/${action}`,
-    limitJoinRequests,
+    authenticateUser,
+    limitUserChanges,
     requireNoBody,
-    async (req, res) => {
-      res.set('Cache-Control', 'no-store');
+    async (req, res: Response<unknown, UserLocals>) => {
       const { id } = idParams.parse(req.params);
       noInput.parse(req.query);
-      const userId = await requireTeamUser(req);
+      const { userId } = res.locals;
 
       const notification = await resolveJoinRequest(id, userId, status);
 

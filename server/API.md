@@ -16,7 +16,7 @@ Malformed percent encoding in a path parameter returns `400 validation_failed`.
 
 Field paths use dots for nesting and numeric array indexes. An empty path refers to the whole value being validated. Field codes are `too_short` and `too_long` (text and lists), `too_low` and `too_high` (numbers), `unknown_field`, `invalid`, and `before_start` (`endsAt` is before `startsAt` in `PATCH /api/admin/settings`).
 
-All text fields are trimmed of surrounding whitespace, must be well-formed Unicode without NUL characters, and reject empty strings after trimming with `400 validation_failed` (except `bannerBg` and `bannerEn` in `PATCH /api/admin/settings`, where an empty or whitespace-only string clears the public banner). Use `null` to clear nullable fields. A text field must hold one visible line: control characters (so line breaks and tabs), line and paragraph separators, characters that change the writing direction, and text with nothing visible return `fields: {"name":"invalid"}`. This does not apply to `bio`, `allergies`, `projectDescription`, the `note` of a result and the bios of mentors and judges. All `https://` URL fields are trimmed, well-formed, at most 500 characters, and reject whitespace or control characters.
+All text fields are trimmed of surrounding whitespace, must be well-formed Unicode without NUL characters, and reject empty strings after trimming with `400 validation_failed` (except `bannerBg` and `bannerEn` in `PATCH /api/admin/settings`, where an empty or whitespace-only string clears the public banner). Use `null` to clear nullable fields. A text field must hold one visible line: control characters (so line breaks and tabs), line and paragraph separators, characters that change the writing direction, and text with nothing visible return `fields: {"name":"invalid"}`. It is saved the way it shows: soft hyphens, zero-width spaces, word joiners, blank Braille cells and byte order marks are removed, and several or unusual spaces (such as a no-break space) become one plain space. Text that is empty after that returns `too_short`. This does not apply to `bio`, `allergies`, `projectDescription`, the `note` of a result and the bios of mentors and judges. All `https://` URL fields are trimmed, well-formed, at most 500 characters, and reject whitespace or control characters.
 
 | HTTP status | Code                             | When it occurs                                                                                                         |
 | ----------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -53,6 +53,10 @@ All text fields are trimmed of surrounding whitespace, must be well-formed Unico
 | 503         | `turnstile_unavailable`          | The Turnstile verification service could not be reached.                                                               |
 
 Limits per IP count the visitor's address from Cloudflare's `CF-Connecting-IP` header, an IPv6 address by its /56 network. Without that header (local development), they count the connection's address.
+
+Changes by a signed-in person share one limit of 60 requests per minute per person, counted after the session check: `PATCH /api/me`, `DELETE /api/me`, and every `POST`, `PATCH` and `DELETE` route for teams, join requests, invitations and invite links outside `/api/admin`. Requests without a session get `401 not_logged_in` and count towards nobody. Many people behind one address don't use up each other's limit. Past it the answer is `429 too_many_requests` with `Retry-After` in seconds and `Cache-Control: no-store`. A few routes also have a limit of 20 requests per hour per person, named where it applies.
+
+Opening a page by its address (such as `/teams`) is limited to 6000 requests per minute per IP, so that everyone at the venue can open pages through one address. The front page and the site's files have no limit.
 
 ## `GET /api/health`
 
@@ -96,7 +100,7 @@ A public team contains `id`, `name`, `leaderId`, `members`, `mentor`, `track`, `
 
 All team writes require a valid session cookie and the configured site origin in the `Origin` header. Send no query parameters. The `id` parameter uses ASCII letters, digits, hyphens, and underscores.
 
-These routes can return `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for a missing or different origin or insufficient permissions, `413 payload_too_large`, or `500 internal_error`. Routes with an `id` can also return `404 not_found` for an unknown team.
+These routes can return `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for a missing or different origin or insufficient permissions, `413 payload_too_large`, `429 too_many_requests`, or `500 internal_error`. Routes with an `id` can also return `404 not_found` for an unknown team.
 
 For creation, send JSON `{"name":"Team name"}`. The name must contain 3–40 Unicode code points after trimming. Creation and rename return `409 team_name_taken` when another team already has the name, ignoring case.
 
@@ -145,7 +149,7 @@ For creation, send JSON `{"name":"Team name"}`. The name must contain 3–40 Uni
 - Returns `204 No Content` after making the member teamless. Their account and sessions stay active.
 - Returns `404 not_found` if `userId` identifies no current member of this team, or `409 leader_must_transfer` if it identifies the current leader.
 - After the removal commits, the server attempts to email the removed member in their saved language. Delivery failure is logged and the response remains `204 No Content`. Delivery is attempted once per successful removal.
-- Rate limited to 600 requests per minute per IP and 20 requests per hour per authenticated user. A `429 too_many_requests` response includes `Retry-After` in seconds and `Cache-Control: no-store`.
+- In addition to the shared limit per person, this route is limited to 20 requests per hour per person.
 
 ### `POST /api/teams/:id/mentor`
 
@@ -157,27 +161,25 @@ For creation, send JSON `{"name":"Team name"}`. The name must contain 3–40 Uni
 
 - Only the team leader can reset their team's invite link. Send no request body.
 - Returns `200 OK` with `{"inviteToken":"..."}`. The previous token is invalid immediately after the reset commits.
-- This route shares a limit of 600 requests per minute per IP with `POST /api/join/:token`. A `429 too_many_requests` response includes `Retry-After` in seconds.
 
 ### `POST /api/join/:token`
 
 - A teamless user with a complete profile can join using the current invite token. Send no request body. The token can contain up to 128 ASCII letters, digits, hyphens, and underscores.
 - Returns `200 OK` with `{"team":{...}}` in the public team format. Joining cancels all of the caller's pending join requests and invitations in the same transaction.
 - Returns `404 not_found` for an unknown or replaced token. Conflicts return `409 profile_incomplete`, `409 already_in_team`, or `409 team_full`.
-- This route shares the invite-link reset rate limit.
 
 ## Invitations
 
-All invitation routes require a session. The four POST routes also require the site origin and share a limit of 600 requests per minute per IP. A `429 too_many_requests` response includes `Retry-After` in seconds. IDs use ASCII letters, digits, hyphens, and underscores. Emails are sent in the recipient's saved language after the change commits; a delivery failure is logged and does not change the response.
+All invitation routes require a session. The four POST routes also require the site origin. IDs use ASCII letters, digits, hyphens, and underscores. Emails are sent in the recipient's saved language after the change commits; a delivery failure is logged and does not change the response.
 
-Common errors on the four POST routes are `400 validation_failed`, `401 not_logged_in`, `403 forbidden` (the caller isn't the invitee for accept and decline, or the team leader for invite and cancel, or the `Origin` header is missing or different), `413 payload_too_large`, and `500 internal_error`.
+Common errors on the four POST routes are `400 validation_failed`, `401 not_logged_in`, `403 forbidden` (the caller isn't the invitee for accept and decline, or the team leader for invite and cancel, or the `Origin` header is missing or different), `413 payload_too_large`, `429 too_many_requests`, and `500 internal_error`.
 
 ### `POST /api/teams/:id/invitations`
 
 - Only the team leader can invite. Send JSON `{"userId":"user-id"}` with no other fields.
 - Returns `201 Created` with `{"invitation":{"id","teamId","userId","status":"pending","createdAt"}}` and emails the invitee.
 - Returns `404 not_found` for an unknown team or user, `409 already_in_team` if the user has a team, or `409 invitation_already_pending` if this team already has a pending invitation for the user.
-- In addition to the shared IP limit, this route is limited to 20 requests per hour per authenticated user (`429 too_many_requests` with `Retry-After` and `Cache-Control: no-store`).
+- In addition to the shared limit per person, this route is limited to 20 requests per hour per person.
 
 ### `GET /api/teams/:id/invitations`
 
@@ -205,16 +207,16 @@ Common errors on the four POST routes are `400 validation_failed`, `401 not_logg
 
 ## Join requests
 
-All routes require a valid session cookie. POST routes also require the configured site origin in the `Origin` header and share a limit of 600 requests per minute per IP. A `429 too_many_requests` response includes `Retry-After` in seconds.
+All routes require a valid session cookie. POST routes also require the configured site origin in the `Origin` header.
 
-Send no request body or query parameters. IDs use ASCII letters, digits, hyphens, and underscores. Common errors are `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for insufficient permissions or a missing or different origin on writes, `404 not_found` for an unknown team or request, `413 payload_too_large`, and `500 internal_error`.
+Send no request body or query parameters. IDs use ASCII letters, digits, hyphens, and underscores. Common errors are `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for insufficient permissions or a missing or different origin on writes, `404 not_found` for an unknown team or request, `413 payload_too_large`, `429 too_many_requests` on writes, and `500 internal_error`.
 
 ### `POST /api/teams/:id/join-requests`
 
 - A teamless user with a complete profile can request to join. Returns `201 Created` with `{"joinRequest":{"id":"...","teamId":"...","status":"pending","createdAt":"..."}}`. Timestamps use ISO 8601.
 - Returns `409 profile_incomplete`, `409 already_in_team`, or `409 request_already_pending`.
 - Once the request commits, the server attempts to email the leader in their saved language. Delivery failure is logged and the response remains `201 Created`.
-- In addition to the shared IP limit, this route is limited to 20 requests per hour per authenticated user (`429 too_many_requests` with `Retry-After` and `Cache-Control: no-store`).
+- In addition to the shared limit per person, this route is limited to 20 requests per hour per person.
 
 ### `GET /api/teams/:id/join-requests`
 
@@ -261,7 +263,7 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 
 - Requires the same admin session as the GET endpoint and an `Origin` header exactly matching the origin of `BETTER_AUTH_URL`. Send no query parameters.
 - Send a nonempty JSON object containing any of the editable fields. Omitted fields keep their values. `null` clears any nullable field.
-- Dates accept ISO 8601 date-times with seconds and a timezone (`Z` or a numeric offset), with a UTC year from 1970 to 9999. `discordUrl` accepts an HTTPS URL or `null`. Location and theme fields accept nonempty trimmed strings or `null`; banner fields accept trimmed strings or `null`, and an empty or whitespace-only banner hides that language's banner. `themeRevealed` and `leaderboardPublished` accept booleans. `prizeEuros` accepts a whole number from 1 to 1,000,000,000, or `null` to hide the prize.
+- Dates accept ISO 8601 date-times with seconds and a timezone (`Z` or a numeric offset), with a UTC year from 1970 to 9999. `discordUrl` accepts an HTTPS URL or `null`. `locationBg` and `locationEn` accept 1–200 Unicode code points after trimming, `themeBg` and `themeEn` accept 1–100, and `bannerBg` and `bannerEn` accept 0–300, or `null`. An empty or whitespace-only banner hides that language's banner. Longer text returns `400 validation_failed` with `fields` set to `too_long` for that field. `themeRevealed` and `leaderboardPublished` accept booleans. `prizeEuros` accepts a whole number from 1 to 1,000,000,000, or `null` to hide the prize.
 - `endsAt` cannot be before `startsAt` (the same moment is allowed). The check uses the settings as they would be saved, so it also applies when only one of the two dates is sent. A change that breaks it returns `400 validation_failed` with `fields: {"endsAt":"before_start"}` and saves nothing.
 - Returns `200 OK` with the updated `{"settings":{...}}` in the same shape as the admin GET and `Cache-Control: no-store`. The update and its `settings.update` audit entry commit together. The first update has a `null` before snapshot when the singleton is absent.
 - Errors include `400 validation_failed` for invalid, empty, or unknown input, `401 not_logged_in` for an invalid or missing session, `403 forbidden` for participants or a missing or mismatched origin, `413 payload_too_large`, and `500 internal_error`.
@@ -304,7 +306,7 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 ### `GET /api/admin/export/participants.csv` and `GET /api/admin/export/teams.csv`
 
 - Require a valid database-backed session cookie for a stored admin or the verified master admin email. Send no request body or query parameters.
-- Return `200 OK` with `Content-Type: text/csv; charset=utf-8`, `Content-Disposition: attachment; filename="participants.csv"` (or `"teams.csv"`) and `Cache-Control: no-store`. The file is UTF-8 with a byte order mark so Excel shows Cyrillic correctly. It has a header row, CRLF line breaks, and RFC 4180 quoting for commas, quotes and line breaks. Values starting with `=`, `+`, `-` or `@` (also after leading whitespace), or with a tab or line break, are prefixed with `'` to prevent spreadsheet formula injection. Unset values are empty.
+- Return `200 OK` with `Content-Type: text/csv; charset=utf-8`, `Content-Disposition: attachment; filename="participants.csv"` (or `"teams.csv"`) and `Cache-Control: no-store`. The file is UTF-8 with a byte order mark so Excel shows Cyrillic correctly. It has a header row, CRLF line breaks, and RFC 4180 quoting for commas, quotes and line breaks. Values starting with `=`, `+`, `-` or `@`, or their full-width forms (also after leading whitespace), or with a tab or line break, are prefixed with `'` to prevent spreadsheet formula injection. Unset values are empty.
 - `participants.csv` has one row per user, oldest first, with the columns `name,email,school,grade,skills,github,bio,tshirtSize,allergies,phone,locale,role,team,createdAt`. These include private fields. `skills` is joined with `, `, `role` is `participant`, `admin` or `master_admin`, `team` is the team name, and `createdAt` is an ISO 8601 date.
 - `teams.csv` has one row per team, oldest first, with the columns `name,leaderName,leaderEmail,memberCount,members,track,mentor,projectTitle,projectDescription,repoUrl,websiteUrl,createdAt`. `members` lists member names joined with `; `, `track` is the Bulgarian track name, and `mentor` is the mentor name.
 - Errors include `400 validation_failed` for bodies or query parameters, `401 not_logged_in`, `403 forbidden` for participants, `413 payload_too_large`, and `500 internal_error`.
@@ -414,7 +416,7 @@ Tokens are 32 ASCII letters. Links expire 15 minutes after they are requested, a
 - Requires a valid session cookie and the configured site origin in the `Origin` header. Send a JSON object with the fields to update. No query parameters are accepted.
 - Omitted fields keep their saved values. `{}` returns the current profile. Use `null` to clear `github`, `bio`, `allergies`, or `avatar`. Unknown fields and changes to identity, role, or team membership return `400 validation_failed`.
 - Returns `200 OK` with the same response shape as authenticated `GET /api/me`, including `user.isProfileComplete` computed from the saved profile.
-- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for a missing or different origin, `413 payload_too_large`, and `500 internal_error`.
+- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for a missing or different origin, `413 payload_too_large`, `429 too_many_requests`, and `500 internal_error`.
 
 | Field        | Accepted values                                                                                                                                                                |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -442,7 +444,7 @@ The string is `v1.` followed by the base64url encoding of those 640 bytes withou
 - Returns `204 No Content` and expires the session cookie. One transaction deletes your profile, linked provider accounts, all sessions, and outstanding email sign-in links for your address. Previously issued cookies and links cannot sign in again.
 - If you are a lone leader, the same transaction also deletes your team. If you are a nonleader member, your account is removed and the team remains. A leader with other members gets `409 leader_must_transfer` and keeps their account and session.
 - A fresh sign-in after deletion can create a new account while registration is open. At or after the deadline, it returns `409 registration_closed`.
-- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in` for a missing, invalid, expired, or revoked session, `403 forbidden` for a missing or different origin or the configured master admin account, `413 payload_too_large`, and `500 internal_error` if deletion fails and rolls back.
+- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in` for a missing, invalid, expired, or revoked session, `403 forbidden` for a missing or different origin or the configured master admin account, `413 payload_too_large`, `429 too_many_requests`, and `500 internal_error` if deletion fails and rolls back.
 
 ### `POST /api/auth/sign-out`
 
@@ -519,13 +521,24 @@ All `/api/admin/admins` endpoints require a valid database-backed session cookie
 
 All endpoints require an admin or master admin session cookie and reject query parameters. The `:id` path parameter accepts ASCII letters, digits, hyphens, and underscores. Writes require the configured site origin in the `Origin` header and commit with an admin log entry (`mentor.create`, `mentor.update`, or `mentor.delete`). Responses set `Cache-Control: no-store`. Common errors are `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `413 payload_too_large`, and `500 internal_error`.
 
+| Field         | Rules                                                                           |
+| ------------- | ------------------------------------------------------------------------------- |
+| `name`        | Required on create. 2–100 Unicode code points after trimming.                   |
+| `company`     | Optional. 1–100 Unicode code points after trimming, or `null`.                  |
+| `expertiseBg` | Required on create. 1–200 Unicode code points after trimming.                   |
+| `expertiseEn` | Optional. 1–200 Unicode code points after trimming, or `null`.                  |
+| `bioBg`       | Optional. 1–1,000 Unicode code points after trimming, or `null`.                |
+| `bioEn`       | Optional. 1–1,000 Unicode code points after trimming, or `null`.                |
+| `contact`     | Optional. 1–200 Unicode code points after trimming, or `null`.                  |
+| `photoUrl`    | Optional. Valid `https://` URL, up to 500 characters after trimming, or `null`. |
+
 ### `GET /api/admin/mentors`
 
 - Send no request body. Returns `200 OK` with `{"mentors":[...]}`, including hidden mentors, ordered by name and ID. Each entry contains all mentor fields below plus `id` and `teamCount`, the number of assigned teams.
 
 ### `POST /api/admin/mentors`
 
-- Send a JSON object with required `name` and `expertiseBg` as nonempty trimmed strings. Optional `company`, `expertiseEn`, `bioBg`, `bioEn`, and `contact` accept nonempty trimmed strings or `null`. Optional `photoUrl` accepts an HTTPS URL or `null`. Omitted nullable fields default to `null`.
+- Send a JSON object with required `name` and `expertiseBg`. The text fields and their lengths are in the table above. Optional `photoUrl` accepts an HTTPS URL or `null`. Omitted nullable fields default to `null`.
 - `maxTeams` accepts an integer from 1 to 2,147,483,647 and defaults to 1. `isVisible` accepts a boolean and defaults to `true`.
 - Returns `201 Created` with `{"mentor":{...}}`, containing the stored fields and `id`.
 

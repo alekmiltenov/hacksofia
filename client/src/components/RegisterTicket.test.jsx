@@ -53,9 +53,6 @@ async function sendLink(email) {
 
 beforeAll(() => {
   i18n.changeLanguage('en');
-  // jsdom has no layout: the slide control watches its size and whether it's on screen
-  vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} });
-  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
 });
 
 beforeEach(() => {
@@ -80,6 +77,13 @@ it('sends the link with the bot check token, then asks to check the inbox', asyn
   expect(requestSignInLink).toHaveBeenCalledWith('ana@example.com', 'turnstile-token', 'en');
   expect(await screen.findByText('CHECK YOUR INBOX.')).toBeInTheDocument();
   expect(screen.getByText(/We sent a sign-in link to ana@example.com/)).toBeInTheDocument();
+});
+
+it('links the privacy policy and the event rules at the form', () => {
+  renderTicket();
+
+  expect(screen.getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', '/privacy');
+  expect(screen.getByRole('link', { name: 'Event rules' })).toHaveAttribute('href', '/rules');
 });
 
 it('asks for the email in the language the page is in', async () => {

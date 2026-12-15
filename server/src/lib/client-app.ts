@@ -33,7 +33,9 @@ export function serveClient(dist: string) {
       },
     }),
   );
-  router.get(/.*/, createRateLimiter(), (req, res, next) => {
+  // This only guards the disk read behind a page. At the venue about 500 people
+  // share one address and open several pages each, so the limit is far above that.
+  router.get(/.*/, createRateLimiter({ limit: 6000 }), (req, res, next) => {
     // A missing asset stays a 404, so an old tab never gets HTML as a script.
     if (req.path.startsWith('/assets/') || !req.accepts('html')) {
       // During a deploy the old server is asked for the new build's files. Without

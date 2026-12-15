@@ -184,6 +184,12 @@
     "whereQuestion": "Where and when?",
     "whereAnswer": "{{venue}}. {{dates}}."
   },
+  "legal": {
+    "privacyTitle": "Privacy policy",
+    "rulesTitle": "Event rules",
+    "loadFailedTitle": "Couldn’t load this text",
+    "loadFailedText": "The site may have just been updated. Try again to open the new version."
+  },
   "footer": {
     "photoCredit": "Hero photo: Deensel, CC BY 2.0, via Wikimedia Commons",
     "mapCredit": "Map: © OpenStreetMap contributors (ODbL), © OpenMapTiles via OpenFreeMap, Natural Earth"
@@ -399,7 +405,7 @@
       "text": "Deletes the team and its project. Every member is left without a team.",
       "button": "DELETE TEAM",
       "confirmTitle": "Delete {{name}}?",
-      "confirmText": "This can’t be undone. The project, join requests and invitations are deleted too, and every member is left without a team.",
+      "confirmText": "This can’t be undone. The project, the join requests and invitations, and any result on the leaderboard are deleted too, and every member is left without a team.",
       "confirm": "DELETE",
       "done": "The team {{name}} was deleted."
     }
@@ -991,8 +997,8 @@
       "addTitle": "New team",
       "editTitle": "Edit team",
       "deleteTitle": "Delete this team?",
-      "deleteText_one": "“{{name}}” and its project are deleted. Its {{count}} member stays, without a team.",
-      "deleteText_other": "“{{name}}” and its project are deleted. Its {{count}} members stay, without a team.",
+      "deleteText_one": "“{{name}}”, its project and its leaderboard result are deleted. Its {{count}} member stays, without a team.",
+      "deleteText_other": "“{{name}}”, its project and its leaderboard result are deleted. Its {{count}} members stay, without a team.",
       "empty": "No teams yet",
       "name": "Name",
       "leader": "Leader",

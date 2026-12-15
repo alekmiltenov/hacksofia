@@ -1,28 +1,26 @@
 import { randomBytes } from 'node:crypto';
-import { Router } from 'express';
+import { Router, type Response } from 'express';
+import { authenticateUser, type UserLocals } from '../lib/authenticate-user.js';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import { publicTeamSelect, serializePublicTeam } from '../lib/public-team.js';
-import { createRateLimiter } from '../lib/rate-limit.js';
+import { limitUserChanges } from '../lib/rate-limit.js';
 import { requireNoBody } from '../lib/require-no-body.js';
-import { requireTeamUser } from '../lib/require-team-user.js';
 import { idParams, noInput } from '../schemas/fields.js';
 import { inviteLinkParams } from '../schemas/teams.js';
 import { joinTeam, lockLeaderTeam } from '../services/team-membership.js';
 
 export const inviteLinks = Router();
 
-const limitInviteLinks = createRateLimiter();
-
 inviteLinks.post(
   '/join/:token',
-  limitInviteLinks,
+  authenticateUser,
+  limitUserChanges,
   requireNoBody,
-  async (req, res) => {
-    res.set('Cache-Control', 'no-store');
+  async (req, res: Response<unknown, UserLocals>) => {
     const { token } = inviteLinkParams.parse(req.params);
     noInput.parse(req.query);
-    const userId = await requireTeamUser(req);
+    const { userId } = res.locals;
 
     const team = await db.$transaction(async (tx) => {
       const target = await tx.team.findUnique({
@@ -48,13 +46,13 @@ inviteLinks.post(
 
 inviteLinks.post(
   '/teams/:id/invite-link/reset',
-  limitInviteLinks,
+  authenticateUser,
+  limitUserChanges,
   requireNoBody,
-  async (req, res) => {
-    res.set('Cache-Control', 'no-store');
+  async (req, res: Response<unknown, UserLocals>) => {
     const { id } = idParams.parse(req.params);
     noInput.parse(req.query);
-    const leaderId = await requireTeamUser(req);
+    const { userId: leaderId } = res.locals;
     const invite = await db.$transaction(async (tx) => {
       await lockLeaderTeam(tx, id, leaderId, 'reset the invite link');
       return tx.team.update({

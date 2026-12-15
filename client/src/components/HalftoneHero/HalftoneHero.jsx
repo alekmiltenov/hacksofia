@@ -7,6 +7,7 @@ import { useEventContent } from '../../hooks/useEventContent.jsx';
 import { localized } from '../../i18n/format.js';
 import { prefersReducedMotion } from '../../utils/motion.js';
 import { heroColours, isMono } from '../../utils/theme.js';
+import { watchVisible } from '../../utils/watchVisible.js';
 import Button from '../../ui/Button.jsx';
 import Logo from '../Logo/Logo.jsx';
 import { useHeroAnimation } from './useHeroAnimation.js';
@@ -81,36 +82,9 @@ export default function HalftoneHero({ onRegisterClick }) {
 }
 
 function useHeroVisibility(heroRef) {
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const hero = heroRef.current;
-    let inView = false;
-    const sync = () => setVisible(inView && !document.hidden);
-    const checkView = () => {
-      const rect = hero.getBoundingClientRect();
-      inView = rect.bottom > 0 && rect.top < window.innerHeight;
-      sync();
-    };
-    const observer = typeof IntersectionObserver === 'function' ? new IntersectionObserver(([entry]) => {
-      inView = entry.isIntersecting;
-      sync();
-    }) : null;
-    observer?.observe(hero);
-    if (!observer) {
-      window.addEventListener('scroll', checkView, { passive: true });
-      window.addEventListener('resize', checkView);
-      checkView();
-    }
-    const onVisibility = observer ? sync : checkView;
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener('scroll', checkView);
-      window.removeEventListener('resize', checkView);
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
-  }, [heroRef]);
-  return visible;
+  const [isVisible, setIsVisible] = useState(false);
+  useEffect(() => watchVisible(heroRef.current, setIsVisible), [heroRef]);
+  return isVisible;
 }
 
 function useFlashCycle({ live, setInverted, setGlitching, enabled }) {
