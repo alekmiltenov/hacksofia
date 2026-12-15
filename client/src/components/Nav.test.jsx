@@ -69,7 +69,7 @@ describe('Nav', () => {
       return this.classList.contains('nav__links') ? linksWidth.client : 0;
     });
     useSession.mockReturnValue({ user: null, team: null, invitations: [], joinRequests: [], signOut: vi.fn() });
-    useEventContent.mockReturnValue({ leaderboardPublished: false });
+    useEventContent.mockReturnValue({ leaderboardPublished: false, signUp: { isOpen: true } });
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -85,12 +85,35 @@ describe('Nav', () => {
     expect(within(menu).getByRole('link', { name: i18n.t('nav.mentors') })).toHaveAttribute('href', '/mentors');
   });
 
+  it('offers sign up while sign-ups are open and sign in once they are closed', () => {
+    const { unmount } = renderNav();
+    expect(screen.getByRole('link', { name: i18n.t('nav.register') })).toHaveAttribute('href', '/#register');
+    unmount();
+
+    useEventContent.mockReturnValue({ leaderboardPublished: false, signUp: { isOpen: false } });
+    renderNav();
+    expect(screen.getByRole('link', { name: i18n.t('account.signIn') })).toHaveAttribute('href', '/#register');
+    expect(screen.queryByRole('link', { name: i18n.t('nav.register') })).toBeNull();
+  });
+
+  it('closes the menu on a link even when LeaveGuard stops the click before the nav gets it', () => {
+    const stopClick = (e) => { e.preventDefault(); e.stopPropagation(); };
+    renderNav();
+    fireEvent.click(menuButton());
+    document.addEventListener('click', stopClick, true);
+
+    fireEvent.click(within(screen.getByRole('navigation', { name: i18n.t('nav.mobile') })).getByRole('link', { name: i18n.t('nav.mentors') }));
+    document.removeEventListener('click', stopClick, true);
+
+    expect(screen.queryByRole('navigation', { name: i18n.t('nav.mobile') })).not.toBeInTheDocument();
+  });
+
   it('links to the leaderboard only once it is published', () => {
     const { unmount } = renderNav();
     expect(within(mainNav()).queryByRole('link', { name: i18n.t('nav.leaderboard') })).toBeNull();
     unmount();
 
-    useEventContent.mockReturnValue({ leaderboardPublished: true });
+    useEventContent.mockReturnValue({ leaderboardPublished: true, signUp: { isOpen: true } });
     renderNav();
     expect(within(mainNav()).getByRole('link', { name: i18n.t('nav.leaderboard') })).toHaveAttribute('href', '/leaderboard');
   });

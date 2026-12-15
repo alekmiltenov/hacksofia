@@ -22,7 +22,7 @@ export default function Nav() {
   const { user, team, signOut } = useSession();
   const showToast = useToast();
   const { t } = useTranslation();
-  const { leaderboardPublished } = useEventContent();
+  const { leaderboardPublished, signUp } = useEventContent();
   const close = () => setMenuOpen(false);
   // MY TEAM / MY BADGE only appear once signed in; before that SIGN UP is the way in
   const links = [
@@ -36,7 +36,7 @@ export default function Nav() {
   ];
   const account = user
     ? { to: '/account', label: user.name || t('nav.account') }
-    : { to: '/#register', label: t('nav.register') };
+    : { to: '/#register', label: signUp.isOpen ? t('nav.register') : t('account.signIn') };
 
   const signOutAndClose = () => {
     close();
@@ -67,10 +67,20 @@ export default function Nav() {
     menuButtonRef.current.focus();
   };
 
+  // Closes the menu on a click in it before LeaveGuard can stop the click: if the visitor stays, the menu must not
+  // be left open over the page.
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const closeOnLink = (e) => {
+      if (e.target.closest?.('.nav__sheet a')) close();
+    };
+    document.addEventListener('click', closeOnLink, true);
+    return () => document.removeEventListener('click', closeOnLink, true);
+  }, [menuOpen]);
+
   // Clicking the page you're on changes nothing in the URL, so the router does nothing: scroll to the top ourselves.
   // Links to a section do get a new location.key, and Layout scrolls to the section on that.
   const sameSpot = (to) => (e) => {
-    close();
     if (to !== location.pathname || location.hash) return;
     e.preventDefault();
     window.scrollTo({ top: 0, behavior: scrollBehavior() });

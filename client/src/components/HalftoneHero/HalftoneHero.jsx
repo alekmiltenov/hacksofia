@@ -18,7 +18,7 @@ import './HalftoneHero.css';
 export default function HalftoneHero({ onRegisterClick }) {
   const { t } = useTranslation();
   const { theme } = useTheme();
-  const { dates, venue } = useEventContent();
+  const { dates, venue, signUp } = useEventContent();
   const [inverted, setInverted] = useState(false);
   const [glitching, setGlitching] = useState(false);
 
@@ -68,7 +68,7 @@ export default function HalftoneHero({ onRegisterClick }) {
         </span>
       </div>
       <div className="hero__footer">
-        <Button variant="outline" size="l" shadow className="hero__cta" onClick={onRegisterClick}>{t('hero.register')}</Button>
+        <Button variant="outline" size="l" shadow className="hero__cta" onClick={onRegisterClick}>{signUp.isOpen ? t('hero.register') : t('account.signIn')}</Button>
         {tiltPermission.needed && !reduced && (
           <Button variant="outline" size="s" className="hero__tilt" onClick={tiltPermission.request}>{t('hero.tilt')}</Button>
         )}
