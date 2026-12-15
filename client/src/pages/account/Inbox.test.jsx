@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { acceptInvitation, cancelJoinRequest, declineInvitation, getMe, getTeam } from '../../api/hackathonApi.js';
 import { SessionProvider } from '../../hooks/useSession.jsx';
 import i18n from '../../i18n/i18n.js';
@@ -26,7 +26,7 @@ function Landed() {
   return <p>landed on {pathname}</p>;
 }
 
-async function openInbox() {
+function renderPage() {
   render(
     <SessionProvider>
       <MemoryRouter initialEntries={['/account']}>
@@ -39,6 +39,10 @@ async function openInbox() {
       </MemoryRouter>
     </SessionProvider>,
   );
+}
+
+async function openInbox() {
+  renderPage();
   await userEvent.click(await screen.findByRole('tab', { name: /^Inbox/ }));
 }
 
@@ -54,6 +58,8 @@ beforeEach(() => {
   vi.mocked(declineInvitation).mockReset().mockResolvedValue(undefined);
   vi.mocked(cancelJoinRequest).mockReset().mockResolvedValue(undefined);
 });
+
+afterEach(() => vi.unstubAllGlobals());
 
 it('lists pending invitations and requests with their teams and counts them on the tab', async () => {
   await openInbox();
@@ -157,14 +163,26 @@ it('moves focus to the item above once the bottom one is answered', async () => 
   await waitFor(() => expect(button('ACCEPT the invitation from Rakia')).toHaveFocus());
 });
 
-it('moves focus to the empty inbox once the last item is answered', async () => {
+it('moves focus to the inbox tab once the last item is answered', async () => {
   vi.mocked(getMe).mockResolvedValue(me({ joinRequests: [JOIN_REQUEST] }));
   await openInbox();
   vi.mocked(getMe).mockResolvedValue(me());
 
   await answerWithKeyboard('CANCEL REQUEST to join Tram 5');
 
-  await waitFor(() => expect(screen.getByText('Nothing pending').parentElement).toHaveFocus());
+  await waitFor(() => expect(inboxTab()).toHaveFocus());
+});
+
+it('moves focus to the inbox heading on phones once the last item is answered', async () => {
+  vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: true }));
+  vi.mocked(getMe).mockResolvedValue(me({ invitations: [INVITATION] }));
+  renderPage();
+  await screen.findByRole('link', { name: 'Rakia' });
+  vi.mocked(getMe).mockResolvedValue(me());
+
+  await answerWithKeyboard('DECLINE the invitation from Rakia');
+
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'Inbox' })).toHaveFocus());
 });
 
 it('leaves focus where the person moved it while the answer was sent', async () => {
