@@ -1,6 +1,4 @@
 node_modules
 dist
-dist-single
-dist-banners
 .env
 scripts/fort-photo-preview.png

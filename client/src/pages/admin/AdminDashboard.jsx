@@ -24,7 +24,7 @@ export default function AdminDashboard() {
     <>
       <PageHeader eyebrow={t('admin.eyebrow')} title={t('admin.dashboard.title')} description={t('admin.dashboard.description')} />
       {error ? (
-        <ErrorState title={t('admin.dashboard.loadFailed')} retryLabel={t('admin.retry')} onRetry={() => setAttempt(attempt + 1)}>
+        <ErrorState title={t('admin.dashboard.loadFailed')} retryLabel={t('common.retry')} onRetry={() => setAttempt(attempt + 1)}>
           {errorMessage(error.code)}
         </ErrorState>
       ) : (

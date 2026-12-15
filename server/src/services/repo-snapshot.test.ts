@@ -96,3 +96,31 @@ it('saves only the run that took over a stalled claim', async () => {
   expect(team.snapshotSha).toBe(sha);
   expect(await db.adminLog.count(systemRuns)).toBe(1);
 });
+
+it('saves teams in id order while asking GitHub in creation order', async () => {
+  // The first team created has the last id.
+  const lastId = await createTeam('ok');
+  const firstId = await createTeam('also-ok');
+  expect(firstId < lastId).toBe(true);
+  await setDeadline(deadline);
+
+  // Another change locks both teams in id order while the run waits for the first.
+  let run: Promise<void> | undefined;
+  await db.$transaction(async (tx) => {
+    await tx.team.update({ where: { id: firstId }, data: { name: 'Held' } });
+    run = runDueSnapshot();
+    await vi.waitFor(async () => {
+      const waiting = await db.$queryRaw<unknown[]>`
+        SELECT 1 FROM pg_stat_activity
+        WHERE datname = current_database() AND wait_event_type = 'Lock'
+          AND query LIKE '%"Team"%'`;
+      expect(waiting).toHaveLength(1);
+    });
+    await tx.team.update({ where: { id: lastId }, data: { name: 'Moved' } });
+  });
+  await run;
+  expect(github.mock.calls.map(([url]) => url as string)).toEqual([
+    expect.stringContaining('/owner/ok/'),
+    expect.stringContaining('/owner/also-ok/'),
+  ]);
+});

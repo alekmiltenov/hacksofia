@@ -5,7 +5,6 @@ import { listTeams } from '../api/hackathonApi.js';
 import i18n from '../i18n/i18n.js';
 import TeamsHall from './TeamsHall.jsx';
 
-vi.mock('../api/client.js', () => ({ USE_MOCK_DATA: false }));
 vi.mock('../api/hackathonApi.js', () => ({ listTeams: vi.fn() }));
 
 const member = (id) => ({ id, name: `Person ${id}` });

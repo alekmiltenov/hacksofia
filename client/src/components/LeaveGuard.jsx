@@ -58,7 +58,7 @@ function leavesPage(event, link) {
   if ((link.target && link.target !== '_self') || link.hasAttribute('download')) return false;
   const url = new URL(link.href);
   const here = window.location;
-  // `#/…` is a page in the single-file build's HashRouter; other `#…` links stay on this page
-  const isOtherPage = url.pathname !== here.pathname || url.search !== here.search || url.hash.startsWith('#/');
-  return url.origin === here.origin && url.href !== here.href && isOtherPage;
+  // A `#…` link stays on this page
+  const isOtherPage = url.pathname !== here.pathname || url.search !== here.search;
+  return url.origin === here.origin && isOtherPage;
 }

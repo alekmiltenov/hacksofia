@@ -7,13 +7,13 @@ import { createQuality } from './heroQuality.js';
 import { createTitleDots, drawTitleDots } from './titleDots.js';
 
 /** els = { hero, canvas, fallback, titleEl, titleCanvas, tagline }. Returns { setVisible, invalidate, destroy }. */
-export function createHeroLoop(els, { tilt, live, grid }) {
+export function createHeroLoop(els, { tilt, live }) {
   const reduced = prefersReducedMotion();
   const touch = window.matchMedia('(pointer: coarse), (hover: none)').matches;
   const mobile = touch || window.matchMedia('(max-width: 640px)').matches;
   const titleCtx = !reduced && typeof Path2D === 'function' ? els.titleCanvas.getContext('2d') : null;
   const loop = {
-    els, tilt, live, grid, reduced, touch, mobile,
+    els, tilt, live, reduced, touch, mobile,
     quality: createQuality(mobile ? 1.25 : 2),
     f: { pointer: { x: -9999, y: -9999, strength: 0 }, shift: { x: 0, y: 0 }, motion: reduced ? 0 : 1 },
     input: { x: 0, y: 0, held: false, targetX: 0, targetY: 0 },

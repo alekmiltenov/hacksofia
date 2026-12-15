@@ -1,5 +1,4 @@
 // The admin area's backend calls (server/API.md, "Admin API"). Errors are ApiErrors from client.js, like the public calls.
-// The admin area only works with a backend: without one nobody is signed in, so it never opens.
 
 import { API_URL, request } from './client.js';
 
@@ -7,7 +6,6 @@ const PATHS = {
   settings: '/admin/settings',
   users: '/admin/users',
   user: (userId) => `/admin/users/${encodeURIComponent(userId)}`,
-  teams: '/teams',
   incompleteTeams: '/admin/teams/incomplete',
   adminTeams: '/admin/teams',
   adminTeam: (teamId) => `/admin/teams/${encodeURIComponent(teamId)}`,
@@ -45,9 +43,9 @@ export async function deleteUser(userId) {
   await request(PATHS.user(userId), { method: 'DELETE' });
 }
 
-// The public team list: the admin API has no list of its own
+// Unlike the public list, this one keeps a hidden mentor, so the team form never shows "No mentor" for a team that has one
 export async function listTeams() {
-  return (await request(PATHS.teams)).teams;
+  return (await request(PATHS.adminTeams)).teams;
 }
 
 /** { teams, teamlessParticipants } */

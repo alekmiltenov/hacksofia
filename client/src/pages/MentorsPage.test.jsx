@@ -7,7 +7,6 @@ import i18n from '../i18n/i18n.js';
 import { formatDate } from '../i18n/format.js';
 import MentorsPage from './MentorsPage.jsx';
 
-vi.mock('../api/client.js', async (importOriginal) => ({ ...(await importOriginal()), USE_MOCK_DATA: false }));
 vi.mock('../api/hackathonApi.js', () => ({ getMentors: vi.fn(), getJudges: vi.fn(), getEventSettings: vi.fn() }));
 
 const mentor = {
@@ -157,7 +156,7 @@ describe('MentorsPage', () => {
     expect(alert).toHaveTextContent(i18n.t('mentors.loadFailed'));
     expect(alert).toHaveTextContent(i18n.t('errors.internal_error'));
 
-    await user.click(within(alert).getByRole('button', { name: i18n.t('mentors.retry') }));
+    await user.click(within(alert).getByRole('button', { name: i18n.t('common.retry') }));
     expect(await screen.findByRole('heading', { name: 'Елена Георгиева' })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });

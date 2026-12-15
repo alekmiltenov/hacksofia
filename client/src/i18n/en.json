@@ -30,8 +30,7 @@
     "themeUnset": "TO BE REVEALED",
     "openNow": "OPEN NOW",
     "openUntil": "OPEN UNTIL {{date}}",
-    "closed": "CLOSED",
-    "daysSoon": "{{month}}, exact days coming soon"
+    "closed": "CLOSED"
   },
   "hero": {
     "label": "{{name}}, {{hours}} hour hackathon in {{city}}",
@@ -91,9 +90,7 @@
       "alpha": "ALPHA",
       "beta": "BETA",
       "gamma": "GAMMA",
-      "partner": "PARTNER",
-      "gold": "GOLD",
-      "silver": "SILVER"
+      "partner": "PARTNER"
     }
   },
   "hall": {
@@ -111,7 +108,6 @@
     "full": "TEAM FULL",
     "hasSeats": "HAS OPEN SEATS",
     "freeTable": "FREE TABLE",
-    "demo": "DEMO DATA",
     "hiringLabel": "Teams hiring now",
     "hiring_one": "● HIRING NOW · {{count}} TEAM",
     "hiring_other": "● HIRING NOW · {{count}} TEAMS",
@@ -137,7 +133,6 @@
     "emailLabel": "Email address",
     "emailPlaceholder": "you@school.bg",
     "emailError": "Enter a valid email address.",
-    "previewCopy": "Preview only: this copy of the site has no backend, so no email was sent and nobody is signed in.",
     "sentCopy": "We sent a sign-in link to {{email}}. It works once, for 15 minutes. Open it to finish your profile and create or join a team.",
     "explore": "EXPLORE TEAMS →",
     "stageHandshake": "0x1F // HANDSHAKE",
@@ -160,7 +155,6 @@
     "retryIn_one": "Too many attempts. Try again in {{count}} minute.",
     "retryIn_other": "Too many attempts. Try again in {{count}} minutes.",
     "sentStamp": "● SIGN-IN LINK SENT",
-    "previewStamp": "● PREVIEW",
     "sentTitle": "CHECK YOUR INBOX.",
     "otherEmail": "USE ANOTHER EMAIL",
     "signedInStamp": "● SIGNED IN",
@@ -199,7 +193,8 @@
     "backHome": "BACK HOME",
     "unnamed": "Unnamed hacker",
     "track": "TRACK · {{name}}",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "retry": "TRY AGAIN"
   },
   "leaveGuard": {
     "title": "Leave without saving?",
@@ -217,7 +212,6 @@
     "filter": "Filter teams",
     "all": "ALL",
     "wanted": "WANTED",
-    "exampleData": "Example data",
     "loading": "Loading teams…",
     "loadFailed": "Couldn’t load teams.",
     "empty": "No teams yet.",
@@ -291,7 +285,6 @@
     "cancel": "CANCEL",
     "loading": "Loading…",
     "loadFailed": "Couldn’t load this list",
-    "retry": "TRY AGAIN",
     "project": {
       "title": "Project",
       "save": "SAVE PROJECT",
@@ -483,8 +476,7 @@
     "brokenTitle": "This link doesn’t work any more",
     "brokenText": "Sign-in links work once and expire after 15 minutes. Request a new one.",
     "newLink": "REQUEST A NEW LINK",
-    "loadFailed": "We couldn’t check the link",
-    "retry": "TRY AGAIN"
+    "loadFailed": "We couldn’t check the link"
   },
   "account": {
     "loading": "Loading your account…",
@@ -656,7 +648,6 @@
     "eyebrow": "ADMIN",
     "checking": "Checking your access…",
     "loading": "Loading…",
-    "retry": "TRY AGAIN",
     "loadFailedTitle": "Couldn’t load the admin area",
     "loadFailedText": "The site may have just been updated. Try again to open the new version.",
     "signInTitle": "Sign in first",
@@ -1208,7 +1199,6 @@
     "you": "YOU",
     "loading": "Loading people…",
     "loadFailed": "Couldn’t load the people.",
-    "retry": "TRY AGAIN",
     "emptyTitle": "Everyone has a team",
     "emptyText": "Nobody is looking for a team right now.",
     "noMatchesTitle": "No matches",
@@ -1239,7 +1229,6 @@
     "completeProfile": "COMPLETE YOUR PROFILE",
     "myTeam": "OPEN MY TEAM",
     "allTeams": "ALL TEAMS",
-    "retry": "TRY AGAIN",
     "confirmTitle": "Join this team?",
     "confirm": "JOIN THE TEAM",
     "confirmAs": "Join the team as {{email}}?"
@@ -1250,7 +1239,6 @@
     "description": "Every team picks one mentor. Meet the mentors and the judges.",
     "loading": "Loading mentors and judges…",
     "loadFailed": "Couldn’t load the mentors and judges",
-    "retry": "TRY AGAIN",
     "mentorsTitle": "Mentors",
     "judgesTitle": "Judges",
     "noMentors": "No mentors announced yet.",
@@ -1266,7 +1254,6 @@
     "photo": "Photo of {{name}}"
   },
   "session": {
-    "loadFailedTitle": "Couldn’t check your account",
-    "retry": "TRY AGAIN"
+    "loadFailedTitle": "Couldn’t check your account"
   }
 }

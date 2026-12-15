@@ -47,13 +47,14 @@ export async function scrubUserLog(
 
 // A solo team's project links, stack and open roles can point to its only
 // member (a repo under their GitHub handle), so they go with the account. That
-// covers the team deleted with the account and gone teams whose team.delete
-// snapshot lists the account as the only member.
+// covers the team deleted with the account and gone teams whose log shows the
+// account as the only member.
 export async function scrubTeamLog(
   tx: Prisma.TransactionClient,
   userId: string,
   soloTeamId: string | null,
 ): Promise<void> {
+  const soloTeamIds = await findSoloTeamIds(tx, userId);
   await tx.$executeRaw`
     UPDATE "AdminLog" SET
       "before" = CASE WHEN jsonb_typeof("before") = 'object' THEN (
@@ -78,12 +79,49 @@ export async function scrubTeamLog(
       ) ELSE "after" END
     WHERE "targetType" = 'team'
       AND ("before" ? 'project' OR "after" ? 'project')
-      AND ("targetId" = ${soloTeamId} OR "targetId" IN (
-        SELECT deleted."targetId" FROM "AdminLog" AS deleted
-        WHERE deleted."targetType" = 'team' AND deleted."action" = 'team.delete'
-          AND deleted."before" -> 'memberIds' = ${JSON.stringify([userId])}::jsonb
-          AND NOT EXISTS (
-            SELECT 1 FROM "Team" WHERE "Team"."id" = deleted."targetId"
-          )
+      AND ("targetId" = ${soloTeamId} OR (
+        "targetId" = ANY(${soloTeamIds})
+        AND NOT EXISTS (SELECT 1 FROM "Team" WHERE "Team"."id" = "targetId")
       ))`;
+}
+
+// Replays the team entries in order to see who the log last showed in each
+// team: snapshots list the members, member_add and member_remove change them.
+// A team that loses its last member is deleted, so a lone member stays.
+async function findSoloTeamIds(
+  tx: Prisma.TransactionClient,
+  userId: string,
+): Promise<string[]> {
+  const entries = await tx.$queryRaw<
+    {
+      teamId: string;
+      memberIds: string[] | null;
+      movedId: string | null;
+      fromId: string | null;
+      toId: string | null;
+    }[]
+  >`
+    SELECT "targetId" AS "teamId",
+      COALESCE("after" -> 'memberIds', "before" -> 'memberIds') AS "memberIds",
+      "after" ->> 'userId' AS "movedId",
+      "before" ->> 'teamId' AS "fromId",
+      "after" ->> 'teamId' AS "toId"
+    FROM "AdminLog"
+    WHERE "targetType" = 'team'
+    ORDER BY "createdAt", "id"`;
+
+  const members = new Map<string, Set<string>>();
+  for (const { teamId, memberIds, movedId, fromId, toId } of entries) {
+    if (memberIds) {
+      members.set(teamId, new Set(memberIds));
+    } else if (movedId) {
+      const from = members.get(fromId ?? '');
+      if (from && from.size > 1) from.delete(movedId);
+      members.get(toId ?? '')?.add(movedId);
+    }
+  }
+
+  return [...members]
+    .filter(([, ids]) => ids.size === 1 && ids.has(userId))
+    .map(([teamId]) => teamId);
 }
