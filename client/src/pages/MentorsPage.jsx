@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { USE_MOCK_DATA } from '../api/client.js';
 import { getEventSettings, getJudges, getMentors } from '../api/hackathonApi.js';
 import { useApi } from '../hooks/useApi.js';
 import { errorMessage, formatDate, localized } from '../i18n/format.js';
@@ -111,9 +110,7 @@ function MentorCard({ mentor }) {
   );
 }
 
-// Without a backend there are no mentors or judges, and mentor selection has no date.
 async function loadPeople() {
-  if (USE_MOCK_DATA) return { mentors: [], judges: [], mentorSelectionOpensAt: null };
   const [mentors, judges, settings] = await Promise.all([getMentors(), getJudges(), getEventSettings()]);
   return { mentors, judges, mentorSelectionOpensAt: settings.mentorSelectionOpensAt };
 }

@@ -9,7 +9,7 @@ import './ProjectAndMentor.css';
 // The project's title is already at the top of the page, under the team's name.
 export default function ProjectAndMentor({ project, mentor }) {
   const { t } = useTranslation();
-  const { description, repoUrl, websiteUrl } = project ?? {}; // the example teams have no project
+  const { description, repoUrl, websiteUrl } = project;
   const hasLinks = Boolean(repoUrl || websiteUrl);
 
   return (
