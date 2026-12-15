@@ -45,7 +45,7 @@ export async function scrubUserLog(
       AND "action" = 'user.update'`;
 }
 
-// A solo team's project links, stack, open roles and results (the note is free text) can point to its only
+// A solo team's project links, stack and open roles can point to its only
 // member (a repo under their GitHub handle), so they go with the account. That
 // covers the team deleted with the account and gone teams whose log shows the
 // account as the only member.
@@ -59,7 +59,7 @@ export async function scrubTeamLog(
     UPDATE "AdminLog" SET
       "before" = CASE WHEN jsonb_typeof("before") = 'object' THEN (
         SELECT COALESCE(jsonb_object_agg(key, CASE
-          WHEN key IN ('stack', 'openRoles', 'results') THEN ${DELETED}::jsonb
+          WHEN key IN ('stack', 'openRoles') THEN ${DELETED}::jsonb
           WHEN key = 'project' AND jsonb_typeof(value) = 'object' THEN (
             SELECT COALESCE(jsonb_object_agg(field, ${DELETED}::jsonb), '{}')
             FROM jsonb_object_keys(value) AS field
@@ -69,7 +69,7 @@ export async function scrubTeamLog(
       ) ELSE "before" END,
       "after" = CASE WHEN jsonb_typeof("after") = 'object' THEN (
         SELECT COALESCE(jsonb_object_agg(key, CASE
-          WHEN key IN ('stack', 'openRoles', 'results') THEN ${DELETED}::jsonb
+          WHEN key IN ('stack', 'openRoles') THEN ${DELETED}::jsonb
           WHEN key = 'project' AND jsonb_typeof(value) = 'object' THEN (
             SELECT COALESCE(jsonb_object_agg(field, ${DELETED}::jsonb), '{}')
             FROM jsonb_object_keys(value) AS field

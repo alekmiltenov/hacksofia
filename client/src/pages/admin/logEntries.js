@@ -67,9 +67,9 @@ export function formatValue(value, names) {
   return names.get(value) ?? String(value);
 }
 
-// A result a deleted team had: "1 · First place · note", not [object Object]
-function formatResult({ place, awardBg, awardEn, note }) {
-  return [place, awardBg, awardEn, note].filter((part) => part !== null && part !== '').join(' · ');
+// A result a deleted team had: "1 · Първо място · First place", not [object Object]
+function formatResult({ place, awardBg, awardEn }) {
+  return [place, awardBg, awardEn].filter((part) => part !== null).join(' · ') || '—';
 }
 
 function flatten(snapshot, prefix = '') {

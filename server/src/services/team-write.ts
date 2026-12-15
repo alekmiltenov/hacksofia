@@ -70,17 +70,12 @@ export async function deleteTeam(tx: Prisma.TransactionClient, id: string) {
   return { team, results };
 }
 
-// Deleting a team deletes its results, so the log has to keep them.
+// Deleting a team deletes its results, so the log keeps them. The note stays
+// out: it is free text and can name people.
 export function findTeamResults(tx: Prisma.TransactionClient, teamId: string) {
   return tx.result.findMany({
     where: { teamId },
-    select: {
-      id: true,
-      place: true,
-      awardBg: true,
-      awardEn: true,
-      note: true,
-    },
+    select: { id: true, place: true, awardBg: true, awardEn: true },
     orderBy: { order: 'asc' },
   });
 }

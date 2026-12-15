@@ -89,7 +89,7 @@ async function deleteAccountInTransaction(
         where: { id: team.id },
         select: publicTeamSelect,
       }));
-    const results = await findTeamResults(tx, team.id);
+    const results = isAdmin && (await findTeamResults(tx, team.id));
     await deleteLoneLeaderTeam(tx, team.id);
     if (deletedTeam) {
       await writeAdminLog(tx, {
