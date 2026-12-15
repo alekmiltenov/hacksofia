@@ -49,7 +49,7 @@
 .ui-alert { --accent-readable: var(--accent); }
 .ink-block { --accent-readable: var(--black); }
 
-/* Parts that stay dark in every theme (the departure board is a physical object) */
+/* Parts that stay dark in every theme (the sign-up sheet is a physical object) */
 .always-dark { --black: #0B0B0B; --white: #F2F2F2; --accent: var(--accent-on-dark); --accent-fill: var(--accent-fill-on-dark); color: var(--white); }
 
 /* Black & white themes (mix in config.js). Inside a swapped area page and ink trade places, and the accent
