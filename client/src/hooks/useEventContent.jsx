@@ -30,7 +30,7 @@ function exampleContent(i18n) {
     trackNames: tracks.map((name) => ({ nameBg: name })),
     headlineSponsor: { ...HEADLINE_SPONSOR, blurb: localized(HEADLINE_SPONSOR, 'blurb') },
     sponsors: SHOW_SPONSOR_STRIPS ? SPONSORS.map((s) => ({ ...s, name: localized(s, 'name') })) : [],
-    partners: SHOW_SPONSOR_STRIPS ? PARTNERS.map((partner) => localized(partner, 'name')) : [],
+    partners: SHOW_SPONSOR_STRIPS ? PARTNERS.map((partner) => ({ name: localized(partner, 'name') })) : [],
   };
 }
 

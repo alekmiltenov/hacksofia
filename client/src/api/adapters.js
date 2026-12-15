@@ -111,7 +111,7 @@ export function toSponsors(raw) {
   return {
     headlineSponsor,
     sponsors: all.filter((s) => s !== headlineSponsor && s.tier !== 'PARTNER'),
-    partners: all.filter((s) => s.tier === 'PARTNER').map((s) => s.name),
+    partners: all.filter((s) => s.tier === 'PARTNER'),
   };
 }
 
