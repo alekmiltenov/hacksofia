@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/client.js';
 import { getMe, joinWithInviteLink, signOut } from '../api/hackathonApi.js';
 import { SessionProvider, useSession } from '../hooks/useSession.jsx';
@@ -36,12 +36,12 @@ function Controls() {
   );
 }
 
-// StrictMode, as in main.jsx: effects run twice in development, and the link must still be used once
-function renderPage(entry = '/join/tok-1') {
+// StrictMode, as in main.jsx
+function renderPage() {
   render(
     <StrictMode>
       <SessionProvider>
-        <MemoryRouter initialEntries={[entry]}>
+        <MemoryRouter initialEntries={['/join/tok-1']}>
           <Controls />
           <Routes>
             <Route path="/join/:token" element={<JoinPage />} />
@@ -53,7 +53,7 @@ function renderPage(entry = '/join/tok-1') {
   );
 }
 
-const AFTER_SIGN_IN = { pathname: '/join/tok-1', state: { askFirst: true } };
+const pressJoin = async () => userEvent.click(await screen.findByRole('button', { name: 'JOIN THE TEAM' }));
 
 beforeAll(() => i18n.changeLanguage('en'));
 
@@ -64,10 +64,15 @@ beforeEach(() => {
 
 afterEach(() => localStorage.clear());
 
-it('joins once and lands on the team page with a fresh session', async () => {
+it('asks which account joins and joins only after a press', async () => {
   vi.mocked(joinWithInviteLink).mockResolvedValue({ id: 't5', name: 'Rakia' });
   renderPage();
 
+  expect(await screen.findByRole('heading', { level: 1, name: 'Join this team?' })).toBeInTheDocument();
+  expect(screen.getByText('Join the team as ana@example.com?')).toBeInTheDocument();
+  expect(joinWithInviteLink).not.toHaveBeenCalled();
+
+  await pressJoin();
   expect(await screen.findByText('landed on /teams/t5')).toBeInTheDocument();
   expect(joinWithInviteLink).toHaveBeenCalledTimes(1);
   expect(joinWithInviteLink).toHaveBeenCalledWith('tok-1');
@@ -80,6 +85,7 @@ it('lands on the joined team even when the session ended right after joining', a
     return { id: 't5', name: 'Rakia' };
   });
   renderPage();
+  await pressJoin();
 
   expect(await screen.findByText('landed on /teams/t5')).toBeInTheDocument();
 });
@@ -100,7 +106,7 @@ it.each([
   ['Sign in first', 'someone signs in', SIGNED_OUT, USER],
   ['Complete your profile first', 'the profile is completed', signedIn(null, NEW_USER), USER],
   ['Complete your profile first', 'someone else signs in', signedIn(null, NEW_USER), BO],
-])('asks before joining when the page shows "%s" and %s in another tab', async (title, _, before, person) => {
+])('asks which account joins when the page shows "%s" and %s in another tab', async (title, _, before, person) => {
   vi.mocked(getMe).mockResolvedValue(before);
   renderPage();
   await screen.findByRole('heading', { level: 1, name: title });
@@ -112,21 +118,8 @@ it.each([
   expect(joinWithInviteLink).not.toHaveBeenCalled();
 });
 
-it('back from signing in, asks before joining: the person signed in may not be who opened the link', async () => {
-  vi.mocked(joinWithInviteLink).mockResolvedValue({ id: 't5', name: 'Rakia' });
-  renderPage(AFTER_SIGN_IN);
-
-  expect(await screen.findByRole('heading', { level: 1, name: 'Join this team?' })).toBeInTheDocument();
-  expect(screen.getByText(/as ana@example.com\?/)).toBeInTheDocument();
-  expect(joinWithInviteLink).not.toHaveBeenCalled();
-
-  await userEvent.click(screen.getByRole('button', { name: 'JOIN THE TEAM' }));
-  expect(await screen.findByText('landed on /teams/t5')).toBeInTheDocument();
-  expect(joinWithInviteLink).toHaveBeenCalledTimes(1);
-});
-
-it('back from signing in, offers the teams list instead of joining', async () => {
-  renderPage(AFTER_SIGN_IN);
+it('offers the teams list instead of joining', async () => {
+  renderPage();
   await userEvent.click(await screen.findByRole('link', { name: 'ALL TEAMS' }));
   expect(await screen.findByText('landed on /teams')).toBeInTheDocument();
   expect(joinWithInviteLink).not.toHaveBeenCalled();
@@ -135,8 +128,8 @@ it('back from signing in, offers the teams list instead of joining', async () =>
 it('stays on the page someone went to while the join was still running', async () => {
   let finishJoining;
   vi.mocked(joinWithInviteLink).mockReturnValue(new Promise((resolve) => (finishJoining = resolve)));
-  renderPage(AFTER_SIGN_IN);
-  await userEvent.click(await screen.findByRole('button', { name: 'JOIN THE TEAM' }));
+  renderPage();
+  await pressJoin();
   await userEvent.click(screen.getByRole('link', { name: 'ALL TEAMS' }));
 
   await act(async () => finishJoining({ id: 't5', name: 'Rakia' }));
@@ -146,7 +139,6 @@ it('stays on the page someone went to while the join was still running', async (
 
 it('forgets the link when someone signs out on this page, so it never reaches the next account', async () => {
   vi.mocked(getMe).mockResolvedValue(signedIn({ id: 't2', name: 'Mine', members: [] }));
-  vi.mocked(joinWithInviteLink).mockRejectedValue(new ApiError(409, 'already_in_team', 'in a team'));
   rememberAfterSignIn('/join/older-link');
   renderPage();
   await screen.findByRole('alert');
@@ -177,6 +169,7 @@ it('offers a retry when the session can’t be read, instead of asking a signed-
 it('explains a dead link', async () => {
   vi.mocked(joinWithInviteLink).mockRejectedValue(new ApiError(404, 'not_found', 'nope'));
   renderPage();
+  await pressJoin();
 
   expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('join.deadLink'));
   expect(screen.getByRole('link', { name: 'ALL TEAMS' })).toHaveAttribute('href', '/teams');
@@ -185,18 +178,30 @@ it('explains a dead link', async () => {
 it('explains a full team', async () => {
   vi.mocked(joinWithInviteLink).mockRejectedValue(new ApiError(409, 'team_full', 'full'));
   renderPage();
+  await pressJoin();
 
   expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.team_full'));
   expect(screen.getByRole('link', { name: 'ALL TEAMS' })).toBeInTheDocument();
 });
 
-it('points someone already in a team to their team', async () => {
+it('points someone already in a team to their team without asking', async () => {
   vi.mocked(getMe).mockResolvedValue(signedIn({ id: 't2', name: 'Mine', members: [] }));
-  vi.mocked(joinWithInviteLink).mockRejectedValue(new ApiError(409, 'already_in_team', 'in a team'));
   renderPage();
 
   expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.already_in_team'));
   expect(screen.getByRole('link', { name: 'OPEN MY TEAM' })).toHaveAttribute('href', '/teams/t2');
+  expect(joinWithInviteLink).not.toHaveBeenCalled();
+});
+
+it('asks once someone left their team in another tab', async () => {
+  vi.mocked(getMe).mockResolvedValue(signedIn({ id: 't2', name: 'Mine', members: [] }));
+  renderPage();
+  await screen.findByRole('alert');
+
+  vi.mocked(getMe).mockResolvedValue(signedIn());
+  await userEvent.click(screen.getByRole('button', { name: 'read session' }));
+
+  expect(await screen.findByText('Join the team as ana@example.com?')).toBeInTheDocument();
 });
 
 it('sends an incomplete profile to the account page without joining, and remembers the link', async () => {
@@ -211,9 +216,11 @@ it('sends an incomplete profile to the account page without joining, and remembe
 });
 
 it('shows the profile step too when the server says the profile is incomplete after the page thought it was not', async () => {
-  vi.mocked(getMe).mockResolvedValueOnce(signedIn()).mockResolvedValue(signedIn(null, NEW_USER));
   vi.mocked(joinWithInviteLink).mockRejectedValue(new ApiError(409, 'profile_incomplete', 'profile'));
   renderPage();
+  await screen.findByRole('button', { name: 'JOIN THE TEAM' });
+  vi.mocked(getMe).mockResolvedValue(signedIn(null, NEW_USER));
+  await pressJoin();
 
   expect(await screen.findByRole('heading', { level: 1, name: 'Complete your profile first' })).toBeInTheDocument();
   await userEvent.click(screen.getByRole('link', { name: 'COMPLETE YOUR PROFILE' }));
@@ -225,6 +232,7 @@ it('lets the person try again after other errors, and first names who is signed 
     .mockRejectedValueOnce(new ApiError(500, 'internal_error', 'boom'))
     .mockResolvedValueOnce({ id: 't5' });
   renderPage();
+  await pressJoin();
   expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.internal_error'));
   vi.mocked(getMe).mockResolvedValue(signedIn(null, BO)); // another tab signed in as someone else
   await userEvent.click(screen.getByRole('button', { name: 'read session' }));
@@ -237,9 +245,10 @@ it('lets the person try again after other errors, and first names who is signed 
   expect(await screen.findByText('landed on /teams/t5')).toBeInTheDocument();
 });
 
-it('asks before joining as whoever is signed in once the session can be read again after a failed join', async () => {
+it('names whoever is signed in once the session can be read again after a failed join', async () => {
   vi.mocked(joinWithInviteLink).mockRejectedValue(new ApiError(409, 'already_in_team', 'in a team'));
   renderPage();
+  await pressJoin();
   await screen.findByRole('alert');
   vi.mocked(signOut).mockResolvedValue(undefined);
   vi.mocked(getMe)
@@ -253,33 +262,17 @@ it('asks before joining as whoever is signed in once the session can be read aga
   expect(joinWithInviteLink).toHaveBeenCalledTimes(1);
 });
 
-describe('Back to an invite page that was already used', () => {
-  it('asks instead of joining again after a failed join', async () => {
-    vi.mocked(getMe).mockResolvedValue(signedIn({ id: 't2', name: 'Mine', members: [] }));
-    vi.mocked(joinWithInviteLink).mockRejectedValue(new ApiError(409, 'already_in_team', 'in a team'));
-    renderPage();
-    await userEvent.click(await screen.findByRole('link', { name: 'OPEN MY TEAM' }));
-    expect(await screen.findByText('landed on /teams/t2')).toBeInTheDocument();
+it('asks again on Back to an invite page that was already used', async () => {
+  vi.mocked(joinWithInviteLink).mockRejectedValue(new ApiError(409, 'team_full', 'full'));
+  renderPage();
+  await pressJoin();
+  await screen.findByRole('alert');
+  await userEvent.click(screen.getByRole('link', { name: 'ALL TEAMS' }));
+  expect(await screen.findByText('landed on /teams')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'back' }));
+  await userEvent.click(screen.getByRole('button', { name: 'back' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Join this team?' })).toBeInTheDocument();
-    // They were signed in all along, so the question mustn't say the link was opened before signing in
-    expect(screen.getByText('Join the team as ana@example.com?')).toBeInTheDocument();
-    expect(joinWithInviteLink).toHaveBeenCalledTimes(1);
-  });
-
-  it('asks instead of joining when Back leads through sign-in to it', async () => {
-    vi.mocked(getMe).mockResolvedValue(SIGNED_OUT);
-    renderPage();
-    await userEvent.click(await screen.findByRole('link', { name: 'SIGN IN' }));
-    expect(await screen.findByText('landed on /')).toBeInTheDocument();
-    vi.mocked(getMe).mockResolvedValue(signedIn());
-    await userEvent.click(screen.getByRole('button', { name: 'read session' }));
-
-    await userEvent.click(screen.getByRole('button', { name: 'back' }));
-
-    expect(await screen.findByRole('heading', { level: 1, name: 'Join this team?' })).toBeInTheDocument();
-    expect(joinWithInviteLink).not.toHaveBeenCalled();
-  });
+  expect(await screen.findByRole('heading', { level: 1, name: 'Join this team?' })).toBeInTheDocument();
+  expect(screen.getByText('Join the team as ana@example.com?')).toBeInTheDocument();
+  expect(joinWithInviteLink).toHaveBeenCalledTimes(1);
 });

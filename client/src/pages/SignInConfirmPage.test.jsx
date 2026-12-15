@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { ApiError } from '../api/client.js';
 import { confirmSignInLink, getMe, getSignInLinkEmail, joinWithInviteLink } from '../api/hackathonApi.js';
 import { SessionProvider } from '../hooks/useSession.jsx';
 import i18n from '../i18n/i18n.js';
@@ -69,6 +70,15 @@ it('confirms on click and sends an incomplete profile to the profile step', asyn
   await userEvent.click(await confirmButton());
 
   expect(confirmSignInLink).toHaveBeenCalledWith('abc');
+  expect(await screen.findByText('landed on /account')).toBeInTheDocument();
+});
+
+it('sends someone whose account could not be loaded after signing in to the account page, which can retry', async () => {
+  vi.mocked(getMe).mockResolvedValueOnce(SIGNED_OUT).mockRejectedValueOnce(new ApiError(500, 'internal_error', 'boom'));
+  renderPage();
+
+  await userEvent.click(await confirmButton());
+
   expect(await screen.findByText('landed on /account')).toBeInTheDocument();
 });
 
