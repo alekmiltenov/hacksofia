@@ -101,14 +101,16 @@ adminMentors.delete(
         throw new AppError(404, 'not_found', 'This mentor does not exist.');
       }
       // Pre-lock referencing teams in id order to match moveTeamMember and prevent ON DELETE SET NULL deadlocks.
-      await tx.$queryRaw`SELECT id FROM "Team" WHERE "mentorId" = ${id} ORDER BY id COLLATE "C" FOR NO KEY UPDATE`;
+      const teams = await tx.$queryRaw<
+        { id: string }[]
+      >`SELECT id FROM "Team" WHERE "mentorId" = ${id} ORDER BY id COLLATE "C" FOR NO KEY UPDATE`;
       await tx.mentor.delete({ where: { id } });
       await writeAdminLog(tx, {
         adminId,
         action: 'mentor.delete',
         targetType: 'mentor',
         targetId: id,
-        before: previous,
+        before: { ...previous, teamIds: teams.map((team) => team.id) },
         after: null,
       });
     });

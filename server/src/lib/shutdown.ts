@@ -1,7 +1,7 @@
 import type { Server } from 'node:http';
 
 type ShutdownOptions = {
-  server: Pick<Server, 'close'>;
+  server: Pick<Server, 'close' | 'keepAliveTimeout'>;
   disconnect: () => Promise<void>;
   exit?: (code: number) => void;
   timeoutMs?: number;
@@ -28,6 +28,8 @@ export function createShutdownHandler({
     }, timeoutMs);
     forceExitTimer.unref();
 
+    // A connection that is busy now would stay open for minutes after its answer. 0 would mean no limit.
+    server.keepAliveTimeout = 1;
     server.close((closeError) => {
       if (closeError) {
         clearTimeout(forceExitTimer);
