@@ -736,6 +736,8 @@
       "automatic": "automatic",
       "erased": "erased with the account",
       "erasedNote": "Some values were erased when an account was deleted, so what changed in them can’t be shown.",
+      "text": "a text (not kept here)",
+      "changedText": "a different text (not kept here)",
       "show": "SHOW CHANGES",
       "hide": "HIDE CHANGES",
       "field": "Field",
