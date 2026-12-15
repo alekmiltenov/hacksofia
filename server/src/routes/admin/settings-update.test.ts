@@ -27,6 +27,7 @@ const emptySettings = {
   bannerBg: null,
   bannerEn: null,
   leaderboardPublished: false,
+  prizeEuros: 1000,
 };
 
 beforeEach(() => {
@@ -110,6 +111,11 @@ it.each([
   ['the id', { id: 2 }],
   ['a string boolean', { themeRevealed: 'true' }],
   ['a null boolean', { leaderboardPublished: null }],
+  ['a prize of zero', { prizeEuros: 0 }],
+  ['a negative prize', { prizeEuros: -5 }],
+  ['a prize with cents', { prizeEuros: 1000.5 }],
+  ['a prize written as text', { prizeEuros: '1000' }],
+  ['a prize too big for the database', { prizeEuros: 1_000_000_001 }],
   ['a number text', { locationBg: 5 }],
   ['a date without a timezone', { startsAt: '2027-02-01T09:00:00' }],
   ['a date without a time', { startsAt: '2027-02-01' }],
@@ -204,6 +210,7 @@ it('keeps omitted values, clears nulls and logs exact snapshots', async () => {
     bannerBg: 'Банер',
     bannerEn: 'Banner',
     leaderboardPublished: true,
+    prizeEuros: 2500,
   };
   await db.settings.create({ data: stored });
 
@@ -233,6 +240,27 @@ it('keeps omitted values, clears nulls and logs exact snapshots', async () => {
   expect(logs).toMatchObject([
     { before: stored, after: updated },
     { before: updated, after: { ...updated, locationEn: null } },
+  ]);
+});
+
+it('starts the prize at 1000 on the first save, then changes it and clears it', async () => {
+  const { cookie } = await signIn();
+  const revealed = { ...emptySettings, themeRevealed: true };
+  await patchSettings(cookie, { themeRevealed: true }).expect(200, {
+    settings: revealed,
+  });
+  await patchSettings(cookie, { prizeEuros: 2500 }).expect(200, {
+    settings: { ...revealed, prizeEuros: 2500 },
+  });
+  await patchSettings(cookie, { prizeEuros: null }).expect(200, {
+    settings: { ...revealed, prizeEuros: null },
+  });
+  expect(
+    await db.adminLog.findMany({ orderBy: { createdAt: 'asc' } }),
+  ).toMatchObject([
+    { after: { prizeEuros: 1000 } },
+    { before: { prizeEuros: 1000 }, after: { prizeEuros: 2500 } },
+    { before: { prizeEuros: 2500 }, after: { prizeEuros: null } },
   ]);
 });
 

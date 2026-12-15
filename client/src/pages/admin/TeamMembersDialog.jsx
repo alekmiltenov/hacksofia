@@ -26,13 +26,14 @@ export default function TeamMembersDialog({ team, onChanged, onClose }) {
   const [isBusy, setIsBusy] = useState(false);
   const selectRef = useRef(null);
   const hasChanged = useRef(false);
-  // A choice or a question from the old lists doesn't wait for the new ones
+  // A choice from the old lists doesn't wait for the new ones
   if (!choices && (chosenId || removing)) {
     setChosenId('');
     setRemoving(null);
-    setMove(null);
   }
   const chosen = users.find((user) => user.id === chosenId);
+  // The server's question can arrive after a reload that lost the person (or failed), and MOVE needs them
+  if (move && !chosen) setMove(null);
   const others = users.filter((user) => user.teamId !== team.id).sort((a, b) => (a.teamId ? 1 : 0) - (b.teamId ? 1 : 0)); // teamless first
   const options = others.map((user) => ({ value: user.id, label: userLabel(t, user) }));
 
@@ -46,14 +47,13 @@ export default function TeamMembersDialog({ team, onChanged, onClose }) {
 
   async function change(action, run, successText) {
     setIsBusy(true);
-    let isAsking = false;
+    let question = null;
     try {
       await run();
       showToast(successText, { tone: 'success' });
     } catch (caught) {
       if (caught.code === 'move_deletes_team') {
-        isAsking = true;
-        setMove({ name: personName(chosen), teamName: caught.fields.teamName });
+        question = { name: personName(chosen), teamName: caught.fields.teamName };
         return;
       }
       showMemberError(showToast, caught, action);
@@ -63,7 +63,7 @@ export default function TeamMembersDialog({ team, onChanged, onClose }) {
     } finally {
       setIsBusy(false);
       setRemoving(null); // the toast says how it went
-      if (!isAsking) setMove(null);
+      setMove(question);
     }
     setChosenId('');
     hasChanged.current = true;
@@ -97,7 +97,7 @@ export default function TeamMembersDialog({ team, onChanged, onClose }) {
               <Select ref={selectRef} options={options} placeholder={t('admin.teams.choosePerson')} value={chosenId} onChange={(event) => setChosenId(event.target.value)} />
             </Field>
             <Button onClick={() => add(false)} disabled={!chosen} loading={isBusy && !removing}>
-              {t('admin.teams.add')}
+              {t('admin.teams.addMember')}
             </Button>
           </div>
         </>

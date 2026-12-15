@@ -25,7 +25,9 @@ const logQuery = { where: { adminId } };
 setupAdminTeams();
 afterEach(async () => {
   vi.restoreAllMocks();
-  await db.user.deleteMany({ where: { id: { in: extraIds } } });
+  await db.user.deleteMany({
+    where: { id: { startsWith: `${teamId}-extra` } },
+  });
 });
 
 it('adds a teamless user and cancels pending requests and invitations', async () => {
@@ -224,16 +226,35 @@ it('refuses to move a solo leader unless the request confirms the deletion', asy
     .expect(hasError('validation_failed'));
 });
 
+it('answers team_full, not move_deletes_team, when a solo leader moves to a full team', async () => {
+  await createOtherTeam(candidateId);
+  for (const id of [...extraIds, `${teamId}-extra-3`]) {
+    await db.user.create({
+      data: { id, name: 'Extra', email: `${id}@example.com`, teamId },
+    });
+  }
+  await write('post', membersPath)
+    .send({ userId: candidateId })
+    .expect(409)
+    .expect(hasError('team_full'));
+  expect(
+    await db.team.findUnique({ where: { id: otherTeamId } }),
+  ).not.toBeNull();
+  expect(await db.adminLog.count(logQuery)).toBe(0);
+});
+
 it('rejects a same-team add, removal of a leader, and moving a leader whose team has other members', async () => {
   await createOtherTeam(candidateId);
   await write('post', membersPath)
     .send({ userId: memberId })
     .expect(409)
     .expect(hasError('already_in_team'));
+  // The flag only confirms a deletion; it can't delete a team that has other members
   await write('post', otherMembersPath)
-    .send({ userId: leaderId })
+    .send({ userId: leaderId, deletesTeam: true })
     .expect(409)
     .expect(hasError('leader_must_transfer'));
+  expect(await db.team.findUnique({ where: { id: teamId } })).not.toBeNull();
   for (const path of [
     `${membersPath}/${leaderId}`,
     `${otherMembersPath}/${candidateId}`,

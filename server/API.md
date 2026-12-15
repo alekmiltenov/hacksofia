@@ -239,10 +239,11 @@ Send no request body or query parameters. IDs use ASCII letters, digits, hyphens
 ### `GET /api/settings`
 
 - Access is public. Send no request body or query parameters.
-- Returns `200 OK` with `{"settings":{...}}`. Dates are ISO 8601 strings. Every field is `null` until an organizer sets it, except the booleans, which default to `false`: `registrationDeadline`, `startsAt`, `endsAt`, `locationBg`, `locationEn`, `discordUrl`, `mentorSelectionOpensAt`, `submissionDeadline`, `themeBg`, `themeEn`, `themeRevealed`, `bannerBg`, `bannerEn`, and `leaderboardPublished`.
+- Returns `200 OK` with `{"settings":{...}}`. Dates are ISO 8601 strings. Every field is `null` until an organizer sets it, except the booleans, which default to `false`, and `prizeEuros`, which defaults to `1000`: `registrationDeadline`, `startsAt`, `endsAt`, `locationBg`, `locationEn`, `discordUrl`, `mentorSelectionOpensAt`, `submissionDeadline`, `themeBg`, `themeEn`, `themeRevealed`, `bannerBg`, `bannerEn`, `leaderboardPublished`, and `prizeEuros`.
 - `isGoogleSignInEnabled` is not an organizer setting. It is `true` only when the server has Google's credentials, so the frontend shows "Continue with Google" only then. When it is `false`, `POST /api/auth/sign-in/google` returns `404 not_found`.
 - `themeBg` and `themeEn` are `null` until `themeRevealed` is `true`. An empty banner is returned as `null`, so the frontend shows a banner only when `bannerBg` or `bannerEn` is set. Pick the language field and fall back to Bulgarian.
-- When no settings exist yet, every field is `null` or `false`.
+- `prizeEuros` is a whole number of euros, or `null` when organizers hide the prize.
+- When no settings exist yet, every field is `null` or `false`, except `prizeEuros`, which is `1000`.
 - Errors include `400 validation_failed`, `413 payload_too_large`, and `500 internal_error`.
 
 ## Admin API
@@ -253,14 +254,14 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 
 - Requires a valid database-backed session cookie for a stored admin or the verified master admin email. Send no request body or query parameters.
 - Returns `200 OK` with `{"settings":{...}}` and `Cache-Control: no-store`. The object contains the editable fields listed under public settings. Dates are ISO 8601 strings and the singleton ID is omitted.
-- Both theme values are returned as stored regardless of `themeRevealed`. Empty banner strings are preserved. When the settings row is absent, nullable fields default to `null` and booleans to `false`.
+- Both theme values are returned as stored regardless of `themeRevealed`. Empty banner strings are preserved. When the settings row is absent, nullable fields default to `null`, booleans to `false` and `prizeEuros` to `1000`.
 - Errors include `400 validation_failed` for bodies or query parameters (including repeated parameters), `401 not_logged_in` for a missing, invalid, expired, or revoked session, `403 forbidden` for participants, `413 payload_too_large`, and `500 internal_error`.
 
 ### `PATCH /api/admin/settings`
 
 - Requires the same admin session as the GET endpoint and an `Origin` header exactly matching the origin of `BETTER_AUTH_URL`. Send no query parameters.
 - Send a nonempty JSON object containing any of the editable fields. Omitted fields keep their values. `null` clears any nullable field.
-- Dates accept ISO 8601 date-times with seconds and a timezone (`Z` or a numeric offset), with a UTC year from 1970 to 9999. `discordUrl` accepts an HTTPS URL or `null`. Location and theme fields accept nonempty trimmed strings or `null`; banner fields accept trimmed strings or `null`, and an empty or whitespace-only banner hides that language's banner. `themeRevealed` and `leaderboardPublished` accept booleans.
+- Dates accept ISO 8601 date-times with seconds and a timezone (`Z` or a numeric offset), with a UTC year from 1970 to 9999. `discordUrl` accepts an HTTPS URL or `null`. Location and theme fields accept nonempty trimmed strings or `null`; banner fields accept trimmed strings or `null`, and an empty or whitespace-only banner hides that language's banner. `themeRevealed` and `leaderboardPublished` accept booleans. `prizeEuros` accepts a whole number from 1 to 1,000,000,000, or `null` to hide the prize.
 - `endsAt` cannot be before `startsAt` (the same moment is allowed). The check uses the settings as they would be saved, so it also applies when only one of the two dates is sent. A change that breaks it returns `400 validation_failed` with `fields: {"endsAt":"before_start"}` and saves nothing.
 - Returns `200 OK` with the updated `{"settings":{...}}` in the same shape as the admin GET and `Cache-Control: no-store`. The update and its `settings.update` audit entry commit together. The first update has a `null` before snapshot when the singleton is absent.
 - Errors include `400 validation_failed` for invalid, empty, or unknown input, `401 not_logged_in` for an invalid or missing session, `403 forbidden` for participants or a missing or mismatched origin, `413 payload_too_large`, and `500 internal_error`.
@@ -546,13 +547,14 @@ All endpoints require an admin or master admin session cookie and reject query p
 - Each entry has `id`, `teamId`, `place`, `awardBg`, `awardEn`, `note`, `order`, and `team`. The nested team has only `id`, `name`, `projectTitle`, and `repoUrl`. Unset optional fields are `null`.
 - Publish or unpublish with `leaderboardPublished` on `PATCH /api/admin/settings`. Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `413 payload_too_large`, and `500 internal_error`.
 
-### `GET /api/admin/results`, `POST /api/admin/results`, `PATCH /api/admin/results/:id`, `DELETE /api/admin/results/:id`
+### `GET /api/admin/results`, `POST /api/admin/results`, `PATCH /api/admin/results/:id`, `DELETE /api/admin/results/:id`, `PUT /api/admin/results/order`
 
 - Requires an admin or master admin session cookie and the configured site origin in the `Origin` header for writes. No query parameters are accepted. Send no body on GET or DELETE.
 - GET returns `200 OK` with `{"results":[...]}` even when publication is off, sorted by ascending `order`, then `id`. Entries have `id`, `teamId`, `place`, `awardBg`, `awardEn`, `note`, and `order`.
 - POST requires an existing `teamId` and an integer `order`. Optional fields are integer `place` (at least 1), `awardBg` and `awardEn` (1–100 characters after trimming each), and `note` (1–300 characters after trimming). Integers must fit in a signed 32-bit value. Use `null` to clear an optional field. POST returns `201 Created` with `{"result":{...}}`.
 - PATCH accepts one or more of the same fields, keeps omitted values, and returns `200 OK` with `{"result":{...}}`. DELETE returns `204 No Content`. Deleting a team also deletes its results.
-- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed` (with `fields.teamId: "invalid"` for a nonexistent team), `401 not_logged_in`, `403 forbidden`, `404 not_found` for a nonexistent result, `413 payload_too_large`, and `500 internal_error`.
+- PUT `/api/admin/results/order` takes `{"resultIds":["…"]}`: every current result's `id` exactly once, in the new order. It numbers them `order` 1, 2, 3… and records one `leaderboard.reorder` entry (`targetType` `leaderboard`, `targetId` `results`) with `{"teamIds":[…]}` before and after, in leaderboard order, all in one transaction that blocks other result writes. Returns `204 No Content`. A list with a missing, extra, unknown or repeated id fails: a repeated id with `400 validation_failed`, the others with `409 results_changed` (a result was added or deleted since the page loaded; load the list again). Nothing changes on any error.
+- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed` (with `fields.teamId: "invalid"` for a nonexistent team), `401 not_logged_in`, `403 forbidden`, `404 not_found` for a nonexistent result, `409 results_changed` (PUT order only), `413 payload_too_large`, and `500 internal_error`.
 
 ## Admin sponsors
 
@@ -632,6 +634,6 @@ Common errors include `400 validation_failed` for invalid or unknown input, `401
 
 ### Admin team membership
 
-- `POST /api/admin/teams/:id/members` takes `{ "userId" }`, plus `"deletesTeam": true` to confirm that the move deletes the user's old team, and returns `200 OK` with `{"team":{...}}` in the same shape as `GET /api/teams/:id`. It adds a teamless user or moves them from their current team, including users with incomplete profiles. Moving a solo leader deletes their old team and its associated data, but only with `deletesTeam: true`: without it, the request is refused with `409 move_deletes_team` and `fields.teamName` holding the old team's name, and nothing changes. The server checks this against the user's team at that moment, so a list that is out of date cannot delete a team by accident. Any other value of `deletesTeam` returns `400 validation_failed`. A successful add or move cancels the user's pending join requests and invitations. An unknown team or user returns `404 not_found`. A user already on the target team gets `409 already_in_team`, a leader with other members gets `409 leader_must_transfer`, and a full target returns `409 team_full`.
+- `POST /api/admin/teams/:id/members` takes `{ "userId" }`, plus `"deletesTeam": true` to confirm that the move deletes the user's old team, and returns `200 OK` with `{"team":{...}}` in the same shape as `GET /api/teams/:id`. It adds a teamless user or moves them from their current team, including users with incomplete profiles. Moving a solo leader deletes their old team and its associated data, but only with `deletesTeam: true`: without it, the request is refused with `409 move_deletes_team` and `fields.teamName` holding the old team's name, and nothing changes. The server checks this against the user's team at that moment, so a list that is out of date cannot delete a team by accident. Any other value of `deletesTeam` returns `400 validation_failed`. A successful add or move cancels the user's pending join requests and invitations. An unknown team or user returns `404 not_found`. A user already on the target team gets `409 already_in_team`, a leader with other members gets `409 leader_must_transfer`, and a full target returns `409 team_full`. These are answered before `move_deletes_team`, so a move that can't happen is never confirmed first.
 - `DELETE /api/admin/teams/:id/members/:userId` takes no request body. It makes the member teamless, returns `204 No Content`, and attempts to send a removal email after the change commits. An unknown team or a user outside the team returns `404 not_found`. Removing the leader returns `409 leader_must_transfer`.
 - These routes use the admin team authentication, origin, query, and cache rules above. Each successful write records `team.member_add` or `team.member_remove` in the same transaction. The target is the team in the path. The before and after snapshots contain `userId` and `teamId`, with a `null` team ID when the user has no team.

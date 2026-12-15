@@ -122,18 +122,19 @@ export async function moveTeamMember(
       where: { id: current.teamId },
       select: publicTeamSelect,
     });
-    // Decided here, with both teams locked, so the caller's list can't be out of date.
-    if (!deletesTeam && deletedTeam.members.length === 1) {
-      throw new AppError(
-        409,
-        'move_deletes_team',
-        'Moving this user deletes their team, which has no other members.',
-        { teamName: deletedTeam.name },
-      );
-    }
     await deleteLoneLeaderTeam(tx, current.teamId);
   }
   await addTeamMember(tx, id, userId);
+  // Last, so nobody is asked about a move that can't happen (a full team answers team_full first). Both teams are
+  // locked, and throwing undoes the deletion, so the answer can't be out of date.
+  if (deletedTeam && !deletesTeam) {
+    throw new AppError(
+      409,
+      'move_deletes_team',
+      'Moving this user deletes their team, which has no other members.',
+      { teamName: deletedTeam.name },
+    );
+  }
   return { teamId: current.teamId, deletedTeam };
 }
 

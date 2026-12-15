@@ -17,8 +17,9 @@ import AdminFormDialog from './AdminFormDialog.jsx';
  * One admin list page: search + sortable Table, add/edit in a Dialog form, delete after a ConfirmDialog.
  * How a section uses it: client/README.md, "Admin area". AdminTracksPage.jsx is the example.
  *
- * texts    { title, description, caption, add, addTitle, editTitle, deleteTitle, deleteText(item), empty, noMatches? }
- *          leave out `add` when items can't be created here
+ * section  the i18n section `admin.<section>` with title, description, caption, add, addTitle, editTitle, deleteTitle and empty
+ * canAdd   false when items can't be created here (no NEW button, so no `add` or `addTitle` text)
+ * deleteText(item) the ConfirmDialog's question; noMatches: optional text for a search or filter that matches nothing
  * load()   → the items; columns are Table columns (Edit and Delete are added)
  * searchText(item) → the text the search box matches
  * filter(item), filters: optional extra filters; `filters` are their controls, shown under the search
@@ -28,11 +29,18 @@ import AdminFormDialog from './AdminFormDialog.jsx';
  * Fields   component ({ values, errors, onChange(field, value) }) with the form's Fields
  * save(values, item) creates (item null) or updates; remove(item) deletes
  * dialogSize: the form Dialog's size, 'l' for side by side fields
+ * onRetry()  optional: what TRY AGAIN runs after a failed load; by default it calls load() again. For a load() whose
+ *          answer is already in hand, so calling it again sends no request.
  * reorder(items)   optional, for lists load() returns in a saved order: adds up and down buttons to each row and saves the
- *                  new order. Needs texts.moveUp(item) and texts.moveDown(item); leave the columns unsortable.
+ *                  new order. Needs moveUp(item) and moveDown(item), the buttons' labels; leave the columns unsortable.
  */
 export default function AdminResource({
-  texts,
+  section,
+  canAdd = true,
+  deleteText,
+  noMatches,
+  moveUp,
+  moveDown,
   load,
   columns,
   searchText,
@@ -44,10 +52,12 @@ export default function AdminResource({
   save,
   remove,
   errorText = (error) => errorMessage(error.code),
+  onRetry,
   reorder,
 }) {
   const { t } = useTranslation();
   const showToast = useToast();
+  const text = (key) => t(`admin.${section}.${key}`);
   const [items, setItems] = useState(null); // null while loading
   const [loadError, setLoadError] = useState(null);
   const [query, setQuery] = useState('');
@@ -140,7 +150,7 @@ export default function AdminResource({
             key={step}
             size="s"
             variant="outline"
-            label={(step < 0 ? texts.moveUp : texts.moveDown)(item)}
+            label={(step < 0 ? moveUp : moveDown)(item)}
             // among search matches "up" wouldn't say which place the item moves to
             disabled={needle !== '' || !items[items.indexOf(item) + step]}
             onClick={(event) => move(item, step, event.currentTarget)}
@@ -158,12 +168,12 @@ export default function AdminResource({
     <>
       <PageHeader
         eyebrow={t('admin.eyebrow')}
-        title={texts.title}
-        description={texts.description}
-        actions={texts.add && <Button onClick={() => setEditing({ item: null })}>{texts.add}</Button>}
+        title={text('title')}
+        description={text('description')}
+        actions={canAdd && <Button disabled={items === null} onClick={() => setEditing({ item: null })}>{text('add')}</Button>}
       />
       {loadError ? (
-        <ErrorState title={t('admin.resource.loadFailed')} retryLabel={t('admin.retry')} onRetry={reload}>
+        <ErrorState title={t('admin.resource.loadFailed')} retryLabel={t('admin.retry')} onRetry={onRetry ?? reload}>
           {errorMessage(loadError.code)}
         </ErrorState>
       ) : (
@@ -173,20 +183,20 @@ export default function AdminResource({
           </Field>
           {filters}
           <Table
-            caption={texts.caption}
+            caption={text('caption')}
             columns={[...columns, actionsColumn]}
             rows={shownItems}
             loading={items === null}
             loadingLabel={t('admin.loading')}
-            empty={<EmptyState title={items?.length ? (texts.noMatches ?? t('admin.resource.noMatches')) : texts.empty} />}
+            empty={<EmptyState title={items?.length ? (noMatches ?? t('admin.resource.noMatches')) : text('empty')} />}
           />
         </>
       )}
       {editing && (
         <AdminFormDialog
-          title={editing.item ? texts.editTitle : texts.addTitle}
+          title={editing.item ? text('editTitle') : text('addTitle')}
           size={dialogSize}
-          initialValues={toForm(editing.item, items ?? [])}
+          initialValues={toForm(editing.item, items)}
           Fields={Fields}
           submit={(values) => save(values, editing.item)}
           errorText={(error) => errorText(error, editing.item)}
@@ -197,14 +207,14 @@ export default function AdminResource({
       )}
       <ConfirmDialog
         open={deleting !== null}
-        title={texts.deleteTitle}
+        title={text('deleteTitle')}
         confirmLabel={t('admin.resource.delete')}
         cancelLabel={t('admin.resource.cancel')}
         loading={isDeleteBusy}
         onConfirm={confirmDelete}
         onCancel={() => !isDeleteBusy && setDeleting(null)}
       >
-        <p>{deleting && texts.deleteText(deleting)}</p>
+        <p>{deleting && deleteText(deleting)}</p>
       </ConfirmDialog>
     </>
   );

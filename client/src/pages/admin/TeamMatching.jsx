@@ -105,7 +105,7 @@ function TeamlessPerson({ person, teams, onChanged }) {
           {/* A chosen team that has filled up since is no longer an option, so the choice starts over */}
           <Select options={options} placeholder={t('admin.teams.chooseTeam')} value={team ? teamId : ''} onChange={(event) => setTeamId(event.target.value)} />
         </Field>
-        <Button onClick={() => add(false)} disabled={!team} loading={isBusy && !move}>{t('admin.teams.add')}</Button>
+        <Button onClick={() => add(false)} disabled={!team} loading={isBusy && !move}>{t('admin.teams.addMember')}</Button>
       </div>
       <MoveDeletesTeamDialog move={move} loading={isBusy} onConfirm={() => add(true)} onCancel={() => !isBusy && setMove(null)} />
     </Card>

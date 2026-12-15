@@ -85,6 +85,8 @@ Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `
   asked to sign in; `utils/afterSignIn.js` remembers the link, and the sign-in confirm page and the return from Google go
   back to it. There the page asks "Join the team as {email}?" and joins only on the button: the next person to sign in
   in that browser may be someone else. Back to an invite page that was already shown also asks instead of joining.
+- **Team tools:** `pages/team/TeamTools.jsx`, under a team page for its own people. Every tool sends its request through
+  `useTeamAction.js`, which checks the account first and, after an error, loads the team again.
 
 ## Admin area
 
@@ -95,7 +97,6 @@ itself; the screens only follow it.
   they're not allowed, and only then loads the area. The area (`pages/admin/AdminArea.jsx` and everything it imports) is
   its own chunk (`React.lazy` in `main.jsx`), so visitors never download it.
 - **Layout and menu:** `AdminArea.jsx` holds the routes and `SECTIONS`, the menu (a sidebar; a MENU button on phones).
-  A section without `to` shows as "soon".
 - **Calls:** `api/adminApi.js`, through the same `request` as the public calls, so errors are `ApiError`s with `code` and
   `fields` for `errorMessage()`. The CSV exports are plain links (`PARTICIPANTS_CSV_URL`, `TEAMS_CSV_URL`).
 - **Dashboard:** `AdminDashboard.jsx`, the counts, the CSV downloads and the repo snapshot.
@@ -117,20 +118,20 @@ itself; the screens only follow it.
   link there only once published; publishing or unpublishing reads the public settings again, so they follow at once.
 - **Log:** `AdminLogPage.jsx`, every admin change with its before/after (`logEntries.js` reads the entries). It can hold
   private data, so it is never stored in the browser.
-- **Admins:** `AdminAdminsPage.jsx`, for the master admin only (`isMasterOnly` in `SECTIONS` hides it from others).
+- **Admins:** `AdminAdminsPage.jsx` (admins and grant candidates both come from `listUsers`, by role), for the master admin only (`isMasterOnly` in `SECTIONS` hides it from others).
 
 ### Add a list section
 
 `pages/admin/AdminResource.jsx` is the whole list page: search box, sortable `Table` with EDIT and DELETE on each row,
 add/edit in a `Dialog` form that shows the server's field errors (the browser's own checks are off, since their
 messages ignore the site's language), delete after a `ConfirmDialog`, toasts, reload after
-each change. A `not_found` from save or delete (another admin removed it) also closes the dialog and reloads. `AdminTracksPage.jsx` is the example to copy; mentors, judges and sponsors are built the same way, with the
+each change. A `not_found` from save or delete (another admin removed it) also closes the dialog and reloads. `AdminTracksPage.jsx` is the shortest example to copy; judges, sponsors and mentors are built the same way, with the
 shared pieces below.
 
-1. Add the calls to `api/adminApi.js` (`listMentors`, `createMentor`, `updateMentor`, `deleteMentor`).
+1. If the API is `/admin/<name>` with the usual GET, POST, PATCH and DELETE, add `export const mentorsApi = contentList('mentors');` to `api/adminApi.js`.
 2. Create `pages/admin/AdminMentorsPage.jsx` that renders `<AdminResource … />` with:
-   - `texts`: the page's words, from `t()` (`title`, `description`, `caption`, `add`, `addTitle`, `editTitle`,
-     `deleteTitle`, `deleteText(item)`, `empty`);
+   - `section`: the name under `admin.<section>` in both `i18n/*.json`, which holds `title`, `description`, `caption`,
+     `add`, `addTitle`, `editTitle`, `deleteTitle` and `empty`; `deleteText(item)`: the question before a delete;
    - `load`: the list call. Pass the module function itself, not a new arrow each render, or the list reloads forever;
    - `columns`: `Table` columns (EDIT and DELETE are added); `searchText(item)`: the text the search box matches;
    - `toForm(item, items)`: the form's values for an item, or the blank form when `item` is `null` (`items` is the loaded
@@ -141,17 +142,16 @@ shared pieces below.
    - `save(values, item)`: turn the values into the request body and create (`item` null) or update;
      `remove(item)`: delete.
    - optional: `errorText(error, item)` where a failed save or delete needs more than `errorMessage(error.code)`
-     (`mentor_full` on the mentors page); leave `texts.add` out when items can't be created here; `filter(item)` and
+     (`mentor_full` on the mentors page); `canAdd={false}` when items can't be created here; `filter(item)` and
      `filters` (the controls that set it, shown under the search) for more than the search box, with
-     `texts.noMatches`. `AdminParticipantsPage.jsx` uses all of these.
+     `noMatches`. `AdminParticipantsPage.jsx` uses all of these.
    - `reorder(items)`: optional, for a list saved in an order (results): adds up and down buttons to each row and saves
-     the new order. It needs `texts.moveUp(item)` and `texts.moveDown(item)`, and unsortable columns.
-3. Add its `<Route>` in `AdminArea.jsx` and its `to` in `SECTIONS`, with the text under `admin.<section>` in both
-   `i18n/*.json`, and a test next to it (`AdminTracksPage.test.jsx` shows how).
+     the new order. It needs `moveUp(item)` and `moveDown(item)` for the buttons' labels, and unsortable columns.
+3. Add its `<Route>` in `AdminArea.jsx` and its entry in `SECTIONS`, and a test next to it (`AdminTracksPage.test.jsx` shows how).
 
 Shared by the content pages:
 
-- `contentList(name)` in `api/adminApi.js`: `list`, `save(item, body)` and `remove(item)` for `/admin/<name>`.
+- `contentList(name)` in `api/adminApi.js` (`tracksApi`, `mentorsApi`, `judgesApi`, `sponsorsApi`, `resultsApi`): `list`, `save(item, body)` and `remove(item)` for `/admin/<name>`.
 - `AdminFields.jsx`: `TextField` (one line or `multiline`), `BilingualFields` (`<name>Bg` and `<name>En` side by side),
   `ImageUrlField` (with a preview), `VisibleField`, and `textValues` / `optionalValues` / `numberValue` to fill the form
   and build the body. Give a number field `inputMode="numeric"`, not `type="number"`, which reads mistyped text as empty.
@@ -171,7 +171,7 @@ The app uses real URLs (`/teams/rakia`), so the server must return `index.html` 
 
 ```
 src/
-  config.js              ← dates, venue, prizes, tracks, sponsors, colours, and what the facts, steps, FAQ and ticker show
+  config.js              ← dates, venue, tracks, sponsors, colours, and what the facts, steps, FAQ and ticker show
   i18n/                  ← the site's text in Bulgarian and English (see i18n/README.md)
   main.jsx               ← routes
   Layout.jsx             ← banner + nav + footer + colour picker around every page
@@ -233,11 +233,11 @@ public/                  ← static files served as-is: favicon.svg, favicon-32.
 
 ## Common changes
 
-- **Event facts with a backend:** dates, registration deadline, venue, Discord link, banner, theme, tracks and sponsors come from the admin API (`server/API.md`), loaded once by `src/hooks/useEventContent.jsx`; `config.js` is then only the example data, and anything unset shows a placeholder. The drawn map still reads `config.js`.
+- **Event facts with a backend:** dates, registration deadline, venue, Discord link, banner, theme, prize, tracks and sponsors come from the admin API (`server/API.md`), loaded once by `src/hooks/useEventContent.jsx`; `config.js` is then only the example data, and anything unset shows a placeholder. The drawn map still reads `config.js`.
 - **Text:** every word on the site is in `src/i18n/bg.json` and `en.json`. Example data in `config.js` that differs by language has a `Bg` and an `En` field.
 - **Theme and tracks:** `EVENT.themeBg` / `EVENT.themeEn` (empty shows as "THEME · TO BE REVEALED" in the facts and the strip) and `EVENT.tracks`
   (empty = hidden everywhere; fill it to bring back the form field, board column, card line and filters).
-- **Dates, prizes, contact email, venue:** edit `EVENT` in `src/config.js`.
+- **Dates, contact email, venue:** edit `EVENT` in `src/config.js`.
 - **Event month:** `EVENT.calendar` (year + month 1–12) is the date shown on the site and the page the WHEN calendar flips to; the big year above it follows.
 - **Sponsors:** edit `HEADLINE_SPONSOR`, `SPONSORS` and `PARTNERS` in `config.js`. Put logo files in `public/sponsors/`.
 - **Paysafe logo:** `src/assets/sponsors/paysafe.webp` (imported in `config.js`). To swap it, replace that file; `logoFills` says whether it fills the plate or sits on white.
