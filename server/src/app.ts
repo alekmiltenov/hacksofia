@@ -31,7 +31,7 @@ export function createApp(clientDist: string) {
   // Staging must stay out of search results; a robots.txt would not do that.
   // On every site, pages with participants (many are under 18) and links that
   // carry a secret stay out too.
-  const isStaging = Boolean(process.env.NOINDEX);
+  const isStaging = process.env.NOINDEX === 'true';
   app.use((req, res, next) => {
     if (isStaging || NOINDEX_PATHS.test(req.path)) {
       res.set('X-Robots-Tag', 'noindex');
