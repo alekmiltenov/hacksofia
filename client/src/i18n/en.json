@@ -658,6 +658,8 @@
     "checking": "Checking your access…",
     "loading": "Loading…",
     "retry": "TRY AGAIN",
+    "loadFailedTitle": "Couldn’t load the admin area",
+    "loadFailedText": "The site may have just been updated. Try again to open the new version.",
     "signInTitle": "Sign in first",
     "signInText": "The admin area is for the HackSofia organizers only. Sign in to continue.",
     "signIn": "SIGN IN",

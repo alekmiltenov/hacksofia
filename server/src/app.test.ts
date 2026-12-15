@@ -87,6 +87,7 @@ describe('built frontend', () => {
     await writeFile(join(dist, 'index.html'), '<!doctype html>the app');
     await writeFile(join(dist, 'assets', 'index-abc123.js'), 'export {};');
     await writeFile(join(dist, 'favicon.svg'), '<svg></svg>');
+    await writeFile(join(dist, 'email-logo.png'), 'logo');
     site = createApp(dist);
   });
 
@@ -110,6 +111,18 @@ describe('built frontend', () => {
 
     expect(response.get('Cache-Control')).toBe('public, max-age=0');
   });
+
+  it.each([
+    ['/email-logo.png', 'cross-origin'],
+    ['/favicon.svg', 'same-origin'],
+  ])(
+    'lets other origins load only the email logo (%s)',
+    async (path, policy) => {
+      const response = await request(site).get(path).expect(200);
+
+      expect(response.get('Cross-Origin-Resource-Policy')).toBe(policy);
+    },
+  );
 
   it.each(['/', '/index.html', '/teams/abc'])(
     'serves an uncached index.html for %s',
@@ -139,6 +152,12 @@ describe('built frontend', () => {
       expect(response.text).not.toContain('the app');
     },
   );
+
+  it('keeps a missing asset out of every cache', async () => {
+    const response = await request(site).get('/assets/missing.js').expect(404);
+
+    expect(response.get('Cache-Control')).toBe('no-store');
+  });
 
   it('answers HEAD for a frontend route', async () => {
     const response = await request(site)
