@@ -1,5 +1,5 @@
 import type { Prisma } from '../generated/prisma/client.js';
-import { getRole, isMasterAdminEmail, normalizeEmail } from '../lib/auth.js';
+import { isMasterAdminEmail, normalizeEmail } from '../lib/auth.js';
 import { lockEmailSignIn } from '../lib/auth-database.js';
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
@@ -10,6 +10,7 @@ import {
   teamSnapshot,
 } from '../lib/public-team.js';
 import { scrubTeamLog, scrubUserLog, writeAdminLog } from './admin-log.js';
+import { requireMasterAdmin } from './require-master-admin.js';
 import { deleteLoneLeaderTeam, lockTeam, lockUser } from './team-membership.js';
 import { findTeamResults } from './team-write.js';
 
@@ -70,17 +71,11 @@ async function deleteAccountInTransaction(
   const current = await tx.user.findUnique({ where, select });
   if (!current || current.teamId !== user.teamId) return false;
   if (isAdmin && current.role === 'admin') {
-    const actor = await tx.user.findUnique({
-      where: { id: target.adminId },
-      select: { email: true, emailVerified: true, role: true },
-    });
-    if (!actor || getRole(actor) !== 'master_admin') {
-      throw new AppError(
-        403,
-        'forbidden',
-        'Only the master admin can delete an admin account.',
-      );
-    }
+    await requireMasterAdmin(
+      tx,
+      target.adminId,
+      'Only the master admin can delete an admin account.',
+    );
   }
   if (team?.leaderId === where.id) {
     const deletedTeam =

@@ -3,6 +3,7 @@ import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { app } from '../app.js';
 import { db } from '../lib/db.js';
+import { TERMS_VERSION } from '../schemas/profile.js';
 
 const emptySettings = {
   registrationDeadline: null,
@@ -21,6 +22,7 @@ const emptySettings = {
   leaderboardPublished: false,
   prizeEuros: 1000,
   isGoogleSignInEnabled: true, // the test setup has Google's credentials
+  termsVersion: TERMS_VERSION,
 };
 
 beforeEach(async () => {

@@ -27,31 +27,34 @@ enum JoinStatus {
 }
 
 model User {
-  id            String        @id
-  name          String
-  email         String
-  emailVerified Boolean       @default(false)
-  image         String?
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
-  sessions      Session[]
-  accounts      Account[]
-  school        String?
-  grade         String?
-  skills        String[]      @default([])
-  github        String?
-  bio           String?
-  avatar        String?
-  tshirtSize    String?
-  allergies     String?
-  phone         String?
-  locale        Locale        @default(en)
-  role          Role          @default(participant)
-  teamId        String?
-  team          Team?         @relation("TeamMembers", fields: [teamId], references: [id], onDelete: SetNull)
-  ledTeams      Team[]        @relation("TeamLeader")
-  joinRequests  JoinRequest[]
-  invitations   Invitation[]
+  id                 String        @id
+  name               String
+  email              String
+  emailVerified      Boolean       @default(false)
+  image              String?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  sessions           Session[]
+  accounts           Account[]
+  school             String?
+  grade              String?
+  skills             String[]      @default([])
+  github             String?
+  bio                String?
+  avatar             String?
+  tshirtSize         String?
+  allergies          String?
+  phone              String?
+  termsVersion       String?
+  termsAcceptedAt    DateTime?
+  allergiesConsentAt DateTime?
+  locale             Locale        @default(en)
+  role               Role          @default(participant)
+  teamId             String?
+  team               Team?         @relation("TeamMembers", fields: [teamId], references: [id], onDelete: SetNull)
+  ledTeams           Team[]        @relation("TeamLeader")
+  joinRequests       JoinRequest[]
+  invitations        Invitation[]
 
   @@unique([email])
   @@unique([id, teamId])

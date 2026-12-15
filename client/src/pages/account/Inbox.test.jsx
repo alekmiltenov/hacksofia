@@ -16,6 +16,8 @@ vi.mock('../../api/hackathonApi.js', () => ({
   getTeam: vi.fn(),
 }));
 
+vi.mock('../../hooks/useEventContent.jsx', () => ({ useEventContent: () => ({ termsVersion: '2026-12-15', refreshSettings: vi.fn() }) }));
+
 const USER = { id: 'u1', email: 'ana@example.com', name: 'Ana Petrova', skills: ['frontend'], locale: 'en', isProfileComplete: true };
 const INVITATION = { id: 'i1', createdAt: '2026-12-14T10:00:00.000Z', team: { id: 't1', name: 'Rakia' } };
 const JOIN_REQUEST = { id: 'j1', createdAt: '2026-12-14T11:00:00.000Z', team: { id: 't2', name: 'Tram 5' } };

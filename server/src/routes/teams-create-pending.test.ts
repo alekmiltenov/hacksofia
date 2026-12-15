@@ -4,7 +4,6 @@ import { hasError } from '../../test/has-error.js';
 import {
   decision,
   leaderId,
-  login,
   otherTeamId,
   path,
   post,
@@ -13,6 +12,7 @@ import {
   setupJoinRequestTests,
   teamId,
 } from '../../test/join-requests.js';
+import { loginCookie } from '../../test/login.js';
 import { app } from '../app.js';
 import { db } from '../lib/db.js';
 
@@ -20,8 +20,8 @@ setupJoinRequestTests();
 
 it('cancels the founder’s pending items while keeping previous decisions and other users’ items', async () => {
   const [requester, leader] = await Promise.all([
-    login(requesterId),
-    login(leaderId),
+    loginCookie(requesterId),
+    loginCookie(leaderId),
   ]);
   const otherId = `${teamId}-other-requester`;
   await db.user.create({
@@ -100,7 +100,7 @@ it('cancels the founder’s pending items while keeping previous decisions and o
 });
 
 it('rolls back the team, membership and pending items if cancellation fails', async () => {
-  const requester = await login(requesterId);
+  const requester = await loginCookie(requesterId);
   const item = { teamId, userId: requesterId };
   const joinRequest = await db.joinRequest.create({ data: item });
   const invitation = await db.invitation.create({ data: item });

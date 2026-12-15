@@ -89,7 +89,7 @@ it('edits a result from its current values and can clear them', async () => {
   renderPage();
   await loaded();
 
-  await user.click(within(rowOf('Bytes')).getByRole('button', { name: 'EDIT' }));
+  await user.click(within(rowOf('Bytes')).getByRole('button', { name: /^EDIT/ }));
   const dialog = screen.getByRole('dialog', { name: 'Edit result' });
   expect(within(dialog).getByRole('combobox', { name: /Team/ })).toHaveValue('b');
   await user.clear(within(dialog).getByRole('textbox', { name: /Place/ }));
@@ -104,7 +104,7 @@ it('sends a result’s order when the edit changes it', async () => {
   renderPage();
   await loaded();
 
-  await user.click(within(rowOf('Bytes')).getByRole('button', { name: 'EDIT' }));
+  await user.click(within(rowOf('Bytes')).getByRole('button', { name: /^EDIT/ }));
   const dialog = screen.getByRole('dialog', { name: 'Edit result' });
   const order = within(dialog).getByRole('textbox', { name: /Order/ });
   await user.clear(order);
@@ -121,7 +121,7 @@ it('doesn’t send the old order when a result is edited while a move is saving'
   await loaded();
 
   await user.click(button('Move up: Bytes'));
-  await user.click(within(rowOf('Arrays')).getByRole('button', { name: 'EDIT' }));
+  await user.click(within(rowOf('Arrays')).getByRole('button', { name: /^EDIT/ }));
   const dialog = screen.getByRole('dialog', { name: 'Edit result' });
   await user.type(within(dialog).getByRole('textbox', { name: /Note or score/ }), '90 points');
   await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
@@ -153,7 +153,7 @@ it.each([
   renderPage();
   await loaded();
 
-  await user.click(within(rowOf('Bytes')).getByRole('button', { name: 'EDIT' }));
+  await user.click(within(rowOf('Bytes')).getByRole('button', { name: /^EDIT/ }));
   const dialog = screen.getByRole('dialog', { name: 'Edit result' });
   for (const name of [/Place/, /Order/]) {
     const field = within(dialog).getByRole('textbox', { name });
@@ -170,7 +170,7 @@ it('deletes a result after confirming', async () => {
   renderPage();
   await loaded();
 
-  await user.click(within(rowOf('Bytes')).getByRole('button', { name: 'DELETE' }));
+  await user.click(within(rowOf('Bytes')).getByRole('button', { name: /^DELETE/ }));
   const confirm = screen.getByRole('alertdialog', { name: 'Delete this result?' });
   expect(confirm).toHaveTextContent('“Bytes”');
   await user.click(within(confirm).getByRole('button', { name: 'DELETE' }));
@@ -212,6 +212,18 @@ it('keeps the focus on the button that moved a result', async () => {
   await user.click(button('Move up: Arrays'));
   await waitFor(() => expect(teamCells()).toEqual(['Arrays', 'Bytes', 'Cache']));
   await waitFor(() => expect(button('Move down: Arrays')).toHaveFocus());
+});
+
+it('sends one move at a time, so a double click moves a result only once', async () => {
+  vi.mocked(reorderResults).mockReturnValueOnce(new Promise(() => {})); // still saving
+  const user = userEvent.setup();
+  renderPage();
+  await loaded();
+
+  await user.dblClick(button('Move down: Arrays'));
+  await user.click(button('Move up: Cache'));
+
+  expect(reorderResults).toHaveBeenCalledTimes(1);
 });
 
 it('explains a failed move and shows what is saved', async () => {

@@ -26,6 +26,7 @@ All text fields are trimmed of surrounding whitespace, must be well-formed Unico
 | 403         | `forbidden`                      | The request fails an origin, authorization, or OAuth check.                                                            |
 | 403         | `turnstile_failed`               | The Turnstile challenge failed.                                                                                        |
 | 404         | `not_found`                      | An API route or resource was not found.                                                                                |
+| 409         | `account_changed`                | Another account is signed in than the one the request was made for (`X-Account-Id`).                                   |
 | 409         | `already_in_team`                | The caller or target user already belongs to a team.                                                                   |
 | 409         | `already_leader`                 | The proposed leader is already leading the team.                                                                       |
 | 409         | `email_taken`                    | Another account already uses this email address.                                                                       |
@@ -52,6 +53,8 @@ All text fields are trimmed of surrounding whitespace, must be well-formed Unico
 | 503         | `database_unavailable`           | The database health check failed.                                                                                      |
 | 503         | `email_delivery_failed`          | An outgoing email could not be delivered.                                                                              |
 | 503         | `turnstile_unavailable`          | The Turnstile verification service could not be reached.                                                               |
+
+Every change a signed-in person makes, and every request under `/api/admin`, can carry the header `X-Account-Id`: the `id` of the account the page shows. If the session belongs to another account (someone signed in in another tab), the answer is `409 account_changed`. Nothing is saved and the request counts towards no limit per person. Without the header there is no such check. The header gives no access, and without a session the answer is still `401 not_logged_in`. Signing in and out ignore it.
 
 Limits per IP count the visitor's address from Cloudflare's `CF-Connecting-IP` header, an IPv6 address by its /56 network. Without that header (local development), they count the connection's address.
 
@@ -246,7 +249,8 @@ Send no request body or query parameters. IDs use ASCII letters, digits, hyphens
 - `isGoogleSignInEnabled` is not an organizer setting. It is `true` only when the server has Google's credentials, so the frontend shows "Continue with Google" only then. When it is `false`, `POST /api/auth/sign-in/google` returns `404 not_found`.
 - `themeBg` and `themeEn` are `null` until `themeRevealed` is `true`. An empty banner is returned as `null`, so the frontend shows a banner only when `bannerBg` or `bannerEn` is set. Pick the language field and fall back to Bulgarian.
 - `prizeEuros` is a whole number of euros, or `null` when organizers hide the prize.
-- When no settings exist yet, every field is `null` or `false`, except `prizeEuros`, which is `1000`.
+- `termsVersion` is not an organizer setting. It is the date of the last important change of the event rules or the privacy policy, for example `2026-12-15` (`TERMS_VERSION` in `server/src/schemas/profile.ts`). A new date asks everybody to agree again.
+- When no settings exist yet, every organizer setting is `null` or `false`, except `prizeEuros`, which is `1000`.
 - Errors include `400 validation_failed`, `413 payload_too_large`, and `500 internal_error`.
 
 ## Admin API
@@ -275,6 +279,7 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 - Returns `200 OK` with `{"entries":[{"id","adminId","adminName","action","targetType","targetId","before","after","createdAt"}]}` and `Cache-Control: no-store`. Entries are newest first by `createdAt` (an ISO 8601 timestamp). The list is empty when there are no entries.
 - `adminName` is the account's current name, or `null` if the account was deleted or the entry is an automatic one (`adminId` `"system"`, see `POST /api/admin/snapshot`). `adminId` remains available after deletion. `before` and `after` are JSON snapshots, with `null` for an absent state.
 - Deleting an account, by its owner or an admin, replaces every value in the earlier `user.update` snapshots about it with `"[deleted]"` in the same transaction. If the deletion also deletes the account's solo team, every snapshot of that team (including the new `team.delete` entry) gets `"[deleted]"` for `stack`, `openRoles` and each `project` field, since a repo or website link can name its only member. The same happens to every team already gone (deleted by an admin or its leader, or left by its only member) whose log last showed the account as its only member. The log shows this by replaying the team's snapshots in order, with each `team.member_add` and `team.member_remove` entry changing the members (for example a solo team deleted when an admin moved its member to another team). Keys, ids, team names, actions and timestamps stay, and an empty snapshot stays `{}`. Teams that still exist or were deleted with other members keep their project links, and other snapshots refer to people by id only.
+- A user's `allergies` (in `user.update`) and a result's `note` (in `result.create`, `result.update` and `result.delete`) are never copied into a snapshot, because they can name people. The value is `"[text]"` when there is a text, `"[changed text]"` on the `after` side when both sides have a text and they differ, and `null` when there is none. So `null` → `"[text]"` is set, `"[text]"` → `"[changed text]"` changed, `"[text]"` → `null` emptied, and `"[text]"` on both sides of a `result.update` means the note stayed the same. Every other field is logged as before.
 - Errors include `400 validation_failed` for bodies or query parameters, `401 not_logged_in` for a missing, invalid, expired, or revoked session, `403 forbidden` for participants, `413 payload_too_large`, and `500 internal_error`.
 
 ### `POST /api/admin/snapshot`
@@ -289,14 +294,14 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 ### `GET /api/admin/users`
 
 - Requires a valid database-backed session cookie for a stored admin or the verified master admin email. Send no request body or query parameters.
-- Returns `200 OK` with `{"users":[{"id","name","email","school","grade","skills","github","bio","avatar","tshirtSize","allergies","phone","locale","role","teamId","teamName","createdAt","isProfileComplete"}]}` and `Cache-Control: no-store`, ordered by `createdAt`. Private fields are included. Profile fields not yet filled in are `null` (`skills` is `[]`), and `teamId` and `teamName` are `null` for teamless users.
-- `role` is `participant`, `admin`, or `master_admin`. `isProfileComplete` is `true` once all required profile fields are valid. Sessions, accounts and tokens are never returned.
+- Returns `200 OK` with `{"users":[{"id","name","email","school","grade","skills","github","bio","avatar","tshirtSize","allergies","phone","termsVersion","termsAcceptedAt","allergiesConsentAt","locale","role","teamId","teamName","createdAt","isProfileComplete"}]}` and `Cache-Control: no-store`, ordered by `createdAt`. Private fields are included. Profile fields not yet filled in are `null` (`skills` is `[]`), and `teamId` and `teamName` are `null` for teamless users.
+- `role` is `participant`, `admin`, or `master_admin`. `isProfileComplete`, `termsVersion`, `termsAcceptedAt`, and `allergiesConsentAt` mean the same as under `GET /api/me`. Sessions, accounts and tokens are never returned.
 - Errors include `400 validation_failed` for bodies or query parameters, `401 not_logged_in` for a missing, invalid, expired, or revoked session, `403 forbidden` for participants, `413 payload_too_large`, and `500 internal_error`.
 
 ### `PATCH /api/admin/users/:id` and `DELETE /api/admin/users/:id`
 
 - Require a valid database-backed admin session and the configured site origin in the `Origin` header. Send no query parameters.
-- PATCH takes a nonempty JSON object. It accepts the same profile fields and values as `PATCH /api/me`, plus a valid `email` (up to 254 characters after trimming and lowercasing). The exception is `avatar`: admins can only send `null`, to remove a drawing, and any other value returns `400 validation_failed`. Returns `200 OK` with `{"user":{...}}` in the same shape as each entry from `GET /api/admin/users`. An email change keeps the user ID, clears email verification and linked sign-in accounts, and revokes sessions and outstanding sign-in links for both addresses. To sign in again, request a fresh link at the new address. Google can then link using that verified address.
+- PATCH takes a nonempty JSON object. It accepts the same profile fields and values as `PATCH /api/me`, plus a valid `email` (up to 254 characters after trimming and lowercasing). The exception is `avatar`: admins can only send `null`, to remove a drawing, and any other value returns `400 validation_failed`. Admins can't agree for someone: `termsVersion` and `allergiesConsent` are unknown fields here, and `allergies` needs no consent. Clearing `allergies` also clears `allergiesConsentAt`. Returns `200 OK` with `{"user":{...}}` in the same shape as each entry from `GET /api/admin/users`. An email change keeps the user ID, clears email verification and linked sign-in accounts, and revokes sessions and outstanding sign-in links for both addresses. To sign in again, request a fresh link at the new address. Google can then link using that verified address.
 - DELETE takes no request body and returns `204 No Content`. It applies the same account cleanup and leadership rules as `DELETE /api/me`, and requires the master admin when the target has stored role `admin`.
 - When the target has stored role `admin`, including the caller's own account, deleting the account or sending a PATCH that includes `email` requires the master admin. Other admins may still edit profile fields by omitting `email`. A request that violates this rule returns `403 forbidden`.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for insufficient access, a mismatched origin, deletion of the configured master admin, or a change to or from the configured master address, and `404 not_found` for an unknown user. Conflicts are `409 email_taken` if another account uses the address and `409 leader_must_transfer` if the deleted user leads a team with other members. Other errors include `413 payload_too_large` and `500 internal_error`.
@@ -362,7 +367,7 @@ Turnstile checks must come from the `BETTER_AUTH_URL` hostname. Outside producti
 
 The sign-in email links to the frontend page `<BETTER_AUTH_URL origin>/sign-in/confirm?token=...`. Mail services often open links before the person does, so opening a link never signs anyone in. The page reads the address with `GET /api/auth/magic-link/info`, asks "Sign in as <email>?", warns if someone else is already signed in (`GET /api/me`), and signs in only when the person confirms, with `POST /api/auth/magic-link/verify`. Showing the address protects against an attacker sending their own link to a victim.
 
-Tokens are 32 ASCII letters. Links expire 15 minutes after they are requested, are stored only as SHA-256 hashes, and can be confirmed once, also under concurrent confirmations. Responses from the three routes below, including `429` and errors the routes raise, set `Cache-Control: no-store` and `Referrer-Policy: no-referrer`. A body the shared JSON parser rejects before the request reaches the route (`400 validation_failed` for malformed JSON, or `413 payload_too_large`) gets the standard error response with `Referrer-Policy: no-referrer` (Helmet sets it on every response) but without `Cache-Control: no-store`. `GET /api/auth/magic-link/info` and `POST /api/auth/magic-link/verify` return `400 invalid_sign_in_link` for an unknown, expired, or used token. The legacy `GET /api/auth/magic-link/verify` never reads the token from the database, so it answers any well-formed token with the `303` redirect below.
+Tokens are 32 ASCII letters. Links expire 15 minutes after they are requested, are stored only as SHA-256 hashes, and can be confirmed once, also under concurrent confirmations. Responses from the two routes below, including `429` and errors the routes raise, set `Cache-Control: no-store` and `Referrer-Policy: no-referrer`. A body the shared JSON parser rejects before the request reaches the route (`400 validation_failed` for malformed JSON, or `413 payload_too_large`) gets the standard error response with `Referrer-Policy: no-referrer` (Helmet sets it on every response) but without `Cache-Control: no-store`. `GET /api/auth/magic-link/info` and `POST /api/auth/magic-link/verify` return `400 invalid_sign_in_link` for an unknown, expired, or used token.
 
 ### `GET /api/auth/magic-link/info?token=...`
 
@@ -376,13 +381,6 @@ Tokens are 32 ASCII letters. Links expire 15 minutes after they are requested, a
 - Access is public. Send JSON `{"token":"..."}` with no other fields, no query parameters, and the configured site origin in the `Origin` header.
 - On success, uses up the link, verifies the email, creates the user if needed, sets the session cookie with a 30-day max age, and returns `204 No Content`. A browser that already had a session cookie gets the new account's cookie instead. Use `GET /api/me` to read the signed-in user.
 - Errors set no cookie and keep the current session. They include `400 validation_failed`, `400 invalid_sign_in_link`, `403 forbidden` for a missing or different origin (the link stays usable), `409 registration_closed` for a new account at or after the registration deadline (the link is used up), `413 payload_too_large`, and `500 internal_error`.
-
-### `GET /api/auth/magic-link/verify?token=...`
-
-- The address of links sent before the confirm page existed. The token must be the only query parameter. Send no request body.
-- Returns `303 See Other` to `<BETTER_AUTH_URL origin>/sign-in/confirm?token=...` with the same token, also when that token is unknown, expired, or used; the confirm page then shows the error from `GET /api/auth/magic-link/info`. It never uses up the link or sets a cookie, for `GET` and `HEAD` alike.
-- Errors (never `invalid_sign_in_link`) include `400 validation_failed` for a missing or malformed token, extra query parameters, or a body, `413 payload_too_large`, and `500 internal_error`.
-- Shares one limit of 600 requests per minute per IP with `POST /api/auth/magic-link/verify`. A `429 too_many_requests` response includes `Retry-After` in seconds.
 
 ### `POST /api/auth/sign-in/google`
 
@@ -403,35 +401,38 @@ Tokens are 32 ASCII letters. Links expire 15 minutes after they are requested, a
 
 ### `GET /api/me`
 
-- Access is public. Send the session cookie to read your own profile. Send no body or an empty JSON object. No query parameters are accepted.
+- Access is public. Send the session cookie to read your own profile. Send no body. No query parameters are accepted.
 - Returns `200 OK` with `{"user":null}` when the session is missing, invalid, expired, or revoked.
-- With a valid session, returns `200 OK` with `user`, `team`, `joinRequests`, and `invitations`. `team` contains the public fields for the user's team plus its current `inviteToken`, or `null` when the user has no team. The user fields are `id`, `name`, `email`, `school`, `grade`, `skills`, `github`, `bio`, `avatar`, `tshirtSize`, `allergies`, `phone`, `locale`, `role`, and `isProfileComplete`. The initial name may be empty, nullable profile fields default to `null`, and skills default to `[]`.
+- With a valid session, returns `200 OK` with `user`, `team`, `joinRequests`, and `invitations`. `team` contains the public fields for the user's team plus its current `inviteToken`, or `null` when the user has no team. The user fields are `id`, `name`, `email`, `school`, `grade`, `skills`, `github`, `bio`, `avatar`, `tshirtSize`, `allergies`, `phone`, `termsVersion`, `termsAcceptedAt`, `allergiesConsentAt`, `locale`, `role`, and `isProfileComplete`. The initial name may be empty, nullable profile fields default to `null`, and skills default to `[]`.
 - `joinRequests` lists the signed-in user's pending requests, oldest first, as `{"id","createdAt","team":{"id","name"}}` entries. An empty list is `[]`.
 - `invitations` lists the signed-in user's pending invitations, oldest first, as `{"id","createdAt","team":{"id","name"}}` entries. An empty list is `[]`.
 - `role` is `participant` or `admin`, or `master_admin` when the user's verified email matches the configured master admin address.
-- `isProfileComplete` is `true` when the saved `name`, `school`, `grade`, `skills`, `tshirtSize`, and `phone` all meet the rules below.
-- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed` and `500 internal_error`.
+- `isProfileComplete` is `true` when the saved `name`, `school`, `grade`, `skills`, `tshirtSize`, and `phone` all meet the rules below and `termsVersion` is the current one from `GET /api/settings`.
+- `termsVersion` and `termsAcceptedAt` are the version of the event rules and the privacy policy the user last agreed to, and when. `allergiesConsentAt` is when the user agreed to the storing of their allergies. It can be `null` while `allergies` is set: for accounts from before the consent existed, or when an admin filled the field in.
+- Responses set `Cache-Control: no-store`, except the `400` for a body. Errors include `400 validation_failed` and `500 internal_error`.
 
 ### `PATCH /api/me`
 
-- Requires a valid session cookie and the configured site origin in the `Origin` header. Send a JSON object with the fields to update. No query parameters are accepted.
-- Omitted fields keep their saved values. `{}` returns the current profile. Use `null` to clear `github`, `bio`, `allergies`, or `avatar`. Unknown fields and changes to identity, role, or team membership return `400 validation_failed`.
+- Requires a valid session cookie and the configured site origin in the `Origin` header. Send a JSON object with at least one field to update. No query parameters are accepted.
+- Omitted fields keep their saved values. An empty object returns `400 validation_failed`. Use `null` to clear `github`, `bio`, `allergies`, or `avatar`. Unknown fields and changes to identity, role, or team membership return `400 validation_failed`.
 - Returns `200 OK` with the same response shape as authenticated `GET /api/me`, including `user.isProfileComplete` computed from the saved profile.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for a missing or different origin, `413 payload_too_large`, `429 too_many_requests`, and `500 internal_error`.
 
-| Field        | Accepted values                                                                                                                                                                |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `name`       | 2–60 characters after trimming surrounding whitespace                                                                                                                          |
-| `school`     | 2–100 characters after trimming surrounding whitespace                                                                                                                         |
-| `grade`      | String `8` through `12` or `uni1` through `uni6`                                                                                                                               |
-| `skills`     | Array of distinct keys from `frontend`, `backend`, `mobile`, `ai_ml`, `data`, `design`, `hardware`, `devops`, `gamedev`, `security`, `business`. At least one key is required. |
-| `github`     | 1–39 ASCII letters or digits with single hyphens allowed between them. Surrounding whitespace is trimmed. Can be `null`.                                                       |
-| `bio`        | 1–300 characters after trimming, or `null`                                                                                                                                     |
-| `tshirtSize` | `XS`, `S`, `M`, `L`, `XL`, or `XXL`                                                                                                                                            |
-| `allergies`  | 1–200 characters after trimming, or `null`                                                                                                                                     |
-| `phone`      | 7–15 digits after trimming surrounding whitespace. An optional leading `+` must be followed by a nonzero digit. Spaces between digits and dashes are rejected.                 |
-| `avatar`     | An [avatar doodle](#avatar-doodle) string, or `null`                                                                                                                           |
-| `locale`     | `bg` or `en`. New accounts start as `en`; the web app sends the site's language with the first save that completes the profile.                                                |
+| Field              | Accepted values                                                                                                                                                                                     |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`             | 2–60 characters after trimming surrounding whitespace                                                                                                                                               |
+| `school`           | 2–100 characters after trimming surrounding whitespace                                                                                                                                              |
+| `grade`            | String `8` through `12` or `uni1` through `uni6`                                                                                                                                                    |
+| `skills`           | Array of distinct keys from `frontend`, `backend`, `mobile`, `ai_ml`, `data`, `design`, `hardware`, `devops`, `gamedev`, `security`, `business`. At least one key is required.                      |
+| `github`           | 1–39 ASCII letters or digits with single hyphens allowed between them. Surrounding whitespace is trimmed. Can be `null`.                                                                            |
+| `bio`              | 1–300 characters after trimming, or `null`                                                                                                                                                          |
+| `tshirtSize`       | `XS`, `S`, `M`, `L`, `XL`, or `XXL`                                                                                                                                                                 |
+| `allergies`        | 1–200 characters after trimming, or `null`                                                                                                                                                          |
+| `phone`            | 7–15 digits after trimming surrounding whitespace. An optional leading `+` must be followed by a nonzero digit. Spaces between digits and dashes are rejected.                                      |
+| `avatar`           | An [avatar doodle](#avatar-doodle) string, or `null`                                                                                                                                                |
+| `locale`           | `bg` or `en`. New accounts start as `en`; the web app sends the site's language with the first profile save.                                                                                        |
+| `termsVersion`     | The current `termsVersion` from `GET /api/settings`, sent when the user agrees to the rules and the privacy policy. Any other version is `invalid`. The server saves the time as `termsAcceptedAt`. |
+| `allergiesConsent` | `true`, required with every `allergies` text and not accepted without one. The server saves the time of the first one as `allergiesConsentAt`; `allergies: null` deletes it.                        |
 
 ### Avatar doodle
 
@@ -449,10 +450,10 @@ The string is `v1.` followed by the base64url encoding of those 640 bytes withou
 
 ### `POST /api/auth/sign-out`
 
-- Access is public. Requests with a cookie must send the configured site origin in the `Origin` header. Send no body or an empty JSON object. No query parameters are accepted.
+- Access is public. Requests with a cookie must send the configured site origin in the `Origin` header. Send no body. No query parameters are accepted.
 - Returns `200 OK` with `{"success":true}`. When a cookie is supplied with the configured origin, the response expires it and deletes any active session it identifies from PostgreSQL. Replaying the old cookie cannot restore access. Other sessions are unaffected.
 - Returns success for missing, expired, or already revoked sessions. Requests without a cookie receive no `Set-Cookie` header.
-- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `403 forbidden`, and `500 internal_error`.
+- Responses set `Cache-Control: no-store`, except the `400` for a body. Errors include `400 validation_failed`, `403 forbidden`, and `500 internal_error`.
 
 ## Admin incomplete teams
 

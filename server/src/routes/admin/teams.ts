@@ -1,4 +1,4 @@
-import { Router, type Response } from 'express';
+import { Router } from 'express';
 import { db } from '../../lib/db.js';
 import { AppError } from '../../lib/errors.js';
 import {
@@ -19,8 +19,7 @@ import {
   deleteTeam,
   lockTrack,
 } from '../../services/team-write.js';
-
-type AdminResponse = Response<unknown, { adminId: string }>;
+import type { AdminResponse } from '../admin.js';
 
 export const adminTeams = Router();
 
@@ -40,13 +39,10 @@ adminTeams.get('/', requireNoBody, async (req, res) => {
 });
 
 adminTeams.post('/', async (req, res: AdminResponse) => {
-  noInput.parse(req.params);
   noInput.parse(req.query);
   const { name, leaderId } = adminTeamWrite.parse(req.body);
   const team = await db.$transaction(async (tx) => {
-    const team = serializePublicTeam(
-      await createTeam(tx, { name, leaderId, isAdmin: true }),
-    );
+    const team = serializePublicTeam(await createTeam(tx, { name, leaderId }));
     await writeAdminLog(tx, {
       adminId: res.locals.adminId,
       action: 'team.create',

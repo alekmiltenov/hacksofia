@@ -1,13 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { betterAuth } from 'better-auth';
-import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { app } from '../../app.js';
-import { auth, authOrigin } from '../../lib/auth.js';
+import { authOrigin } from '../../lib/auth.js';
 import { db } from '../../lib/db.js';
+import { loginCookie } from '../../../test/login.js';
 
-const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const adminId = randomUUID();
 const participantId = randomUUID();
 const teamId = randomUUID();
@@ -55,7 +53,7 @@ beforeAll(async () => {
       data: { teamId: otherTeamId },
     });
   });
-  adminCookie = await sessionCookie(adminId);
+  adminCookie = await loginCookie(adminId);
 });
 
 afterEach(async () => {
@@ -69,7 +67,7 @@ afterAll(async () => {
 });
 
 it('requires an admin session and the site origin on writes', async () => {
-  const participantCookie = await sessionCookie(participantId);
+  const participantCookie = await loginCookie(participantId);
   const resultPath = `${path}/${randomUUID()}`;
   for (const [method, url] of [
     ['get', path],
@@ -201,8 +199,16 @@ it('lists drafts, edits and deletes results, and stores each audit snapshot', as
   expect(logs).toMatchObject(
     [
       { action: 'result.create', before: null, after: created },
-      { action: 'result.delete', before: updated, after: null },
-      { action: 'result.update', before: created, after: updated },
+      {
+        action: 'result.delete',
+        before: { ...updated, note: '[text]' },
+        after: null,
+      },
+      {
+        action: 'result.update',
+        before: created,
+        after: { ...updated, note: '[text]' },
+      },
     ].map((entry) => ({
       ...entry,
       adminId,
@@ -210,6 +216,40 @@ it('lists drafts, edits and deletes results, and stores each audit snapshot', as
       targetId: created.id,
     })),
   );
+});
+
+it('logs that a note was set, changed or emptied, never what it says', async () => {
+  const admin = request
+    .agent(app)
+    .set('Cookie', adminCookie)
+    .set('Origin', authOrigin);
+  const created = await admin
+    .post(path)
+    .send({ teamId, order: 1, note: 'Built by Ana' })
+    .expect(201);
+  const { result } = created.body as { result: { id: string } };
+  const resultPath = `${path}/${result.id}`;
+  const note = (text: string | null) =>
+    admin.patch(resultPath).send({ note: text }).expect(200);
+  await note('Built by Ana');
+  await note('Built by Ana and Boris');
+  await note(null);
+  await note('Built by Ana');
+  await admin.delete(resultPath).expect(204);
+
+  const logs = await db.adminLog.findMany({
+    where: { adminId },
+    orderBy: { createdAt: 'asc' },
+  });
+  expect(logs.map(({ before, after }) => [before, after])).toMatchObject([
+    [null, { note: '[text]' }],
+    [{ note: '[text]' }, { note: '[text]' }],
+    [{ note: '[text]' }, { note: '[changed text]' }],
+    [{ note: '[text]' }, { note: null }],
+    [{ note: null }, { note: '[text]' }],
+    [{ note: '[text]' }, null],
+  ]);
+  expect(JSON.stringify(logs)).not.toMatch(/Ana|Boris/);
 });
 
 it('sets the order of all results in one change and logs it once', async () => {
@@ -323,11 +363,3 @@ it('waits for a running edit of a result, so neither fails', async () => {
     { place: 1, order: 2 },
   );
 });
-
-async function sessionCookie(userId: string) {
-  const { test } = await testAuth.$context;
-  const {
-    cookies: [cookie],
-  } = await test.login({ userId });
-  return `${cookie.name}=${cookie.value}`;
-}

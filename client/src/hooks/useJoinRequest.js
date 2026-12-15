@@ -5,9 +5,8 @@ import { useSession } from './useSession.jsx';
 // The signed-in person's join request to one team: send it, see that it's pending (GET /api/me lists it), cancel it.
 // `busy` is 'send' or 'cancel' while a call runs. `error` is the last call's ApiError.
 export function useJoinRequest(teamId) {
-  const { user, joinRequests, isLoading, refresh, checkSignedInAs } = useSession();
-  const findPending = (requests) => requests.find((request) => request.team.id === teamId) ?? null;
-  const pending = findPending(joinRequests);
+  const { user, joinRequests, isLoading, refresh } = useSession();
+  const pending = joinRequests.find((request) => request.team.id === teamId) ?? null;
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
 
@@ -16,13 +15,10 @@ export function useJoinRequest(teamId) {
     setBusy(action);
     setError(null);
     try {
-      // What this page shows may be out of date: another tab switched accounts, or the last read of the session failed
-      const session = await checkSignedInAs(user.id);
-      const request = findPending(session.joinRequests);
-      if (action === 'send' && !request) await requestToJoin(teamId);
-      if (action === 'cancel' && request) await cancelJoinRequest(request.id);
+      if (action === 'send') await requestToJoin(teamId);
+      else await cancelJoinRequest(pending.id);
     } catch (caught) {
-      setError(caught);
+      if (caught.code !== 'account_changed') setError(caught); // a toast has said that one (ShownAccount)
     }
     await refresh(); // also after a failure: the leader may have answered the request meanwhile
     setBusy(null);

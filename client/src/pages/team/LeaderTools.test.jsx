@@ -208,6 +208,27 @@ it('asks before removing a member or handing the team over', async () => {
   expect(await screen.findByText('This no longer exists. Reload the page to see what changed.')).toBeInTheDocument();
 });
 
+it('moves focus to the next member after a removal, and to the list when none is left', async () => {
+  const user = userEvent.setup();
+  const [lea, mo, ia, lu] = [{ ...TEAM.members[0] }, ...['Mo', 'Ia', 'Lu'].map((name) => ({ ...person(name, name), isLeader: false }))];
+  renderTools(signedIn('leader'), { ...TEAM, members: [lea, mo, ia, lu] });
+  const handOverButton = (name) => screen.getByRole('button', { name: `Make ${name} the leader` });
+  async function remove(name, teamAfter) {
+    await user.click(await screen.findByRole('button', { name: `Remove ${name} from the team` }));
+    vi.mocked(getTeam).mockResolvedValue({ ...TEAM, members: teamAfter });
+    await user.click(confirm('REMOVE'));
+  }
+
+  await remove('Mo', [lea, ia, lu]);
+  await vi.waitFor(() => expect(handOverButton('Ia')).toHaveFocus());
+
+  await remove('Lu', [lea, ia]);
+  await vi.waitFor(() => expect(handOverButton('Ia')).toHaveFocus());
+
+  await remove('Ia', [lea]);
+  await vi.waitFor(() => expect(screen.getByText('You’re the only member so far.').closest('.team-tools__stack')).toHaveFocus());
+});
+
 it('keeps the remove dialog open while the request runs', async () => {
   const user = userEvent.setup();
   vi.mocked(removeMember).mockReturnValue(new Promise(() => {}));
@@ -224,7 +245,7 @@ it('resets the invite link after asking, and loads the new one', async () => {
   await user.click(await screen.findByRole('button', { name: 'RESET LINK' }));
   await user.click(confirm('RESET'));
   expect(resetInviteLink).toHaveBeenCalledWith('t1');
-  await vi.waitFor(() => expect(getMe).toHaveBeenCalledTimes(3)); // on load, before the reset, and again for the new link
+  await vi.waitFor(() => expect(getMe).toHaveBeenCalledTimes(2)); // on load, and again for the new link
 });
 
 it('keeps the mentors unpickable until selection opens', async () => {
@@ -353,7 +374,7 @@ it('deletes the team after asking, and drops it from the session even when the r
   expect(deleteTeam).toHaveBeenCalledWith('t1');
   await waitFor(() => expect(screen.getByRole('heading', { name: 'All teams' })).toHaveFocus());
   expect(screen.getByText('My team: none')).toBeInTheDocument();
-  await vi.waitFor(() => expect(getMe).toHaveBeenCalledTimes(3));
+  await vi.waitFor(() => expect(getMe).toHaveBeenCalledTimes(2));
   expect(screen.getByText('My team: none')).toBeInTheDocument();
 });
 
@@ -439,48 +460,6 @@ it.each([
 });
 
 it.each([
-  ['save the project', updateTeam, async (user) => {
-    await user.type(screen.getByLabelText('Project title'), 'Bus tracker');
-    await click(user, 'SAVE PROJECT');
-  }],
-  ['save the settings', updateTeam, async (user) => {
-    await user.type(screen.getByLabelText('Team name'), 'X');
-    await click(user, 'SAVE SETTINGS');
-  }],
-  ['remove a member', removeMember, (user) => clickAndConfirm(user, 'Remove Mo from the team', 'REMOVE')],
-  ['reset the invite link', resetInviteLink, (user) => clickAndConfirm(user, 'RESET LINK', 'RESET')],
-  ['accept a join request', answerJoinRequest, (user) => click(user, 'ACCEPT')],
-  ['invite someone', invite, inviteFea],
-  ['cancel an invitation', cancelInvitation, (user) => click(user, 'CANCEL INVITATION')],
-  ['pick a mentor', pickMentor, (user) => clickAndConfirm(user, 'Pick Vera as the mentor', 'PICK')],
-  ['leave', leaveTeam, (user) => clickAndConfirm(user, 'LEAVE TEAM', 'LEAVE')],
-  ['delete the team', deleteTeam, (user) => clickAndConfirm(user, 'DELETE TEAM', 'DELETE')],
-])('doesn’t %s for an account that signed in from another tab, and says so', async (_, call, act) => {
-  const user = userEvent.setup();
-  await renderWithPeople();
-  vi.mocked(getMe).mockResolvedValue({ ...signedIn('someone'), team: null });
-  await act(user);
-
-  expect(await screen.findByText(i18n.t('errors.account_changed'))).toBeInTheDocument();
-  expect(call).not.toHaveBeenCalled();
-  expect(heading('Project')).not.toBeInTheDocument();
-});
-
-it('gives a teammate who signs in from another tab an empty project form, not what the first one typed', async () => {
-  const user = userEvent.setup();
-  renderTools(signedIn('leader'));
-  await user.type(await screen.findByLabelText('Project title'), 'Bus tracker');
-  vi.mocked(getMe).mockResolvedValue(signedIn('member'));
-  await click(user, 'SAVE PROJECT');
-  expect(await screen.findByText(i18n.t('errors.account_changed'))).toBeInTheDocument();
-
-  expect(screen.getByLabelText('Project title')).toHaveValue('');
-  await click(user, 'SAVE PROJECT');
-  expect(await screen.findByText('Nothing changed, so there was nothing to save.')).toBeInTheDocument();
-  expect(updateTeam).not.toHaveBeenCalled();
-});
-
-it.each([
   ['DECLINE', answerJoinRequest, listJoinRequests],
   ['CANCEL INVITATION', cancelInvitation, listInvitations],
 ])('sends %s once, also when it’s pressed again while the list reloads', async (name, call, list) => {
@@ -491,6 +470,31 @@ it.each([
   await vi.waitFor(() => expect(screen.getByRole('button', { name })).not.toHaveAttribute('aria-busy'));
   await click(user, name);
   expect(call).toHaveBeenCalledTimes(1);
+});
+
+it('says a join request was declined and moves focus to the next request', async () => {
+  const user = userEvent.setup();
+  const [nia, ora] = [{ id: 'r1', user: person('new', 'Nia') }, { id: 'r2', user: person('new2', 'Ora') }];
+  vi.mocked(listJoinRequests).mockResolvedValue([nia, ora]);
+  renderTools(signedIn('leader'));
+  const row = (await screen.findByText('Nia')).closest('li');
+  vi.mocked(listJoinRequests).mockResolvedValue([ora]);
+
+  await user.click(within(row).getByRole('button', { name: 'DECLINE' }));
+
+  expect(await screen.findByText('The request from Nia was declined.')).toBeInTheDocument();
+  await waitFor(() => expect(within(screen.getByText('Ora').closest('li')).getByRole('button', { name: 'ACCEPT' })).toHaveFocus());
+});
+
+it('says an invitation was cancelled and keeps focus in its list when it was the last one', async () => {
+  const user = userEvent.setup();
+  await renderWithPeople();
+  vi.mocked(listInvitations).mockResolvedValue([]);
+
+  await click(user, 'CANCEL INVITATION');
+
+  expect(await screen.findByText('The invitation to Ina was cancelled.')).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByLabelText('Participant without a team').closest('.team-tools__stack')).toHaveFocus());
 });
 
 it('shows the hand-over tool to a member who became the leader before they confirmed leaving', async () => {

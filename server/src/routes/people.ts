@@ -25,6 +25,7 @@ people.get('/', requireNoBody, async (req, res) => {
       role: true,
       tshirtSize: true,
       phone: true,
+      termsVersion: true,
     },
     orderBy: { id: 'asc' },
   });

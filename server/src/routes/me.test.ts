@@ -1,13 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { betterAuth } from 'better-auth';
-import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
 import { app } from '../app.js';
-import { auth, authOrigin } from '../lib/auth.js';
+import { authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
+import { TERMS_VERSION } from '../schemas/profile.js';
+import { loginSession } from '../../test/login.js';
 
-const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const userId = randomUUID();
 const profile = {
   name: 'Participant Name',
@@ -19,6 +18,9 @@ const profile = {
   bio: 'Looking forward to the event.',
   avatar: null,
   tshirtSize: 'M',
+  termsVersion: TERMS_VERSION,
+  termsAcceptedAt: '2026-12-15T10:00:00.000Z',
+  allergiesConsentAt: '2026-12-15T10:00:00.000Z',
   allergies: 'Nuts',
   phone: '+359888888888',
   locale: 'en' as const,
@@ -134,8 +136,7 @@ describe('GET /api/me', () => {
 describe('POST /api/auth/sign-out', () => {
   it('revokes only the current session and expires its cookie', async () => {
     const { cookie, session } = await signIn();
-    const { test } = await testAuth.$context;
-    const other = await test.login({ userId });
+    const other = await loginSession(userId);
     const response = await request(app)
       .post('/api/auth/sign-out')
       .set('Origin', authOrigin)
@@ -190,17 +191,17 @@ describe('POST /api/auth/sign-out', () => {
     },
   );
 
-  it('rejects unknown sign-out fields', async () => {
-    const response = await request(app)
-      .post('/api/auth/sign-out')
-      .send({ callbackURL: '/' })
-      .expect(400);
+  it.each([
+    ['get', '/api/me'],
+    ['post', '/api/auth/sign-out'],
+  ] as const)(
+    'refuses a body for %s %s, even an empty object',
+    async (method, path) => {
+      const response = await request(app)[method](path).send({}).expect(400);
 
-    expect(response.body).toMatchObject({
-      error: 'validation_failed',
-      fields: { callbackURL: 'unknown_field' },
-    });
-  });
+      expect(response.body).toMatchObject({ error: 'validation_failed' });
+    },
+  );
 
   it.each([
     ['get', 'get-session'],
@@ -248,8 +249,5 @@ async function signIn(overrides?: {
       ...overrides,
     },
   });
-  const { test } = await testAuth.$context;
-  const login = await test.login({ userId });
-  const [cookie] = login.cookies;
-  return { ...login, user, cookie: `${cookie.name}=${cookie.value}` };
+  return { ...(await loginSession(userId)), user };
 }

@@ -4,7 +4,7 @@ import { app } from '../../app.js';
 import { db } from '../../lib/db.js';
 import { authOrigin } from '../../lib/auth.js';
 import { hasError } from '../../../test/has-error.js';
-import { login } from '../../../test/join-requests.js';
+import { loginCookie } from '../../../test/login.js';
 import {
   adminCookie,
   adminId,
@@ -21,7 +21,7 @@ import {
 setupAdminTeams();
 
 it('requires a session, admin role, and site origin', async () => {
-  const participant = await login(candidateId);
+  const participant = await loginCookie(candidateId);
   for (const [method, path] of [
     ['post', teamsPath],
     ['patch', teamPath],

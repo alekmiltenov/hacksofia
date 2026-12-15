@@ -25,6 +25,8 @@ React + Vite. Everything it shows comes from the backend in `../server`, so run 
 Every endpoint, its response shape and its error codes are in [`server/API.md`](../server/API.md). Requests send JSON with `credentials: 'include'`, so cookie sessions work.
 Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `src/api/client.js` throws an `ApiError` with `status`, `code` (the stable `error` value), `message` and `fields`. Pages show `errorMessage(error.code)`, in the visitor's language (`src/i18n/README.md`).
 
+A read without an answer ends after 20 seconds as a `TypeError`, like a lost connection (no `code`); a change waits 45 seconds, longer than the server can take, because it may still go through after the page gives up. Nothing is retried by itself. `{ hasTimeout: false }` leaves the limit off for a call that can take minutes (the repo snapshot). An error thrown while rendering is caught by `components/ErrorBoundary.jsx` around the whole site, which offers to reload the page.
+
 - `src/api/hackathonApi.js` holds the public and account calls and their paths; `adminApi.js` and `teamApi.js` hold the admin area's and the team tools' (see "Where things are"). All go through `request`.
 - `src/api/adapters.js` turns the session, teams, public profiles, sponsors, the leaderboard and the event settings into the shapes the components use (the project title becomes the team's pitch, the leader is flagged and listed first). Mentors (and the time their selection opens), judges, tracks and everything in the admin area keep the shapes in `server/API.md`.
 
@@ -37,22 +39,30 @@ Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `
 - **Who is signed in:** `useSession()` from `hooks/useSession.jsx`, shared by the whole site:
 
   ```jsx
-  const { user, team, joinRequests, invitations, isLoading, error, refresh, signOut, checkSignedInAs } = useSession();
+  const { user, team, joinRequests, invitations, isLoading, error, refresh, signOut } = useSession();
   ```
 
   `user` is `null` when signed out, otherwise the `GET /api/me` user (`name`, `email`, `role`, `isProfileComplete`, …;
   `server/API.md`). `team` is the person's team (a `toTeam` team plus its `inviteToken`) or `null`. Call `refresh()` after
   anything that changes them (saving the profile, joining or leaving a team); it returns the new values. `signOut()`
-  signs out on the server and refreshes. A button that acts for the signed-in person first awaits
-  `checkSignedInAs(user.id)`: another tab may have switched accounts, and then it throws `account_changed` instead.
+  signs out on the server and refreshes.
   When `error` is set and `user` is `null`, the session couldn't be read: show `components/SessionLoadError.jsx` instead
   of asking to sign in. The session is also read again whenever the tab is shown, so it can change under a page
   that stays open (someone signs in or out in another tab, a leader accepts a request): a page must cope with that.
+- **Another tab signed in as someone else:** `request` sends the id of the account the pages show with every change, and
+  the server refuses it with `account_changed` when someone else is signed in by then. A `not_logged_in` for a shown account
+  becomes `account_changed` too: the other tab signed out. `components/ShownAccount.jsx` hands `request` that id, and after
+  a refusal reads the session again and shows the message in a toast, before `request` throws.
+  A page does nothing for this, except that a form gets `key={user.id}` (or sits in something that has it), so that what
+  one person typed never shows up for the next. Something without that key that shows errors itself skips
+  `account_changed`, or it says the same as the toast (`useJoinRequest.js`, `JoinPage.jsx`).
 - **After sign-in** people with an incomplete profile go to `/account` (`pages/AccountPage.jsx`), which says why: no team
   until the profile is complete. Its parts (`pages/account/`) are tabs on wider screens and stacked on phones: the
   profile form (rules in `profile.js`, matching `server/src/schemas/profile.ts`), the avatar editor, the inbox (pending
   invitations and join requests, counted on its tab and the nav's account link), the language (saved as `locale` for
-  emails, and switches the site; the first profile save sends the site's language) and deleting the account.
+  emails, and switches the site; the first profile save sends the site's language) and deleting the account. The form
+  asks for two consents, which `toOwnForm` adds to the form that admins share: the rules and the privacy policy, until
+  the person has agreed to the current `termsVersion` from the settings, and the allergies, while that field has text.
 - **Avatar doodles:** a person's `avatar` is a 40 × 64 grid of dots on the team page's figure (`server/API.md`,
   "Avatar doodle"). `utils/doodle.js` encodes and decodes it with the server's exact rules, `utils/figure.js` has the
   figure's outline and its plain dotted look, and `<Doodle cells={…} head? />` (`components/Doodle.jsx`) draws it as SVG
@@ -72,8 +82,8 @@ Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `
   asked to sign in; `utils/afterSignIn.js` remembers the link, and the sign-in confirm page and the return from Google go
   back to it. There the page asks "Join the team as {email}?" and joins only on the button: the next person to sign in
   in that browser may be someone else. Back to an invite page that was already shown also asks instead of joining.
-- **Team tools:** `pages/team/TeamTools.jsx`, under a team page for its own people. Every tool sends its request through
-  `useTeamAction.js`, which checks the account first and, after an error, loads the team again.
+- **Team tools:** `pages/team/TeamTools.jsx`, under a team page for its own people. After an error, a tool
+  loads the team again (`useReloadAfterError.js`).
 
 ## Admin area
 
@@ -112,13 +122,14 @@ itself; the screens only follow it.
 `pages/admin/AdminResource.jsx` is the whole list page: search box, sortable `Table` with EDIT and DELETE on each row,
 add/edit in a `Dialog` form that shows the server's field errors (the browser's own checks are off, since their
 messages ignore the site's language), delete after a `ConfirmDialog`, toasts, reload after
-each change. A `not_found` from save or delete (another admin removed it) also closes the dialog and reloads. `AdminTracksPage.jsx` is the shortest example to copy; judges, sponsors and mentors are built the same way, with the
+each change. Moving a row up or down (`reorder`) lives in `useMoveItem.js` beside it. A `not_found` from save or delete (another admin removed it) also closes the dialog and reloads. `AdminTracksPage.jsx` is the shortest example to copy; judges, sponsors and mentors are built the same way, with the
 shared pieces below.
 
 1. If the API is `/admin/<name>` with the usual GET, POST, PATCH and DELETE, add `export const mentorsApi = contentList('mentors');` to `api/adminApi.js`.
 2. Create `pages/admin/AdminMentorsPage.jsx` that renders `<AdminResource … />` with:
    - `section`: the name under `admin.<section>` in both `i18n/*.json`, which holds `title`, `description`, `caption`,
-     `add`, `addTitle`, `editTitle`, `deleteTitle` and `empty`; `deleteText(item)`: the question before a delete;
+     `add`, `addTitle`, `editTitle`, `deleteTitle` and `empty`; `itemName(item)`: the name in each row's button labels
+     ("EDIT Ana", "DELETE Ana"; the buttons show only the first word); `deleteText(item)`: the question before a delete;
    - `load`: the list call. Pass the module function itself, not a new arrow each render, or the list reloads forever;
    - `columns`: `Table` columns (EDIT and DELETE are added); `searchText(item)`: the text the search box matches;
    - `toForm(item, items)`: the form's values for an item, or the blank form when `item` is `null` (`items` is the loaded
@@ -190,7 +201,8 @@ src/
     TeamsHall.jsx        ← TEAMS on the home page: one chunky table per team, as long as the team is big;
                            filled seat = confirmed, hollow = open; full team = solid table. Hover a table for the team.
     RegisterTicket.jsx   ← the sign-up section on the home page: the email form and the Google button
-    ExecuteRail.jsx      ← its slide-to-sign-up control
+    ExecuteRail.jsx      ← its slide-to-sign-up control (the text and the markup)
+    useSlideKnob.js      ← the knob's dragging, spring, vibration and measuring
     SignedIn.jsx         ← its card for someone already signed in
     googleReturn.js      ← what happens when Google sends someone back: the error, the invite link, the profile step
     HowItWorks.jsx       ← the five steps (getSteps in config.js, text under `how` in i18n/*.json)

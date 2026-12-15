@@ -258,3 +258,25 @@ it('lists every open role in full, even with fewer spots than roles, until the t
   await screen.findByRole('heading', { level: 1, name: 'Night Owls' });
   expect(screen.queryByRole('list', { name: 'OPEN ROLES' })).not.toBeInTheDocument();
 });
+
+it('loads only the team again on TRY AGAIN', async () => {
+  vi.mocked(getTeam).mockRejectedValueOnce(new TypeError('offline')).mockResolvedValue(TEAM);
+  renderPage();
+
+  await userEvent.click(within(await screen.findByRole('alert')).getByRole('button', { name: 'TRY AGAIN' }));
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'Rakia' })).toBeInTheDocument();
+  expect(getTeam).toHaveBeenCalledTimes(2);
+  expect(getMe).toHaveBeenCalledTimes(1);
+});
+
+it('loads the session again too when it failed with the team, so a member gets their tools back', async () => {
+  vi.mocked(getMe).mockRejectedValueOnce(new TypeError('offline')).mockResolvedValue({ ...SIGNED_IN, team: TEAM_WITH_PROJECT });
+  vi.mocked(getTeam).mockRejectedValueOnce(new TypeError('offline')).mockResolvedValue(TEAM_WITH_PROJECT);
+  renderPage();
+
+  await userEvent.click(within(await screen.findByRole('alert')).getByRole('button', { name: 'TRY AGAIN' }));
+
+  expect(await screen.findByRole('button', { name: 'SAVE PROJECT' })).toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});

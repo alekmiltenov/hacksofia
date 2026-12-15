@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../../hooks/useSession.jsx';
-import { skillName } from '../../i18n/format.js';
+import { formatDate, skillName } from '../../i18n/format.js';
 import Alert from '../../ui/Alert.jsx';
 import Badge from '../../ui/Badge.jsx';
 import Button from '../../ui/Button.jsx';
@@ -74,6 +74,7 @@ export default function ParticipantFields({ values, errors, onChange }) {
       <Field label={label('allergies')} hint={countHint('allergies')} error={errors.allergies}>
         <TextArea rows={2} value={values.allergies} onChange={update('allergies')} />
       </Field>
+      <ConsentLines user={values.user} />
       <Field label={t('admin.participants.locale')} hint={t('admin.participants.localeHint')} group error={errors.locale}>
         <RadioGroup
           name="locale"
@@ -82,6 +83,27 @@ export default function ParticipantFields({ values, errors, onChange }) {
           onChange={(locale) => onChange('locale', locale)}
         />
       </Field>
+    </>
+  );
+}
+
+// Only the person can agree, so this is read-only.
+function ConsentLines({ user }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {user.allergies && (
+        <p className="admin-participants__consent">
+          {user.allergiesConsentAt
+            ? t('admin.participants.allergiesConsent', { date: formatDate(user.allergiesConsentAt) })
+            : t('admin.participants.noAllergiesConsent')}
+        </p>
+      )}
+      <p className="admin-participants__consent">
+        {user.termsVersion
+          ? t('admin.participants.terms', { date: formatDate(user.termsAcceptedAt), version: formatDate(user.termsVersion) })
+          : t('admin.participants.noTerms')}
+      </p>
     </>
   );
 }

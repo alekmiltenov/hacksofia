@@ -74,9 +74,6 @@ if (isGoogleSignInEnabled) {
     async (req, res) => {
       res.set(callbackHeaders);
       noInput.parse(req.query);
-      if (!req.is('application/json')) {
-        throw new AppError(400, 'validation_failed', 'The body must be JSON.');
-      }
       const { turnstileToken } = signInRequest.parse(req.body);
       requireSiteOrigin(req, 'Start sign-in from the site origin.');
       await verifyTurnstile(turnstileToken);

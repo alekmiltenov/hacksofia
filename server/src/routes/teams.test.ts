@@ -1,13 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { betterAuth } from 'better-auth';
-import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { app } from '../app.js';
-import { auth, authOrigin } from '../lib/auth.js';
+import { authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
+import { TERMS_VERSION } from '../schemas/profile.js';
+import { loginCookie } from '../../test/login.js';
 
-const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const prefix = randomUUID();
 const profile = {
   school: 'Example School',
@@ -22,6 +21,9 @@ const member = { ...profile, id: `${prefix}-2`, name: 'Team Member' };
 const soloLeader = { ...profile, id: `${prefix}-3`, name: 'Solo Leader' };
 const privateFields = {
   tshirtSize: 'M',
+  termsVersion: TERMS_VERSION,
+  termsAcceptedAt: '2026-12-15T10:00:00.000Z',
+  allergiesConsentAt: '2026-12-15T10:00:00.000Z',
   allergies: 'Nuts',
   phone: '+359888000111',
   locale: 'en',
@@ -147,11 +149,7 @@ it('returns 404 for an unknown team ID', async () => {
 });
 
 it('returns the saved membership on GET and PATCH /api/me', async () => {
-  const { test } = await testAuth.$context;
-  const {
-    cookies: [session],
-  } = await test.login({ userId: member.id });
-  const cookie = `${session.name}=${session.value}`;
+  const cookie = await loginCookie(member.id);
   const expected = {
     user: {
       ...member,
@@ -173,12 +171,6 @@ it('returns the saved membership on GET and PATCH /api/me', async () => {
     .set('Cookie', cookie)
     .expect(200, { team });
   await request(app).get('/api/me').set('Cookie', cookie).expect(200, expected);
-  await request(app)
-    .patch('/api/me')
-    .set('Origin', authOrigin)
-    .set('Cookie', cookie)
-    .send({})
-    .expect(200, expected);
 
   const name = 'Updated Member';
   await request(app)

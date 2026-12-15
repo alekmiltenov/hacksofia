@@ -1,16 +1,15 @@
 import { randomUUID } from 'node:crypto';
-import { betterAuth } from 'better-auth';
-import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { app } from '../app.js';
-import { auth, authOrigin } from '../lib/auth.js';
+import { authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
+import { TERMS_VERSION } from '../schemas/profile.js';
 import { logger } from '../lib/logger.js';
 import { joinTeam } from '../services/team-membership.js';
 import { hasError } from '../../test/has-error.js';
+import { loginCookie } from '../../test/login.js';
 
-const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const teamId = randomUUID();
 const otherTeamId = randomUUID();
 const users = [
@@ -25,7 +24,15 @@ const [leaderId, memberId, otherLeaderId, inviteeId, secondId, incompleteId] =
   users;
 const teamName = 'Invitation test';
 const invitePath = `/api/teams/${teamId}/invitations`;
-const privateFields = ['email', 'phone', 'tshirtSize', 'allergies'];
+const privateFields = [
+  'email',
+  'phone',
+  'tshirtSize',
+  'allergies',
+  'termsVersion',
+  'termsAcceptedAt',
+  'allergiesConsentAt',
+];
 const send = vi.fn<typeof fetch>();
 
 beforeEach(async () => {
@@ -46,6 +53,7 @@ beforeEach(async () => {
         grade: '10',
         skills: ['backend'],
         tshirtSize: 'M',
+        termsVersion: TERMS_VERSION,
         allergies: 'Nuts',
         phone: '+359888888888',
         locale: id === leaderId ? 'en' : 'bg',
@@ -84,7 +92,7 @@ afterEach(async () => {
 });
 
 it('requires a session, the site origin, and valid input', async () => {
-  const leader = await login(leaderId);
+  const leader = await loginCookie(leaderId);
   const { id } = await createInvitation();
   for (const path of answerPaths(id)) {
     await post(path, leader).unset('Cookie').expect(401);
@@ -107,7 +115,7 @@ it('requires a session, the site origin, and valid input', async () => {
 
 it('lets only the leader invite a teamless user once per pending invitation', async () => {
   const [leader, member, otherLeader] = await Promise.all(
-    [leaderId, memberId, otherLeaderId].map(login),
+    [leaderId, memberId, otherLeaderId].map(loginCookie),
   );
   await invite(member).expect(403).expect(hasError('forbidden'));
   await invite(otherLeader).expect(403).expect(hasError('forbidden'));
@@ -149,10 +157,9 @@ it('lets only the leader invite a teamless user once per pending invitation', as
 it('logs a failed invitation email and still creates the invitation', async () => {
   const warn = vi.spyOn(logger, 'warn');
   send.mockResolvedValueOnce(new Response('provider details', { status: 500 }));
-  await invite(await login(leaderId)).expect(201);
+  await invite(await loginCookie(leaderId)).expect(201);
   expect(warn).toHaveBeenCalledExactlyOnceWith(
-    { teamId },
-    'Could not send invitation email',
+    'Could not send the invitation email',
   );
   expect(await db.invitation.count({ where: { teamId } })).toBe(1);
 });
@@ -163,7 +170,9 @@ it('lets the invitee accept, joins the team and emails the leader', async () => 
   await db.joinRequest.create({
     data: { teamId: otherTeamId, userId: inviteeId },
   });
-  const [leader, invitee] = await Promise.all([leaderId, inviteeId].map(login));
+  const [leader, invitee] = await Promise.all(
+    [leaderId, inviteeId].map(loginCookie),
+  );
   await accept(id, leader).expect(403).expect(hasError('forbidden'));
   await accept(randomUUID(), invitee).expect(404);
 
@@ -206,7 +215,7 @@ it('lets the invitee accept, joins the team and emails the leader', async () => 
 
 it('applies the join rules when accepting', async () => {
   const incomplete = await createInvitation(teamId, incompleteId);
-  await accept(incomplete.id, await login(incompleteId))
+  await accept(incomplete.id, await loginCookie(incompleteId))
     .expect(409)
     .expect(hasError('profile_incomplete'));
 
@@ -216,7 +225,7 @@ it('applies the join rules when accepting', async () => {
     data: { teamId: otherTeamId },
   });
   const second = await createInvitation(teamId, secondId);
-  await accept(second.id, await login(secondId))
+  await accept(second.id, await loginCookie(secondId))
     .expect(409)
     .expect(hasError('already_in_team'));
 
@@ -228,7 +237,7 @@ it('applies the join rules when accepting', async () => {
       teamId,
     })),
   });
-  await accept(id, await login(inviteeId))
+  await accept(id, await loginCookie(inviteeId))
     .expect(409)
     .expect(hasError('team_full'));
   expect(await db.invitation.findUnique({ where: { id } })).toMatchObject({
@@ -239,7 +248,9 @@ it('applies the join rules when accepting', async () => {
 
 it('lets the invitee decline and emails the leader', async () => {
   const { id } = await createInvitation();
-  const [leader, invitee] = await Promise.all([leaderId, inviteeId].map(login));
+  const [leader, invitee] = await Promise.all(
+    [leaderId, inviteeId].map(loginCookie),
+  );
   await post(`/api/invitations/${id}/decline`, leader).expect(403);
   await post(`/api/invitations/${id}/decline`, invitee).expect(204, '');
   expect(sentEmails()).toEqual([
@@ -261,7 +272,7 @@ it('lets the invitee decline and emails the leader', async () => {
 it('lets only the team leader cancel, without email', async () => {
   const { id } = await createInvitation();
   const [leader, member, invitee, otherLeader] = await Promise.all(
-    [leaderId, memberId, inviteeId, otherLeaderId].map(login),
+    [leaderId, memberId, inviteeId, otherLeaderId].map(loginCookie),
   );
   for (const cookie of [member, invitee, otherLeader]) {
     await post(`/api/invitations/${id}/cancel`, cookie)
@@ -279,7 +290,9 @@ it.each(['decline', 'cancel'])(
   'rejects %s after a concurrent join cancels the invitation',
   async (action) => {
     const { id } = await createInvitation();
-    const cookie = await login(action === 'decline' ? inviteeId : leaderId);
+    const cookie = await loginCookie(
+      action === 'decline' ? inviteeId : leaderId,
+    );
     const {
       promise: answer,
       resolve,
@@ -321,7 +334,7 @@ it('lists pending invitations and join requests in GET and PATCH /api/me', async
     await db.joinRequest.create({
       data: { teamId: otherTeamId, userId: inviteeId },
     });
-  const cookie = await login(inviteeId);
+  const cookie = await loginCookie(inviteeId);
   const expected = {
     invitations: [
       {
@@ -365,6 +378,7 @@ it('rate-limits invitation creation per user without affecting another user on t
         grade: '10',
         skills: ['backend'],
         tshirtSize: 'M',
+        termsVersion: TERMS_VERSION,
         phone: '+359888888888',
       })),
     });
@@ -386,8 +400,8 @@ it('rate-limits invitation creation per user without affecting another user on t
     });
   });
   const [firstLeader, secondLeader] = await Promise.all([
-    login(firstLeaderId),
-    login(secondLeaderId),
+    loginCookie(firstLeaderId),
+    loginCookie(secondLeaderId),
   ]);
 
   await invite(firstLeader).expect(201);
@@ -403,14 +417,6 @@ it('rate-limits invitation creation per user without affecting another user on t
     .send({ userId: inviteeId })
     .expect(201);
 });
-
-async function login(userId: string) {
-  const { test } = await testAuth.$context;
-  const {
-    cookies: [session],
-  } = await test.login({ userId });
-  return `${session.name}=${session.value}`;
-}
 
 function createInvitation(team = teamId, userId = inviteeId) {
   return db.invitation.create({ data: { teamId: team, userId } });
