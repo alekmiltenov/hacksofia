@@ -143,7 +143,7 @@ export default function RegisterTicket() {
             </div>
           ) : (
             <form className="manifesto__form" onSubmit={submit} noValidate>
-              {isRegistrationClosed && <Alert tone="warning">{t('signUp.closedNotice')}</Alert>}
+              {isRegistrationClosed && <Alert tone="warning" role={null}>{t('signUp.closedNotice')}</Alert>}
               <p className="manifesto__sentence font-display">
                 <span>{t('signUp.sentence')} </span>
                 <input
