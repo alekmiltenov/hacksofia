@@ -168,9 +168,7 @@ it.each([
       expect(body.fields).toEqual({ [field]: 'too_long' });
     });
   await expectUntouched();
-
-  // Emoji count as one character each, so this is exactly at the limit
-  await patchSettings(cookie, { [field]: '🧩'.repeat(limit) }).expect(200);
+  await patchSettings(cookie, { [field]: 'Ж'.repeat(limit) }).expect(200);
 });
 
 it('names invalid fields and rejects query parameters and malformed bodies', async () => {

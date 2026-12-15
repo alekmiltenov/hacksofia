@@ -8,6 +8,10 @@ import TextInput from '../../ui/TextInput.jsx';
 import { DATE_FIELDS } from './settingsForm.js';
 import './AdminSettings.css';
 
+const MAX_LOCATION_LENGTH = 200; // server/API.md, admin settings
+const MAX_THEME_LENGTH = 100;
+const MAX_BANNER_LENGTH = 300;
+
 export const fieldId = (field) => `settings-${field}`;
 
 /** The inputs for every setting. `errors` is { field: message }. */
@@ -39,22 +43,22 @@ export default function SettingsFields({ values, errors, onChange }) {
       </Section>
       <Section title={t('admin.settings.place')}>
         <div className="admin-settings__grid">
-          <Field {...props('locationBg')} hint={t('admin.settings.hints.location')}>{input('locationBg', { maxLength: 200 })}</Field>
-          <Field {...props('locationEn')}>{input('locationEn', { maxLength: 200 })}</Field>
+          <Field {...props('locationBg')} hint={t('admin.settings.hints.location')}>{input('locationBg', { maxLength: MAX_LOCATION_LENGTH })}</Field>
+          <Field {...props('locationEn')}>{input('locationEn', { maxLength: MAX_LOCATION_LENGTH })}</Field>
           <Field {...props('discordUrl')} hint={t('admin.settings.hints.discordUrl')}>{input('discordUrl', { type: 'url' })}</Field>
         </div>
       </Section>
       <Section title={t('admin.settings.theme')}>
         <div className="admin-settings__grid">
-          <Field {...props('themeBg')}>{input('themeBg', { maxLength: 100 })}</Field>
-          <Field {...props('themeEn')}>{input('themeEn', { maxLength: 100 })}</Field>
+          <Field {...props('themeBg')}>{input('themeBg', { maxLength: MAX_THEME_LENGTH })}</Field>
+          <Field {...props('themeEn')}>{input('themeEn', { maxLength: MAX_THEME_LENGTH })}</Field>
         </div>
         {checkbox('themeRevealed')}
       </Section>
       <Section title={t('admin.settings.banner')}>
         <div className="admin-settings__grid">
-          <Field {...props('bannerBg')} hint={t('admin.settings.hints.banner')}>{input('bannerBg', { maxLength: 300 })}</Field>
-          <Field {...props('bannerEn')}>{input('bannerEn', { maxLength: 300 })}</Field>
+          <Field {...props('bannerBg')} hint={t('admin.settings.hints.banner')}>{input('bannerBg', { maxLength: MAX_BANNER_LENGTH })}</Field>
+          <Field {...props('bannerEn')}>{input('bannerEn', { maxLength: MAX_BANNER_LENGTH })}</Field>
         </div>
       </Section>
       <Section title={t('admin.settings.prize')}>

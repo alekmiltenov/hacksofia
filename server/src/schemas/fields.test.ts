@@ -42,6 +42,12 @@ describe('one-line text', () => {
     expect(text(2, 40).safeParse(value).success).toBe(false);
   });
 
+  it('saves the text the way it shows', () => {
+    expect(
+      text(2, 40).parse('\uFEFFTe\u200Bam\u2060 \u00A0 \u00AD1\u2800'),
+    ).toBe('Team 1');
+  });
+
   it.each(['\u200B\u200B', '\u2060\u2060', '\u00AD\u00AD', '\u3164\u3164'])(
     'rejects %j, which cannot be seen',
     (value) => {
@@ -60,7 +66,6 @@ describe('one-line text', () => {
     '❤️ Team',
     'Team 1\uFE0F\u20E3',
     'e\u0301 mark',
-    'Zero\u200Bwidth',
   ])('accepts %j', (value) => {
     expect(text(2, 40).safeParse(value).success).toBe(true);
   });
