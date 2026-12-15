@@ -46,7 +46,7 @@ export default function Sponsors() {
             <Marquee seconds={44} reverse>
               {partners.map((partner, i) => (
                 <SponsorLink key={i} sponsor={partner} className="sponsors__partner font-mono">
-                  <SponsorLogo sponsor={partner} className="sponsors__partner-logo">[{partner.name}]</SponsorLogo> <i>✳</i>
+                  <SponsorLogo sponsor={partner} className="sponsors__partner-logo">[{partner.name}]</SponsorLogo> <i>{'✳\uFE0E'}</i>
                 </SponsorLink>
               ))}
             </Marquee>

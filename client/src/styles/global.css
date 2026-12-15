@@ -16,7 +16,7 @@
   --font-display: 'Roboto Flex', Impact, sans-serif;
   --font-display-stretch: 151%; /* the display font's widest and heaviest cut: change these with the font, */
   --font-display-weight: 1000; /* and the ranges in fonts.css */
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace; /* Consolas for the arrows: Windows takes Courier New as the monospace of a Bulgarian page */
   --font-body: 'Inter', system-ui, sans-serif;
 }
 
