@@ -1,6 +1,7 @@
 import { Router, type Response } from 'express';
 import { Prisma, type Settings } from '../../generated/prisma/client.js';
 import { db } from '../../lib/db.js';
+import { AppError } from '../../lib/errors.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
 import {
   settingsDefaults,
@@ -35,6 +36,19 @@ adminSettings.patch(
         const where = { id: SETTINGS_ID };
         const omit = { id: true } as const;
         const previous = await tx.settings.findUnique({ where, omit });
+        // A patch may hold only one of the two dates, so check the row as it will be saved.
+        const startsAt =
+          patch.startsAt === undefined ? previous?.startsAt : patch.startsAt;
+        const endsAt =
+          patch.endsAt === undefined ? previous?.endsAt : patch.endsAt;
+        if (startsAt && endsAt && endsAt < startsAt) {
+          throw new AppError(
+            400,
+            'validation_failed',
+            'The event cannot end before it starts.',
+            { endsAt: 'before_start' },
+          );
+        }
         const updated = await tx.settings.upsert({
           where,
           create: { id: SETTINGS_ID, ...patch },

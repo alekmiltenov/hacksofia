@@ -902,6 +902,7 @@
       "errorLine": "{{field}}: {{message}}",
       "invalidTime": "This isn’t a valid time in Sofia. One hour is skipped when the clocks go forward in spring.",
       "incompleteDate": "Fill in the whole date and time, or erase all of it.",
+      "endBeforeStart": "The event can’t end before it starts.",
       "confirmTitle": "Make it public?",
       "confirm": "PUBLISH",
       "confirmText": {

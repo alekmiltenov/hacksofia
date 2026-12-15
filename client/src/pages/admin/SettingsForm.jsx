@@ -14,8 +14,12 @@ import { getChanges, toForm } from './settingsForm.js';
 
 // What saving makes public, and so asks about first
 const PUBLISHING_FLAGS = ['themeRevealed', 'leaderboardPublished'];
-// The form's own date checks have their own texts; every other code comes from the API
-const DATE_ERRORS = { invalid_time: 'admin.settings.invalidTime', incomplete_date: 'admin.settings.incompleteDate' };
+// The date checks have their own texts; every other code comes from the API
+const DATE_ERRORS = {
+  invalid_time: 'admin.settings.invalidTime',
+  incomplete_date: 'admin.settings.incompleteDate',
+  before_start: 'admin.settings.endBeforeStart',
+};
 
 export default function SettingsForm({ settings }) {
   const { t } = useTranslation();
