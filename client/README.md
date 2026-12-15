@@ -192,7 +192,8 @@ src/
     TeamsHall.jsx        ← TEAMS on the home page: one chunky table per team, as long as the team is big;
                            filled seat = confirmed, hollow = open; full team = solid table. Hover a table for the team.
     RegisterTicket.jsx   ← the sign-up section on the home page: the email form and the Google button
-    ExecuteRail.jsx      ← its slide-to-sign-up control
+    ExecuteRail.jsx      ← its slide-to-sign-up control (the text and the markup)
+    useSlideKnob.js      ← the knob's dragging, spring, vibration and measuring
     SignedIn.jsx         ← its card for someone already signed in
     googleReturn.js      ← what happens when Google sends someone back: the error, the invite link, the profile step
     HowItWorks.jsx       ← the five steps (getSteps in config.js, text under `how` in i18n/*.json)
