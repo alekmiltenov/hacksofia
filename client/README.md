@@ -214,7 +214,7 @@ src/
   utils/theme.js         ← colour theme → CSS variables + hero colours
   utils/watchVisible.js  ← tells you when an element is on screen in a visible tab (hero, map, strips, tilt, slide button)
 scripts/make-dot-grid.py ← turns any photo into dotGrid.js
-public/                  ← static files served as-is: favicons, apple-touch-icon.png, email-logo.png (used by the emails)
+public/                  ← static files served as-is: favicons, apple-touch-icon.png, email-logo.png (used by the emails), og-image.png (link previews), robots.txt
 ```
 
 ## Common changes
@@ -224,6 +224,8 @@ public/                  ← static files served as-is: favicons, apple-touch-ic
 - **Event length, team size, contact email, the map's venue:** edit `EVENT` in `src/config.js`.
 - **Logo:** the nav uses `lineSmall` (bigger dots, made for ~20 px), the hero title `stack`, the footer `line`; the favicon is the HS mark.
   The `<h1>` keeps the real name as hidden text for screen readers and search engines.
+- **Link preview** (title, sentence and picture of a shared link): the tags are in `index.html`, because previews don't run the script. The picture needs an absolute address, so staging's previews show production's.
+  `public/og-image.png` is a 1200 × 630 screenshot (under 300 KB) of a throwaway HTML page: the stacked logo (`LOGOS.stack`), the dot photo (`DOT_GRID`), "2027" and the two lines in the site's fonts, #0b0b0b on #f4f4f4. Make it again if the logo or the wording changes.
 - **Colours:** `THEMES` in `config.js`. Each is `solid`, `gradient` or `mono`, and the **first one is the default**.
   `mono` is black and white only: *White on black* keeps the dark page; *Black on white* turns the whole page light. Neither flashes the hero.
   Light mode works by swapping `--black` and `--white`; every grey (`--text-2`, `--line-1`, `--surface`, …) is mixed from those two in `styles/global.css`,
