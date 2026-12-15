@@ -107,7 +107,7 @@ function TeamlessPerson({ person, teams, onChanged }) {
         </Field>
         <Button onClick={() => add(false)} disabled={!team} loading={isBusy && !move}>{t('admin.teams.addMember')}</Button>
       </div>
-      <MoveDeletesTeamDialog move={move} loading={isBusy} onConfirm={() => add(true)} onCancel={() => !isBusy && setMove(null)} />
+      <MoveDeletesTeamDialog move={move} loading={isBusy} onConfirm={() => add(true)} onCancel={() => setMove(null)} />
     </Card>
   );
 }
