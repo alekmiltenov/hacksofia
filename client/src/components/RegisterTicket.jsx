@@ -154,7 +154,10 @@ export default function RegisterTicket() {
               {error && <Alert tone="error">{signInErrorText(error, t)}</Alert>}
 
               <ExecuteRail armed={isArmed} booting={isSending} onSlideComplete={() => submit(null)} />
-              <p className="manifesto__legal font-mono"><Link to="/privacy">{t('legal.privacyTitle')}</Link> · <Link to="/rules">{t('legal.rulesTitle')}</Link></p>
+              {/* In a new tab, so the typed email stays */}
+              <p className="manifesto__legal font-mono">
+                <Link to="/privacy" target="_blank">{t('legal.privacyTitle')}</Link> · <Link to="/rules" target="_blank">{t('legal.rulesTitle')}</Link>
+              </p>
             </form>
           )}
         </Card>

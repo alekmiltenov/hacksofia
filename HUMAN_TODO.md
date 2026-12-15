@@ -41,7 +41,7 @@ Full step-by-step commands and env vars are in `README.md` (Deploy section) and 
 
 Because HackSofia is in Bulgaria (EU) and accepts high-school students (grades 8–12, ages ~14–18), these must be reviewed by a human and published on the frontend before registration opens:
 
-- [ ] **Privacy Policy (BG + EN):** Tracked in [issue #369](https://github.com/alekmiltenov/hacksofia/issues/369). The page `/privacy` exists; put the approved text in `client/src/pages/legal/PrivacyBg.jsx` and `PrivacyEn.jsx` (plain `<h2>`, `<p>`, `<ul>`, `<table>`, `<a>`; the files now hold a placeholder). Explain what data is collected (section 6 of `AGENTS.md`: name, email, phone, school, grade, skills, T-shirt size, food allergies, optional GitHub/bio), why it's collected, how long it's kept, who the data controller is, how to delete an account (`DELETE /api/me`), and list the third-party processors:
+- [ ] **Privacy Policy (BG + EN):** Tracked in [issue #369](https://github.com/alekmiltenov/hacksofia/issues/369). The page `/privacy` exists; put the approved text in `client/src/pages/legal/PrivacyBg.jsx` and `PrivacyEn.jsx` (plain `<h2>`, `<h3>`, `<p>`, `<ul>`, `<ol>`, `<table>`, `<a>`; the files now hold a placeholder). Explain what data is collected (section 6 of `AGENTS.md`: name, email, phone, school, grade, skills, T-shirt size, food allergies, optional GitHub/bio), why it's collected, how long it's kept, who the data controller is, how to delete an account (`DELETE /api/me`), and list the third-party processors:
   - Render (Frankfurt, EU — hosting & Postgres)
   - Cloudflare (DNS, DDoS protection, Turnstile bot check)
   - Resend (transactional emails)

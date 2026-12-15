@@ -13,10 +13,10 @@ async function renderPage(kind, language) {
 }
 
 it.each([
-  ['privacy', 'en', 'Privacy policy', /being prepared/],
-  ['rules', 'en', 'Event rules', /being prepared/],
-  ['privacy', 'bg', 'Политика за поверителност', /се подготвя/],
-  ['rules', 'bg', 'Правила на събитието', /се подготвя/],
+  ['privacy', 'en', 'Privacy policy', /still writing/],
+  ['rules', 'en', 'Event rules', /still writing/],
+  ['privacy', 'bg', 'Политика за поверителност', /Още пишем/],
+  ['rules', 'bg', 'Правила на събитието', /Още пишем/],
 ])('shows the %s page in %s with a way to ask questions', async (kind, language, title, text) => {
   await renderPage(kind, language);
 
