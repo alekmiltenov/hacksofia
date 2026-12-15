@@ -34,7 +34,8 @@ export function createRateLimiter({
   });
 }
 
-// Each caller gets its own count; the limit is per signed-in user, not per address.
+// Every call makes a separate counter, so one route's writes don't use up
+// another's. It counts per signed-in user, so it goes after authenticateTeamUser.
 export function createUserRateLimiter() {
   return createRateLimiter({
     windowMs: 60 * 60 * 1000,

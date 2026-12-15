@@ -5,12 +5,12 @@ Usage:
     pip install pillow numpy
     python scripts/make-dot-grid.py photo.jpg                       # whole photo → dotGrid.js
     python scripts/make-dot-grid.py photo.jpg --crop 70 8 720 268   # left top right bottom, in photo pixels
-    python scripts/make-dot-grid.py photo.jpg --out dotGrid.nevsky.js --focus 740   # another edition's picture
+    python scripts/make-dot-grid.py photo.jpg --focus 740           # keep x 740 in view on phones
 
 Pick a crop with roughly a 5:2 shape (1200 x 480). The subject should sit right of centre (the title is on the left).
 --white   brightness (0-1) that counts as paper, no dot: lower it if the sky gets dots, raise it if the subject is too pale
 --focus   x (0-1200) of the part to keep in view on narrow screens (phones), default 640
---out     file name inside src/components/HalftoneHero/ (default dotGrid.js); use it with <HalftoneHero grid={...} />
+--out     file name inside src/components/HalftoneHero/ (default dotGrid.js, the one the hero draws)
 """
 import argparse
 from pathlib import Path

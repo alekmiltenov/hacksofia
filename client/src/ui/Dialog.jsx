@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import IconButton from './IconButton.jsx';
 import { CloseIcon } from './icons.jsx';
 import './Dialog.css';
@@ -15,9 +16,9 @@ export default function Dialog({
   actions,
   size = 'm',
   role = 'dialog',
-  closeLabel = 'Close',
   initialFocusRef,
 }) {
+  const { t } = useTranslation();
   const backdropRef = useRef(null);
   const panelRef = useRef(null);
   const titleId = useId();
@@ -54,7 +55,7 @@ export default function Dialog({
         <div className="ui-dialog__head">
           <h2 id={titleId} className="ui-dialog__title">{title}</h2>
           {role === 'dialog' && (
-            <IconButton label={closeLabel} className="ui-dialog__close" onClick={onClose}><CloseIcon /></IconButton>
+            <IconButton label={t('common.dismiss')} className="ui-dialog__close" onClick={onClose}><CloseIcon /></IconButton>
           )}
         </div>
         <div id={bodyId} className="ui-dialog__body">{children}</div>

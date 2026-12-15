@@ -72,7 +72,6 @@ export default function LeaveTeam({ teamId, isLeader, isAlone, onFailed }) {
         open={isOpen}
         title={t('teamTools.leave.confirmTitle')}
         confirmLabel={t('teamTools.leave.confirm')}
-        cancelLabel={t('teamTools.cancel')}
         onConfirm={leave}
         onCancel={() => setIsOpen(false)}
         loading={isLeaving}

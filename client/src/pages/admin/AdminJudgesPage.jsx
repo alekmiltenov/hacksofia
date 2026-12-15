@@ -10,17 +10,6 @@ const MAX_BIO_LENGTH = 1000;
 
 export default function AdminJudgesPage() {
   const { t } = useTranslation();
-  const texts = {
-    title: t('admin.judges.title'),
-    description: t('admin.judges.description'),
-    caption: t('admin.judges.caption'),
-    add: t('admin.judges.add'),
-    addTitle: t('admin.judges.addTitle'),
-    editTitle: t('admin.judges.editTitle'),
-    deleteTitle: t('admin.judges.deleteTitle'),
-    deleteText: (judge) => t('admin.judges.deleteText', { name: judge.name }),
-    empty: t('admin.judges.empty'),
-  };
   const columns = [
     {
       key: 'name',
@@ -32,7 +21,8 @@ export default function AdminJudgesPage() {
   ];
   return (
     <AdminResource
-      texts={texts}
+      section="judges"
+      deleteText={(judge) => t('admin.judges.deleteText', { name: judge.name })}
       load={judgesApi.list}
       columns={columns}
       searchText={(judge) => `${judge.name} ${judge.company ?? ''}`}

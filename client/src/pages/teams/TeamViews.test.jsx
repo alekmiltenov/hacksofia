@@ -97,7 +97,7 @@ describe('TeamViews', () => {
   it('shows the loading line until the people arrive', () => {
     listPeopleLookingForTeam.mockReturnValue(new Promise(() => {}));
     renderViews();
-    expect(screen.getByText(i18n.t('people.loading'))).toBeInTheDocument();
+    expect(screen.getByText(i18n.t('people.loading'))).toHaveAttribute('role', 'status');
   });
 
   it('announces a failed load and loads again on retry', async () => {
@@ -109,7 +109,7 @@ describe('TeamViews', () => {
     expect(alert).toHaveTextContent(i18n.t('errors.internal_error'));
     expect(tab(i18n.t('people.tab'))).toBeInTheDocument();
 
-    await user.click(within(alert).getByRole('button', { name: i18n.t('people.retry') }));
+    await user.click(within(alert).getByRole('button', { name: i18n.t('common.retry') }));
     expect(await screen.findByRole('link', { name: 'Ana Petrova' })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });

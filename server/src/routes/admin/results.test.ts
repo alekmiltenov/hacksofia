@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { betterAuth } from 'better-auth';
 import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
-import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { app } from '../../app.js';
 import { auth, authOrigin } from '../../lib/auth.js';
 import { db } from '../../lib/db.js';
@@ -11,6 +11,7 @@ const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const adminId = randomUUID();
 const participantId = randomUUID();
 const teamId = randomUUID();
+const otherTeamId = randomUUID();
 const resultInput = { teamId, place: 1, awardBg: 'Gold', order: 2 };
 const path = '/api/admin/results';
 let adminCookie: string;
@@ -41,17 +42,29 @@ beforeAll(async () => {
       },
     });
     await tx.user.update({ where: { id: participantId }, data: { teamId } });
+    await tx.team.create({
+      data: {
+        id: otherTeamId,
+        name: 'Other results team',
+        leaderId: adminId,
+        inviteToken: randomUUID(),
+      },
+    });
+    await tx.user.update({
+      where: { id: adminId },
+      data: { teamId: otherTeamId },
+    });
   });
   adminCookie = await sessionCookie(adminId);
 });
 
 afterEach(async () => {
-  await db.result.deleteMany({ where: { teamId } });
+  await db.result.deleteMany();
   await db.adminLog.deleteMany({ where: { adminId } });
 });
 
 afterAll(async () => {
-  await db.team.deleteMany({ where: { id: teamId } });
+  await db.team.deleteMany({ where: { id: { in: [teamId, otherTeamId] } } });
   await db.user.deleteMany({ where: { id: { in: [adminId, participantId] } } });
 });
 
@@ -63,6 +76,7 @@ it('requires an admin session and the site origin on writes', async () => {
     ['post', path],
     ['patch', resultPath],
     ['delete', resultPath],
+    ['put', `${path}/order`],
   ] as const) {
     await request(app)
       [method](url)
@@ -192,6 +206,118 @@ it('lists drafts, edits and deletes results, and stores each audit snapshot', as
       targetType: 'result',
       targetId: created.id,
     })),
+  );
+});
+
+it('sets the order of all results in one change and logs it once', async () => {
+  const admin = request
+    .agent(app)
+    .set('Cookie', adminCookie)
+    .set('Origin', authOrigin);
+  const first = await db.result.create({ data: { teamId, order: 1 } });
+  const second = await db.result.create({
+    data: { teamId: otherTeamId, order: 2 },
+  });
+
+  await admin
+    .put(`${path}/order`)
+    .send({ resultIds: [second.id, first.id] })
+    .expect(204);
+  const results = await db.result.findMany({ orderBy: { order: 'asc' } });
+  expect(results).toMatchObject([
+    { id: second.id, order: 1 },
+    { id: first.id, order: 2 },
+  ]);
+  expect(await db.adminLog.findMany({ where: { adminId } })).toMatchObject([
+    {
+      action: 'leaderboard.reorder',
+      targetType: 'leaderboard',
+      targetId: 'results',
+      before: { teamIds: [teamId, otherTeamId] },
+      after: { teamIds: [otherTeamId, teamId] },
+    },
+  ]);
+});
+
+it('keeps the order when the list is not exactly the current results', async () => {
+  const admin = request
+    .agent(app)
+    .set('Cookie', adminCookie)
+    .set('Origin', authOrigin);
+  const [first, second] = await Promise.all(
+    [1, 2].map((order) => db.result.create({ data: { teamId, order } })),
+  );
+  const orderPath = `${path}/order`;
+  const gone = randomUUID();
+
+  for (const resultIds of [
+    [second.id],
+    [second.id, first.id, gone],
+    [second.id, gone],
+  ]) {
+    await admin
+      .put(orderPath)
+      .send({ resultIds })
+      .expect(409)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({ error: 'results_changed' });
+      });
+  }
+  await admin
+    .put(orderPath)
+    .send({ resultIds: [first.id, first.id] })
+    .expect(400);
+  await admin
+    .put(orderPath)
+    .send({ resultIds: ['x'], extra: 1 })
+    .expect(400);
+  await admin.put(orderPath).send({}).expect(400);
+  await admin.put(`${orderPath}?all=true`).send({ resultIds: [] }).expect(400);
+
+  // Another admin deleted one result, then added a new one
+  await db.result.delete({ where: { id: second.id } });
+  const added = await db.result.create({ data: { teamId, order: 3 } });
+  await admin
+    .put(orderPath)
+    .send({ resultIds: [second.id, first.id] })
+    .expect(409);
+  await admin
+    .put(orderPath)
+    .send({ resultIds: [added.id, first.id] })
+    .expect(204);
+
+  expect(await db.adminLog.count({ where: { adminId } })).toBe(1);
+  const order = await db.result.findMany({ orderBy: { order: 'asc' } });
+  expect(order.map(({ id }) => id)).toEqual([added.id, first.id]);
+});
+
+it('waits for a running edit of a result, so neither fails', async () => {
+  const [first, second] = await Promise.all(
+    [1, 2].map((order) => db.result.create({ data: { teamId, order } })),
+  );
+  let move: Promise<request.Response> | undefined;
+  await db.$transaction(async (tx) => {
+    // An edit locks its row first, then writes it.
+    await tx.$queryRaw`SELECT id FROM "Result" WHERE id = ${first.id} FOR UPDATE`;
+    move = request(app)
+      .put(`${path}/order`)
+      .set('Cookie', adminCookie)
+      .set('Origin', authOrigin)
+      .send({ resultIds: [second.id, first.id] })
+      .then((response) => response);
+    await vi.waitFor(async () => {
+      const waiting = await tx.$queryRaw`
+        SELECT 1 FROM pg_stat_activity
+        WHERE datname = current_database()
+          AND cardinality(pg_blocking_pids(pid)) > 0`;
+      expect(waiting).toHaveLength(1);
+    });
+    await tx.result.update({ where: { id: first.id }, data: { place: 1 } });
+  });
+
+  expect((await move)?.status).toBe(204);
+  expect(await db.result.findUnique({ where: { id: first.id } })).toMatchObject(
+    { place: 1, order: 2 },
   );
 });
 

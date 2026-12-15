@@ -31,6 +31,11 @@ describe('toEventSettings', () => {
     expect(toEventSettings(SETTINGS).theme).toBe('EXAMPLE THEME');
   });
 
+  it('has no prize until the settings say so', () => {
+    expect(toEventSettings({}).prizeEuros).toBeNull();
+    expect(toEventSettings({ prizeEuros: 1000 }).prizeEuros).toBe(1000);
+  });
+
   it('shows translated placeholders for anything unset', async () => {
     for (const language of ['bg', 'en']) {
       await i18n.changeLanguage(language);
@@ -63,8 +68,8 @@ describe('toEventSettings calendar', () => {
 
 describe('toPerson', () => {
   it("keeps the person's avatar doodle, and null when there is none", () => {
-    expect(toPerson({ id: 1, avatar: 'v1.abc' }).avatar).toBe('v1.abc');
-    expect(toPerson({ id: 1 }).avatar).toBeNull();
-    expect(toTeam({ id: 't', name: 'T', members: [{ id: 1, avatar: 'v1.abc' }] }).members[0].avatar).toBe('v1.abc');
+    expect(toPerson({ id: 'a', skills: [], avatar: 'v1.abc' }).avatar).toBe('v1.abc');
+    expect(toPerson({ id: 'a', skills: [], avatar: null }).avatar).toBeNull();
+    expect(toTeam({ members: [{ id: 'a', skills: [], avatar: 'v1.abc' }], project: {} }).members[0].avatar).toBe('v1.abc');
   });
 });

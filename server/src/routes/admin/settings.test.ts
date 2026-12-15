@@ -7,6 +7,7 @@ import { app } from '../../app.js';
 import type { User } from '../../generated/prisma/client.js';
 import { auth } from '../../lib/auth.js';
 import { db } from '../../lib/db.js';
+import { hasError } from '../../../test/has-error.js';
 
 const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const userId = randomUUID();
@@ -26,6 +27,7 @@ const emptySettings = {
   bannerBg: null,
   bannerEn: null,
   leaderboardPublished: false,
+  prizeEuros: 1000,
 };
 
 beforeEach(() => {
@@ -131,6 +133,7 @@ it('returns stored settings to the verified master while keeping the public them
     bannerBg: '',
     bannerEn: 'Welcome',
     leaderboardPublished: true,
+    prizeEuros: 2500,
   };
   await db.settings.create({ data: { ...dates, ...content } });
   const settings = { ...dates, ...content };
@@ -198,8 +201,4 @@ async function signIn(
   const { cookies, session } = await test.login({ userId });
   const [cookie] = cookies;
   return { cookie: `${cookie.name}=${cookie.value}`, session };
-}
-
-function hasError(error: string) {
-  return ({ body }: { body: unknown }) => expect(body).toMatchObject({ error });
 }

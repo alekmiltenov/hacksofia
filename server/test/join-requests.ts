@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { betterAuth } from 'better-auth';
 import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
-import { afterEach, beforeEach, expect, vi } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
 import { app } from '../src/app.js';
 import { auth, authOrigin } from '../src/lib/auth.js';
 import { db } from '../src/lib/db.js';
@@ -93,8 +93,4 @@ export function post(url: string, cookie: string) {
 
 export function decision(id: string, action: 'accept' | 'decline' | 'cancel') {
   return `/api/join-requests/${id}/${action}`;
-}
-
-export function hasError(error: string) {
-  return ({ body }: { body: unknown }) => expect(body).toMatchObject({ error });
 }

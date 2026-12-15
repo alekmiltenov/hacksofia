@@ -52,7 +52,6 @@ export default function DeleteAccount() {
         open={isOpen}
         title={t('account.delete.confirmTitle')}
         confirmLabel={t('account.delete.confirm')}
-        cancelLabel={t('account.delete.cancel')}
         onConfirm={remove}
         onCancel={() => setIsOpen(false)}
         loading={isDeleting}

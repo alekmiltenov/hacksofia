@@ -47,7 +47,7 @@ describe('Dialog', () => {
     render(<EditTeam />);
     await user.click(screen.getByRole('button', { name: 'Rename team' }));
     const input = screen.getByRole('textbox', { name: 'Team name' });
-    const close = screen.getByRole('button', { name: 'Close' });
+    const close = screen.getByRole('button', { name: 'Dismiss' });
     const save = screen.getByRole('button', { name: 'Save' });
 
     await user.tab();
@@ -74,7 +74,7 @@ describe('Dialog', () => {
     await user.tab();
     expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus();
     await user.tab();
-    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Dismiss' })).toHaveFocus();
     await user.tab({ shift: true });
     expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus();
   });
@@ -139,7 +139,7 @@ describe('Dialog', () => {
     render(<EditTeam />);
     await user.click(screen.getByRole('button', { name: 'Rename team' }));
     expect(document.body.style.overflow).toBe('hidden');
-    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await user.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(document.body.style.overflow).toBe('');
   });
 
@@ -160,13 +160,23 @@ describe('ConfirmDialog', () => {
     );
     const dialog = screen.getByRole('alertdialog', { name: 'Delete team?' });
     expect(dialog).toHaveAccessibleDescription('This can’t be undone.');
-    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
-    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'CANCEL' })).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Dismiss' })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(onConfirm).toHaveBeenCalledOnce();
     await userEvent.keyboard('{Escape}');
     expect(onCancel).toHaveBeenCalledOnce();
+  });
+
+  it('takes other words than CANCEL, for a question like leave without saving', () => {
+    render(
+      <ConfirmDialog open title="Leave?" confirmLabel="Leave" cancelLabel="STAY" onConfirm={() => {}} onCancel={() => {}}>
+        Unsaved.
+      </ConfirmDialog>,
+    );
+    expect(screen.getByRole('button', { name: 'STAY' })).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'CANCEL' })).not.toBeInTheDocument();
   });
 
   it('starts on Cancel even when its text has a link', () => {
@@ -175,6 +185,6 @@ describe('ConfirmDialog', () => {
         You lose access. <a href="/rules">Read the rules</a>
       </ConfirmDialog>,
     );
-    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'CANCEL' })).toHaveFocus();
   });
 });

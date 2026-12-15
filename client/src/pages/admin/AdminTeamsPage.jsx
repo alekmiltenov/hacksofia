@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { createTeam, deleteTeam, getIncompleteTeams, listTeams, listTracks, listUsers, mentorsApi, updateTeam } from '../../api/adminApi.js';
+import { createTeam, deleteTeam, getIncompleteTeams, listTeams, listUsers, mentorsApi, tracksApi, updateTeam } from '../../api/adminApi.js';
 import { useApi } from '../../hooks/useApi.js';
 import { errorMessage, localized, personName } from '../../i18n/format.js';
 import Badge from '../../ui/Badge.jsx';
@@ -16,9 +16,9 @@ const PROJECT_FIELD_COUNT = 3; // title, description, repo; the website is optio
 
 export default function AdminTeamsPage() {
   const { t } = useTranslation();
-  // Bumped after every member change, which happens outside AdminResource's own dialogs: everything reloads.
-  const [version, setVersion] = useState(0);
-  const { data: choices, error, loading: isLoading } = useApi(loadChoices, [version]);
+  // One set of requests feeds the table, the members dialog and the matching view, and every change replaces all of it.
+  const [request, setRequest] = useState(startLoading);
+  const { data: choices, error, loading: isLoading } = useApi(() => loadChoices(request), [request]);
   // useApi drops the error as soon as a retry starts; it's kept until the retry ends, and TRY AGAIN with it
   const [choicesError, setChoicesError] = useState(null);
   if (!isLoading && error !== choicesError) setChoicesError(error);
@@ -28,27 +28,15 @@ export default function AdminTeamsPage() {
   // Another admin deleted the team: its dialog closes for good, rather than coming back after a failed reload.
   // While the lists reload, a team missing from them can also be a new one.
   if (!isLoading && managed && !managing) setManaged(null);
-  const reloadAll = () => setVersion((old) => old + 1);
+  const reloadAll = () => setRequest(startLoading());
   // AdminResource reloads its list whenever `load` changes
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const loadTeams = useCallback(() => listTeams(), [version]);
+  const loadTeams = useCallback(() => request.teams, [request]);
   // A not_found also leaves the lists outside AdminResource out of date
   const reloadIfNotFound = (error) => {
     if (error.code === 'not_found') reloadAll();
     throw error;
   };
 
-  const texts = {
-    title: t('admin.teams.title'),
-    description: t('admin.teams.description'),
-    caption: t('admin.teams.caption'),
-    add: t('admin.teams.new'),
-    addTitle: t('admin.teams.addTitle'),
-    editTitle: t('admin.teams.editTitle'),
-    deleteTitle: t('admin.teams.deleteTitle'),
-    deleteText: (team) => t('admin.teams.deleteText', { name: team.name, count: team.members.length }),
-    empty: t('admin.teams.empty'),
-  };
   const columns = [
     { key: 'name', label: t('admin.teams.name'), sortable: true },
     { key: 'leader', label: t('admin.teams.leader'), sortable: true, sortValue: leaderName, render: leaderName },
@@ -72,8 +60,10 @@ export default function AdminTeamsPage() {
   return (
     <TeamChoices.Provider value={{ choices, error: choicesError, isLoading, retry: reloadAll }}>
       <AdminResource
-        texts={texts}
+        section="teams"
+        deleteText={(team) => t('admin.teams.deleteText', { name: team.name, count: team.members.length })}
         load={loadTeams}
+        onRetry={reloadAll}
         columns={columns}
         searchText={(team) => [team.name, ...team.members.map((member) => member.name)].join(' ')}
         toForm={toTeamForm}
@@ -103,9 +93,18 @@ function ProjectBadge({ team }) {
   return <Badge tone={count === PROJECT_FIELD_COUNT ? 'success' : 'warning'}>{label}</Badge>;
 }
 
+// The table only waits for the teams, so a failed ancillary list doesn't hide it
+function startLoading() {
+  const request = { teams: listTeams(), rest: Promise.all([listUsers(), tracksApi.list(), mentorsApi.list(), getIncompleteTeams()]) };
+  // The table and loadChoices pick these up in effects, after a failure may already have happened
+  request.teams.catch(() => {});
+  request.rest.catch(() => {});
+  return request;
+}
+
 // Everything the forms, the members dialog and the matching view choose from
-async function loadChoices() {
-  const [teams, users, tracks, mentors, incomplete] = await Promise.all([listTeams(), listUsers(), listTracks(), mentorsApi.list(), getIncompleteTeams()]);
+async function loadChoices(request) {
+  const [teams, [users, tracks, mentors, incomplete]] = await Promise.all([request.teams, request.rest]);
   return { teams, users, tracks, mentors, incomplete };
 }
 

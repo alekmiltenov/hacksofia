@@ -10,7 +10,7 @@ import PageHeader from '../../ui/PageHeader.jsx';
 import Select from '../../ui/Select.jsx';
 import Spinner from '../../ui/Spinner.jsx';
 import LogEntry from './LogEntry.jsx';
-import { isAutomatic, namesById, targetLabel } from './logEntries.js';
+import { isAutomatic, namesById, SINGLE_TARGETS, targetLabel } from './logEntries.js';
 import './AdminLog.css';
 
 const NO_FILTERS = { action: '', target: '', admin: '' };
@@ -25,11 +25,11 @@ export default function AdminLogPage() {
     <>
       <PageHeader eyebrow={t('admin.eyebrow')} title={t('admin.log.title')} description={t('admin.log.description')} />
       {error && (
-        <ErrorState title={t('admin.log.loadFailed')} retryLabel={t('admin.retry')} onRetry={() => setAttempt(attempt + 1)}>
+        <ErrorState title={t('admin.log.loadFailed')} onRetry={() => setAttempt(attempt + 1)}>
           {errorMessage(error.code)}
         </ErrorState>
       )}
-      {!error && !data && <Spinner label={t('admin.loading')} />}
+      {!error && !data && <Spinner label={t('common.loading')} />}
       {data && <LogList entries={data.entries} names={data.names} />}
     </>
   );
@@ -58,7 +58,7 @@ function LogList({ entries, names }) {
       entries.flatMap((entry) => {
         const type = t(`admin.log.targets.${entry.targetType}`, entry.targetType);
         const all = [entry.targetType, t('admin.log.allOfType', { type })];
-        if (entry.targetType === 'settings') return [all];
+        if (SINGLE_TARGETS.includes(entry.targetType)) return [all];
         return [all, [`${entry.targetType}:${entry.targetId}`, targetLabel(entry, names)]];
       }),
     ),

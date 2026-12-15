@@ -142,36 +142,38 @@ const answerInvitation =
     emptyTeamInput.parse(req.query);
     const userId = await requireTeamUser(req);
 
-    const { team, joined, leader, name } = await db.$transaction(async (tx) => {
-      const { team, name } = await lockPendingInvitation(
-        tx,
-        id,
-        userId,
-        'invitee',
-      );
-      if (isAccepted) {
-        // This also cancels every pending invitation of the invitee, including this one.
-        await joinTeam(tx, team.id, userId);
-      }
-      await tx.invitation.update({
-        where: { id },
-        data: { status: isAccepted ? 'accepted' : 'declined' },
-      });
-      return {
-        team,
-        joined: isAccepted
-          ? await tx.team.findUniqueOrThrow({
-              where: { id: team.id },
-              select: publicTeamSelect,
-            })
-          : undefined,
-        leader: await tx.user.findUniqueOrThrow({
-          where: { id: team.leaderId },
-          select: { email: true, locale: true },
-        }),
-        name,
-      };
-    });
+    const { team, joinedTeam, leader, name } = await db.$transaction(
+      async (tx) => {
+        const { team, name } = await lockPendingInvitation(
+          tx,
+          id,
+          userId,
+          'invitee',
+        );
+        if (isAccepted) {
+          // This also cancels every pending invitation of the invitee, including this one.
+          await joinTeam(tx, team.id, userId);
+        }
+        await tx.invitation.update({
+          where: { id },
+          data: { status: isAccepted ? 'accepted' : 'declined' },
+        });
+        return {
+          team,
+          joinedTeam: isAccepted
+            ? await tx.team.findUniqueOrThrow({
+                where: { id: team.id },
+                select: publicTeamSelect,
+              })
+            : undefined,
+          leader: await tx.user.findUniqueOrThrow({
+            where: { id: team.leaderId },
+            select: { email: true, locale: true },
+          }),
+          name,
+        };
+      },
+    );
 
     await sendInvitationAnsweredEmail(
       leader.email,
@@ -182,8 +184,8 @@ const answerInvitation =
     ).catch(() => {
       logger.warn({ teamId: team.id }, 'Could not send invitation answer');
     });
-    if (joined) {
-      return res.json({ team: serializePublicTeam(joined) });
+    if (joinedTeam) {
+      return res.json({ team: serializePublicTeam(joinedTeam) });
     }
     return res.status(204).end();
   };
