@@ -199,8 +199,16 @@ it('lists drafts, edits and deletes results, and stores each audit snapshot', as
   expect(logs).toMatchObject(
     [
       { action: 'result.create', before: null, after: created },
-      { action: 'result.delete', before: updated, after: null },
-      { action: 'result.update', before: created, after: updated },
+      {
+        action: 'result.delete',
+        before: { ...updated, note: '[text]' },
+        after: null,
+      },
+      {
+        action: 'result.update',
+        before: created,
+        after: { ...updated, note: '[text]' },
+      },
     ].map((entry) => ({
       ...entry,
       adminId,
@@ -208,6 +216,40 @@ it('lists drafts, edits and deletes results, and stores each audit snapshot', as
       targetId: created.id,
     })),
   );
+});
+
+it('logs that a note was set, changed or emptied, never what it says', async () => {
+  const admin = request
+    .agent(app)
+    .set('Cookie', adminCookie)
+    .set('Origin', authOrigin);
+  const created = await admin
+    .post(path)
+    .send({ teamId, order: 1, note: 'Built by Ana' })
+    .expect(201);
+  const { result } = created.body as { result: { id: string } };
+  const resultPath = `${path}/${result.id}`;
+  const note = (text: string | null) =>
+    admin.patch(resultPath).send({ note: text }).expect(200);
+  await note('Built by Ana');
+  await note('Built by Ana and Boris');
+  await note(null);
+  await note('Built by Ana');
+  await admin.delete(resultPath).expect(204);
+
+  const logs = await db.adminLog.findMany({
+    where: { adminId },
+    orderBy: { createdAt: 'asc' },
+  });
+  expect(logs.map(({ before, after }) => [before, after])).toMatchObject([
+    [null, { note: '[text]' }],
+    [{ note: '[text]' }, { note: '[text]' }],
+    [{ note: '[text]' }, { note: '[changed text]' }],
+    [{ note: '[text]' }, { note: null }],
+    [{ note: null }, { note: '[text]' }],
+    [{ note: '[text]' }, null],
+  ]);
+  expect(JSON.stringify(logs)).not.toMatch(/Ana|Boris/);
 });
 
 it('sets the order of all results in one change and logs it once', async () => {

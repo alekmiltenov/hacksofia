@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { listTeams } from '../api/hackathonApi.js';
@@ -68,4 +69,15 @@ it.each([
   renderHall();
 
   expect(await screen.findByRole('link', { name: label })).toHaveAttribute('href', '/#register');
+});
+
+it('loads the teams again on TRY AGAIN', async () => {
+  vi.mocked(listTeams).mockRejectedValueOnce(new Error('down')).mockResolvedValue([team('t1', 'Null Pointers', 2)]);
+  renderHall();
+
+  await userEvent.click(within(await screen.findByRole('alert')).getByRole('button', { name: 'TRY AGAIN' }));
+
+  expect(await screen.findByRole('link', { name: 'VIEW →' })).toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(listTeams).toHaveBeenCalledTimes(2);
 });

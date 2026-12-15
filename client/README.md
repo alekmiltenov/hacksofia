@@ -25,6 +25,8 @@ React + Vite. Everything it shows comes from the backend in `../server`, so run 
 Every endpoint, its response shape and its error codes are in [`server/API.md`](../server/API.md). Requests send JSON with `credentials: 'include'`, so cookie sessions work.
 Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `src/api/client.js` throws an `ApiError` with `status`, `code` (the stable `error` value), `message` and `fields`. Pages show `errorMessage(error.code)`, in the visitor's language (`src/i18n/README.md`).
 
+A read without an answer ends after 20 seconds as a `TypeError`, like a lost connection (no `code`); a change waits 45 seconds, longer than the server can take, because it may still go through after the page gives up. Nothing is retried by itself. `{ hasTimeout: false }` leaves the limit off for a call that can take minutes (the repo snapshot). An error thrown while rendering is caught by `components/ErrorBoundary.jsx` around the whole site, which offers to reload the page.
+
 - `src/api/hackathonApi.js` holds the public and account calls and their paths; `adminApi.js` and `teamApi.js` hold the admin area's and the team tools' (see "Where things are"). All go through `request`.
 - `src/api/adapters.js` turns the session, teams, public profiles, sponsors, the leaderboard and the event settings into the shapes the components use (the project title becomes the team's pitch, the leader is flagged and listed first). Mentors (and the time their selection opens), judges, tracks and everything in the admin area keep the shapes in `server/API.md`.
 
