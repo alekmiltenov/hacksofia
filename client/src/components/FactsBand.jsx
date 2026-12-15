@@ -7,8 +7,8 @@ import WhenCalendar from './EventInfo/WhenCalendar.jsx';
 import ScrambleText from './ScrambleText.jsx';
 import './FactsBand.css';
 
-// The map and its data (~100 KB) load on their own, after the page is up.
-const WhereMap = lazy(() => import('./EventInfo/WhereMap.jsx'));
+// The map and its data (~100 KB) load on their own, after the page is up. If they can't, the page does without them.
+const WhereMap = lazy(() => import('./EventInfo/WhereMap.jsx').catch(() => ({ default: () => null })));
 
 // Accent-coloured band: the WHEN calendar and WHERE map on top, the short facts in a row underneath.
 // Everything starts when scrolled into view.

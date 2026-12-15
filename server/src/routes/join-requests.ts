@@ -41,15 +41,12 @@ joinRequests.post(
     emptyTeamInput.parse(req.query);
     const { userId } = res.locals;
 
-    const { joinRequest, leader, teamName } = await createJoinRequest(
-      id,
-      userId,
-    );
+    const { joinRequest, leader, team } = await createJoinRequest(id, userId);
 
     await sendJoinRequestEmail(
       leader.email,
       leader.locale,
-      teamName,
+      team,
       'pending',
     ).catch(() => {
       logger.warn(
@@ -130,15 +127,13 @@ for (const [action, status] of [
       const notification = await resolveJoinRequest(id, userId, status);
 
       if (notification) {
-        const { email, locale, teamName, status } = notification;
-        await sendJoinRequestEmail(email, locale, teamName, status).catch(
-          () => {
-            logger.warn(
-              { joinRequestId: id },
-              'Could not send join request email',
-            );
-          },
-        );
+        const { email, locale, team, status } = notification;
+        await sendJoinRequestEmail(email, locale, team, status).catch(() => {
+          logger.warn(
+            { joinRequestId: id },
+            'Could not send join request email',
+          );
+        });
       }
       return res.status(204).end();
     },
