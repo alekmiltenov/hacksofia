@@ -102,14 +102,14 @@ export default function TeamMembersDialog({ team, onChanged, onClose }) {
           </div>
         </>
       )}
-      <MoveDeletesTeamDialog move={move} loading={isBusy} onConfirm={() => add(true)} onCancel={() => !isBusy && setMove(null)} />
+      <MoveDeletesTeamDialog move={move} loading={isBusy} onConfirm={() => add(true)} onCancel={() => setMove(null)} />
       <ConfirmDialog
         open={removing !== null}
         title={t('admin.teams.removeTitle')}
         confirmLabel={t('admin.teams.remove')}
         loading={isBusy}
         onConfirm={remove}
-        onCancel={() => !isBusy && setRemoving(null)}
+        onCancel={() => setRemoving(null)}
       >
         <p>{removing && t('admin.teams.removeText', { name: personName(removing), team: team.name })}</p>
       </ConfirmDialog>

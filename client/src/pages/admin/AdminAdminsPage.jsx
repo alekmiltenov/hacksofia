@@ -132,7 +132,7 @@ export default function AdminAdminsPage() {
         confirmLabel={t('admin.admins.revoke')}
         loading={isRevokeBusy}
         onConfirm={confirmRevoke}
-        onCancel={() => !isRevokeBusy && setRevoking(null)}
+        onCancel={() => setRevoking(null)}
       >
         <p>{revoking && t('admin.admins.revokeText', { name: personName(revoking) })}</p>
       </ConfirmDialog>

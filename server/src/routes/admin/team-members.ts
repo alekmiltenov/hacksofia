@@ -37,7 +37,10 @@ adminTeamMembers.post('/:id/members', async (req, res: AdminResponse) => {
             action: 'team.delete',
             targetType: 'team',
             targetId: previous.deletedTeam.id,
-            before: teamSnapshot(serializePublicTeam(previous.deletedTeam)),
+            before: {
+              ...teamSnapshot(serializePublicTeam(previous.deletedTeam)),
+              results: previous.deletedResults,
+            },
             after: null,
           });
         }
