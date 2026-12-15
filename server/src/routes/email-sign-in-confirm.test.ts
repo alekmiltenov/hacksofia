@@ -175,6 +175,22 @@ it('enforces the registration deadline at confirmation and signs in existing use
   expect(await db.session.count({ where: { userId: existing.id } })).toBe(1);
 });
 
+it('keeps neither the IP address nor the browser on the new session', async () => {
+  const token = await requestEmailLink(email);
+  const response = await confirmEmailLink(token)
+    .set('User-Agent', 'Test browser')
+    .set('CF-Connecting-IP', '203.0.113.7')
+    .set('X-Forwarded-For', '203.0.113.7');
+  const cookie = sessionCookie(response, 204);
+  const [sessionToken] = decodeURIComponent(cookie.split('=')[1]).split('.');
+  const session = await db.session.findUniqueOrThrow({
+    where: { token: sessionToken },
+  });
+  // Without an address better-auth stores nothing, and localhost in tests.
+  expect(['', '127.0.0.1']).toContain(session.ipAddress);
+  expect(session.userAgent).toBeFalsy();
+});
+
 function getInfo(token: string) {
   return request(app).get(infoPath).query({ token });
 }

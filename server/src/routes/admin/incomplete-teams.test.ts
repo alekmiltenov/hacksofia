@@ -1,14 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { betterAuth } from 'better-auth';
-import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
 import { afterEach, expect, it } from 'vitest';
 import { app } from '../../app.js';
 import type { Prisma, Team } from '../../generated/prisma/client.js';
-import { auth } from '../../lib/auth.js';
 import { db } from '../../lib/db.js';
+import { loginCookie } from '../../../test/login.js';
 
-const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const prefix = randomUUID();
 const path = '/api/admin/teams/incomplete';
 const project = {
@@ -144,11 +141,7 @@ async function createUser(
 
 async function signIn(role: 'participant' | 'admin') {
   const user = await createUser(role, { role });
-  const { test } = await testAuth.$context;
-  const {
-    cookies: [cookie],
-  } = await test.login({ userId: user.id });
-  return `${cookie.name}=${cookie.value}`;
+  return loginCookie(user.id);
 }
 
 async function createTeam(

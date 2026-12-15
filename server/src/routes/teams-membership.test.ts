@@ -1,15 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { betterAuth } from 'better-auth';
-import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { app } from '../app.js';
 import type { Prisma } from '../generated/prisma/client.js';
-import { auth, authOrigin } from '../lib/auth.js';
+import { authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { hasError } from '../../test/has-error.js';
+import { loginCookie } from '../../test/login.js';
 
-const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const teamId = randomUUID();
 const leaderId = `${teamId}-leader`;
 const memberId = `${teamId}-member`;
@@ -47,7 +45,7 @@ it.each([
   ['post', '/leave'],
   ['delete', ''],
 ] as const)('validates %s team inputs and origin', async (method, suffix) => {
-  const cookie = await login(leaderId);
+  const cookie = await loginCookie(leaderId);
   const call = (id: string = teamId) =>
     request(app)[method](`/api/teams/${id}${suffix}`);
   const authenticated = (id?: string) =>
@@ -69,9 +67,9 @@ it.each([
 
 it('allows a member to leave and deletes the team when its lone leader leaves', async () => {
   const [leader, member, outsider] = await Promise.all([
-    login(leaderId),
-    login(memberId),
-    login(outsiderId),
+    loginCookie(leaderId),
+    loginCookie(memberId),
+    loginCookie(outsiderId),
   ]);
   await change('post', `${path}/leave`, outsider)
     .expect(403)
@@ -98,9 +96,9 @@ it('allows a member to leave and deletes the team when its lone leader leaves', 
 
 it('allows only the leader to delete the team and clears all memberships', async () => {
   const [leader, member, outsider] = await Promise.all([
-    login(leaderId),
-    login(memberId),
-    login(outsiderId),
+    loginCookie(leaderId),
+    loginCookie(memberId),
+    loginCookie(outsiderId),
   ]);
   for (const cookie of [member, outsider]) {
     await change('delete', path, cookie)
@@ -125,8 +123,8 @@ it('allows only the leader to delete the team and clears all memberships', async
 
 it('protects the leader account until other members leave or delete their account', async () => {
   const [leader, member] = await Promise.all([
-    login(leaderId),
-    login(memberId),
+    loginCookie(leaderId),
+    loginCookie(memberId),
   ]);
   await change('delete', '/api/me', leader)
     .expect(409)
@@ -164,7 +162,7 @@ it.each([
   'rechecks permissions for %s %s after a concurrent leadership change',
   async (method, suffix) => {
     const isLeave = suffix === '/leave';
-    const cookie = await login(isLeave ? memberId : leaderId);
+    const cookie = await loginCookie(isLeave ? memberId : leaderId);
     const response = await changeDuring(
       (tx) =>
         tx.team.update({ where: { id: teamId }, data: { leaderId: memberId } }),
@@ -194,7 +192,7 @@ it.each([
 ] as const)(
   'rechecks the target for %s %s after a concurrent leave',
   async (method, suffix) => {
-    const cookie = await login(leaderId);
+    const cookie = await loginCookie(leaderId);
     const response = await changeDuring(
       async (tx) => {
         await tx.$queryRaw`SELECT id FROM "Team" WHERE id = ${teamId} FOR UPDATE`;
@@ -221,7 +219,7 @@ it.each([
 
 it('keeps the leader account when a new member commits before deletion', async () => {
   await db.user.update({ where: { id: memberId }, data: { teamId: null } });
-  const cookie = await login(leaderId);
+  const cookie = await loginCookie(leaderId);
   const response = await changeDuring(
     (tx) => tx.user.update({ where: { id: memberId }, data: { teamId } }),
     () => change('delete', '/api/me', cookie),
@@ -234,7 +232,7 @@ it('keeps the leader account when a new member commits before deletion', async (
 });
 
 it('rechecks leadership when a teamless account joins and becomes leader during deletion', async () => {
-  const cookie = await login(outsiderId);
+  const cookie = await loginCookie(outsiderId);
   const response = await changeDuring(
     async (tx) => {
       await tx.user.update({ where: { id: outsiderId }, data: { teamId } });
@@ -269,14 +267,6 @@ async function changeDuring(
     await response;
   }
   return response;
-}
-
-async function login(userId: string) {
-  const { test } = await testAuth.$context;
-  const {
-    cookies: [session],
-  } = await test.login({ userId });
-  return `${session.name}=${session.value}`;
 }
 
 function change(

@@ -1,13 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { betterAuth } from 'better-auth';
-import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { app } from '../app.js';
-import { auth, authOrigin } from '../lib/auth.js';
+import { authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
+import { loginCookie } from '../../test/login.js';
 
-const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const userIds = [randomUUID(), randomUUID()];
 const leavePath = `/api/teams/${randomUUID()}/leave`;
 let cookies: string[];
@@ -20,15 +18,7 @@ beforeAll(async () => {
       email: `${id}@example.com`,
     })),
   });
-  const { test } = await testAuth.$context;
-  cookies = await Promise.all(
-    userIds.map(async (userId) => {
-      const {
-        cookies: [session],
-      } = await test.login({ userId });
-      return `${session.name}=${session.value}`;
-    }),
-  );
+  cookies = await Promise.all(userIds.map(loginCookie));
 });
 
 afterAll(async () => {

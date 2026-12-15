@@ -6,7 +6,6 @@ import { hasError } from '../../test/has-error.js';
 import {
   decision,
   leaderId,
-  login,
   path,
   post,
   profile,
@@ -16,6 +15,7 @@ import {
   teamId,
   teamName,
 } from '../../test/join-requests.js';
+import { loginCookie } from '../../test/login.js';
 
 setupJoinRequestTests();
 
@@ -34,7 +34,7 @@ it.each([
   'sends the join-request received email in %s',
   async (locale, subject, text) => {
     await db.user.update({ where: { id: leaderId }, data: { locale } });
-    await post(path, await login(requesterId)).expect(201);
+    await post(path, await loginCookie(requesterId)).expect(201);
     expect(sentEmails()).toEqual([
       { to: [`${leaderId}@example.com`], subject, text },
     ]);
@@ -73,7 +73,9 @@ it.each([
     const row = await db.joinRequest.create({
       data: { teamId, userId: requesterId },
     });
-    await post(decision(row.id, action), await login(leaderId)).expect(204);
+    await post(decision(row.id, action), await loginCookie(leaderId)).expect(
+      204,
+    );
     expect(sentEmails()).toEqual([
       { to: [`${requesterId}@example.com`], subject, text },
     ]);
@@ -105,7 +107,7 @@ it('gives the last spot to exactly one of two concurrent join-request accepts', 
   const second = await db.joinRequest.create({
     data: { teamId, userId: secondId },
   });
-  const leader = await login(leaderId);
+  const leader = await loginCookie(leaderId);
   let responses: Promise<request.Response[]> | undefined;
   try {
     await db.$transaction(async (tx) => {
