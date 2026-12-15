@@ -21,6 +21,7 @@ describe('sendSignInEmail', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
@@ -77,6 +78,23 @@ describe('sendSignInEmail', () => {
     },
   );
 
+  it('sends once more after Resend asks to slow down', async () => {
+    vi.useFakeTimers();
+    const logWarning = vi.spyOn(logger, 'warn');
+    send
+      .mockResolvedValueOnce(new Response(null, { status: 429 }))
+      .mockResolvedValueOnce(new Response(null, { status: 200 }));
+
+    const sending = sendSignInEmail(recipient, link, 'en');
+    await vi.advanceTimersByTimeAsync(999);
+    expect(send).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(3001);
+    await sending;
+
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(logWarning).not.toHaveBeenCalled();
+  });
+
   it.each(['provider rejection', 'network failure'])(
     'reports a safe API error after %s',
     async (failure) => {
@@ -91,6 +109,7 @@ describe('sendSignInEmail', () => {
 
       const logInfo = vi.spyOn(logger, 'info');
       const logError = vi.spyOn(logger, 'error');
+      const logWarning = vi.spyOn(logger, 'warn');
       const app = express();
       app.post('/send', () => sendSignInEmail(recipient, link, 'en'));
       app.use(handleError);
@@ -104,6 +123,11 @@ describe('sendSignInEmail', () => {
       });
       expect(logInfo).not.toHaveBeenCalled();
       expect(logError).not.toHaveBeenCalled();
+      expect(logWarning).toHaveBeenCalledExactlyOnceWith(
+        { status: failure === 'provider rejection' ? 422 : undefined },
+        'Could not send the sign-in email',
+      );
+      expect(send).toHaveBeenCalledOnce();
     },
   );
 

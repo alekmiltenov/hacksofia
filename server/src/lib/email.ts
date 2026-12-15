@@ -70,15 +70,13 @@ export function sendJoinRequestEmail(
 }
 
 // The change it tells about is already saved, so a notification that can't be
-// sent must not answer that change with an error.
+// sent must not answer that change with an error. sendEmail has logged it.
 async function sendNotification(
   to: string,
   content: { subject: string; text: string; html: string },
   kind: Exclude<EmailKind, 'sign-in'>,
 ) {
-  await sendEmail(to, content, kind).catch(() => {
-    logger.warn(`Could not send the ${kind} email`);
-  });
+  await sendEmail(to, content, kind).catch(() => undefined);
 }
 
 async function sendEmail(
@@ -101,26 +99,38 @@ async function sendEmail(
     throw deliveryError;
   }
 
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: `HackSofia <${from}>`,
-      to: [to],
-      subject,
-      text,
-      html,
-    }),
-    redirect: 'error',
-    signal: AbortSignal.timeout(5000),
-  }).catch(() => {
-    throw deliveryError;
-  });
+  const post = () =>
+    fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: `HackSofia <${from}>`,
+        to: [to],
+        subject,
+        text,
+        html,
+      }),
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000),
+    }).catch(() => undefined);
 
-  if (!response.ok) {
+  let response = await post();
+  // Resend takes about 10 emails a second. The random part keeps a crowd that
+  // signed in together from coming back together.
+  if (response?.status === 429) {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 1000 + Math.random() * 3000);
+    });
+    response = await post();
+  }
+  if (!response?.ok) {
+    logger.warn(
+      { status: response?.status },
+      `Could not send the ${kind} email`,
+    );
     throw deliveryError;
   }
 }
