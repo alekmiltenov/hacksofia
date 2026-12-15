@@ -23,7 +23,7 @@ The run ramps up to 500 virtual users in 2 minutes, holds for 5 and ramps down i
 
 ## Before you run it
 
-**Data.** The site needs at least one team, or the run stops at the start. For numbers that mean something, have about what the event will have: 100 participants, 25 teams, and some mentors and sponsors.
+**Data.** The site needs at least one team, or the run stops at the start. For numbers that mean something, have about what the event will have: 100 participants, 25 teams, and some mentors, sponsors and tracks. People are only listed as looking for a team once their profile is complete, which includes the current `termsVersion`.
 
 **Session cookies**, so `/api/me` does the work it does for a signed-in user. Without them every visitor is signed out. Sign in to the site you are testing with a normal (not admin) account, open the browser's developer tools → Application (Firefox: Storage) → Cookies, and copy the value of `__Host-better-auth.session_token`. One account is enough; for several, separate the values with commas. Put them in an environment variable, never in a file in this repository (it is public):
 

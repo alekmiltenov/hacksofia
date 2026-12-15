@@ -46,6 +46,8 @@ Because HackSofia is in Bulgaria (EU) and accepts high-school students (grades 8
   - Cloudflare (DNS, DDoS protection, Turnstile bot check)
   - Resend (transactional emails)
   - Google (only if the user chooses "Continue with Google")
+  - GitHub (the repo snapshot sends it the address of each project's repository)
+  - The servers that the pictures of mentors, judges and sponsors come from (they see the IP address of every visitor who loads a picture)
 - [ ] **Cookie notice (inside Privacy Policy):** Explain the strictly-necessary `__Host-better-auth.session_token` / `__Host-better-auth.state` cookies and Cloudflare Turnstile. _(If you never add analytics/marketing cookies, no opt-in cookie banner is required; if you add analytics later, you must add a real consent banner.)_
 - [ ] **Event Rules / Terms of Participation (BG + EN):** Tracked in [issue #369](https://github.com/alekmiltenov/hacksofia/issues/369). The page `/rules` exists; put the approved text in `client/src/pages/legal/RulesBg.jsx` and `RulesEn.jsx`. Hackathon rules, code of conduct, eligibility, intellectual property (participants own their code), and photo/video media notice.
 - [ ] **Age & parental consent (minors):**
