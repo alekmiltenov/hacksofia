@@ -133,7 +133,7 @@
     "emailLabel": "Email address",
     "emailPlaceholder": "you@school.bg",
     "emailError": "Enter a valid email address.",
-    "sentCopy": "We sent a sign-in link to {{email}}. It works once, for 15 minutes. Open it to finish your profile and create or join a team.",
+    "sentCopy": "We sent a sign-in link to {{email}}. It works once and expires in 15 minutes. Open it to finish your profile and create or join a team.",
     "explore": "EXPLORE TEAMS →",
     "stageHandshake": "0x1F // HANDSHAKE",
     "stageVerify": "0x7A // VERIFYING PAYLOAD",
@@ -242,7 +242,7 @@
     "viewTeam": "View team {{name}}"
   },
   "avatar": {
-    "openSpot": "Open spot"
+    "openSpot": "Open seat"
   },
   "team": {
     "loading": "Loading team…",
@@ -359,7 +359,7 @@
       "track": "Track",
       "noTrack": "No track",
       "size": "Team size you want",
-      "sizeHint": "How many people, you included. If you don’t choose, the team has 5 places.",
+      "sizeHint": "How many people, you included. If you don’t choose, the team has 5 seats.",
       "noSize": "Not set",
       "save": "SAVE SETTINGS",
       "saved": "Team settings saved.",
@@ -525,7 +525,7 @@
     "profile": {
       "label": "Your profile",
       "publicTitle": "On your badge",
-      "publicNote": "Everyone can see these on your badge and your team’s page.",
+      "publicNote": "Everyone can see these on your badge, on your team’s page and, while you have no team, in the list of people looking for one.",
       "privateBadge": "PRIVATE",
       "privateTitle": "Just for the organizers",
       "privateNote": "Visible only to you and the organizers.",
@@ -554,7 +554,7 @@
       "allergiesConsentHint": "You can withdraw this at any time: empty the field and save your profile.",
       "terms": "I’m at least 14 years old. I accept the <rules>event rules</rules> and I’ve read the <privacy>privacy policy</privacy>.",
       "termsHint": "The links open in a new tab, so nothing you’ve typed is lost.",
-      "termsMissing": "You can tick this box once the rules have loaded. If it stays grey, press Save to load them again.",
+      "termsMissing": "You can tick this box once the rules have loaded. If it stays grey, fill in the rest and press SAVE PROFILE to load them again.",
       "termsAgreed": "You accepted the <rules>event rules</rules> and confirmed that you’ve read the <privacy>privacy policy</privacy> on {{date}}.",
       "required": "required",
       "lengthHint": "{{min}}–{{max}} characters",
@@ -922,7 +922,7 @@
         "discordUrl": "Must start with https://",
         "themeRevealed": "Everyone sees the theme once you save.",
         "banner": "Shown at the top of every page. With no text in either language there is no banner.",
-        "prizeEuros": "Digits only, like 2500. The site shows 1000 as “1000+”. Leave it empty to hide the prize.",
+        "prizeEuros": "Digits only, like 2500. The site shows 1000 as “€1,000+”. Leave it empty to hide the prize.",
         "leaderboardPublished": "Everyone sees the results once you save."
       },
       "clear": "CLEAR",
@@ -1045,13 +1045,13 @@
       "project": "Project",
       "projectFilled": "{{filled}}/{{total}} filled",
       "choicesFailed": "We couldn’t load the people, tracks and mentors",
-      "newLeaderHint": "Someone without a team. They become its first member.",
+      "newLeaderHint": "Someone without a team. They become the new team’s first member.",
       "choosePerson": "Choose a person",
       "leaderHint": "One of the members.",
       "noTrack": "No track",
       "noMentor": "No mentor",
       "noTargetSize": "Not set",
-      "mentorHint": "Hidden mentors too, each with its teams and its limit.",
+      "mentorHint": "Hidden mentors too, each with their teams and limit.",
       "mentorTeams": "{{used}}/{{max}} teams",
       "hidden": "hidden",
       "targetSize": "Target team size",
@@ -1153,17 +1153,17 @@
       "teamsPicked_other": "{{count}} teams have picked this mentor.",
       "teams": "Spots taken",
       "picked": "{{picked}} of {{max}}",
-      "tooFewSpots": "More teams have already picked this mentor than that, so the maximum can’t be this low. Keep it at least as high as the number of teams, or first move a team to another mentor."
+      "tooFewSpots": "More teams than that have already picked this mentor, so the maximum can’t be this low. Keep it at least as high as the number of teams, or first move a team to another mentor."
     },
     "judges": {
       "title": "Judges",
-      "description": "The jury. Without an English text, the English site shows the Bulgarian one.",
+      "description": "The judges. Without an English text, the English site shows the Bulgarian one.",
       "caption": "Judges",
       "add": "NEW JUDGE",
       "addTitle": "New judge",
       "editTitle": "Edit judge",
       "deleteTitle": "Delete this judge?",
-      "deleteText": "“{{name}}” disappears from the jury.",
+      "deleteText": "“{{name}}” disappears from the list of judges.",
       "empty": "No judges yet"
     },
     "sponsors": {
@@ -1242,8 +1242,8 @@
     "you": "YOU",
     "loading": "Loading people…",
     "loadFailed": "Couldn’t load the list of people.",
-    "emptyTitle": "Everyone has a team",
-    "emptyText": "Nobody is looking for a team right now.",
+    "emptyTitle": "Nobody is looking for a team",
+    "emptyText": "People without a team show up here once their profile is complete.",
     "noMatchesTitle": "No matches",
     "noMatchesText": "Try another name, school or skill."
   },
@@ -1289,7 +1289,7 @@
     "noJudges": "No judges announced yet.",
     "selectionOpen": "Mentor selection is open. Your team’s leader picks a mentor on the team page.",
     "selectionOpens": "Mentor selection opens on {{date}}. Then your team’s leader picks a mentor on the team page.",
-    "selectionUnannounced": "The date mentor selection opens hasn’t been announced yet.",
+    "selectionUnannounced": "We haven’t yet announced when mentor selection opens.",
     "freeSpots_one": "{{count}} FREE SPOT",
     "freeSpots_other": "{{count}} FREE SPOTS",
     "full": "FULL",

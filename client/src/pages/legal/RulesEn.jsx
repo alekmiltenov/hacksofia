@@ -4,7 +4,7 @@ import { EVENT } from '../../config.js';
 export default function RulesEn() {
   return (
     <p>
-      We’re still writing this text. Questions until it’s here: <a href={`mailto:${EVENT.contactEmail}`}>{EVENT.contactEmail}</a>.
+      We’re still writing this text. If you have questions before it’s ready, write to <a href={`mailto:${EVENT.contactEmail}`}>{EVENT.contactEmail}</a>.
     </p>
   );
 }
