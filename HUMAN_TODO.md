@@ -8,10 +8,10 @@ Everything below requires a human (accounts, legal/GDPR decisions, DNS, or pre-l
 
 Full step-by-step commands and env vars are in `README.md` (Deploy section) and [issue #104](https://github.com/alekmiltenov/hacksofia/issues/104#issuecomment-7673060389).
 
-- [ ] **Render (Frankfurt):** Create the managed PostgreSQL database (private / **not** publicly reachable) and the web service from `render.yaml`.
+- [ ] **Render (Frankfurt):** Create the managed PostgreSQL database (private / **not** publicly reachable: delete the `0.0.0.0/0` block in its **Info → Networking**) and the web service from `render.yaml`.
 - [ ] **Render daily backups:** Confirm automatic daily Postgres backups are enabled on the production database.
 - [ ] **Environment variables in Render:** Set `MASTER_ADMIN_EMAIL`, `BETTER_AUTH_SECRET` (random 32+ bytes), `BETTER_AUTH_URL`, `DATABASE_URL`, `RESEND_API_KEY`, `EMAIL_FROM`, `TURNSTILE_SECRET_KEY`, `VITE_TURNSTILE_SITE_KEY` (the Turnstile site key, read when the frontend is built), and (if using Google sign-in) `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
-- [ ] **GitHub token (before the submission deadline):** In Render, set `GITHUB_TOKEN` to a fine-grained GitHub token with **public repositories (read-only)** access and no other permissions, so the repo snapshot gets GitHub's higher rate limit. Never give it private-repo access: the snapshot SHA is shown publicly.
+- [ ] **GitHub token (before the submission deadline):** In Render, set `GITHUB_TOKEN` to a fine-grained GitHub token with **public repositories (read-only)** access, no other permissions and an expiry date after the event, so the repo snapshot gets GitHub's higher rate limit. Never give it private-repo access: the snapshot SHA is shown publicly.
 - [ ] **Cloudflare:** Point domain nameservers to Cloudflare, add the custom domain in Render, proxy the DNS record (orange cloud), and set SSL/TLS mode to **Full (strict)**. Never leave dangling DNS/CNAME records pointing to deleted services (prevents subdomain takeover).
 - [ ] **Cloudflare Turnstile:** Create separate Turnstile widgets/keys for staging and production (each restricted to its exact hostname — the backend verifies `hostname` on every sign-in).
 - [ ] **Cloudflare rate limiting rule:** In the domain's Cloudflare dashboard, go to **Security rules → Create rule → Rate limiting rules** and add one for paths that start with `/api/`: block an address for 10 seconds after 300 requests in 10 seconds. The free plan allows one rule, with only these two times, and it covers the whole domain, staging too. On event days everyone at the venue shares one address: open an IP-check page on the venue's Wi-Fi to find it, and add an [IP Access rule](https://developers.cloudflare.com/waf/tools/ip-access-rules/) with the action **Allow** for it. That address then skips Cloudflare's other rules too, so delete the rule after the event.
@@ -64,6 +64,7 @@ Because HackSofia is in Bulgaria (EU) and accepts high-school students (grades 8
 
 - [ ] **Proofread Bulgarian copy:** Read every string in `client/src/i18n/bg.json` on the site and fix anything that sounds unnatural.
 - [x] **Link-scanner protection ([issue #29](https://github.com/alekmiltenov/hacksofia/issues/29)):** Build the frontend sign-in confirmation page showing the target email (closes both school mail-scanner link pre-fetching and Login CSRF).
+- [ ] **A real iPhone:** Sign in and open every page on one. The site was only checked in Chrome on Windows.
 - [ ] **Accessibility:** Alt text on images/sponsor logos, readable color contrast, full keyboard navigation on forms and modals.
 - [ ] **No `dangerouslySetInnerHTML`, untrusted CDNs, or public source maps:** Render all user-entered text (bios, team names, project descriptions) as plain text in React, don't load third-party script CDNs (like `polyfill.io`), and keep `build.sourcemap: false` in production Vite builds.
 - [ ] **Image & sponsor rights:** Only use photos, illustrations, and sponsor logos you have permission/licenses to publish.
