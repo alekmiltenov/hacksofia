@@ -46,7 +46,6 @@
 
   /* Corners: square is the look. Round only for avatars and radio dots. */
   --radius-none: 0;
-  --radius-s: 3px;
   --radius-l: 14px; /* the hacker badge */
   --radius-round: 50%;
 

@@ -5,7 +5,7 @@
   aspect-ratio: 4 / 3;
   overflow: hidden;
   background: var(--black);
-  border: 3px solid var(--black);
+  border: var(--border-3) solid var(--black);
   box-shadow: 8px 8px 0 var(--black);
 }
 .where__map canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
