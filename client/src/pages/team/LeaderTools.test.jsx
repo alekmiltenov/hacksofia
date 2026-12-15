@@ -1,22 +1,27 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
-import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { getMe, getTracks } from '../../api/hackathonApi.js';
+import { useState } from 'react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { getEventSettings, getMe, getTeam, getTracks } from '../../api/hackathonApi.js';
 import { ApiError } from '../../api/client.js';
-import { handOver, removeMember, resetInviteLink, updateTeam } from '../../api/teamApi.js';
-import { SessionProvider } from '../../hooks/useSession.jsx';
+import { deleteTeam, handOver, listMentors, pickMentor, removeMember, resetInviteLink, updateTeam } from '../../api/teamApi.js';
+import { useApi } from '../../hooks/useApi.js';
+import { SessionProvider, useSession } from '../../hooks/useSession.jsx';
 import { errorMessage } from '../../i18n/format.js';
 import i18n from '../../i18n/i18n.js';
 import { ToastProvider } from '../../ui/Toast.jsx';
 import TeamTools from './TeamTools.jsx';
 
-vi.mock('../../api/hackathonApi.js', () => ({ getMe: vi.fn(), getTracks: vi.fn() }));
+vi.mock('../../api/hackathonApi.js', () => ({ getEventSettings: vi.fn(), getMe: vi.fn(), getTeam: vi.fn(), getTracks: vi.fn() }));
 vi.mock('../../api/teamApi.js', () => ({
+  deleteTeam: vi.fn(),
   handOver: vi.fn(),
   listInvitations: vi.fn().mockResolvedValue([]),
   listJoinRequests: vi.fn().mockResolvedValue([]),
+  listMentors: vi.fn(),
   listTeamlessPeople: vi.fn().mockResolvedValue([]),
+  pickMentor: vi.fn(),
   removeMember: vi.fn(),
   resetInviteLink: vi.fn(),
   updateTeam: vi.fn(),
@@ -34,47 +39,76 @@ const TEAM = {
   openRoles: [],
   size: 5,
   targetSize: null,
+  mentor: null,
 };
+const MENTOR = { id: 'm1', name: 'Vera', company: 'Acme', expertiseBg: 'Бекенд', expertiseEn: 'Backend', contact: null, freeSpots: 1 };
+const PAST = '2020-01-01T10:00:00Z';
 const signedIn = (userId, team = TEAM) => ({ user: { id: userId, name: 'X' }, team: { ...team, inviteToken: 'tok123' }, joinRequests: [], invitations: [] });
+const HANDED_OVER = { ...TEAM, members: [{ ...TEAM.members[0], isLeader: false }, { ...TEAM.members[1], isLeader: true }] };
 
-// Returns the page's onChange, which the tools call to load the team again
+// Like the team page: the tools' onChange loads the team again
+function Page() {
+  const [version, setVersion] = useState(0);
+  const { data: team } = useApi(() => getTeam('t1'), [version]);
+  return team && <TeamTools team={team} onChange={() => setVersion((v) => v + 1)} />;
+}
+
+function SessionTeam() {
+  const { team, isLoading } = useSession();
+  return !isLoading && <p>{`My team: ${team?.name ?? 'none'}`}</p>;
+}
+
 function renderTools(me, team = TEAM) {
-  const onChange = vi.fn();
   vi.mocked(getMe).mockResolvedValue(me);
+  vi.mocked(getTeam).mockResolvedValue(team);
   render(
     <SessionProvider>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={['/teams/t1']}>
         <ToastProvider>
-          <TeamTools team={team} onChange={onChange} />
+          <SessionTeam />
+          <main>
+            <Routes>
+              <Route path="/teams/t1" element={<Page />} />
+              <Route path="/teams" element={<h1>All teams</h1>} />
+            </Routes>
+          </main>
         </ToastProvider>
       </MemoryRouter>
     </SessionProvider>,
   );
-  return onChange;
 }
 
 const heading = (name) => screen.queryByRole('heading', { name });
 const confirm = (name) => within(screen.getByRole('alertdialog')).getByRole('button', { name });
+// Focus is on the part of the page that holds `element`, not lost to the body
+const expectFocusNear = (element) => expect(document.activeElement).toSatisfy((el) => el !== document.body && el.contains(element));
 
 beforeAll(() => i18n.changeLanguage('en'));
 
 beforeEach(() => {
   vi.mocked(getTracks).mockReset().mockResolvedValue([]);
-  for (const call of [handOver, removeMember, resetInviteLink]) vi.mocked(call).mockReset().mockResolvedValue(undefined);
+  vi.mocked(getTeam).mockReset();
+  vi.mocked(getEventSettings).mockReset().mockResolvedValue({ mentorSelectionOpensAt: PAST });
+  vi.mocked(listMentors).mockReset().mockResolvedValue([MENTOR]);
+  for (const call of [deleteTeam, handOver, pickMentor, removeMember, resetInviteLink]) vi.mocked(call).mockReset().mockResolvedValue(undefined);
   vi.mocked(updateTeam).mockReset().mockResolvedValue(TEAM);
 });
 
-it('hides the leader tools from members', async () => {
+afterEach(() => vi.useRealTimers());
+
+it('hides the leader tools from members, who only see who picks the mentor', async () => {
   renderTools(signedIn('member'));
   expect(await screen.findByRole('heading', { name: 'Project' })).toBeInTheDocument(); // the session has loaded
-  for (const name of ['Team settings', 'Members', 'Invite link']) expect(heading(name)).not.toBeInTheDocument();
-  expect(getTracks).not.toHaveBeenCalled();
+  for (const name of ['Team settings', 'Members', 'Invite link', 'Delete the team']) expect(heading(name)).not.toBeInTheDocument();
+  expect(screen.getByText(/Your leader picks one/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /^Pick / })).not.toBeInTheDocument();
+  expect(listMentors).not.toHaveBeenCalled();
 });
 
-it('gives the leader the settings, members and invite link tools', async () => {
+it('gives the leader the settings, members, invite link, mentor and delete tools', async () => {
   renderTools(signedIn('leader'));
   expect(await screen.findByRole('heading', { name: 'Team settings' })).toBeInTheDocument();
-  for (const name of ['Members', 'Invite link']) expect(heading(name)).toBeInTheDocument();
+  for (const name of ['Members', 'Invite link', 'Mentor', 'Delete the team']) expect(heading(name)).toBeInTheDocument();
   expect(screen.getByLabelText('Your team’s link')).toHaveValue(`${window.location.origin}/join/tok123`);
 });
 
@@ -112,11 +146,13 @@ it('clears the track and the size with null, and saves nothing when nothing chan
 it('reloads the team when a settings save is forbidden, so the leader tools can go away', async () => {
   const user = userEvent.setup();
   vi.mocked(updateTeam).mockRejectedValueOnce(new ApiError(403, 'forbidden', 'no'));
-  const onChange = renderTools(signedIn('leader'));
+  renderTools(signedIn('leader'));
   await user.type(await screen.findByLabelText('Team name'), 'X');
+  vi.mocked(getMe).mockResolvedValue(signedIn('leader', HANDED_OVER));
+  vi.mocked(getTeam).mockResolvedValue(HANDED_OVER);
   await user.click(screen.getByRole('button', { name: 'SAVE SETTINGS' }));
   expect(await screen.findByText('You don’t have permission to do this.')).toBeInTheDocument();
-  expect(onChange).toHaveBeenCalled();
+  await vi.waitFor(() => expect(heading('Team settings')).not.toBeInTheDocument());
 });
 
 it.each([
@@ -125,12 +161,12 @@ it.each([
 ])('keeps the page and the typed settings after %s', async (label, failure) => {
   const user = userEvent.setup();
   vi.mocked(updateTeam).mockRejectedValueOnce(failure);
-  const onChange = renderTools(signedIn('leader'));
+  renderTools(signedIn('leader'));
   const name = await screen.findByLabelText('Team name');
   await user.type(name, 'X');
   await user.click(screen.getByRole('button', { name: 'SAVE SETTINGS' }));
   expect(await screen.findByText(errorMessage(failure.code))).toBeInTheDocument();
-  expect(onChange).not.toHaveBeenCalled();
+  expect(getTeam).toHaveBeenCalledTimes(1); // the first load only
   expect(name).toHaveValue('RakiaX');
 });
 
@@ -168,14 +204,167 @@ it('resets the invite link after asking, and loads the new one', async () => {
   await vi.waitFor(() => expect(getMe).toHaveBeenCalledTimes(2));
 });
 
+it('keeps the mentors unpickable until selection opens', async () => {
+  vi.mocked(getEventSettings).mockResolvedValue({ mentorSelectionOpensAt: null });
+  renderTools(signedIn('leader'));
+  expect(await screen.findByText(/Mentor selection isn’t open yet\./)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Pick Vera as the mentor' })).toBeDisabled();
+});
+
+it('opens the picker by itself at the opening time, without loading again', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+  vi.mocked(getEventSettings).mockResolvedValue({ mentorSelectionOpensAt: new Date(Date.now() + 60_000).toISOString() });
+  renderTools(signedIn('leader'));
+  const pick = await screen.findByRole('button', { name: 'Pick Vera as the mentor' });
+  expect(pick).toBeDisabled();
+  expect(screen.getByText(/Mentor selection opens on/)).toBeInTheDocument();
+
+  await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1)); // the opening timer is set
+  act(() => vi.advanceTimersByTime(60_000));
+  expect(pick).toBeEnabled();
+  expect(screen.queryByText(/Mentor selection opens on/)).not.toBeInTheDocument();
+  expect(getEventSettings).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  ['mentor_selection_closed', 'Mentor selection isn’t open yet.'],
+  ['mentor_full', 'This mentor has no free spots.'],
+])('explains %s and keeps the pick busy until the mentors are loaded again', async (code, message) => {
+  const user = userEvent.setup();
+  let showMentors;
+  vi.mocked(pickMentor).mockRejectedValueOnce(new ApiError(409, code, code));
+  renderTools(signedIn('leader'));
+  await user.click(await screen.findByRole('button', { name: 'Pick Vera as the mentor' }));
+  vi.mocked(listMentors).mockReturnValueOnce(new Promise((resolve) => { showMentors = resolve; }));
+  await user.click(confirm('PICK'));
+  expect(pickMentor).toHaveBeenCalledWith('t1', 'm1');
+  expect(await screen.findByText(message)).toBeInTheDocument();
+  expect(confirm('PICK')).toHaveAttribute('aria-busy', 'true');
+  await user.click(confirm('PICK'));
+  expect(pickMentor).toHaveBeenCalledTimes(1);
+
+  await act(async () => showMentors([{ ...MENTOR, freeSpots: 0 }]));
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Pick Vera as the mentor' })).toBeDisabled();
+  expect(screen.getByText(/0 free spots/)).toBeInTheDocument();
+  expectFocusNear(screen.getByText(message)); // the opener is disabled now
+});
+
+it('shows the hidden mentor’s 404 and leaves focus with the result when the mentor leaves the list', async () => {
+  const user = userEvent.setup();
+  vi.mocked(pickMentor).mockRejectedValueOnce(new ApiError(404, 'not_found', 'gone'));
+  renderTools(signedIn('leader'));
+  await user.click(await screen.findByRole('button', { name: 'Pick Vera as the mentor' }));
+  vi.mocked(listMentors).mockResolvedValue([]);
+  await user.click(confirm('PICK'));
+  expect(await screen.findByText('No mentors yet.')).toBeInTheDocument();
+  const message = screen.getByText('We couldn’t find what you asked for.');
+  await vi.waitFor(() => expectFocusNear(message));
+});
+
+it.each([
+  ['a pick', undefined, 'Vera, Acme'],
+  ['mentor_already_chosen', new ApiError(409, 'mentor_already_chosen', 'chosen'), 'Ana, Beta'],
+])('shows the team’s mentor after %s, with focus on it', async (_, failure, shown) => {
+  const user = userEvent.setup();
+  if (failure) vi.mocked(pickMentor).mockRejectedValueOnce(failure);
+  renderTools(signedIn('leader'));
+  await user.click(await screen.findByRole('button', { name: 'Pick Vera as the mentor' }));
+  const mentor = failure ? { ...MENTOR, id: 'm2', name: 'Ana', company: 'Beta' } : MENTOR; // another member was first
+  vi.mocked(getMe).mockResolvedValue(signedIn('leader', { ...TEAM, mentor }));
+  await user.click(confirm('PICK'));
+
+  const line = await screen.findByText(shown);
+  expect(screen.getByText('Only an organizer can change the team’s mentor.')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /^Pick / })).not.toBeInTheDocument();
+  await vi.waitFor(() => expectFocusNear(line));
+});
+
+it('puts focus on the mentor after a pick, also when the team reloads before the mentor list', async () => {
+  const user = userEvent.setup();
+  renderTools(signedIn('leader'));
+  await user.click(await screen.findByRole('button', { name: 'Pick Vera as the mentor' }));
+  let showMentors;
+  vi.mocked(listMentors).mockReturnValueOnce(new Promise((resolve) => { showMentors = resolve; }));
+  vi.mocked(getMe).mockResolvedValue(signedIn('leader', { ...TEAM, mentor: MENTOR }));
+  vi.mocked(getTeam).mockResolvedValue({ ...TEAM, mentor: MENTOR });
+  await user.click(confirm('PICK'));
+
+  const line = await screen.findByText('Vera, Acme'); // the team has loaded again, the mentor list not yet
+  await act(async () => showMentors([{ ...MENTOR, freeSpots: 0 }]));
+  await vi.waitFor(() => expect(line.closest('.team-tools__stack')).toHaveFocus());
+});
+
+it('drops the picker after a 403 when the team was handed over meanwhile', async () => {
+  const user = userEvent.setup();
+  vi.mocked(pickMentor).mockRejectedValueOnce(new ApiError(403, 'forbidden', 'no'));
+  renderTools(signedIn('leader'));
+  await user.click(await screen.findByRole('button', { name: 'Pick Vera as the mentor' }));
+  vi.mocked(getMe).mockResolvedValue(signedIn('leader', HANDED_OVER));
+  vi.mocked(getTeam).mockResolvedValue(HANDED_OVER);
+  await user.click(confirm('PICK'));
+
+  expect(await screen.findByText(/Your leader picks one/)).toBeInTheDocument();
+  expect(screen.getByText('You don’t have permission to do this.')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /^Pick / })).not.toBeInTheDocument();
+});
+
+it.each(['leader', 'member'])('shows the chosen mentor to the %s, with no picker', async (userId) => {
+  const team = { ...TEAM, mentor: MENTOR };
+  renderTools(signedIn(userId, team), team);
+  expect(await screen.findByText('Vera, Acme')).toBeInTheDocument();
+  expect(screen.getByText('Only an organizer can change the team’s mentor.')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /^Pick / })).not.toBeInTheDocument();
+  expect(listMentors).not.toHaveBeenCalled();
+});
+
+it('deletes the team after asking, and drops it from the session even when the refresh fails', async () => {
+  const user = userEvent.setup();
+  renderTools(signedIn('leader'));
+  await user.click(await screen.findByRole('button', { name: 'DELETE TEAM' }));
+  vi.mocked(getMe).mockRejectedValue(new ApiError(500, 'internal_error', 'down'));
+  await user.click(confirm('DELETE'));
+
+  expect(deleteTeam).toHaveBeenCalledWith('t1');
+  expect(await screen.findByRole('heading', { name: 'All teams' })).toHaveFocus();
+  expect(screen.getByText('My team: none')).toBeInTheDocument();
+  await vi.waitFor(() => expect(getMe).toHaveBeenCalledTimes(2));
+  expect(screen.getByText('My team: none')).toBeInTheDocument();
+});
+
+it('keeps the delete dialog open while the request runs', async () => {
+  const user = userEvent.setup();
+  vi.mocked(deleteTeam).mockReturnValue(new Promise(() => {}));
+  renderTools(signedIn('leader'));
+  await user.click(await screen.findByRole('button', { name: 'DELETE TEAM' }));
+  await user.click(confirm('DELETE'));
+  await user.keyboard('{Escape}');
+  expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+});
+
+it('reloads the team after a refused deletion, and keeps the error in sight', async () => {
+  const user = userEvent.setup();
+  vi.mocked(deleteTeam).mockRejectedValueOnce(new ApiError(403, 'forbidden', 'no'));
+  renderTools(signedIn('leader'));
+  await user.click(await screen.findByRole('button', { name: 'DELETE TEAM' }));
+  vi.mocked(getMe).mockResolvedValue(signedIn('leader', HANDED_OVER));
+  vi.mocked(getTeam).mockResolvedValue(HANDED_OVER);
+  await user.click(confirm('DELETE'));
+
+  await vi.waitFor(() => expect(heading('Delete the team')).not.toBeInTheDocument());
+  for (const name of ['Team settings', 'Members', 'Invite link']) expect(heading(name)).not.toBeInTheDocument();
+  expect(screen.getByText('You don’t have permission to do this.')).toBeInTheDocument();
+  expect(screen.getByText('My team: Rakia')).toBeInTheDocument();
+});
+
 it('reloads the team when resetting the link is forbidden', async () => {
   const user = userEvent.setup();
   vi.mocked(resetInviteLink).mockRejectedValueOnce(new ApiError(403, 'forbidden', 'no'));
-  const onChange = renderTools(signedIn('leader'));
+  renderTools(signedIn('leader'));
   await user.click(await screen.findByRole('button', { name: 'RESET LINK' }));
   await user.click(confirm('RESET'));
   expect(await screen.findByText('You don’t have permission to do this.')).toBeInTheDocument();
-  expect(onChange).toHaveBeenCalled();
+  await vi.waitFor(() => expect(getTeam).toHaveBeenCalledTimes(2));
 });
 
 it('copies the invite link', async () => {

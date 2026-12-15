@@ -199,6 +199,26 @@ it('deletes a team after confirming', async () => {
   expect(deleteTeam).toHaveBeenCalledWith('solo');
 });
 
+it.each([
+  ['DELETE', 'alertdialog', 'DELETE', deleteTeam],
+  ['EDIT', 'dialog', 'SAVE', updateTeam],
+])('on %s of an already deleted team, reloads the lists under the table too', async (open, role, confirm, call) => {
+  vi.mocked(call).mockRejectedValue(conflict('not_found'));
+  const view = await renderPage();
+  vi.mocked(listTeams).mockResolvedValue(TEAMS.slice(0, 2));
+  vi.mocked(getIncompleteTeams).mockResolvedValue({ ...INCOMPLETE, teams: [] });
+
+  await view.click(within(rowOf('Solo')).getByRole('button', { name: open }));
+  const dialog = screen.getByRole(role);
+  if (call === updateTeam) await view.type(within(dialog).getByRole('textbox', { name: /Name/ }), 's');
+  await view.click(within(dialog).getByRole('button', { name: confirm }));
+
+  expect(await screen.findByText(/couldn’t find/)).toBeInTheDocument();
+  expect(screen.queryByRole(role)).not.toBeInTheDocument();
+  expect(await screen.findByText('No team has gaps')).toBeInTheDocument();
+  expect(screen.queryByRole('cell', { name: 'Solo' })).not.toBeInTheDocument();
+});
+
 it('moves someone into a team, asking first when that deletes their solo team', async () => {
   const view = await renderPage();
 

@@ -2,17 +2,19 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../../hooks/useSession.jsx';
 import Section from '../../ui/Section.jsx';
+import DeleteTeam from './DeleteTeam.jsx';
 import InviteLink from './InviteLink.jsx';
 import Invitations from './Invitations.jsx';
 import JoinRequests from './JoinRequests.jsx';
 import LeaveTeam from './LeaveTeam.jsx';
 import Members from './Members.jsx';
+import Mentor from './Mentor.jsx';
 import ProjectForm from './ProjectForm.jsx';
 import TeamSettings from './TeamSettings.jsx';
 import './TeamTools.css';
 
-// What a team's own people can do on its page (AGENTS.md §7): members edit the project and leave; the leader also
-// edits the team, manages members, answers join requests and invites people.
+// What a team's own people can do on its page (AGENTS.md §7, §8): members edit the project, see the mentor and leave;
+// the leader also edits the team, manages members, invites people, picks the mentor and can delete the team.
 // Hiding them is only for clarity: the backend checks every call.
 export default function TeamTools({ team, onChange }) {
   const { t } = useTranslation();
@@ -61,9 +63,18 @@ export default function TeamTools({ team, onChange }) {
           </Section>
         </>
       )}
+      <Section title={t('teamTools.mentor.title')} eyebrow={t('teamTools.mentor.eyebrow')}>
+        {/* The session's mentor: `reload` waits for the session, so the picker gives way as soon as a pick lands */}
+        <Mentor teamId={team.id} mentor={myTeam.mentor} isLeader={isLeader} onPicked={reload} />
+      </Section>
       <Section title={t('teamTools.leave.title')} eyebrow={t('teamTools.membersOnly')}>
         <LeaveTeam teamId={team.id} isLeader={isLeader} isAlone={team.members.length === 1} />
       </Section>
+      {isLeader && (
+        <Section title={t('teamTools.delete.title')} eyebrow={t('teamTools.leaderOnly')}>
+          <DeleteTeam team={team} onFailed={reload} />
+        </Section>
+      )}
     </div>
   );
 }

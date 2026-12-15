@@ -6,7 +6,7 @@ import Dialog from '../../ui/Dialog.jsx';
 import FormError from '../../ui/FormError.jsx';
 
 // Mounted fresh for every add or edit, so it starts from that item's values.
-export default function AdminFormDialog({ title, size, noValidate, initialValues, Fields, submit, errorText, onSaved, onClose }) {
+export default function AdminFormDialog({ title, size, noValidate, initialValues, Fields, submit, errorText, onSaved, onNotFound, onClose }) {
   const { t } = useTranslation();
   const formId = useId();
   const formRef = useRef(null);
@@ -30,6 +30,7 @@ export default function AdminFormDialog({ title, size, noValidate, initialValues
       await submit(values);
       onSaved();
     } catch (caught) {
+      if (caught.code === 'not_found') return onNotFound(caught);
       setError(caught);
       setIsSaving(false);
     }

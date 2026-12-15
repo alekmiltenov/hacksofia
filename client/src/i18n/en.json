@@ -201,6 +201,11 @@
     "track": "TRACK · {{name}}",
     "dismiss": "Dismiss"
   },
+  "leaveGuard": {
+    "title": "Leave without saving?",
+    "confirm": "LEAVE",
+    "cancel": "STAY"
+  },
   "notFound": {
     "message": "This page doesn’t exist."
   },
@@ -364,6 +369,31 @@
       "resetText": "The current link stops working at once, and you get a new one to share.",
       "resetConfirm": "RESET",
       "resetDone": "The invite link was reset."
+    },
+    "mentor": {
+      "title": "Mentor",
+      "eyebrow": "THE LEADER PICKS ONCE",
+      "fixed": "Only an organizer can change the team’s mentor.",
+      "leaderPicks": "No mentor yet. Your leader picks one once mentor selection opens.",
+      "opensOn": "Mentor selection opens on {{date}}.",
+      "notOpen": "Mentor selection isn’t open yet. The organizers will announce when it opens.",
+      "none": "No mentors yet.",
+      "spots_one": "{{count}} free spot",
+      "spots_other": "{{count}} free spots",
+      "pick": "PICK",
+      "pickFor": "Pick {{name}} as the mentor",
+      "picked": "{{name}} is your team’s mentor.",
+      "confirmTitle": "Pick {{name}}?",
+      "confirmText": "You can’t change the mentor afterwards: only an organizer can."
+    },
+    "delete": {
+      "title": "Delete the team",
+      "text": "Deletes the team and its project. Every member becomes teamless.",
+      "button": "DELETE TEAM",
+      "confirmTitle": "Delete {{name}}?",
+      "confirmText": "This can’t be undone. The project, join requests and invitations are deleted too, and every member becomes teamless.",
+      "confirm": "DELETE",
+      "done": "The team {{name}} was deleted."
     }
   },
   "themePicker": {
@@ -592,9 +622,6 @@
       "openTeam": "OPEN MY TEAM"
     },
     "leave": {
-      "title": "Leave without saving?",
-      "confirm": "LEAVE",
-      "cancel": "STAY",
       "avatar": "Your avatar has unsaved changes. The draft stays in this browser, but nobody sees it until you save it."
     }
   },
@@ -673,7 +700,7 @@
     },
     "log": {
       "title": "Log",
-      "description": "Every change made by organizers, newest first. Times are Sofia time.",
+      "description": "Every change made by organizers, and the automatic repo snapshots, newest first. Times are Sofia time.",
       "loadFailed": "We couldn’t load the log",
       "empty": "Nothing has been changed yet",
       "noMatches": "No entries match the filters",
@@ -688,6 +715,7 @@
       "allOfType": "{{type}} (all)",
       "by": "by {{name}}",
       "deletedAccount": "deleted account ({{id}})",
+      "automatic": "automatic",
       "erased": "erased with the account",
       "erasedNote": "Some values were erased when an account was deleted, so what changed in them can’t be shown.",
       "show": "SHOW CHANGES",
@@ -702,6 +730,7 @@
         "mentor": "Mentor",
         "result": "Result",
         "settings": "Settings",
+        "snapshot": "Snapshot",
         "sponsor": "Sponsor",
         "team": "Team",
         "track": "Track",
@@ -730,6 +759,9 @@
         "settings": {
           "update": "Settings changed"
         },
+        "snapshot": {
+          "run": "Repo snapshot taken"
+        },
         "sponsor": {
           "create": "Sponsor added",
           "update": "Sponsor edited",
@@ -751,6 +783,12 @@
           "update": "Account edited",
           "delete": "Account deleted"
         }
+      },
+      "reasons": {
+        "repo_not_found": "repository missing or private",
+        "no_commits": "no commit before the deadline",
+        "rate_limited": "GitHub request limit reached",
+        "github_error": "GitHub error"
       }
     },
     "admins": {
@@ -851,6 +889,7 @@
       "noBanner": "No banner",
       "save": "SAVE CHANGES",
       "saved": "Settings saved.",
+      "unsaved": "The settings have unsaved changes. If you leave now, they are lost.",
       "errorLine": "{{field}}: {{message}}",
       "invalidTime": "This isn’t a valid time in Sofia. One hour is skipped when the clocks go forward in spring.",
       "incompleteDate": "Fill in the whole date and time, or erase all of it.",

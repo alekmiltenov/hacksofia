@@ -7,6 +7,9 @@ const API_DATE = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/;
 // What the server puts in place of every value it erases when an account is deleted
 const DELETED = '[deleted]';
 
+/** A change the server made by itself (the timed repo snapshot), with no account behind it. */
+export const isAutomatic = ({ adminId }) => adminId === 'system';
+
 /** The before and after snapshots side by side. Nested objects (a team's project) become "project.title". */
 export function diffFields(before, after) {
   const from = flatten(before);
@@ -47,7 +50,8 @@ export function targetLabel({ targetType, targetId }, names) {
   // There is only one row of settings, so it needs no name
   if (targetType === 'settings') return type;
   const isGone = targetType === 'user' && !names.has(targetId);
-  const name = isGone ? i18n.t('admin.log.deletedAccount', { id: targetId }) : (names.get(targetId) ?? targetId);
+  // A snapshot run's id is the deadline it ran for, so it reads as a date
+  const name = isGone ? i18n.t('admin.log.deletedAccount', { id: targetId }) : formatValue(targetId, names);
   return `${type} · ${name}`;
 }
 
