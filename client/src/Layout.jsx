@@ -27,7 +27,7 @@ export default function Layout() {
 
 // New page → start at the top. Link to "/#register" → scroll to that section.
 function useScrollOnNavigate() {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, key } = useLocation();
   useEffect(() => {
     if (!hash) {
       window.scrollTo(0, 0);
@@ -53,5 +53,5 @@ function useScrollOnNavigate() {
       clearTimeout(timer);
       stop();
     };
-  }, [pathname, hash]);
+  }, [pathname, hash, hash && key]); // every click on a link to a section has a new key, so the second one scrolls again
 }
