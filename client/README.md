@@ -161,13 +161,7 @@ Shared by the content pages:
 
 ## Deploy
 
-`npm run build`, then serve `dist/` from any static host (nginx, Netlify, Vercel, S3, or your backend's static folder).
-
-The app uses real URLs (`/teams/rakia`), so the server must return `index.html` for unknown paths:
-- **nginx:** `try_files $uri /index.html;`
-- **Netlify:** already handled by `public/_redirects`. Fastest test link: drag `dist/` (or a zip of it) onto app.netlify.com/drop
-- **Vercel:** this works automatically for Vite apps
-- **Express:** `app.get('*', (req, res) => res.sendFile('dist/index.html'))`, placed after your API routes
+The Express server serves `dist/`; see the main [README](../README.md).
 
 ## Where things are
 
@@ -229,8 +223,7 @@ src/
   styles/global.css      ← colour/font tokens and shared layout helpers
   utils/theme.js         ← colour theme → CSS variables + hero colours
 scripts/make-dot-grid.py ← turns any photo into dotGrid.js
-public/                  ← static files served as-is: favicon.svg, favicon-32.png, apple-touch-icon.png,
-                           icon-512.png (S mark), sponsor logos in public/sponsors/
+public/                  ← static files served as-is: favicons, apple-touch-icon.png, email-logo.png (used by the emails)
 ```
 
 ## Common changes
@@ -241,7 +234,7 @@ public/                  ← static files served as-is: favicon.svg, favicon-32.
   (empty = hidden everywhere; fill it to bring back the form field, board column, card line and filters).
 - **Dates, prizes, contact email, venue:** edit `EVENT` in `src/config.js`.
 - **Event month:** `EVENT.calendar` (year + month 1–12) is the date shown on the site and the page the WHEN calendar flips to; the big year above it follows.
-- **Sponsors:** edit `HEADLINE_SPONSOR`, `SPONSORS` and `PARTNERS` in `config.js`. Put logo files in `public/sponsors/`.
+- **Sponsors:** edit `HEADLINE_SPONSOR`, `SPONSORS` and `PARTNERS` in `config.js`.
 - **Paysafe logo:** `src/assets/sponsors/paysafe.webp` (imported in `config.js`). To swap it, replace that file; `logoFills` says whether it fills the plate or sits on white.
 - **Logo:** the nav uses `lineSmall` (bigger dots, made for ~20 px), the hero title `stack`, the footer `line`; the favicon is the HS mark.
   The `<h1>` keeps the real name as hidden text for screen readers and search engines.
