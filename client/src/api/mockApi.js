@@ -514,30 +514,6 @@ export async function getPerson(personId) {
   return copy(person);
 }
 
-export async function registerTeam(body) {
-  await wait(400);
-  const slug = body.teamName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'team';
-  const teamId = `${slug}-${Date.now().toString(36)}`;
-  const captain = { id: `${teamId}-captain`, name: body.captainName, displayRole: 'Captain', handle: '', bio: 'Short bio.', skills: [], teamId };
-  const team = {
-    id: teamId,
-    name: body.teamName,
-    track: body.track,
-    pitch: 'Project description.',
-    stack: [],
-    members: [{ id: captain.id, name: captain.name, displayRole: captain.displayRole }],
-    openRoles: Array.from({ length: Math.max(0, body.teamSize - 1) }, () => 'Member'),
-  };
-  people.push(captain);
-  teams.push(team);
-  return { team: toResponse(team), captainId: captain.id };
-}
-
-export async function requestToJoin() {
-  await wait();
-  return { ok: true };
-}
-
 // An example team wants exactly its members plus its open roles. Its track (plain text) shows only once
 // config.js lists tracks.
 function toResponse(team) {

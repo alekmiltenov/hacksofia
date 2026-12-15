@@ -222,7 +222,8 @@
     "loadFailed": "Couldn’t load teams.",
     "empty": "No teams yet.",
     "noOpenSeats": "No team has open seats right now.",
-    "noneOnTrack": "No teams on this track yet."
+    "noneOnTrack": "No teams on this track yet.",
+    "create": "CREATE A TEAM +"
   },
   "teamCard": {
     "full": "FULL",
@@ -245,14 +246,21 @@
     "anyRole": "ANY ROLE",
     "stack": "STACK",
     "join": {
-      "idle": "REQUEST TO JOIN →",
-      "sending": "SENDING…",
-      "sent": "REQUEST SENT ✓",
-      "error": "TRY AGAIN"
+      "request": "REQUEST TO JOIN →",
+      "signIn": "SIGN IN TO JOIN →",
+      "pending": "REQUEST PENDING",
+      "pendingText": "The leader hasn’t answered your request yet.",
+      "cancel": "CANCEL REQUEST",
+      "completeProfile": "COMPLETE YOUR PROFILE →",
+      "pendingAs": "Request pending, {{role}}",
+      "myTeam": "OPEN MY TEAM →",
+      "allTeams": "ALL TEAMS →"
     },
     "joinAs": "Request to join as {{role}}",
     "spotWanted": "WANTED",
-    "spotSent": "SENT ✓"
+    "spotSent": "SENT ✓",
+    "notFound": "Team not found",
+    "notFoundText": "It may have been deleted. Find another team in the list."
   },
   "badge": {
     "loading": "Loading badge…",
@@ -621,6 +629,8 @@
       "handOverText": "You lead a team with other members. Make another member the leader on your team’s page, then delete your account.",
       "openTeam": "OPEN MY TEAM"
     },
+    "createTeam": "CREATE A TEAM",
+    "findTeam": "FIND A TEAM",
     "leave": {
       "avatar": "Your avatar has unsaved changes. The draft stays in this browser, but nobody sees it until you save it."
     }
@@ -1164,7 +1174,8 @@
     "too_long": "Too long.",
     "unknown_field": "This field isn’t accepted.",
     "invalid": "Not a valid value.",
-    "required": "Fill this in."
+    "required": "Fill this in.",
+    "account_changed": "You signed in or out in another tab, so nothing was sent. Check the account and try again."
   },
   "people": {
     "views": "Teams page views",
@@ -1183,6 +1194,37 @@
     "emptyText": "Nobody is looking for a team right now.",
     "noMatchesTitle": "No matches",
     "noMatchesText": "Try another name, school or skill."
+  },
+  "createTeam": {
+    "loading": "Loading…",
+    "eyebrow": "NEW TEAM",
+    "title": "CREATE A TEAM",
+    "description": "You become the team’s leader. Then invite people, or they find you on its page.",
+    "signIn": "SIGN IN TO CREATE A TEAM",
+    "incompleteTitle": "Your profile isn’t complete",
+    "completeProfile": "COMPLETE YOUR PROFILE →",
+    "openTeam": "OPEN {{name}} →",
+    "name": "Team name",
+    "nameHint": "{{min}} to {{max}} characters. It must differ from every other team’s name, ignoring capital letters.",
+    "submit": "CREATE THE TEAM"
+  },
+  "join": {
+    "eyebrow": "TEAM INVITATION",
+    "joining": "Adding you to the team…",
+    "signInTitle": "Sign in first",
+    "signInText": "You opened a team invite link. Sign in or sign up and we’ll bring you back here to join.",
+    "signIn": "SIGN IN",
+    "failedTitle": "Couldn’t join the team",
+    "deadLink": "This invite link doesn’t work. The leader may have made a new one: ask the team for the current link.",
+    "completeProfileText": "Then open the invite link again.",
+    "completeProfile": "COMPLETE YOUR PROFILE",
+    "myTeam": "OPEN MY TEAM",
+    "allTeams": "ALL TEAMS",
+    "retry": "TRY AGAIN",
+    "confirmTitle": "Join this team?",
+    "confirm": "JOIN THE TEAM",
+    "sessionFailedTitle": "Couldn’t check your account",
+    "confirmAs": "Join the team as {{email}}?"
   },
   "mentors": {
     "eyebrow": "MENTORS · JUDGES",

@@ -1,12 +1,10 @@
-// Converts backend JSON (shapes in server/API.md) into the shapes the UI uses, and form data into request bodies.
+// Converts backend JSON (shapes in server/API.md) into the shapes the UI uses.
 // The example data in mockApi.js still uses the prototype's names (pitch, displayRole, handle, teamId, track as text),
 // so each field falls back to those. No component reads backend JSON directly.
 
 import { EVENT } from '../config.js';
 import { formatDate, formatDateRange, localized } from '../i18n/format.js';
 import i18n from '../i18n/i18n.js';
-
-const pick = (obj, ...keys) => keys.map((k) => obj?.[k]).find((v) => v !== undefined && v !== null);
 
 // `name` may be empty, and `skills`, `role` and `grade` stay as the API sends them: components translate them when they
 // render, so they follow the language switch (personName and skillName in i18n/format.js).
@@ -75,25 +73,6 @@ export function toMe(raw) {
 export function toLeaderboard(raw) {
   const results = (raw.results ?? []).map(({ team, ...result }) => ({ ...result, teamName: team.name, projectTitle: team.projectTitle }));
   return { published: raw.published, results };
-}
-
-/** Registration form → POST /teams body */
-export function toRegistrationBody(form) {
-  return {
-    teamName: form.teamName,
-    captainName: form.captainName,
-    email: form.email,
-    teamSize: Number(form.teamSize),
-    ...(form.track ? { track: form.track } : {}), // only sent once tracks exist
-    lookingForMembers: Boolean(form.lookingForMembers),
-  };
-}
-
-/** POST /teams response → { team, captainId } */
-export function fromRegistrationResponse(raw) {
-  const team = toTeam(raw.team ?? raw);
-  const captainId = String(pick(raw, 'captainId', 'captain_id') ?? pick(raw.captain, 'id') ?? team.members[0]?.id ?? '');
-  return { team, captainId };
 }
 
 // Event dates are Sofia dates, wherever the visitor is.
