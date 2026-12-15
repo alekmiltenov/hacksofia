@@ -189,7 +189,7 @@ src/
     team/                ← the team tools under a team page, for its members (TeamTools.jsx shows them by role), and its public project and mentor
   components/            ← one component per file, CSS next to it
     Logo/                ← the Dissolve logo as inline SVG (takes the text colour)
-      Logo.jsx             <Logo variant="line" | "lineSmall" | "stack" | "mark" />
+      Logo.jsx             <Logo variant="line" | "lineSmall" | "stack" />
       logoData.js          letter outlines + dot masks (generated — don't hand-edit)
     EventInfo/           ← the top of the EVENT INFO band (FactsBand.jsx lays it out)
       WhenCalendar.jsx     tear-off calendar: Dec and Jan flip away to the event month (EVENT.calendar in config.js)
@@ -243,7 +243,7 @@ public/                  ← static files served as-is: favicon.svg, favicon-32.
 - **Event month:** `EVENT.calendar` (year + month 1–12) is the date shown on the site and the page the WHEN calendar flips to; the big year above it follows.
 - **Sponsors:** edit `HEADLINE_SPONSOR`, `SPONSORS` and `PARTNERS` in `config.js`. Put logo files in `public/sponsors/`.
 - **Paysafe logo:** `src/assets/sponsors/paysafe.webp` (imported in `config.js`). To swap it, replace that file; `logoFills` says whether it fills the plate or sits on white.
-- **Logo:** the nav uses `lineSmall` (bigger dots, made for ~20 px), the hero title `stack`, the footer `line`; the favicon is the HS `mark`.
+- **Logo:** the nav uses `lineSmall` (bigger dots, made for ~20 px), the hero title `stack`, the footer `line`; the favicon is the HS mark.
   The `<h1>` keeps the real name as hidden text for screen readers and search engines.
 - **Colours:** `THEMES` in `config.js`. Each is `solid`, `gradient` or `mono`, and the **first one is the default**.
   `mono` is black and white only: *White on black* keeps the dark page; *Black on white* turns the whole page light. Neither flashes the hero.
