@@ -117,6 +117,8 @@ export const PARTNERS = [
 //                    mix: 'pure'  = the whole page is one colour, the ink only draws text and lines
 //                         'mixed' = some sections swap to the ink colour (see .mix-alt in HomePage.jsx)
 export const THEMES = [
+  { name: 'Pure white', style: 'mono', mix: 'pure', colors: ['#0B0B0B'] },
+
   { name: 'Yellow', style: 'solid', colors: ['#F5C518'] },
   { name: 'Orange', style: 'solid', colors: ['#FF5A1F'] },
   { name: 'Mint', style: 'solid', colors: ['#3DF5B4'] },
@@ -136,7 +138,6 @@ export const THEMES = [
   { name: 'Heat', style: 'gradient', colors: ['#F5C518', '#FF5A1F', '#FF3B30'] },
 
   { name: 'Pure black', style: 'mono', mix: 'pure', colors: ['#F2F2F2'] },
-  { name: 'Pure white', style: 'mono', mix: 'pure', colors: ['#0B0B0B'] },
   { name: 'Black with white', style: 'mono', mix: 'mixed', colors: ['#F2F2F2'] },
   { name: 'White with black', style: 'mono', mix: 'mixed', colors: ['#0B0B0B'] },
 ];

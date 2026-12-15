@@ -3,7 +3,7 @@
 **All new text a visitor can see or hear goes through `t()`**, with a Bulgarian and an English string. That includes
 `aria-label`, `alt`, `title`, placeholders and error messages.
 
-The site starts in Bulgarian. The BG / EN switch in the header saves the choice in the browser.
+The site starts in English. The BG / EN switch in the header saves the choice in the browser.
 
 ## Add a string
 
