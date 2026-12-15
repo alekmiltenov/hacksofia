@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { EVENT } from '../config.js';
@@ -14,9 +13,9 @@ import { scrollBehavior } from '../utils/seeded.js';
 import LanguageSwitch from './LanguageSwitch.jsx';
 import Logo from './Logo/Logo.jsx';
 import PendingCount from './PendingCount.jsx';
+import { useCompactBar } from './useCompactBar.js';
+import { useSlidingIndicator } from './useSlidingIndicator.js';
 import './Nav.css';
-
-const PHONE_QUERY = '(max-width: 900px)'; // the phone layout in Nav.css
 
 export default function Nav() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -151,115 +150,6 @@ export default function Nav() {
       )}
     </header>
   );
-}
-
-/**
- * Positions for the nav's two blocks: the solid one under the active link and the dotted one under the hovered link.
- * The solid block moves its leading edge first and its trailing edge a beat later, so it stretches as it travels.
- */
-function useSlidingIndicator(pathname, count) {
-  const { i18n } = useTranslation(); // the labels change width with the language
-  const linksRef = useRef(null);
-  const last = useRef(null); // { left, right } of the active block
-  const [indicator, setIndicator] = useState({ opacity: 0 });
-  const [ghost, setGhost] = useState({ opacity: 0 });
-
-  const edges = (el) => {
-    const box = linksRef.current;
-    return { left: el.offsetLeft, right: box.clientWidth - el.offsetLeft - el.offsetWidth };
-  };
-
-  useLayoutEffect(() => {
-    const box = linksRef.current;
-    if (!box) return undefined;
-    const place = (animate) => {
-      // the most specific match wins (on your own team page both TEAMS and MY TEAM match)
-      const matches = [...box.querySelectorAll(':scope > a.nav__link.active')];
-      const active = matches.sort((a, b) => b.getAttribute('href').length - a.getAttribute('href').length)[0];
-      if (!active) {
-        setIndicator((s) => ({ ...s, opacity: 0 }));
-        last.current = null;
-        return;
-      }
-      const next = edges(active);
-      const prev = last.current;
-      const goingRight = prev && next.left > prev.left;
-      const fast = '0.26s';
-      const slow = '0.46s';
-      setIndicator({
-        '--l': `${next.left}px`,
-        '--r': `${next.right}px`,
-        opacity: 1,
-        '--t-left': !animate || !prev ? '0s' : goingRight ? slow : fast,
-        '--t-right': !animate || !prev ? '0s' : goingRight ? fast : slow,
-      });
-      last.current = next;
-    };
-    place(true);
-    // keep it lined up when the layout changes (fonts arriving, window resizing)
-    const ro = new ResizeObserver(() => place(false));
-    ro.observe(box);
-    let isDisposed = false; // the fonts can arrive after the nav is gone
-    document.fonts?.ready.then(() => !isDisposed && place(false));
-    return () => {
-      isDisposed = true;
-      ro.disconnect();
-    };
-  }, [pathname, count, i18n.language]);
-
-  const onHover = (e) => {
-    if (!linksRef.current) return;
-    const { left, right } = edges(e.currentTarget);
-    setGhost({ left: `${left}px`, right: `${right}px`, opacity: 0.5 }); // soft, so the label stays readable over it
-  };
-  const onLeave = () => setGhost((s) => ({ ...s, opacity: 0 }));
-
-  return { linksRef, indicator, ghost, onHover, onLeave };
-}
-
-/**
- * Whether the bar shows the menu button instead of the links: always on phones, where Nav.css hides the links, and
- * on wider screens when the links don't fit next to the logo and the account controls (#226).
- */
-function useCompactBar(linksRef, count) {
-  const { i18n } = useTranslation(); // the labels change width with the language
-  const menuButtonRef = useRef(null);
-  const [isCompact, setIsCompact] = useState(false);
-
-  useLayoutEffect(() => {
-    const box = linksRef.current;
-    if (!box) return undefined;
-    const measure = () => {
-      // While compact the links are invisible but still measurable, and the menu button takes its room from them
-      const menuButton = menuButtonRef.current;
-      const gap = parseFloat(getComputedStyle(box.parentElement).columnGap) || 0;
-      const menuRoom = menuButton.offsetWidth ? menuButton.offsetWidth + gap : 0;
-      setIsCompact(getComputedStyle(box).display === 'none' || box.scrollWidth > box.clientWidth + menuRoom);
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(box);
-    // the links themselves too: their text can grow while the bar keeps its width
-    box.querySelectorAll(':scope > a').forEach((link) => ro.observe(link));
-    // Crossing the phone width, the stylesheet at once hides the focused link, or the language switch and SIGN OUT
-    // of the bar or the menu, and the browser drops focus before React's next render (#269). So move focus off those
-    // buttons to the menu button now, as the bar can stay compact, and swap now so Nav can move it off a hidden link.
-    const phone = window.matchMedia?.(PHONE_QUERY);
-    const swapNow = () => {
-      if (document.activeElement.matches('.nav button')) menuButtonRef.current.focus();
-      flushSync(measure);
-    };
-    phone?.addEventListener('change', swapNow);
-    let isDisposed = false; // the fonts can arrive after the nav is gone
-    document.fonts?.ready.then(() => !isDisposed && measure());
-    return () => {
-      isDisposed = true;
-      ro.disconnect();
-      phone?.removeEventListener('change', swapNow);
-    };
-  }, [linksRef, count, i18n.language]);
-
-  return { menuButtonRef, isCompact };
 }
 
 /** Toggle `.nav--scrolled` directly on the header when scrollY leaves 0 so scrolling never re-renders React. */

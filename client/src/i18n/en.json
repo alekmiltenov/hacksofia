@@ -189,7 +189,6 @@
     "whereAnswer": "{{venue}}. {{dates}}."
   },
   "footer": {
-    "contactUnset": "CONTACT EMAIL",
     "photoCredit": "Hero photo: Deensel, CC BY 2.0, via Wikimedia Commons",
     "mapCredit": "Map: © OpenStreetMap contributors (ODbL), © OpenMapTiles via OpenFreeMap, Natural Earth"
   },

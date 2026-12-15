@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { app, createApp } from './app.js';
 
 describe('API middleware', () => {
@@ -202,6 +202,21 @@ describe('built frontend', () => {
     expect(policy).toContain(
       "frame-src 'self' https://challenges.cloudflare.com",
     );
+  });
+
+  it('sends X-Robots-Tag: noindex only when NOINDEX is set', async () => {
+    vi.stubEnv('NOINDEX', 'true');
+    const staging = createApp(dist);
+    vi.unstubAllEnvs();
+    const production = createApp(dist);
+
+    for (const path of ['/', '/api/health', '/api/unknown']) {
+      const stagingResponse = await request(staging).get(path);
+      const productionResponse = await request(production).get(path);
+
+      expect(stagingResponse.get('X-Robots-Tag')).toBe('noindex');
+      expect(productionResponse.get('X-Robots-Tag')).toBeUndefined();
+    }
   });
 
   it('starts without a built frontend and serves only the API', async () => {

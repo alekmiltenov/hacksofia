@@ -17,6 +17,8 @@ services:
           property: connectionString
       - key: NODE_ENV
         value: production
+      - key: NOINDEX
+        value: 'true'
       - key: TEST_DATABASE_URL
         sync: false
       - key: BETTER_AUTH_URL
