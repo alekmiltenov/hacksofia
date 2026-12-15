@@ -28,6 +28,16 @@ type AdminResponse = Response<unknown, { adminId: string }>;
 
 export const adminTeams = Router();
 
+// The public list leaves out a hidden mentor; admins see every team's mentor.
+adminTeams.get('/', requireNoBody, async (req, res) => {
+  emptyTeamInput.parse(req.query);
+  const teams = await db.team.findMany({
+    select: publicTeamSelect,
+    orderBy: { id: 'asc' },
+  });
+  return res.json({ teams: teams.map(serializePublicTeam) });
+});
+
 adminTeams.post('/', async (req, res: AdminResponse) => {
   emptyTeamInput.parse(req.params);
   emptyTeamInput.parse(req.query);
