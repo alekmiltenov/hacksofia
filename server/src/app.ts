@@ -33,8 +33,8 @@ export function createApp(clientDist: string) {
   }
 
   app.use(
-    // The built frontend's code and fonts are same-origin apart from Google Fonts
-    // (client/index.html) and Cloudflare Turnstile on sign-in (its script and iframe).
+    // The built frontend's code and fonts are same-origin apart from Cloudflare Turnstile
+    // on sign-in (its script and iframe).
     // Its map data is bundled, so it needs no tile server. Images may come from any
     // HTTPS host, because admins enter the URLs of mentor and judge photos and sponsor logos.
     // data: is for its own images (tinted favicon, CSS mask).
@@ -42,8 +42,8 @@ export function createApp(clientDist: string) {
       contentSecurityPolicy: {
         directives: {
           'img-src': ["'self'", 'data:', 'https:'],
-          'style-src': ["'self'", 'https://fonts.googleapis.com'],
-          'font-src': ["'self'", 'https://fonts.gstatic.com'],
+          'style-src': ["'self'"],
+          'font-src': ["'self'"],
           'script-src': ["'self'", 'https://challenges.cloudflare.com'],
           'frame-src': ["'self'", 'https://challenges.cloudflare.com'],
         },

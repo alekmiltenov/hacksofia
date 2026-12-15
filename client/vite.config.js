@@ -20,7 +20,8 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: singleFile ? [react(), viteSingleFile()] : [react()],
     define: { __HASH_ROUTER__: JSON.stringify(mode === 'single') },
-    build: singleFile ?? {},
+    // The Content-Security-Policy blocks data: fonts, so even the 1.6 KB font file stays a real file.
+    build: { ...singleFile, assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined) },
     server: env.API_PROXY_TARGET
       ? { proxy: { '/api': { target: env.API_PROXY_TARGET, changeOrigin: true } } }
       : {},
