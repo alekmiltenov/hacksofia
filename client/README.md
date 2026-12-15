@@ -85,6 +85,8 @@ Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `
   asked to sign in; `utils/afterSignIn.js` remembers the link, and the sign-in confirm page and the return from Google go
   back to it. There the page asks "Join the team as {email}?" and joins only on the button: the next person to sign in
   in that browser may be someone else. Back to an invite page that was already shown also asks instead of joining.
+- **Team tools:** `pages/team/TeamTools.jsx`, under a team page for its own people. Every tool sends its request through
+  `useTeamAction.js`, which checks the account first and, after an error, loads the team again.
 
 ## Admin area
 
