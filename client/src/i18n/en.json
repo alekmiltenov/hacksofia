@@ -30,8 +30,7 @@
     "themeUnset": "TO BE REVEALED",
     "openNow": "OPEN NOW",
     "openUntil": "OPEN UNTIL {{date}}",
-    "closed": "CLOSED",
-    "daysSoon": "{{month}}, exact days coming soon"
+    "closed": "CLOSED"
   },
   "hero": {
     "label": "{{name}}, {{hours}} hour hackathon in {{city}}",
@@ -91,9 +90,7 @@
       "alpha": "ALPHA",
       "beta": "BETA",
       "gamma": "GAMMA",
-      "partner": "PARTNER",
-      "gold": "GOLD",
-      "silver": "SILVER"
+      "partner": "PARTNER"
     }
   },
   "hall": {
@@ -111,7 +108,6 @@
     "full": "TEAM FULL",
     "hasSeats": "HAS OPEN SEATS",
     "freeTable": "FREE TABLE",
-    "demo": "DEMO DATA",
     "hiringLabel": "Teams hiring now",
     "hiring_one": "● HIRING NOW · {{count}} TEAM",
     "hiring_other": "● HIRING NOW · {{count}} TEAMS",
@@ -137,7 +133,6 @@
     "emailLabel": "Email address",
     "emailPlaceholder": "you@school.bg",
     "emailError": "Enter a valid email address.",
-    "previewCopy": "Preview only: this copy of the site has no backend, so no email was sent and nobody is signed in.",
     "sentCopy": "We sent a sign-in link to {{email}}. It works once, for 15 minutes. Open it to finish your profile and create or join a team.",
     "explore": "EXPLORE TEAMS →",
     "stageHandshake": "0x1F // HANDSHAKE",
@@ -160,7 +155,6 @@
     "retryIn_one": "Too many attempts. Try again in {{count}} minute.",
     "retryIn_other": "Too many attempts. Try again in {{count}} minutes.",
     "sentStamp": "● SIGN-IN LINK SENT",
-    "previewStamp": "● PREVIEW",
     "sentTitle": "CHECK YOUR INBOX.",
     "otherEmail": "USE ANOTHER EMAIL",
     "signedInStamp": "● SIGNED IN",
@@ -218,7 +212,6 @@
     "filter": "Filter teams",
     "all": "ALL",
     "wanted": "WANTED",
-    "exampleData": "Example data",
     "loading": "Loading teams…",
     "loadFailed": "Couldn’t load teams.",
     "empty": "No teams yet.",
@@ -1167,6 +1160,7 @@
     "mentor_already_chosen": "The team already has a mentor. Only an organizer can change it.",
     "mentor_full": "This mentor has no free spots.",
     "mentor_selection_closed": "Mentor selection isn’t open yet.",
+    "move_deletes_team": "Moving this person would delete their team. Confirm that first.",
     "profile_incomplete": "Complete your profile first.",
     "registration_closed": "Registration is closed.",
     "request_already_pending": "You already have a pending request to this team.",

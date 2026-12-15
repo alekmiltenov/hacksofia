@@ -1,37 +1,24 @@
 # HackSofia — website frontend
 
-React + Vite. It works with no backend at all (it uses built-in example data). When you point it at the backend in `../server`, it uses real data.
+React + Vite. Everything it shows comes from the backend in `../server`, so run both.
 
 ## Run it
 
-```bash
-npm install
-npm run dev        # http://localhost:5173, hot reload
-npm run build      # production files go to dist/
-npm run preview    # serve dist/ locally to check the build
-npm run build:single  # ONE self-contained dist-single/index.html with #/ links (for previews / hosts that can't do routing)
-```
+1. Start the backend from the repo root (see the root `README.md`): `docker compose up db`, `npm run db:migrate`, `npm run dev`. It listens on `PORT` from the root `.env` (3000 by default).
+2. In `client/`:
 
-Node 20+.
+   ```bash
+   npm install
+   npm run dev        # http://localhost:5173, hot reload
+   ```
 
-## Connect the backend
-
-Copy `.env.example` to `.env`:
-
-| `VITE_API_URL` | What happens |
-|----------------|--------------|
-| *(empty)*      | Example teams/people from `src/api/mockApi.js`. No backend needed. |
-| `/api`         | The real backend on the same domain (how it runs in production). |
-
-To run against the local backend:
-
-1. Start it from the repo root (see the root `README.md`): `docker compose up db`, `npm run db:migrate`, `npm run dev`. It listens on `PORT` from the root `.env` (3000 by default).
-2. In `client/.env` set `VITE_API_URL=/api` and `API_PROXY_TARGET=http://localhost:3000`. `npm run dev` then forwards `/api/*` to the backend, so the browser sees one origin and the session cookie just works.
+   It forwards `/api/*` to `http://localhost:3000`, so the browser sees one origin and the session cookie just works. For another
+   port, copy `.env.example` to `.env` and set `API_PROXY_TARGET`.
 3. To sign in, set `BETTER_AUTH_URL` in the root `.env` to this dev server's address (`http://localhost:5173`). The backend only accepts
    writes from that origin, and its sign-in emails link there. In development they are printed in the server's output, not sent.
    The bot check uses Cloudflare's always-pass test keys (`VITE_TURNSTILE_SITE_KEY` in `.env.example`).
 
-`VITE_API_URL` is baked in at build time, so run `npm run build` again after you change it.
+`npm test` runs the tests. `npm run build` puts the production files in `dist/`, which the backend serves; `npm run preview` serves them without it, forwarding `/api` as above.
 
 ## The API
 
@@ -40,7 +27,6 @@ Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `
 
 - `src/api/hackathonApi.js` holds the calls and their paths.
 - `src/api/adapters.js` is the only place that reads backend JSON: it turns teams and public profiles into the shapes the components use (the project title becomes the team's pitch, the leader is flagged and listed first). No component reads backend JSON directly.
-- `src/api/mockApi.js` still uses the prototype's field names; the adapters accept those too.
 
 ## Sign-in and the session
 
@@ -60,7 +46,7 @@ Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `
   signs out on the server and refreshes. A button that acts for the signed-in person first awaits
   `checkSignedInAs(user.id)`: another tab may have switched accounts, and then it throws `account_changed` instead.
   When `error` is set and `user` is `null`, the session couldn't be read: show `components/SessionLoadError.jsx` instead
-  of asking to sign in. Without a backend nobody is ever signed in.
+  of asking to sign in.
 - **After sign-in** people with an incomplete profile go to `/account` (`pages/AccountPage.jsx`), which says why: no team
   until the profile is complete. Its parts (`pages/account/`) are tabs on wider screens and stacked on phones: the
   profile form (rules in `profile.js`, matching `server/src/schemas/profile.ts`), the avatar editor, the inbox (pending
@@ -110,7 +96,7 @@ itself; the screens only follow it.
   page's state: private details are never written to `localStorage` or anywhere else in the browser.
 - **Teams:** `AdminTeamsPage.jsx`, an `AdminResource` (form rules in `teamForm.js`, fields in `TeamFields.jsx`) plus the
   members dialog (`TeamMembersDialog.jsx`) and the matching view (`TeamMatching.jsx`). Member changes happen outside
-  AdminResource's dialogs, so the page passes it a new `load` after each one to reload the table. A `not_found` there
+  AdminResource's dialogs, so the page starts one new set of requests after each one: its `load` returns the teams from it, and the dialog and the matching view read the same answer. Adding someone who is alone in their team asks first (`MoveDeletesTeamDialog.jsx`) when the server answers `move_deletes_team`, never from a list. A `not_found` there
   (another admin deleted the team or the person) reloads too, and closes the members dialog when its team is gone. The
   Admins page reloads the same way when an account it grants or revokes was deleted.
 - **Results:** `AdminResultsPage.jsx`, the leaderboard's entries, with publish and unpublish under them
@@ -159,19 +145,13 @@ Shared by the content pages:
 
 ## Deploy
 
-`npm run build`, then serve `dist/` from any static host (nginx, Netlify, Vercel, S3, or your backend's static folder).
-
-The app uses real URLs (`/teams/rakia`), so the server must return `index.html` for unknown paths:
-- **nginx:** `try_files $uri /index.html;`
-- **Netlify:** already handled by `public/_redirects`. Fastest test link: drag `dist/` (or a zip of it) onto app.netlify.com/drop
-- **Vercel:** this works automatically for Vite apps
-- **Express:** `app.get('*', (req, res) => res.sendFile('dist/index.html'))`, placed after your API routes
+The Express server serves the built site and the API from the same domain (see the root `README.md`).
 
 ## Where things are
 
 ```
 src/
-  config.js              ← dates, venue, tracks, sponsors, colours, and what the facts, steps, FAQ and ticker show
+  config.js              ← event length, team size, contact email, the map's venue, colours, and what the facts, steps, FAQ and ticker show
   i18n/                  ← the site's text in Bulgarian and English (see i18n/README.md)
   main.jsx               ← routes
   Layout.jsx             ← banner + nav + footer + colour picker around every page
@@ -181,7 +161,6 @@ src/
     adminApi.js          ← the admin area's calls
     teamApi.js           ← the team tools' calls (project, leave, join requests, invitations)
     adapters.js          ← backend JSON ⇄ UI shapes
-    mockApi.js           ← example data used when VITE_API_URL is empty
   pages/                 ← HomePage, TeamsPage, TeamPage, CreateTeamPage, JoinPage, MentorsPage, BadgePage, LeaderboardPage, SignInConfirmPage, AccountPage, NotFoundPage
     admin/               ← the admin area (see "Admin area" above)
     team/                ← the team tools under a team page, for its members (TeamTools.jsx shows them by role), and its public project and mentor
@@ -190,7 +169,7 @@ src/
       Logo.jsx             <Logo variant="line" | "lineSmall" | "stack" | "mark" />
       logoData.js          letter outlines + dot masks (generated — don't hand-edit)
     EventInfo/           ← the top of the EVENT INFO band (FactsBand.jsx lays it out)
-      WhenCalendar.jsx     tear-off calendar: Dec and Jan flip away to the event month (EVENT.calendar in config.js)
+      WhenCalendar.jsx     tear-off calendar: the six months before flip away to the event month (the start date in the admin settings)
       WhereMap.jsx         Earth → Bulgaria → Sofia → Capital Fort zoom with pins, ends on a dot drawing of the Capital Fort tower
                            (Canvas2D + d3-geo; loops while on screen: zooms in, rests on the photo, zooms back out; follows the theme)
       whereFrame.js        draws one frame: map buffer, zoom blur, pins, venue photo
@@ -228,19 +207,14 @@ src/
   utils/theme.js         ← colour theme → CSS variables + hero colours
 scripts/make-dot-grid.py ← turns any photo into dotGrid.js
 public/                  ← static files served as-is: favicon.svg, favicon-32.png, apple-touch-icon.png,
-                           icon-512.png (S mark), sponsor logos in public/sponsors/
+                           icon-512.png (S mark)
 ```
 
 ## Common changes
 
-- **Event facts with a backend:** dates, registration deadline, venue, Discord link, banner, theme, prize, tracks and sponsors come from the admin API (`server/API.md`), loaded once by `src/hooks/useEventContent.jsx`; `config.js` is then only the example data, and anything unset shows a placeholder. The drawn map still reads `config.js`.
-- **Text:** every word on the site is in `src/i18n/bg.json` and `en.json`. Example data in `config.js` that differs by language has a `Bg` and an `En` field.
-- **Theme and tracks:** `EVENT.themeBg` / `EVENT.themeEn` (empty shows as "THEME · TO BE REVEALED" in the facts and the strip) and `EVENT.tracks`
-  (empty = hidden everywhere; fill it to bring back the form field, board column, card line and filters).
-- **Dates, contact email, venue:** edit `EVENT` in `src/config.js`.
-- **Event month:** `EVENT.calendar` (year + month 1–12) is the date shown on the site and the page the WHEN calendar flips to; the big year above it follows.
-- **Sponsors:** edit `HEADLINE_SPONSOR`, `SPONSORS` and `PARTNERS` in `config.js`. Put logo files in `public/sponsors/`.
-- **Paysafe logo:** `src/assets/sponsors/paysafe.webp` (imported in `config.js`). To swap it, replace that file; `logoFills` says whether it fills the plate or sits on white.
+- **Event facts:** dates, registration deadline, venue, Discord link, banner, theme, prize, tracks and sponsors come from the admin API (`server/API.md`), loaded once by `src/hooks/useEventContent.jsx`. Anything unset shows a placeholder. The drawn map still reads `config.js`.
+- **Text:** every word on the site is in `src/i18n/bg.json` and `en.json`.
+- **Event length, team size, contact email, the map's venue:** edit `EVENT` in `src/config.js`.
 - **Logo:** the nav uses `lineSmall` (bigger dots, made for ~20 px), the hero title `stack`, the footer `line`; the favicon is the HS `mark`.
   The `<h1>` keeps the real name as hidden text for screen readers and search engines.
 - **Colours:** `THEMES` in `config.js`. Each is `solid`, `gradient` or `mono`, and the **first one is the default**.
@@ -257,10 +231,7 @@ public/                  ← static files served as-is: favicon.svg, favicon-32.
   python3 scripts/make-dot-grid.py photo.jpg --crop 0 120 1600 760   # optional crop: left top right bottom
   ```
   This rewrites `src/components/HalftoneHero/dotGrid.js`. Use `--white 0.62` to control how much of the sky becomes empty.
-  For another edition's picture, keep the current one and write a new file: `--out dotGrid.nevsky.js --focus 830`
-  (`--focus` is the x, 0–1200, kept in view on phones). Then use it with `<HalftoneHero grid={NEVSKY} />`.
-  Ready-made options: `dotGrid.nevsky.js` (Alexander Nevsky), `dotGrid.sofia.js` (Sveta Sofia statue) and `dotGrid.kopitoto.js` (Kopitoto TV tower on Vitosha).
-- **Compare banner pictures:** open `/banners.html` while `npm run dev` runs, or `npm run build:banners` for a single file.
+  `--focus 830` sets the x (0–1200) kept in view on phones.
 - **New page:**
   1. Create `src/pages/MyPage.jsx`.
   2. Add `<Route path="my-page" element={<MyPage />} />` in `src/main.jsx`.
