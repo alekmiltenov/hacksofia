@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { getGoogleSignInUrl, requestSignInLink } from '../api/hackathonApi.js';
 import { useEventContent } from '../hooks/useEventContent.jsx';
 import { useSession } from '../hooks/useSession.jsx';
@@ -153,6 +154,10 @@ export default function RegisterTicket() {
               {error && <Alert tone="error">{signInErrorText(error, t)}</Alert>}
 
               <ExecuteRail armed={isArmed} booting={isSending} onSlideComplete={() => submit(null)} />
+              {/* In a new tab, so the typed email stays */}
+              <p className="manifesto__legal font-mono">
+                <Link to="/privacy" target="_blank">{t('legal.privacyTitle')}</Link> · <Link to="/rules" target="_blank">{t('legal.rulesTitle')}</Link>
+              </p>
             </form>
           )}
         </Card>

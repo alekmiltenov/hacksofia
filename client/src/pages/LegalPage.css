@@ -1,0 +1,19 @@
+.legal-text { max-width: 60ch; font-size: var(--type-body); line-height: var(--leading-body); color: var(--text-2); overflow-wrap: anywhere; }
+.legal-text > :first-child { margin-top: 0; }
+.legal-text h2 { margin: var(--space-6) 0 var(--space-3); font-size: var(--type-display-m); line-height: var(--leading-tight); color: var(--white); }
+.legal-text h3 { margin: var(--space-5) 0 var(--space-2); font-size: var(--type-body-l); line-height: var(--leading-tight); color: var(--white); }
+.legal-text p { margin: 0 0 var(--space-3); }
+.legal-text :is(ul, ol) { margin: 0 0 var(--space-3); padding-left: var(--space-5); }
+.legal-text li > :is(ul, ol) { margin: var(--space-1) 0 0; }
+.legal-text li + li { margin-top: var(--space-1); }
+.legal-text a { color: var(--accent-readable); text-underline-offset: 3px; }
+
+/* A table that is still too wide scrolls inside its own box; words in it stay whole */
+.legal-text table { display: block; overflow-x: auto; margin: 0 0 var(--space-4); border-collapse: collapse; font-size: var(--type-body-s); line-height: 1.45; }
+.legal-text th { padding: 10px 12px; border-bottom: var(--border-2) solid var(--white); font-family: var(--font-mono); font-size: var(--type-label-s); letter-spacing: var(--tracking-label); text-align: left; text-transform: uppercase; vertical-align: bottom; color: var(--text-3); }
+.legal-text th, .legal-text td { overflow-wrap: break-word; }
+.legal-text td { padding: 12px; border-bottom: var(--border-1) solid var(--line-1); vertical-align: top; }
+
+@media (max-width: 640px) {
+  .legal-text th, .legal-text td { padding-inline: 8px; }
+}
