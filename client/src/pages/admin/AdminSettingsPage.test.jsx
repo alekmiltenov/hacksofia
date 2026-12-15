@@ -130,7 +130,7 @@ it('lets the server refuse a prize that is not a whole number instead of clearin
   await user.click(saveButton());
 
   expect(updateAdminSettings).toHaveBeenCalledExactlyOnceWith({ prizeEuros: '10.5' });
-  expect(await screen.findByRole('link', { name: 'Prize in euros: Not a valid value.' })).toBeInTheDocument();
+  expect(await screen.findByRole('link', { name: 'Prize in euros: This isn’t filled in correctly. Check it.' })).toBeInTheDocument();
 });
 
 it('has nothing to save once an edit is undone or is only spaces', async () => {
