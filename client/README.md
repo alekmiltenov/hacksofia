@@ -231,7 +231,7 @@ public/                  ← static files served as-is: favicon.svg, favicon-32.
 - **Paysafe logo:** `src/assets/sponsors/paysafe.webp` (imported in `config.js`). To swap it, replace that file; `logoFills` says whether it fills the plate or sits on white.
 - **Logo:** the nav uses `lineSmall` (bigger dots, made for ~20 px), the hero title `stack`, the footer `line`; the favicon is the HS `mark`.
   The `<h1>` keeps the real name as hidden text for screen readers and search engines.
-- **Colours:** `THEMES` in `config.js`. Each is `solid`, `gradient` or `mono` (the code still supports `duo` and `animated: true` if you ever add them back), and the **first one is the default**.
+- **Colours:** `THEMES` in `config.js`. Each is `solid`, `gradient` or `mono` and the **first one is the default**.
   `mono` is black and white only: *White on black* keeps the dark page; *Black on white* turns the whole page light. Neither flashes the hero.
   Light mode works by swapping `--black` and `--white`; every grey (`--text-2`, `--line-1`, `--surface`, …) is mixed from those two in `styles/global.css`,
   so new styles should use those variables instead of fixed hex greys. Parts that must stay dark in every theme (like the sign-up sheet) get the `always-dark` class.

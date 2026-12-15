@@ -1,4 +1,4 @@
-.facts { position: relative; padding-block: clamp(44px, 6vw, 72px); background: var(--accent-fill-2); background-size: var(--accent-size); animation: var(--accent-anim); color: var(--black); }
+.facts { position: relative; padding-block: clamp(44px, 6vw, 72px); background: var(--accent-fill-2); color: var(--black); }
 
 /* halftone fade along the bottom edge */
 .facts::after {

@@ -5,12 +5,11 @@ export const VERTEX_SHADER = `
 attribute vec2 aPos; attribute float aValue; attribute float aRow; attribute float aFade;
 uniform vec2 uSize; uniform float uScale; uniform vec2 uOffset; uniform float uTime; uniform float uMotion;
 uniform vec3 uPointer; uniform float uGlitch; uniform float uSeed; uniform float uDpr; uniform float uMaxR;
-uniform vec3 uInkA; uniform vec3 uInkB; uniform vec3 uInkC; uniform float uInkStops; uniform float uFlow;
+uniform vec3 uInkA; uniform vec3 uInkB; uniform vec3 uInkC; uniform float uInkStops;
 varying float vRadius; varying float vSize; varying vec3 vColor;
 
 // Dot colour at position t (0 = left edge, 1 = right edge) through 1–3 colour stops.
 vec3 ink(float t) {
-  if (uFlow >= 0.0) t = t / 3.0 + uFlow * 2.0 / 3.0; // same window as the CSS background-size: 300%
   if (uInkStops < 1.5) return uInkA;
   if (uInkStops < 2.5) return mix(uInkA, uInkB, t);
   return t < 0.5 ? mix(uInkA, uInkB, t * 2.0) : mix(uInkB, uInkC, t * 2.0 - 1.0);

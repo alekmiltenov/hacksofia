@@ -86,7 +86,7 @@
 .lineup__placard small { font-size: min(10px, 13cqi); letter-spacing: 0.1em; }
 .lineup__placard b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: min(16px, 14cqi); text-transform: uppercase; }
 .lineup__placard > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: min(10px, 12cqi); letter-spacing: 0.06em; text-transform: uppercase; }
-.lineup__spot--leader .lineup__placard { background: var(--accent-fill); background-size: var(--accent-size); animation: var(--accent-anim); }
+.lineup__spot--leader .lineup__placard { background: var(--accent-fill); }
 .lineup__spot--open .lineup__placard { background: var(--black); color: var(--accent); outline: 2px dashed var(--accent); outline-offset: -2px; }
 
 .lineup__link:hover .lineup__figure,

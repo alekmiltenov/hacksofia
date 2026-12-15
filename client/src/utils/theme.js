@@ -1,12 +1,10 @@
 // Turns a colour theme (see THEMES in config.js) into what the page needs:
 // CSS variables for the stylesheets, and colours for the hero banner.
 //
-// theme = { name, style: 'solid' | 'duo' | 'gradient' | 'mono', colors: ['#rrggbb', ...], animated?: boolean, mix? }
+// theme = { name, style: 'solid' | 'gradient' | 'mono', colors: ['#rrggbb', ...], mix? }
 // 'mono' = black and white only: colors[0] is the ink. Light ink → white on black; dark ink → the whole page
 // turns black on white. The hero keeps one look (no flash). mix ('pure' | 'mixed') says where page and ink
 // swap: see the [data-mix] rules in global.css.
-
-import { GRADIENT_FLOW_SECONDS } from '../config.js';
 
 export const BLACK = '#0B0B0B';
 export const WHITE = '#F2F2F2';
@@ -20,7 +18,6 @@ function luminance(hex) {
   const n = parseInt(hex.slice(1), 16);
   return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
 }
-export const isAnimated = (theme) => isGradient(theme) && Boolean(theme.animated);
 
 /** CSS gradient through all theme colours. */
 export const gradientCss = (colors, angle = GRADIENT_ANGLE) => `linear-gradient(${angle}, ${colors.join(', ')})`;
@@ -28,11 +25,9 @@ export const gradientCss = (colors, angle = GRADIENT_ANGLE) => `linear-gradient(
 /**
  * CSS variables used across the stylesheets:
  *   --accent          main colour (text, borders, small details: always a solid colour)
- *   --accent-2        second colour (shadows; the second colour of a duo, the last colour of a gradient)
+ *   --accent-2        second colour (shadows; the last colour of a gradient)
  *   --accent-fill     background for big accent areas (solid colour or gradient)
  *   --accent-fill-2   background for secondary accent areas (facts band, ticket stub)
- *   --accent-size     background-size for the fills (bigger when animated, so there is room to flow)
- *   --accent-anim     animation for the fills, or none
  *   --accent-on-dark  the accent inside parts that stay dark (white when the accent is black)
  *   --black, --white  page background and text (swapped for the black-on-white theme; greys are mixed from these)
  *   --page, --ink     the page and text colours again, for places that swap --black and --white (mono themes)
@@ -41,7 +36,6 @@ export function themeCssVars(theme) {
   const [main] = theme.colors;
   const last = theme.colors.at(-1);
   const gradient = isGradient(theme);
-  const animated = isAnimated(theme);
   const light = isLightPage(theme);
   return {
     '--black': light ? WHITE : BLACK,
@@ -54,9 +48,7 @@ export function themeCssVars(theme) {
     '--accent-fill-on-dark': light ? WHITE : gradient ? gradientCss(theme.colors) : main,
     '--accent-2': theme.style === 'solid' ? main : last,
     '--accent-fill': gradient ? gradientCss(theme.colors) : main,
-    '--accent-fill-2': gradient ? gradientCss([...theme.colors].reverse()) : theme.style === 'duo' ? last : main,
-    '--accent-size': animated ? '300% 300%' : '100% 100%',
-    '--accent-anim': animated ? `accent-flow ${GRADIENT_FLOW_SECONDS}s ease-in-out infinite alternate` : 'none',
+    '--accent-fill-2': gradient ? gradientCss([...theme.colors].reverse()) : main,
   };
 }
 
@@ -81,19 +73,16 @@ export function heroColours(theme, inverted) {
   if (!inverted) {
     return { background: 'var(--accent-fill)', paper: main, text: BLACK, outline: isGradient(theme) ? 'transparent' : main, dots: [BLACK] };
   }
-  const dots = isGradient(theme) ? theme.colors : [theme.style === 'duo' ? theme.colors.at(-1) : main];
+  const dots = isGradient(theme) ? theme.colors : [main];
   return { background: BLACK, paper: BLACK, text: dots[0], outline: BLACK, dots };
 }
-
-/** Animated gradients flow back and forth: 0 → 1 → 0 over two GRADIENT_FLOW_SECONDS, eased like CSS ease-in-out. */
-export const flowPhase = (seconds) => 0.5 - 0.5 * Math.cos((Math.PI * seconds) / GRADIENT_FLOW_SECONDS);
 
 /** True for a theme object we can safely use (e.g. one read back from localStorage). */
 export function isValidTheme(theme) {
   return Boolean(
     theme &&
       typeof theme.name === 'string' &&
-      ['solid', 'duo', 'gradient', 'mono'].includes(theme.style) &&
+      ['solid', 'gradient', 'mono'].includes(theme.style) &&
       (theme.style !== 'mono' || ['pure', 'mixed'].includes(theme.mix)) &&
       Array.isArray(theme.colors) &&
       theme.colors.length >= 1 &&
@@ -105,9 +94,8 @@ export function isValidTheme(theme) {
 
 /** The line to paste into THEMES in config.js to make this theme the default. */
 export function themeConfigLine(theme) {
-  const animated = isAnimated(theme) ? ', animated: true' : '';
   const mix = isMono(theme) ? `, mix: '${theme.mix}'` : '';
   const banner = theme.banner ? `, banner: '${theme.banner.toUpperCase()}'` : '';
   const colors = theme.colors.map((c) => `'${c.toUpperCase()}'`).join(', ');
-  return `{ name: '${theme.name}', style: '${theme.style}'${animated}${mix}, colors: [${colors}]${banner} },`;
+  return `{ name: '${theme.name}', style: '${theme.style}'${mix}, colors: [${colors}]${banner} },`;
 }

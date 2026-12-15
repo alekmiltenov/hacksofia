@@ -15,7 +15,7 @@
   font-size: 20px;
   color: var(--white);
 }
-.how__step--now .how__num { border: 0; background: var(--accent-fill); background-size: var(--accent-size); animation: var(--accent-anim); color: var(--black); }
+.how__step--now .how__num { border: 0; background: var(--accent-fill); color: var(--black); }
 .how__line { position: relative; flex: 1; height: 3px; background: var(--line-2); overflow: hidden; }
 /* the yellow part of the line between two steps that are both open */
 .how__line--done::after { content: ''; position: absolute; inset: 0; background: var(--accent); }

@@ -47,7 +47,7 @@
   box-shadow: 3px 3px 0 var(--white);
   transition: box-shadow 0.2s, transform 0.2s;
 }
-.hall__table--full .hall__slab { background: var(--accent-fill); background-size: var(--accent-size); animation: var(--accent-anim); }
+.hall__table--full .hall__slab { background: var(--accent-fill); }
 
 /* hover / focus: the table lifts and a card pops up above it */
 .hall__table:hover, .hall__table:focus-visible { z-index: 3; transform: translateY(-3px); }
