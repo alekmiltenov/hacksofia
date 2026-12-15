@@ -36,6 +36,7 @@ it("puts the person's doodle in the badge photo and on their teammates, keeping 
   const { container } = render(<MemoryRouter initialEntries={['/hackers/a']}><Routes><Route path="/hackers/:personId" element={<BadgePage />} /></Routes></MemoryRouter>);
 
   await screen.findByRole('heading', { name: 'Ana Petrova' });
+  expect(document.title).toBe('Ana Petrova · HackSofia');
   const photo = container.querySelector('.badge__photo');
   expect(photo.querySelector('.badge__doodle').style.maskImage).toBe(doodleMask(avatar, BUST_BOX));
   expect(photo.querySelector('.visually-hidden')).toHaveTextContent('AP');

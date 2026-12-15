@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { getTeam } from '../api/hackathonApi.js';
 import { useApi } from '../hooks/useApi.js';
 import { useJoinRequest } from '../hooks/useJoinRequest.js';
+import { usePageTitle } from '../hooks/usePageTitle.js';
 import { useSession } from '../hooks/useSession.jsx';
 import { useTiltEffect } from '../hooks/useTiltEffect.js';
 import { errorMessage, localized, personName, skillName } from '../i18n/format.js';
@@ -42,6 +43,7 @@ function Lineup({ teamId }) {
   // The session has a member's own team too: when loading it fails, the team tools stay, with what was typed in them
   const team = data ?? (myTeam?.id === teamId ? myTeam : null);
   const join = useJoinRequest(teamId);
+  usePageTitle(team?.name);
   const wallRef = useTiltEffect(); // the height chart drifts a little behind the figures
 
   // A request answered not_found: the team was deleted after this page opened. Load it again to show that.
