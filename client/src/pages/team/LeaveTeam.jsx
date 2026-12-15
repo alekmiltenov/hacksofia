@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom';
 import { getTeam } from '../../api/hackathonApi.js';
 import { leaveTeam } from '../../api/teamApi.js';
 import { useSession } from '../../hooks/useSession.jsx';
-import { errorMessage } from '../../i18n/format.js';
 import Alert from '../../ui/Alert.jsx';
 import Button from '../../ui/Button.jsx';
 import ConfirmDialog from '../../ui/ConfirmDialog.jsx';
@@ -21,20 +20,20 @@ export default function LeaveTeam({ teamId, isLeader, isAlone, onFailed }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
-  const [error, setError] = useState(null);
+  const [mustHandOver, setMustHandOver] = useState(false);
   const [isLastMember, setIsLastMember] = useState(false); // from the team as read just before asking
 
   // Members may have left or the leadership changed since the page loaded, so read the team again before warning.
   // The last member is always the leader, and the leader leaving alone deletes the team.
   async function askFirst() {
-    setError(null);
+    setMustHandOver(false);
     setIsChecking(true);
     try {
       const team = await getTeam(teamId);
       setIsLastMember(team.members.length === 1 && team.members[0].id === user.id);
       setIsOpen(true);
     } catch (caught) {
-      setError(caught);
+      await reloadAfterError(caught);
     } finally {
       setIsChecking(false);
     }
@@ -47,8 +46,12 @@ export default function LeaveTeam({ teamId, isLeader, isAlone, onFailed }) {
     } catch (caught) {
       setIsLeaving(false);
       setIsOpen(false);
-      if (caught.code === 'leader_must_transfer') setError(caught);
-      else await reloadAfterError(caught);
+      if (caught.code === 'leader_must_transfer') {
+        setMustHandOver(true);
+        await onFailed(); // they may lead the team only since the page loaded: then the hand-over tool isn't there yet
+      } else {
+        await reloadAfterError(caught);
+      }
       return;
     }
     // The others may also have left while the dialog was open: only the team being gone says it was deleted
@@ -58,15 +61,10 @@ export default function LeaveTeam({ teamId, isLeader, isAlone, onFailed }) {
     await refresh();
   }
 
-  const mustHandOver = error?.code === 'leader_must_transfer';
   return (
     <div className="team-tools__stack">
       <p className="team-tools__text">{t(isLeader && isAlone ? 'teamTools.leave.aloneText' : 'teamTools.leave.text')}</p>
-      {error && (
-        <Alert tone="error" title={mustHandOver ? t('teamTools.leave.handOverTitle') : undefined}>
-          <p>{mustHandOver ? t('teamTools.leave.handOverText') : errorMessage(error.code)}</p>
-        </Alert>
-      )}
+      {mustHandOver && <Alert tone="error" title={t('teamTools.leave.handOverTitle')}>{t('teamTools.leave.handOverText')}</Alert>}
       <div>
         <Button variant="danger" loading={isChecking} onClick={askFirst}>{t('teamTools.leave.button')}</Button>
       </div>

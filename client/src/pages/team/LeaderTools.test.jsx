@@ -180,7 +180,7 @@ it('reloads the team when a settings save is forbidden, so the leader tools can 
 it.each([
   ['a server error', new ApiError(500, 'internal_error', 'oops')],
   ['a dropped connection', new TypeError('Failed to fetch')],
-])('keeps the page and the typed settings after %s', async (label, failure) => {
+])('keeps the typed settings after %s', async (_, failure) => {
   const user = userEvent.setup();
   vi.mocked(updateTeam).mockRejectedValueOnce(failure);
   renderTools(signedIn('leader'));
@@ -188,7 +188,7 @@ it.each([
   await user.type(name, 'X');
   await user.click(screen.getByRole('button', { name: 'SAVE SETTINGS' }));
   expect(await screen.findByText(errorMessage(failure.code))).toBeInTheDocument();
-  expect(getTeam).toHaveBeenCalledTimes(1); // the first load only
+  await vi.waitFor(() => expect(getTeam).toHaveBeenCalledTimes(2)); // the team has loaded again
   expect(name).toHaveValue('RakiaX');
 });
 
@@ -463,4 +463,44 @@ it.each([
   expect(await screen.findByText(i18n.t('errors.account_changed'))).toBeInTheDocument();
   expect(call).not.toHaveBeenCalled();
   expect(heading('Project')).not.toBeInTheDocument();
+});
+
+it('gives a teammate who signs in from another tab an empty project form, not what the first one typed', async () => {
+  const user = userEvent.setup();
+  renderTools(signedIn('leader'));
+  await user.type(await screen.findByLabelText('Project title'), 'Bus tracker');
+  vi.mocked(getMe).mockResolvedValue(signedIn('member'));
+  await click(user, 'SAVE PROJECT');
+  expect(await screen.findByText(i18n.t('errors.account_changed'))).toBeInTheDocument();
+
+  expect(screen.getByLabelText('Project title')).toHaveValue('');
+  await click(user, 'SAVE PROJECT');
+  expect(await screen.findByText('Nothing changed, so there was nothing to save.')).toBeInTheDocument();
+  expect(updateTeam).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['DECLINE', answerJoinRequest, listJoinRequests],
+  ['CANCEL INVITATION', cancelInvitation, listInvitations],
+])('sends %s once, also when it’s pressed again while the list reloads', async (name, call, list) => {
+  const user = userEvent.setup();
+  await renderWithPeople();
+  vi.mocked(list).mockReturnValue(new Promise(() => {})); // the answered row is still there
+  await click(user, name);
+  await vi.waitFor(() => expect(screen.getByRole('button', { name })).not.toHaveAttribute('aria-busy'));
+  await click(user, name);
+  expect(call).toHaveBeenCalledTimes(1);
+});
+
+it('shows the hand-over tool to a member who became the leader before they confirmed leaving', async () => {
+  const user = userEvent.setup();
+  vi.mocked(leaveTeam).mockRejectedValueOnce(new ApiError(409, 'leader_must_transfer', 'transfer'));
+  renderTools(signedIn('member'));
+  await user.click(await screen.findByRole('button', { name: 'LEAVE TEAM' }));
+  vi.mocked(getMe).mockResolvedValue(signedIn('member', HANDED_OVER));
+  vi.mocked(getTeam).mockResolvedValue(HANDED_OVER);
+  await user.click(await screen.findByRole('button', { name: 'LEAVE' }));
+
+  expect(await screen.findByRole('button', { name: 'Make Lea the leader' })).toBeInTheDocument();
+  expect(screen.getByText('Hand over the team first')).toBeInTheDocument();
 });

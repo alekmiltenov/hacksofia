@@ -17,7 +17,7 @@ export default function Invitations({ teamId, memberCount, onChange }) {
   const { t } = useTranslation();
   const { send, reloadAfterError } = useTeamAction(onChange);
   const [version, setVersion] = useState(0); // bumped to load both lists again
-  const { data, error } = useApi(
+  const { data, error, loading } = useApi(
     async () => {
       const [invitations, people] = await Promise.all([listInvitations(teamId), listTeamlessPeople()]);
       return { invitations, people };
@@ -28,7 +28,9 @@ export default function Invitations({ teamId, memberCount, onChange }) {
   const [busyId, setBusyId] = useState(null); // the invitee being invited, or the invitation being cancelled
 
   async function run(id, action) {
-    if (busyId) return; // one action at a time, so a cancel can't free INVITE while an invitation is still being sent
+    // One action at a time, so a cancel can't free INVITE while an invitation is still being sent, and none while the
+    // lists load again: a cancelled invitation is still there
+    if (busyId || loading) return;
     setBusyId(id);
     try {
       await send(action);

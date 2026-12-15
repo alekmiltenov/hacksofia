@@ -5,6 +5,7 @@ import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { toTeam } from '../api/adapters.js';
 import { ApiError } from '../api/client.js';
 import { getMe, getTeam, requestToJoin } from '../api/hackathonApi.js';
+import { updateTeam } from '../api/teamApi.js';
 import { SessionProvider } from '../hooks/useSession.jsx';
 import i18n from '../i18n/i18n.js';
 import { ToastProvider } from '../ui/Toast.jsx';
@@ -19,6 +20,7 @@ vi.mock('../api/hackathonApi.js', () => ({
   requestToJoin: vi.fn(),
   signOut: vi.fn(),
 }));
+vi.mock('../api/teamApi.js', () => ({ leaveTeam: vi.fn(), updateTeam: vi.fn() }));
 
 const SIGNED_OUT = { user: null, team: null, joinRequests: [], invitations: [] };
 const SIGNED_IN = { ...SIGNED_OUT, user: { id: 'u1', name: 'Ana', isProfileComplete: true } };
@@ -103,6 +105,31 @@ it('keeps a late answer about one team off the next team’s page', async () => 
 
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   expect(getTeam).toHaveBeenCalledTimes(2); // once for each team
+});
+
+it('keeps the page and what was typed in the team tools when a save and the reload after it both fail', async () => {
+  vi.mocked(getMe).mockResolvedValue({ ...SIGNED_IN, team: TEAM_WITH_PROJECT });
+  vi.mocked(getTeam).mockResolvedValue(TEAM_WITH_PROJECT);
+  renderPage();
+  await userEvent.type(await screen.findByLabelText('Project title'), ' 2');
+  for (const call of [updateTeam, getTeam]) vi.mocked(call).mockRejectedValue(new TypeError('Failed to fetch'));
+  await userEvent.click(screen.getByRole('button', { name: 'SAVE PROJECT' }));
+
+  await waitFor(() => expect(getTeam).toHaveBeenCalledTimes(2));
+  expect(screen.getByText(i18n.t('errors.unknown'))).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1, name: 'Rakia' })).toBeInTheDocument();
+  expect(screen.getByLabelText('Project title')).toHaveValue('Bus map 2');
+});
+
+it('shows that the team is gone when it was deleted before LEAVE TEAM was pressed', async () => {
+  vi.mocked(getMe).mockResolvedValue({ ...SIGNED_IN, team: TEAM_WITH_PROJECT });
+  vi.mocked(getTeam).mockResolvedValue(TEAM_WITH_PROJECT);
+  renderPage();
+  const leave = await screen.findByRole('button', { name: 'LEAVE TEAM' });
+  vi.mocked(getTeam).mockRejectedValue(new ApiError(404, 'not_found', 'gone'));
+  await userEvent.click(leave);
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'Team not found' })).toBeInTheDocument();
 });
 
 it('offers open spots to someone without a team', async () => {

@@ -39,8 +39,9 @@ export default function TeamTools({ team, onChange }) {
     await refresh();
   }
 
+  // Keyed by account: someone else who signs in must not save what this one typed
   return (
-    <div className="team-tools" ref={rootRef} tabIndex={-1}>
+    <div key={user.id} className="team-tools" ref={rootRef} tabIndex={-1}>
       <Section title={t('teamTools.project.title')} eyebrow={t('teamTools.publicEditable')}>
         <ProjectForm team={team} onSaved={reload} />
       </Section>

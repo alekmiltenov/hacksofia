@@ -50,7 +50,7 @@ export default function Mentor({ teamId, mentor, isLeader, onPicked }) {
 function MentorPicker({ teamId, onPicked, onError, onSettled }) {
   const { t } = useTranslation();
   const showToast = useToast();
-  const { send } = useTeamAction(onPicked);
+  const { send } = useTeamAction();
   const [options, setOptions] = useState(null); // { mentors, opensAt } once loaded
   const [loadError, setLoadError] = useState(null);
   const [chosen, setChosen] = useState(null); // the mentor in the confirm dialog

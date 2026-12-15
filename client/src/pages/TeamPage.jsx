@@ -38,7 +38,11 @@ export default function TeamPage() {
 function Lineup({ teamId }) {
   const { t } = useTranslation();
   const [version, setVersion] = useState(0); // bumped to load the team again
-  const { data: team, error, loading } = useApi(() => getTeam(teamId), [teamId, version]);
+  const { data, error, loading } = useApi(() => getTeam(teamId), [teamId, version]);
+  const [lastTeam, setLastTeam] = useState(null);
+  if (data && data !== lastTeam) setLastTeam(data);
+  // Loading the team again keeps it on screen, also when that fails: the tools keep their place and what was typed
+  const team = data ?? lastTeam;
   const join = useJoinRequest(teamId);
   const { team: myTeam } = useSession();
   const wallRef = useTiltEffect(); // the height chart drifts a little behind the figures
@@ -48,7 +52,6 @@ function Lineup({ teamId }) {
     if (join.error?.code === 'not_found') setVersion((v) => v + 1);
   }, [join.error]);
 
-  // Reloading the same team keeps it on screen, so the tools don't lose their place
   if (loading && !team) return <PageMessage>{t('team.loading')}</PageMessage>;
   if (error?.status === 404) {
     // Also where a team deleted after this page opened ends up (see above): the way on is another team
@@ -60,7 +63,7 @@ function Lineup({ teamId }) {
       </section>
     );
   }
-  if (error) return <PageMessage title={t('team.loadFailed')}>{errorMessage(error.code)}</PageMessage>;
+  if (!team) return <PageMessage title={t('team.loadFailed')}>{errorMessage(error.code)}</PageMessage>;
 
   const openSpots = Math.max(0, team.size - team.members.length);
   const spots = team.members.length + openSpots;

@@ -7,8 +7,7 @@ import { useToast } from '../../ui/Toast.jsx';
 //
 // A failed action can mean the page is out of date: a 403 after someone else became the leader, a 404 for a
 // member who left. `reloadAfterError` loads the team again, which hides the tools that no longer apply, alerts in them
-// included, so the error goes in a toast. A dropped connection or a server error says nothing about the team, and a
-// reload would then put its own error in place of the page and lose what was typed, so those get only the toast.
+// included, so the error goes in a toast.
 export function useTeamAction(reload) {
   const { user, checkSignedInAs } = useSession();
   const showToast = useToast();
@@ -20,7 +19,7 @@ export function useTeamAction(reload) {
 
   async function reloadAfterError(error) {
     showToast(errorMessage(error.code), { tone: 'error' });
-    if (error.status < 500) await reload();
+    await reload();
   }
 
   return { send, reloadAfterError };

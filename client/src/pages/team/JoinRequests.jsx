@@ -19,7 +19,8 @@ export default function JoinRequests({ teamId, onChange }) {
   const [busy, setBusy] = useState(null); // { id, choice } of the answer being sent
 
   async function answer(requestId, choice) {
-    if (busy) return; // one answer at a time; the buttons stay enabled so focus isn't lost
+    // One answer at a time, and none until the answered row is gone; the buttons stay enabled so focus isn't lost
+    if (busy || loading) return;
     setBusy({ id: requestId, choice });
     try {
       await send(() => answerJoinRequest(requestId, choice));
