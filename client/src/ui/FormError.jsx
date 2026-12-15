@@ -20,7 +20,7 @@ export default function FormError({ title, errors = [], ...props }) {
   );
 }
 
-// Focus the field ourselves: a plain #id link would change the route in the hash-router build.
+// Focus the field ourselves: a plain #id link would change the page's address, and can't focus a fieldset.
 function focusField(event, fieldId) {
   event.preventDefault();
   const target = document.getElementById(fieldId);

@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { grantAdmin, listAdmins, listUsers, revokeAdmin } from '../../api/adminApi.js';
+import { grantAdmin, listUsers, revokeAdmin } from '../../api/adminApi.js';
 import { useApi } from '../../hooks/useApi.js';
-import { useSession } from '../../hooks/useSession.jsx';
 import { errorMessage, personName } from '../../i18n/format.js';
 import Badge from '../../ui/Badge.jsx';
 import Button from '../../ui/Button.jsx';
@@ -19,10 +18,9 @@ import { useToast } from '../../ui/Toast.jsx';
 // The master admin's page: who is an admin, granting and revoking. The backend answers 403 to everyone else.
 export default function AdminAdminsPage() {
   const { t } = useTranslation();
-  const { user } = useSession();
   const showToast = useToast();
   const [attempt, setAttempt] = useState(0);
-  const { data, error } = useApi(loadPeople, [attempt]);
+  const { data, error } = useApi(listUsers, [attempt]);
   const [query, setQuery] = useState('');
   const [grantingIds, setGrantingIds] = useState([]);
   const [revoking, setRevoking] = useState(null);
@@ -62,7 +60,9 @@ export default function AdminAdminsPage() {
   }
 
   const needle = query.trim().toLocaleLowerCase();
-  const candidates = (data?.users ?? []).filter(
+  const people = data ?? [];
+  const admins = people.filter((person) => person.role !== 'participant');
+  const candidates = people.filter(
     (person) => person.role === 'participant' && `${person.name ?? ''} ${person.email}`.toLocaleLowerCase().includes(needle),
   );
   const personColumns = [
@@ -75,9 +75,8 @@ export default function AdminAdminsPage() {
       key: 'access',
       label: t('admin.admins.access'),
       align: 'end',
-      // Only the master admin gets here, so the signed-in account is the protected one
       render: (admin) =>
-        admin.id === user.id ? (
+        admin.role === 'master_admin' ? (
           <Badge>{t('admin.admins.master')}</Badge>
         ) : (
           <Button size="s" variant="danger" onClick={() => setRevoking(admin)}>{t('admin.admins.revoke')}</Button>
@@ -102,7 +101,7 @@ export default function AdminAdminsPage() {
     <>
       <PageHeader eyebrow={t('admin.eyebrow')} title={t('admin.admins.title')} description={t('admin.admins.description')} />
       {error ? (
-        <ErrorState title={t('admin.admins.loadFailed')} retryLabel={t('admin.retry')} onRetry={() => setAttempt(attempt + 1)}>
+        <ErrorState title={t('admin.admins.loadFailed')} retryLabel={t('common.retry')} onRetry={() => setAttempt(attempt + 1)}>
           {errorMessage(error.code)}
         </ErrorState>
       ) : (
@@ -110,7 +109,7 @@ export default function AdminAdminsPage() {
           <Table
             caption={t('admin.admins.caption')}
             columns={adminColumns}
-            rows={data?.admins ?? []}
+            rows={admins}
             loading={!data}
             loadingLabel={t('admin.loading')}
           />
@@ -142,9 +141,4 @@ export default function AdminAdminsPage() {
       </ConfirmDialog>
     </>
   );
-}
-
-async function loadPeople() {
-  const [admins, users] = await Promise.all([listAdmins(), listUsers()]);
-  return { admins, users };
 }

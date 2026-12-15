@@ -11,7 +11,6 @@ import { ToastProvider } from '../ui/Toast.jsx';
 import { rememberAfterSignIn, takeAfterSignIn } from '../utils/afterSignIn.js';
 import RegisterTicket from './RegisterTicket.jsx';
 
-vi.mock('../api/client.js', () => ({ USE_MOCK_DATA: false }));
 vi.mock('../api/hackathonApi.js', () => ({
   getEventSettings: vi.fn(),
   getGoogleSignInUrl: vi.fn(),

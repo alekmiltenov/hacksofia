@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { listTeams, resultsApi } from '../../api/adminApi.js';
+import { listTeams, reorderResults, resultsApi } from '../../api/adminApi.js';
 import { localized } from '../../i18n/format.js';
 import Field from '../../ui/Field.jsx';
 import Select from '../../ui/Select.jsx';
@@ -27,32 +27,22 @@ export default function AdminResultsPage() {
     return results.map((result) => ({ ...result, teamName: names.get(result.teamId) ?? '' }));
   }, []);
 
-  const texts = {
-    title: t('admin.results.title'),
-    description: t('admin.results.description'),
-    caption: t('admin.results.caption'),
-    add: t('admin.results.add'),
-    addTitle: t('admin.results.addTitle'),
-    editTitle: t('admin.results.editTitle'),
-    deleteTitle: t('admin.results.deleteTitle'),
-    deleteText: (result) => t('admin.results.deleteText', { name: result.teamName }),
-    empty: t('admin.results.empty'),
-    moveUp: (result) => t('admin.results.moveUp', { name: result.teamName }),
-    moveDown: (result) => t('admin.results.moveDown', { name: result.teamName }),
-  };
   // Not sortable: the rows stay in the leaderboard's order
   const columns = [
     { key: 'order', label: t('admin.results.order') },
     { key: 'place', label: t('admin.results.place'), render: (result) => result.place ?? '—' },
     { key: 'teamName', label: t('admin.results.team') },
-    { key: 'award', label: t('admin.results.award'), render: (result) => localized(result, 'award') || result.awardEn || '—' },
+    { key: 'award', label: t('admin.results.award'), render: (result) => localized(result, 'award') || '—' },
     { key: 'note', label: t('admin.results.note'), render: (result) => result.note ?? '—' },
   ];
 
   return (
     <TeamsContext.Provider value={teams}>
       <AdminResource
-        texts={texts}
+        section="results"
+        deleteText={(result) => t('admin.results.deleteText', { name: result.teamName })}
+        moveUp={(result) => t('admin.results.moveUp', { name: result.teamName })}
+        moveDown={(result) => t('admin.results.moveDown', { name: result.teamName })}
         load={load}
         columns={columns}
         searchText={(result) => [result.teamName, result.awardBg, result.awardEn, result.note].join(' ')}
@@ -61,7 +51,7 @@ export default function AdminResultsPage() {
         save={saveResult}
         remove={resultsApi.remove}
         dialogSize="l"
-        reorder={saveOrder}
+        reorder={reorderResults}
       />
       <ResultsPublishing />
     </TeamsContext.Provider>
@@ -112,11 +102,4 @@ function saveResult(values, result) {
     // An edit sends it only when changed here: the form's copy can be from before a move that was still saving
     ...(order !== result?.order && { order }),
   });
-}
-
-// Numbers them all from 1: swapping two orders would do nothing for results that share one
-async function saveOrder(results) {
-  for (const [index, result] of results.entries()) {
-    if (result.order !== index + 1) await resultsApi.save(result, { order: index + 1 });
-  }
 }

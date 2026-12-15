@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { USE_MOCK_DATA } from '../api/client.js';
 import { getGoogleSignInUrl, requestSignInLink } from '../api/hackathonApi.js';
 import { useEventContent } from '../hooks/useEventContent.jsx';
 import { useSession } from '../hooks/useSession.jsx';
@@ -28,12 +27,12 @@ export default function RegisterTicket() {
   const isRegistrationClosed = !signUp.isOpen;
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState('idle'); // idle | sending | sent
-  const [sentTo, setSentTo] = useState(''); // '' after a Google preview (no email)
+  const [sentTo, setSentTo] = useState('');
   const [isGoogleBusy, setGoogleBusy] = useState(false);
   const googleError = useGoogleError();
   const [error, setError] = useState(googleError); // an ApiError, or { code } from a local check or from Google
   const { containerRef, getToken } = useTurnstile({
-    enabled: !USE_MOCK_DATA && !session.isLoading && !session.user,
+    enabled: !session.isLoading && !session.user,
     language: i18n.language,
   });
   useProfileStepAfterGoogle(session);
@@ -61,7 +60,7 @@ export default function RegisterTicket() {
     setError(null);
     setStatus('sending');
     try {
-      await requestSignInLink(cleanEmail, USE_MOCK_DATA ? '' : await getToken(), i18n.language);
+      await requestSignInLink(cleanEmail, await getToken(), i18n.language);
       setSentTo(cleanEmail);
       setStatus('sent');
     } catch (caught) {
@@ -73,11 +72,6 @@ export default function RegisterTicket() {
   async function continueWithGoogle() {
     if (isBusy) return;
     setError(null);
-    if (USE_MOCK_DATA) {
-      setSentTo('');
-      setStatus('sent');
-      return;
-    }
     setGoogleBusy(true);
     try {
       const url = await getGoogleSignInUrl(await getToken());
@@ -121,11 +115,9 @@ export default function RegisterTicket() {
             <SignedIn session={session} />
           ) : status === 'sent' ? (
             <div className="manifesto__done" role="status">
-              <Badge className="manifesto__stamp">{t(USE_MOCK_DATA ? 'signUp.previewStamp' : 'signUp.sentStamp')}</Badge>
+              <Badge className="manifesto__stamp">{t('signUp.sentStamp')}</Badge>
               <p className="manifesto__done-title font-display">{t('signUp.sentTitle')}</p>
-              <p className="manifesto__done-copy">
-                {USE_MOCK_DATA ? t('signUp.previewCopy') : t('signUp.sentCopy', { email: sentTo })}
-              </p>
+              <p className="manifesto__done-copy">{t('signUp.sentCopy', { email: sentTo })}</p>
               <div className="manifesto__done-actions">
                 <Button variant="outline" size="s" onClick={reset}>{t('signUp.otherEmail')}</Button>
                 <Button size="s" to="/teams">{t('signUp.explore')}</Button>

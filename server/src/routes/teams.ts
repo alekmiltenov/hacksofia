@@ -3,7 +3,7 @@ import { db } from '../lib/db.js';
 import { sendTeamRemovalEmail } from '../lib/email.js';
 import { AppError } from '../lib/errors.js';
 import { logger } from '../lib/logger.js';
-import { publicTeamSelect, serializePublicTeam } from '../lib/public-team.js';
+import { serializePublicTeam, visitorTeamSelect } from '../lib/public-team.js';
 import { createRateLimiter } from '../lib/rate-limit.js';
 import { requireNoBody } from '../lib/require-no-body.js';
 import {
@@ -44,7 +44,7 @@ teams.get('/', requireNoBody, async (req, res) => {
   const teams = await db.$transaction(
     (tx) =>
       tx.team.findMany({
-        select: publicTeamSelect,
+        select: visitorTeamSelect,
         orderBy: { id: 'asc' },
       }),
     { isolationLevel: 'RepeatableRead' },
@@ -59,7 +59,7 @@ teams.get('/:id', requireNoBody, async (req, res) => {
     (tx) =>
       tx.team.findUnique({
         where: { id },
-        select: publicTeamSelect,
+        select: visitorTeamSelect,
       }),
     { isolationLevel: 'RepeatableRead' },
   );

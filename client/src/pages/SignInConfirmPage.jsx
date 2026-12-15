@@ -70,7 +70,7 @@ export default function SignInConfirmPage() {
   if (link.error) {
     return (
       <section className="container section sign-in-confirm">
-        <ErrorState title={t('signInConfirm.loadFailed')} onRetry={() => setAttempt((n) => n + 1)} retryLabel={t('signInConfirm.retry')}>
+        <ErrorState title={t('signInConfirm.loadFailed')} onRetry={() => setAttempt((n) => n + 1)} retryLabel={t('common.retry')}>
           {errorMessage(link.error.code)}
         </ErrorState>
       </section>

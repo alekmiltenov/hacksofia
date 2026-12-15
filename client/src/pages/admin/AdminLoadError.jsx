@@ -6,7 +6,7 @@ export default function AdminLoadError() {
   const { t } = useTranslation();
   return (
     <section className="container section">
-      <ErrorState titleAs="h1" title={t('admin.loadFailedTitle')} onRetry={() => window.location.reload()} retryLabel={t('admin.retry')}>
+      <ErrorState titleAs="h1" title={t('admin.loadFailedTitle')} onRetry={() => window.location.reload()} retryLabel={t('common.retry')}>
         {t('admin.loadFailedText')}
       </ErrorState>
     </section>
