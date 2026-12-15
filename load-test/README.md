@@ -61,16 +61,26 @@ docker run --rm --add-host=host.docker.internal:host-gateway -e BASE_URL=http://
 
 ## Last result
 
-2026-12-15, staging on its plans in `render.yaml` (server 0.5 CPU, database 0.1 CPU), with 10 teams, 25 mentors, 8 sponsors and 3 tracks:
+2026-12-15, staging on its plans in `render.yaml` (server 0.5 CPU, database 0.1 CPU), with 10 teams, 25 mentors, 8 sponsors and 3 tracks.
+
+**500 visitors for 8 minutes:**
 
 |                         | Result                                     | Goal           |
 | ----------------------- | ------------------------------------------ | -------------- |
 | `http_req_failed`       | 1 of 109,886 requests                      | under 1%: ✓    |
 | `http_req_duration` p95 | 3.13 s (half of the requests: 1 s or less) | under 0.5 s: ✗ |
 
-Nothing crashed. The database is the limit: the pages themselves kept opening in about 0.1 s, while `/api/teams` took 0.1 s with 200 visitors, 0.4 s with 350 and 0.8 to 2.8 s with 500.
+Nothing crashed. The database is most likely the limit: `/api/teams` took 0.1 s with 200 visitors, 0.4 s with 350 and 0.8 to 2.8 s with 500, while the empty page (`/`) and `/api/health` kept answering in about 0.1 s. The event will have more data: with 100 people and 23 teams on a local copy, each page was about 10% more work for the database.
 
-The same day, a separate script let up to 500 people pick a mentor within one second. The longest wait was 4.1 s with 100 people and 9.3 s with 500, and one of 1,235 picks failed. Ten leaders picked for everybody, so most answers were `mentor_already_chosen`, which is less work for the database than a successful pick.
+**Many people pick a mentor within one second** (a separate script):
+
+| People | Half had an answer after | The last one after | The last one had the page back after |
+| ------ | ------------------------ | ------------------ | ------------------------------------ |
+| 25     | 1.8 s                    | 3.3 s              | 3.5 s                                |
+| 100    | 2.3 s                    | 4.1 s              | 6.7 s                                |
+| 500    | 6.1 s                    | 9.3 s              | 49.5 s                               |
+
+Only leaders can pick, so at the event about 25 people do this. The test had only 10 teams, so 10 picks worked each time and the other answers were `mentor_already_chosen`, which is less work for the database. One of all 1,235 picks failed: Cloudflare answered with its error 520 after 40 s. With 500 people, 307 of the 2,000 requests that load the page again got no connection, and 2 health checks got no answer. Either the site or the test computer was the limit there.
 
 ## Rate limits
 

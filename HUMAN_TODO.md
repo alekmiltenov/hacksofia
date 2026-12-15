@@ -20,8 +20,8 @@ Full step-by-step commands and env vars are in `README.md` (Deploy section) and 
 - [ ] **Email DNS (Resend):** Add and verify **SPF**, **DKIM**, and **DMARC** records for the sending domain.
 - [ ] **Google OAuth:** Configure the production OAuth consent screen and exact redirect URI (`https://<domain>/api/auth/callback/google`).
 - [x] **Staging first:** Staging is deployed, and [issue #28](https://github.com/alekmiltenov/hacksofia/issues/28) (verify real client IP / `trust proxy` behind Cloudflare + Render) is done.
-- [x] **k6 500-user load test:** Run on staging on 2026-12-15. Nothing crashed, but its database, Render's smallest, is too slow for 500 visitors at once. The numbers are in `load-test/README.md`.
-- [ ] **Bigger database for the event:** Before mentor selection opens, give production's Postgres at least 0.5 CPU and 1 GB ([prices](https://render.com/pricing)), and run the load test on staging once with that plan. The site is down for [a few minutes](https://render.com/docs/postgresql-creating-connecting#changing-your-compute-plan) while a database changes its plan, so do it at a quiet time.
+- [x] **k6 500-user load test:** Run on staging on 2026-12-15. Nothing crashed, but on staging's small plans the site is too slow for 500 visitors at once. The numbers are in `load-test/README.md`.
+- [ ] **Bigger database for the event:** Before the busy days, give production's Postgres the `0.5c-1g` plan: $19 a month, the smallest is $6 ([prices](https://render.com/pricing) on 2026-12-15). This is a first guess, so put staging on it first and run the load test again. Watch the CPU of the database and of the web service in Render meanwhile: if the web service is full, it needs a bigger plan too. The site is down for [a few minutes](https://render.com/docs/postgresql-creating-connecting#changing-your-compute-plan) while its database changes the plan, so do it at a quiet time.
 - [x] **Staging privacy:** Staging sends `X-Robots-Tag: noindex` (`NOINDEX=true` in `render.yaml`), so search engines skip it. Never set `NOINDEX` on production.
 
 ---
