@@ -34,6 +34,11 @@ export async function listUsers() {
   return (await request(PATHS.users)).users;
 }
 
+// Admins aren't participants: they don't count, and the lists of people to match or edit don't offer them
+export async function listParticipants() {
+  return (await listUsers()).filter((user) => user.role === 'participant');
+}
+
 /** body: any profile fields, `email`, or `avatar: null` (server/API.md). Returns the updated user. */
 export async function updateUser(userId, body) {
   return (await request(PATHS.user(userId), { method: 'PATCH', body })).user;

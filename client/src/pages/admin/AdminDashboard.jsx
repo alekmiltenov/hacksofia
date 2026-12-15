@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PARTICIPANTS_CSV_URL, TEAMS_CSV_URL, getIncompleteTeams, listTeams, listUsers, runSnapshot } from '../../api/adminApi.js';
+import { PARTICIPANTS_CSV_URL, TEAMS_CSV_URL, getIncompleteTeams, listParticipants, listTeams, runSnapshot } from '../../api/adminApi.js';
 import { useApi } from '../../hooks/useApi.js';
 import { errorMessage, formatNumber } from '../../i18n/format.js';
 import Alert from '../../ui/Alert.jsx';
@@ -13,7 +13,7 @@ import Section from '../../ui/Section.jsx';
 import Skeleton from '../../ui/Skeleton.jsx';
 import Spinner from '../../ui/Spinner.jsx';
 
-const COUNT_KEYS = ['users', 'completeProfiles', 'teams', 'teamless', 'incompleteTeams'];
+const COUNT_KEYS = ['participants', 'completeProfiles', 'teams', 'teamless', 'incompleteTeams'];
 
 export default function AdminDashboard() {
   const { t } = useTranslation();
@@ -124,10 +124,10 @@ function SnapshotResult({ snapshot }) {
 }
 
 async function loadCounts() {
-  const [users, teams, incomplete] = await Promise.all([listUsers(), listTeams(), getIncompleteTeams()]);
+  const [participants, teams, incomplete] = await Promise.all([listParticipants(), listTeams(), getIncompleteTeams()]);
   return {
-    users: users.length,
-    completeProfiles: users.filter((user) => user.isProfileComplete).length,
+    participants: participants.length,
+    completeProfiles: participants.filter((participant) => participant.isProfileComplete).length,
     teams: teams.length,
     teamless: incomplete.teamlessParticipants.length,
     incompleteTeams: incomplete.teams.length,

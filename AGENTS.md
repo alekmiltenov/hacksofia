@@ -129,6 +129,8 @@ hacksofia/
 | Admin | Organizers, volunteers | Granted by the master admin |
 | Master admin | Alek | The email in env `MASTER_ADMIN_EMAIL` (set in Render, never hardcoded) |
 
+Admins aren't participants, so they aren't in the participants list, its export or the numbers.
+
 Inside a team a participant is a **member**, and one member is the **leader**. That's a field on the team, not a role.
 
 Mentors, judges and sponsors have **no accounts**: they're lists admins manage.

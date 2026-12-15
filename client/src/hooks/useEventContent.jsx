@@ -10,7 +10,7 @@ const EventContext = createContext(null);
 
 export function EventContentProvider({ children }) {
   const { i18n } = useTranslation();
-  const [loaded, setLoaded] = useState({ settings: {}, sponsors: [], tracks: [] });
+  const [loaded, setLoaded] = useState({ settings: {}, sponsors: null, tracks: [] });
 
   const load = useCallback((part, request) => (
     request()
@@ -32,7 +32,8 @@ export function EventContentProvider({ children }) {
   const content = useMemo(
     () => ({
       ...toEventSettings(loaded.settings),
-      ...toSponsors(loaded.sponsors),
+      ...toSponsors(loaded.sponsors ?? []),
+      hasNoSponsors: loaded.sponsors?.length === 0, // false until they are loaded
       trackNames: loaded.tracks, // the names in both languages, for localized()
       refreshSettings,
     }),

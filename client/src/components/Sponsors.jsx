@@ -12,10 +12,10 @@ import './Sponsors.css';
 
 export default function Sponsors() {
   const { t } = useTranslation();
-  const { headlineSponsor, sponsors, partners } = useEventContent();
+  const { headlineSponsor, sponsors, partners, hasNoSponsors } = useEventContent();
   const showSponsorsStrip = sponsors.length > 0;
   const showPartnersStrip = partners.length > 0;
-  if (!headlineSponsor && !showSponsorsStrip && !showPartnersStrip) return null;
+  if (!headlineSponsor && !showSponsorsStrip && !showPartnersStrip && !hasNoSponsors) return null;
 
   return (
     <section className="section sponsors" aria-label={t('sponsors.title')}>
@@ -25,7 +25,8 @@ export default function Sponsors() {
           title={t('sponsors.title')}
           actions={<Button variant="ghost" size="s" href={`mailto:${EVENT.contactEmail}`}>{t('sponsors.become')}</Button>}
         />
-        {headlineSponsor && <HeadlineSponsor sponsor={headlineSponsor} />}
+        {headlineSponsor && <HeadlineSponsor sponsor={headlineSponsor} logoText={t('sponsors.logo')} />}
+        {hasNoSponsors && <HeadlineSponsor sponsor={{ name: t('sponsors.openSpot') }} logoText={t('sponsors.yourLogo')} />}
       </div>
 
       {(showSponsorsStrip || showPartnersStrip) && (
@@ -60,11 +61,11 @@ export default function Sponsors() {
 // The logo plate tilts toward the mouse anywhere over the card (or with phone tilt).
 // Light tricks are pure CSS driven by the hook's --lean-x/--lean-y: tilted glossy band, parallax, moving shadow.
 
-function HeadlineSponsor({ sponsor }) {
+function HeadlineSponsor({ sponsor, logoText }) {
   const { t } = useTranslation();
   const cardRef = useRef(null);
   const stageRef = useTiltEffect({ track: cardRef });
-  const content = <SponsorLogo sponsor={sponsor}><span className="font-mono">{t('sponsors.logo')}</span></SponsorLogo>;
+  const content = <SponsorLogo sponsor={sponsor}><span className="font-mono">{logoText}</span></SponsorLogo>;
 
   return (
     <Card as="article" shadow ref={cardRef} className="headline-sponsor">

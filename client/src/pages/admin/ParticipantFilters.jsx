@@ -5,15 +5,13 @@ import Field from '../../ui/Field.jsx';
 import Select from '../../ui/Select.jsx';
 import { gradeOptions, SKILLS, TSHIRT_SIZES } from '../account/profile.js';
 
-const ROLES = ['participant', 'admin', 'master_admin'];
-export const NO_FILTERS = { isTeamless: false, isIncomplete: false, role: '', grade: '', skill: '', tshirtSize: '' };
+export const NO_FILTERS = { isTeamless: false, isIncomplete: false, grade: '', skill: '', tshirtSize: '' };
 
 /** Whether a GET /admin/users user passes the filters. An empty choice lets everyone through. */
 export function matchesFilters(user, filters) {
   return (
     (!filters.isTeamless || user.teamId === null) &&
     (!filters.isIncomplete || !user.isProfileComplete) &&
-    (!filters.role || user.role === filters.role) &&
     (!filters.grade || user.grade === filters.grade) &&
     (!filters.skill || user.skills.includes(filters.skill)) &&
     (!filters.tshirtSize || user.tshirtSize === filters.tshirtSize)
@@ -26,7 +24,6 @@ export default function ParticipantFilters({ filters, onChange }) {
   const set = (field, value) => onChange({ ...filters, [field]: value });
   const isFiltered = Object.keys(NO_FILTERS).some((field) => filters[field] !== NO_FILTERS[field]);
   const selects = [
-    { field: 'role', options: ROLES.map((role) => ({ value: role, label: t(`admin.participants.roles.${role}`) })) },
     { field: 'grade', options: gradeOptions() },
     { field: 'skill', options: SKILLS.map((skill) => ({ value: skill, label: skillName(skill) })) },
     { field: 'tshirtSize', options: TSHIRT_SIZES.map((size) => ({ value: size, label: size })) },

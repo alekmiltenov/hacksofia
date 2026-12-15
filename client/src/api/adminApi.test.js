@@ -31,6 +31,20 @@ test('the admin team calls use the admin routes, with their bodies', async () =>
   ]);
 });
 
+// server/API.md, "Admin users": the list has everybody, and only the people with the role `participant` are participants
+test('listParticipants leaves out the admins and the master admin', async () => {
+  const users = [
+    { id: 'ana', role: 'participant' },
+    { id: 'boris', role: 'admin' },
+    { id: 'alek', role: 'master_admin' },
+    { id: 'tina', role: 'participant' },
+  ];
+  vi.stubGlobal('fetch', vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ users })))));
+
+  expect(await api.listParticipants()).toEqual([users[0], users[3]]);
+  expect(await api.listUsers()).toEqual(users);
+});
+
 test('runSnapshot posts to /api/admin/snapshot and returns the snapshot summary', async () => {
   const snapshot = { deadline: '2027-02-08T12:00:00.000Z', recorded: 2, withoutRepo: 1, failed: [] };
   const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ snapshot })));
