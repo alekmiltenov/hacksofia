@@ -166,7 +166,7 @@ export default function AdminResource({
         actions={canAdd && <Button disabled={items === null} onClick={() => setEditing({ item: null })}>{text('add')}</Button>}
       />
       {loadError ? (
-        <ErrorState title={t('admin.resource.loadFailed')} retryLabel={t('common.retry')} onRetry={reload}>
+        <ErrorState title={t('admin.resource.loadFailed')} onRetry={reload}>
           {errorMessage(loadError.code)}
         </ErrorState>
       ) : (
@@ -180,7 +180,6 @@ export default function AdminResource({
             columns={[...columns, actionsColumn]}
             rows={shownItems}
             loading={items === null}
-            loadingLabel={t('admin.loading')}
             empty={<EmptyState title={items?.length ? (noMatches ?? t('admin.resource.noMatches')) : text('empty')} />}
           />
         </>
@@ -202,7 +201,6 @@ export default function AdminResource({
         open={deleting !== null}
         title={text('deleteTitle')}
         confirmLabel={t('admin.resource.delete')}
-        cancelLabel={t('admin.resource.cancel')}
         loading={isDeleteBusy}
         onConfirm={confirmDelete}
         onCancel={() => !isDeleteBusy && setDeleting(null)}

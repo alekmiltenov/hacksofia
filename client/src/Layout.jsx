@@ -13,7 +13,7 @@ export default function Layout() {
   const { t } = useTranslation();
   useScrollOnNavigate();
   return (
-    <ToastProvider dismissLabel={t('common.dismiss')}>
+    <ToastProvider>
       <Banner />
       <Nav />
       <main>

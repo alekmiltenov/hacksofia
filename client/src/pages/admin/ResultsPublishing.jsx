@@ -41,11 +41,11 @@ export default function ResultsPublishing() {
   return (
     <Section title={t('admin.results.publishing')} className="admin__publishing">
       {error && (
-        <ErrorState title={t('admin.results.statusFailed')} retryLabel={t('common.retry')} onRetry={() => setAttempt(attempt + 1)}>
+        <ErrorState title={t('admin.results.statusFailed')} onRetry={() => setAttempt(attempt + 1)}>
           {errorMessage(error.code)}
         </ErrorState>
       )}
-      {!error && isPublished === undefined && <Spinner label={t('admin.loading')} />}
+      {!error && isPublished === undefined && <Spinner label={t('common.loading')} />}
       {!error && isPublished !== undefined && (
         <>
           <p className="admin__note">{t(isPublished ? 'admin.results.published' : 'admin.results.hidden')}</p>
@@ -59,7 +59,6 @@ export default function ResultsPublishing() {
         open={isConfirming}
         title={t(`admin.results.${action}Title`)}
         confirmLabel={t(`admin.results.${action}`)}
-        cancelLabel={t('admin.resource.cancel')}
         loading={isSaving}
         onConfirm={toggle}
         onCancel={() => !isSaving && setIsConfirming(false)}

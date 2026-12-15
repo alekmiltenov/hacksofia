@@ -200,7 +200,9 @@
     "unnamed": "Unnamed hacker",
     "track": "TRACK · {{name}}",
     "dismiss": "Dismiss",
-    "retry": "TRY AGAIN"
+    "retry": "TRY AGAIN",
+    "cancel": "CANCEL",
+    "loading": "Loading…"
   },
   "leaveGuard": {
     "title": "Leave without saving?",
@@ -289,7 +291,6 @@
     "membersOnly": "ONLY YOUR TEAM SEES THIS",
     "leaderOnly": "ONLY THE LEADER SEES THIS",
     "publicEditable": "PUBLIC · ANY MEMBER CAN EDIT",
-    "cancel": "CANCEL",
     "loading": "Loading…",
     "loadFailed": "Couldn’t load this list",
     "project": {
@@ -586,8 +587,7 @@
       "removeConfirm": {
         "title": "Remove your avatar?",
         "text": "Your team’s page goes back to the plain figure. You can draw a new one any time.",
-        "confirm": "REMOVE",
-        "cancel": "CANCEL"
+        "confirm": "REMOVE"
       },
       "fieldError": "Drawing: {{message}}",
       "restored": {
@@ -627,7 +627,6 @@
       "confirmTitle": "Delete your account?",
       "confirmText": "Your profile and personal details are deleted and you are signed out. If you’re the only member of your team, the team is deleted too. This can’t be undone.",
       "confirm": "DELETE",
-      "cancel": "CANCEL",
       "done": "Your account was deleted.",
       "handOverTitle": "Hand over your team first",
       "handOverText": "You lead a team with other members. Make another member the leader on your team’s page, then delete your account.",
@@ -654,7 +653,6 @@
   "admin": {
     "eyebrow": "ADMIN",
     "checking": "Checking your access…",
-    "loading": "Loading…",
     "loadFailedTitle": "Couldn’t load the admin area",
     "loadFailedText": "The site may have just been updated. Try again to open the new version.",
     "signInTitle": "Sign in first",
@@ -921,7 +919,6 @@
       "edit": "EDIT",
       "delete": "DELETE",
       "save": "SAVE",
-      "cancel": "CANCEL",
       "noMatches": "Nothing matches the search",
       "loadFailed": "We couldn't load the list",
       "saved": "Saved.",

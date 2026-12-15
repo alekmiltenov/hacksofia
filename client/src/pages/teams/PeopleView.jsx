@@ -21,7 +21,7 @@ export default function PeopleView({ data: people, error, loading, onRetry }) {
   if (loading) return <p className="people__status font-mono" role="status"><Spinner label={null} size="s" /> {t('people.loading')}</p>;
   if (error) {
     return (
-      <ErrorState title={t('people.loadFailed')} onRetry={onRetry} retryLabel={t('common.retry')}>
+      <ErrorState title={t('people.loadFailed')} onRetry={onRetry}>
         {errorMessage(error.code)}
       </ErrorState>
     );

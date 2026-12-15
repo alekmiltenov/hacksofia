@@ -31,7 +31,7 @@ export default function MentorsPage() {
 
         {loading && <p className="mentors__status font-mono" role="status"><Spinner label={null} size="s" /> {t('mentors.loading')}</p>}
         {error && (
-          <ErrorState title={t('mentors.loadFailed')} onRetry={() => setAttempt(attempt + 1)} retryLabel={t('common.retry')}>
+          <ErrorState title={t('mentors.loadFailed')} onRetry={() => setAttempt(attempt + 1)}>
             {errorMessage(error.code)}
           </ErrorState>
         )}
