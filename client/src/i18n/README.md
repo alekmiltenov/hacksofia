@@ -7,7 +7,7 @@ The site starts in English. The BG / EN switch in the header saves the choice in
 
 ## Add a string
 
-1. Add the same key to `bg.json` (the default) and `en.json`.
+1. Add the same key to `bg.json` and `en.json`.
 2. Use it:
 
 ```jsx

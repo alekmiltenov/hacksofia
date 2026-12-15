@@ -97,7 +97,7 @@ it('exports participants with private fields, quoting and Cyrillic', async () =>
       'XL',
       'peanuts',
       "'+359888123456",
-      'bg',
+      'en',
       'participant',
       'Екип Алфа',
       createdAt.toISOString(),

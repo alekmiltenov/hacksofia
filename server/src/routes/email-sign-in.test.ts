@@ -43,7 +43,7 @@ afterEach(async () => {
 it('sends a localized confirm-page link and stores only its hash', async () => {
   const { url, subject, to } = await requestLink(` ${email.toUpperCase()} `);
   expect(to).toEqual([email]);
-  expect(subject).toBe('Вход в HackSofia');
+  expect(subject).toBe('Sign in to HackSofia / Вход в HackSofia');
   expect(url.origin).toBe(authOrigin);
   expect(url.pathname).toBe('/sign-in/confirm');
   expect([...url.searchParams.keys()]).toEqual(['token']);
@@ -69,6 +69,19 @@ it('sends a localized confirm-page link and stores only its hash', async () => {
   );
   expect(await db.user.findUnique({ where: { email } })).toBeNull();
 });
+
+it.each([
+  ['en', 'Sign in to HackSofia'],
+  ['bg', 'Вход в HackSofia'],
+] as const)(
+  'sends an account with locale %s its own language only',
+  async (locale, expected) => {
+    await db.user.create({
+      data: { id: randomUUID(), email, name: '', emailVerified: true, locale },
+    });
+    expect((await requestLink()).subject).toBe(expected);
+  },
+);
 
 it.each([
   [{}, 'turnstileToken'],

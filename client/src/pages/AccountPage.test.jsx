@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/client.js';
 import { deleteMe, getMe, signOut, updateMe } from '../api/hackathonApi.js';
 import { SessionProvider } from '../hooks/useSession.jsx';
@@ -68,9 +68,8 @@ function renderPage() {
 const field = (label) => screen.getByLabelText(new RegExp(`^${label}`));
 const saveButton = () => screen.findByRole('button', { name: 'SAVE PROFILE' });
 
-beforeAll(() => i18n.changeLanguage('en'));
-
-beforeEach(() => {
+beforeEach(async () => {
+  await i18n.changeLanguage('en');
   Element.prototype.scrollIntoView = vi.fn(); // jsdom has no scrolling
   vi.mocked(getMe).mockReset().mockResolvedValue(signedIn(NEW_USER));
   vi.mocked(updateMe).mockReset();
@@ -159,7 +158,7 @@ it('moves focus to the message when saving the profile fails without field error
 });
 
 it('saves trimmed values, clears emptied optional fields and refreshes the session', async () => {
-  vi.mocked(getMe).mockResolvedValueOnce(signedIn({ ...NEW_USER, bio: 'Old bio' })).mockResolvedValue(signedIn(COMPLETE_USER));
+  vi.mocked(getMe).mockResolvedValueOnce(signedIn({ ...NEW_USER, bio: 'Old bio' })).mockResolvedValue(signedIn({ ...COMPLETE_USER, locale: 'en' }));
   vi.mocked(updateMe).mockResolvedValue(signedIn(COMPLETE_USER));
   renderPage();
   await saveButton();
@@ -183,10 +182,37 @@ it('saves trimmed values, clears emptied optional fields and refreshes the sessi
     tshirtSize: 'M',
     allergies: null,
     phone: '+359888123456',
+    locale: 'en', // the first save takes the site's language
   });
   expect(await screen.findByText('Profile saved.')).toBeInTheDocument();
   expect(getMe).toHaveBeenCalledTimes(2);
   expect(screen.queryByText('Finish your profile')).not.toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('tab', { name: 'Language' }));
+  expect(screen.getByRole('radio', { name: 'English' })).toBeChecked();
+});
+
+it('stores Bulgarian when the first save happens on the Bulgarian site', async () => {
+  vi.mocked(getMe).mockResolvedValue(signedIn({ ...COMPLETE_USER, locale: 'en', isProfileComplete: false }));
+  vi.mocked(updateMe).mockResolvedValue(signedIn(COMPLETE_USER));
+  await i18n.changeLanguage('bg');
+  renderPage();
+
+  await userEvent.click(await screen.findByRole('button', { name: 'ЗАПАЗИ ПРОФИЛА' }));
+  expect(updateMe).toHaveBeenCalledWith(expect.objectContaining({ locale: 'bg' }));
+});
+
+it('leaves the language alone when a complete profile is saved again', async () => {
+  vi.mocked(getMe).mockResolvedValue(signedIn(COMPLETE_USER));
+  vi.mocked(updateMe).mockResolvedValue(signedIn(COMPLETE_USER));
+  renderPage();
+  await saveButton();
+
+  await userEvent.type(field('About you'), 'Hi');
+  await userEvent.click(await saveButton());
+
+  expect(await screen.findByText('Profile saved.')).toBeInTheDocument();
+  expect(updateMe.mock.calls[0][0]).not.toHaveProperty('locale');
 });
 
 it('keeps unsaved profile edits when switching tabs', async () => {
@@ -312,7 +338,6 @@ it('saves the language for emails and switches the site to it', async () => {
   expect(updateMe).toHaveBeenCalledWith({ locale: 'bg' });
   expect(i18n.language).toBe('bg');
   expect(await screen.findByText('Езикът е запазен.')).toBeInTheDocument();
-  await i18n.changeLanguage('en');
 });
 
 it('keeps the site language when saving the language fails', async () => {
