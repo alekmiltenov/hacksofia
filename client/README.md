@@ -96,7 +96,7 @@ itself; the screens only follow it.
   page's state: private details are never written to `localStorage` or anywhere else in the browser.
 - **Teams:** `AdminTeamsPage.jsx`, an `AdminResource` (form rules in `teamForm.js`, fields in `TeamFields.jsx`) plus the
   members dialog (`TeamMembersDialog.jsx`) and the matching view (`TeamMatching.jsx`). Member changes happen outside
-  AdminResource's dialogs, so the page passes it a new `load` after each one to reload the table. A `not_found` there
+  AdminResource's dialogs, so the page starts one new set of requests after each one: its `load` returns the teams from it, and the dialog and the matching view read the same answer. Adding someone who is alone in their team asks first (`MoveDeletesTeamDialog.jsx`) when the server answers `move_deletes_team`, never from a list. A `not_found` there
   (another admin deleted the team or the person) reloads too, and closes the members dialog when its team is gone. The
   Admins page reloads the same way when an account it grants or revokes was deleted.
 - **Results:** `AdminResultsPage.jsx`, the leaderboard's entries, with publish and unpublish under them

@@ -9,9 +9,9 @@ import {
 } from '../../lib/public-team.js';
 import { requireNoBody } from '../../lib/require-no-body.js';
 import {
+  adminTeamMemberWrite,
   emptyTeamInput,
   teamMemberParams,
-  teamMemberWrite,
   teamParams,
 } from '../../schemas/teams.js';
 import { writeAdminLog } from '../../services/admin-log.js';
@@ -28,12 +28,12 @@ export const adminTeamMembers = Router();
 adminTeamMembers.post('/:id/members', async (req, res: AdminResponse) => {
   const { id } = teamParams.parse(req.params);
   emptyTeamInput.parse(req.query);
-  const { userId } = teamMemberWrite.parse(req.body);
+  const { userId, deletesTeam } = adminTeamMemberWrite.parse(req.body);
   let team;
   do {
     team = await db.$transaction(
       async (tx) => {
-        const previous = await moveTeamMember(tx, id, userId);
+        const previous = await moveTeamMember(tx, id, userId, deletesTeam);
         if (!previous) return;
         if (previous.deletedTeam) {
           await writeAdminLog(tx, {
