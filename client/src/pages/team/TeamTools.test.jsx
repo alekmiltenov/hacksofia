@@ -173,6 +173,10 @@ it('accepts a join request, and says so when the team is already full', async ()
   vi.mocked(answerJoinRequest).mockRejectedValueOnce(new ApiError(409, 'already_in_team', 'taken'));
   await user.click(screen.getByRole('button', { name: 'ACCEPT' }));
   expect(await screen.findByText('This person is already in a team. Choose someone else.')).toBeInTheDocument();
+
+  vi.mocked(answerJoinRequest).mockRejectedValueOnce(new ApiError(409, 'profile_incomplete', 'profile'));
+  await user.click(screen.getByRole('button', { name: 'ACCEPT' }));
+  expect(await screen.findByText(/^This person’s profile isn’t complete yet/)).toBeInTheDocument();
 });
 
 it('invites a teamless participant and explains a pending invitation', async () => {

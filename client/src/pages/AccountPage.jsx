@@ -16,7 +16,7 @@ import Inbox from './account/Inbox.jsx';
 import LanguageSettings from './account/LanguageSettings.jsx';
 import LeaveGuard from '../components/LeaveGuard.jsx';
 import ProfileForm from './account/ProfileForm.jsx';
-import { toForm } from './account/profile.js';
+import { toOwnForm } from './account/profile.js';
 import { useAvatarDraft } from './account/useAvatarDraft.js';
 import './AccountPage.css';
 
@@ -46,7 +46,7 @@ function Account({ user, hasTeam }) {
   const { t } = useTranslation();
   const [tab, setTab] = useState('profile'); // the open tab, or on phones the part that last had the focus
   const isPhone = useIsPhone(tab);
-  const [form, setForm] = useState(() => toForm(user)); // above the tabs, so a draft survives switching
+  const [form, setForm] = useState(() => toOwnForm(user)); // above the tabs, so a draft survives switching
   const avatarDraft = useAvatarDraft(user); // the same, with its undo history
   // The profile's first field takes the focus, which also scrolls to it on phones
   function showProfile() {

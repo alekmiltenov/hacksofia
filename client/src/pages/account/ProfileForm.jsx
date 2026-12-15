@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { updateMe } from '../../api/hackathonApi.js';
+import { useEventContent } from '../../hooks/useEventContent.jsx';
 import { useSession } from '../../hooks/useSession.jsx';
-import { errorMessage, skillName } from '../../i18n/format.js';
+import { errorMessage, formatDate, skillName } from '../../i18n/format.js';
 import Alert from '../../ui/Alert.jsx';
 import Badge from '../../ui/Badge.jsx';
 import Button from '../../ui/Button.jsx';
 import Card from '../../ui/Card.jsx';
+import Checkbox from '../../ui/Checkbox.jsx';
 import ChipSelect from '../../ui/ChipSelect.jsx';
 import Field from '../../ui/Field.jsx';
 import FormError from '../../ui/FormError.jsx';
@@ -15,7 +17,13 @@ import Select from '../../ui/Select.jsx';
 import TextArea from '../../ui/TextArea.jsx';
 import TextInput from '../../ui/TextInput.jsx';
 import { useToast } from '../../ui/Toast.jsx';
-import { countCharacters, gradeOptions, LIMITS, SKILLS, toFieldErrors, toForm, toProfileBody, TSHIRT_SIZES, validateProfile } from './profile.js';
+import { countCharacters, gradeOptions, LIMITS, SKILLS, toFieldErrors, toForm, toOwnForm, toProfileBody, TSHIRT_SIZES, validateProfile } from './profile.js';
+
+// In a new tab, so nothing typed is lost
+const TERMS_LINKS = {
+  rules: <a href="/rules" target="_blank" rel="noreferrer" />,
+  privacy: <a href="/privacy" target="_blank" rel="noreferrer" />,
+};
 
 const fieldId = (field) => `account-${field}`;
 
@@ -23,6 +31,7 @@ const fieldId = (field) => `account-${field}`;
 export default function ProfileForm({ user, form, onChange }) {
   const { t, i18n } = useTranslation();
   const { refresh, checkSignedInAs } = useSession();
+  const { termsVersion, refreshSettings } = useEventContent();
   const showToast = useToast();
   const formRef = useRef(null);
   const hasNewErrors = useRef(false); // only a save moves focus to its errors, not an error going away
@@ -31,21 +40,31 @@ export default function ProfileForm({ user, form, onChange }) {
   const [isSaving, setIsSaving] = useState(false);
 
   const label = (field) => t(`account.profile.fields.${field}`);
-  const fieldError = (field) => errors[field] && errorMessage(errors[field]);
-  // An error goes away as soon as its field is changed
+  // The consents have their own words for some codes
+  const fieldError = (field) => errors[field] && t(`account.profile.errors.${field}.${errors[field]}`, errorMessage(errors[field]));
+  // An error goes away as soon as its field is changed. The allergies take their consent's along: emptied, they need none.
   function change(field, value) {
-    setErrors((current) => Object.fromEntries(Object.entries(current).filter(([name]) => name !== field)));
+    const gone = field === 'allergies' ? ['allergies', 'allergiesConsent'] : [field];
+    setErrors((current) => Object.fromEntries(Object.entries(current).filter(([name]) => !gone.includes(name))));
     onChange({ ...form, [field]: value });
   }
   const update = (field) => (event) => change(field, event.target.value);
   const props = (field) => ({ id: fieldId(field), label: label(field), error: fieldError(field) });
-  const errorList = Object.entries(errors).map(([field, code]) => ({
+  const errorList = Object.keys(errors).map((field) => ({
     fieldId: field in form ? fieldId(field) : undefined,
-    message: t('account.profile.errorLine', { field: field in form ? label(field) : field, message: errorMessage(code) }),
+    message: t('account.profile.errorLine', { field: field in form ? label(field) : field, message: fieldError(field) }),
   }));
   // Focus goes to the first invalid field, or else to the box at the top. A box that takes focus is read out then,
   // so it isn't an alert as well, which would read it twice.
   const hasInvalidField = errorList.some((error) => error.fieldId);
+
+  // Until the settings are loaded, only someone who has never agreed is asked
+  const asksForTerms = user.termsVersion === null || (termsVersion !== null && user.termsVersion !== termsVersion);
+
+  // The terms may have changed since this tab loaded the settings
+  useEffect(() => {
+    if (!user.isProfileComplete) refreshSettings();
+  }, [user.isProfileComplete]);
 
   // Save sits far below the summary, so bring what went wrong into view and move focus there
   useEffect(() => {
@@ -59,6 +78,8 @@ export default function ProfileForm({ user, form, onChange }) {
   async function save(event) {
     event.preventDefault();
     const found = validateProfile(form);
+    if (form.allergies.trim() && !form.allergiesConsent) found.allergiesConsent = 'required';
+    if (asksForTerms && form.termsVersion === '') found.termsVersion = 'required';
     setErrors(found);
     setSaveError(null);
     if (Object.keys(found).length > 0) {
@@ -67,12 +88,15 @@ export default function ProfileForm({ user, form, onChange }) {
     }
     setIsSaving(true);
     try {
+      const body = toProfileBody(toForm(form));
+      if (body.allergies) body.allergiesConsent = true;
+      if (asksForTerms) body.termsVersion = form.termsVersion;
       // The first save takes the site's language as the account's; after that the language setting owns it.
-      const body = toProfileBody(form);
+      if (!user.school) body.locale = i18n.language;
       await checkSignedInAs(user.id); // another tab may have switched accounts; the page then shows the one signed in now
-      const saved = await updateMe(user.isProfileComplete ? body : { ...body, locale: i18n.language });
-      onChange(toForm(saved.user)); // the server's trimmed values
+      const saved = await updateMe(body);
       await refresh();
+      onChange(toOwnForm(saved.user)); // the server's trimmed values
       showToast(t('account.profile.saved'), { tone: 'success' });
     } catch (caught) {
       if (caught.code === 'account_changed') {
@@ -147,7 +171,33 @@ export default function ProfileForm({ user, form, onChange }) {
         <Field {...props('allergies')} hint={t('account.profile.countHint', { count: countCharacters(form.allergies), max: LIMITS.allergies[1] })}>
           <TextArea name="allergies" rows={2} value={form.allergies} onChange={update('allergies')} />
         </Field>
+        {form.allergies.trim() && (
+          <Field {...props('allergiesConsent')} required group>
+            <Checkbox
+              label={t('account.profile.allergiesConsent')}
+              checked={form.allergiesConsent}
+              onChange={(event) => change('allergiesConsent', event.target.checked)}
+              required
+            />
+          </Field>
+        )}
       </Card>
+
+      {asksForTerms ? (
+        <Field {...props('termsVersion')} required group>
+          <Checkbox
+            label={<Trans i18nKey="account.profile.terms" components={TERMS_LINKS} />}
+            hint={t('account.profile.termsHint')}
+            checked={form.termsVersion !== ''}
+            onChange={(event) => change('termsVersion', event.target.checked ? termsVersion : '')}
+            required
+          />
+        </Field>
+      ) : (
+        <p className="account-profile__agreed">
+          <Trans i18nKey="account.profile.termsAgreed" values={{ date: formatDate(user.termsAcceptedAt) }} components={TERMS_LINKS} />
+        </p>
+      )}
 
       <Button type="submit" loading={isSaving} className="account-profile__save">{t('account.profile.save')}</Button>
     </form>

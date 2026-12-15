@@ -187,6 +187,7 @@
   "legal": {
     "privacyTitle": "Privacy policy",
     "rulesTitle": "Event rules",
+    "version": "Version of {{date}}",
     "loadFailedTitle": "Couldn’t load this text",
     "loadFailedText": "The site may have just been updated. Try again to open the new version."
   },
@@ -500,7 +501,7 @@
     "signIn": "SIGN IN",
     "incomplete": {
       "title": "Finish your profile",
-      "text": "You can create or join a team once your name, school or university, grade or year, skills, T-shirt size and phone are filled in."
+      "text": "You can create or join a team once your name, school or university, grade or year, skills, T-shirt size and phone are filled in, and you’ve accepted the event rules."
     },
     "tabs": {
       "label": "Account sections",
@@ -527,8 +528,21 @@
         "email": "Email",
         "phone": "Phone",
         "tshirtSize": "T-shirt size",
-        "allergies": "Food allergies"
+        "allergies": "Food allergies",
+        "allergiesConsent": "Your allergies are health data",
+        "termsVersion": "Rules and privacy"
       },
+      "errors": {
+        "allergiesConsent": { "required": "Tick this box, or empty the allergies field." },
+        "termsVersion": {
+          "required": "Tick this box to save your profile.",
+          "invalid": "The rules or the privacy policy have changed. Copy anything you don’t want to type again, then reload the page to see the new version."
+        }
+      },
+      "allergiesConsent": "I agree that the organizers may store and use my allergies, so that the food at the event is safe for me.",
+      "terms": "I’m at least 14 years old. I accept the <rules>event rules</rules> and I’ve read the <privacy>privacy policy</privacy>.",
+      "termsHint": "The links open in a new tab, so nothing you’ve typed is lost.",
+      "termsAgreed": "You accepted the <rules>event rules</rules> and confirmed that you’ve read the <privacy>privacy policy</privacy> on {{date}}.",
       "required": "required",
       "lengthHint": "{{min}}–{{max}} characters",
       "countHint": "Optional · {{count}} of {{max}} characters",
@@ -983,6 +997,10 @@
       "emailAdminHint": "Only the master admin can change an admin’s email.",
       "emailChangeTitle": "Saving a new email signs them out",
       "emailChangeText": "The new address counts as unverified, Google sign-in is unlinked, and every session and sign-in link of both addresses stops working. They keep their profile and team, and sign in again with a link sent to the new address.",
+      "allergiesConsent": "Agreed to us storing the allergies on {{date}}.",
+      "noAllergiesConsent": "Hasn’t agreed to us storing the allergies yet.",
+      "terms": "Accepted the event rules and read the privacy policy on {{date}} (version of {{version}}).",
+      "noTerms": "Hasn’t accepted the event rules yet.",
       "locale": "Language for emails",
       "localeHint": "The language of the emails we send them.",
       "forbidden": "Not allowed. Only the master admin can delete an admin or change an admin’s email, and the master admin’s address can’t be given to another account.",
@@ -1167,6 +1185,7 @@
     "mentor_selection_closed": "Mentor selection isn’t open yet. See the Mentors page for when it opens.",
     "move_deletes_team": "Moving this person would delete their team. Confirm that first.",
     "profile_incomplete": "Complete your profile first.",
+    "person_profile_incomplete": "This person’s profile isn’t complete yet, for example because the event rules have changed. They need to open their account and finish it first.",
     "registration_closed": "Sign-ups are closed, so you can’t create a new account. If you already have one, sign in with the email you used for it.",
     "request_already_pending": "You already have a pending request to this team.",
     "request_not_pending": "This request has already been answered or cancelled.",
