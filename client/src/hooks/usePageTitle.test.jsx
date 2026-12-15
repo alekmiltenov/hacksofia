@@ -20,7 +20,7 @@ function renderSite() {
     <MemoryRouter>
       <Navigator />
       <Routes>
-        <Route path="/" element={<p>front page</p>} />
+        <Route path="/" element={<PageHeader titleAs="h2" title="How it works" />} />
         <Route path="/teams" element={<PageHeader title="Teams" />} />
         <Route path="/teams/1" element={<TeamTitle />} />
         <Route path="/loading" element={<p>loading</p>} />
@@ -49,8 +49,11 @@ describe('usePageTitle', () => {
     expect(document.title).toBe('HackSofia — 48h hackathon');
   });
 
-  it('follows the language switch with a name that does not change', async () => {
+  it('follows the language switch on the front page, and with a name that does not change', async () => {
     renderSite();
+    await act(() => i18n.changeLanguage('bg'));
+    expect(document.title).toBe('HackSofia — 48-часов хакатон');
+    await act(() => i18n.changeLanguage('en'));
     act(() => go('/teams/1'));
     await act(() => i18n.changeLanguage('bg'));
     expect(document.title).toBe('Alpha · HackSofia');

@@ -1,15 +1,15 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-// Sets the tab title to "<title> · HackSofia" while the calling page is shown; a page without a title (still loading, not found, failed) gets the site's own.
+// Puts a title in front of the site's name in the tab while the calling page is shown. No title: the site's own stays.
 export function usePageTitle(title) {
-  const { t, i18n } = useTranslation();
-  const language = i18n.language;
+  const { i18n } = useTranslation();
+  const { language } = i18n;
   useEffect(() => {
-    // The language change handler in i18n.js resets the title first; running again on `language` writes this one over it.
-    if (title) document.title = `${title} · HackSofia`;
+    if (!title) return undefined;
+    document.title = `${title} · HackSofia`;
     return () => {
-      document.title = t('meta.title');
+      document.title = i18n.t('meta.title');
     };
-  }, [title, language, t]);
+  }, [title, language, i18n]); // `language`: i18n.js writes the site's own title on every language change
 }
