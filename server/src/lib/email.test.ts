@@ -56,11 +56,6 @@ describe('sendSignInEmail', () => {
       'Вход в HackSofia',
       `Използвай този линк, за да влезеш в HackSofia:\n\n${link}\n\nЛинкът е за еднократна употреба и е валиден 15 минути. Ако не си поискал линка, можеш да пренебрегнеш този имейл.`,
     ],
-    [
-      undefined,
-      'Sign in to HackSofia / Вход в HackSofia',
-      `Use this link to sign in to HackSofia:\n\n${link}\n\nThis one-time link expires in 15 minutes. If you did not request it, you can ignore this email.\n\n---\n\nИзползвай този линк, за да влезеш в HackSofia:\n\n${link}\n\nЛинкът е за еднократна употреба и е валиден 15 минути. Ако не си поискал линка, можеш да пренебрегнеш този имейл.`,
-    ],
   ])('logs the email locally for locale %s', async (locale, subject, text) => {
     vi.stubEnv('NODE_ENV', 'development');
     const logInfo = vi.spyOn(logger, 'info');
@@ -89,7 +84,7 @@ describe('sendSignInEmail', () => {
       const logInfo = vi.spyOn(logger, 'info');
       const logError = vi.spyOn(logger, 'error');
       const app = express();
-      app.post('/send', () => sendSignInEmail(recipient, link));
+      app.post('/send', () => sendSignInEmail(recipient, link, 'en'));
       app.use(handleError);
 
       const response = await request(app).post('/send');
@@ -110,7 +105,9 @@ describe('sendSignInEmail', () => {
       vi.stubEnv(setting, undefined);
       const logInfo = vi.spyOn(logger, 'info');
 
-      await expect(sendSignInEmail(recipient, link)).rejects.toMatchObject({
+      await expect(
+        sendSignInEmail(recipient, link, 'en'),
+      ).rejects.toMatchObject({
         status: 503,
         code: 'email_delivery_failed',
       });

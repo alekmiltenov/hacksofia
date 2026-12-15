@@ -11,14 +11,7 @@ const texts = {
   },
 };
 
-// Without a locale there is no account yet, so we don't know the language: send both.
-export function getSignInEmail(link: string, locale?: string) {
-  if (!locale) {
-    return {
-      subject: `${texts.en.subject} / ${texts.bg.subject}`,
-      text: `${texts.en.getText(link)}\n\n---\n\n${texts.bg.getText(link)}`,
-    };
-  }
+export function getSignInEmail(link: string, locale: string) {
   const { subject, getText } = locale === 'en' ? texts.en : texts.bg;
   return { subject, text: getText(link) };
 }
