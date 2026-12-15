@@ -171,12 +171,6 @@ it('returns the saved membership on GET and PATCH /api/me', async () => {
     .set('Cookie', cookie)
     .expect(200, { team });
   await request(app).get('/api/me').set('Cookie', cookie).expect(200, expected);
-  await request(app)
-    .patch('/api/me')
-    .set('Origin', authOrigin)
-    .set('Cookie', cookie)
-    .send({})
-    .expect(200, expected);
 
   const name = 'Updated Member';
   await request(app)

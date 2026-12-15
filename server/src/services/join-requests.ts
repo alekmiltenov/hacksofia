@@ -1,11 +1,11 @@
 import { db } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
-import { isProfileComplete } from '../schemas/profile.js';
 import {
   joinTeam,
   lockLeaderTeam,
   lockTeam,
   lockUser,
+  requireTeamlessUser,
 } from './team-membership.js';
 
 export const joinRequestSelect = {
@@ -21,24 +21,7 @@ export async function createJoinRequest(id: string, userId: string) {
     const team = await lockTeam(tx, id);
     if (!team)
       throw new AppError(404, 'not_found', 'This team does not exist.');
-    await lockUser(tx, userId);
-    const user = await tx.user.findUnique({ where: { id: userId } });
-    if (!user)
-      throw new AppError(401, 'not_logged_in', 'Sign in to request to join.');
-    if (!isProfileComplete(user)) {
-      throw new AppError(
-        409,
-        'profile_incomplete',
-        'Complete your profile first.',
-      );
-    }
-    if (user.teamId !== null) {
-      throw new AppError(
-        409,
-        'already_in_team',
-        'You already belong to a team.',
-      );
-    }
+    await requireTeamlessUser(tx, userId);
     const pending = await tx.joinRequest.findFirst({
       where: { userId, teamId: id, status: 'pending' },
       select: { id: true },

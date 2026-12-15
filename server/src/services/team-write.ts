@@ -2,7 +2,6 @@ import { randomBytes } from 'node:crypto';
 import type { Prisma } from '../generated/prisma/client.js';
 import { AppError } from '../lib/errors.js';
 import { publicTeamSelect } from '../lib/public-team.js';
-import { isProfileComplete } from '../schemas/profile.js';
 import {
   addTeamMember,
   cancelPendingTeamItems,
@@ -14,31 +13,13 @@ import {
 
 export async function createTeam(
   tx: Prisma.TransactionClient,
-  {
-    name,
-    leaderId,
-    isAdmin = false,
-  }: {
-    name: string;
-    leaderId: string;
-    isAdmin?: boolean;
-  },
+  { name, leaderId }: { name: string; leaderId: string },
 ) {
   // Serialize creation with other changes to this user's membership.
   await lockUser(tx, leaderId);
   const user = await tx.user.findUnique({ where: { id: leaderId } });
   if (!user) {
-    if (isAdmin) {
-      throw new AppError(404, 'not_found', 'This user does not exist.');
-    }
-    throw new AppError(401, 'not_logged_in', 'Sign in to manage your team.');
-  }
-  if (!isAdmin && !isProfileComplete(user)) {
-    throw new AppError(
-      409,
-      'profile_incomplete',
-      'Complete your profile first.',
-    );
+    throw new AppError(404, 'not_found', 'This user does not exist.');
   }
   if (user.teamId !== null) {
     throw new AppError(409, 'already_in_team', 'You already belong to a team.');

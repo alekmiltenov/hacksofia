@@ -178,7 +178,7 @@ export async function withSignInTransaction<T>(
 }
 
 // Mail scanners open links, so emails point to a page where the person confirms sign-in.
-export function getSignInConfirmUrl(token: string) {
+function getSignInConfirmUrl(token: string) {
   const url = new URL('/sign-in/confirm', authOrigin);
   url.searchParams.set('token', token);
   return url.href;

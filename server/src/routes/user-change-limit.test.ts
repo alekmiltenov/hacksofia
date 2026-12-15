@@ -32,7 +32,7 @@ it('counts a person’s changes together, wherever they are made, and leaves oth
       .patch('/api/me')
       .set('Origin', authOrigin)
       .set('Cookie', cookie)
-      .send({});
+      .send({ name: 'Same Name' });
   const leave = (cookie: string) =>
     request(app)
       .post(leavePath)

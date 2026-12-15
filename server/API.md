@@ -367,7 +367,7 @@ Turnstile checks must come from the `BETTER_AUTH_URL` hostname. Outside producti
 
 The sign-in email links to the frontend page `<BETTER_AUTH_URL origin>/sign-in/confirm?token=...`. Mail services often open links before the person does, so opening a link never signs anyone in. The page reads the address with `GET /api/auth/magic-link/info`, asks "Sign in as <email>?", warns if someone else is already signed in (`GET /api/me`), and signs in only when the person confirms, with `POST /api/auth/magic-link/verify`. Showing the address protects against an attacker sending their own link to a victim.
 
-Tokens are 32 ASCII letters. Links expire 15 minutes after they are requested, are stored only as SHA-256 hashes, and can be confirmed once, also under concurrent confirmations. Responses from the three routes below, including `429` and errors the routes raise, set `Cache-Control: no-store` and `Referrer-Policy: no-referrer`. A body the shared JSON parser rejects before the request reaches the route (`400 validation_failed` for malformed JSON, or `413 payload_too_large`) gets the standard error response with `Referrer-Policy: no-referrer` (Helmet sets it on every response) but without `Cache-Control: no-store`. `GET /api/auth/magic-link/info` and `POST /api/auth/magic-link/verify` return `400 invalid_sign_in_link` for an unknown, expired, or used token. The legacy `GET /api/auth/magic-link/verify` never reads the token from the database, so it answers any well-formed token with the `303` redirect below.
+Tokens are 32 ASCII letters. Links expire 15 minutes after they are requested, are stored only as SHA-256 hashes, and can be confirmed once, also under concurrent confirmations. Responses from the two routes below, including `429` and errors the routes raise, set `Cache-Control: no-store` and `Referrer-Policy: no-referrer`. A body the shared JSON parser rejects before the request reaches the route (`400 validation_failed` for malformed JSON, or `413 payload_too_large`) gets the standard error response with `Referrer-Policy: no-referrer` (Helmet sets it on every response) but without `Cache-Control: no-store`. `GET /api/auth/magic-link/info` and `POST /api/auth/magic-link/verify` return `400 invalid_sign_in_link` for an unknown, expired, or used token.
 
 ### `GET /api/auth/magic-link/info?token=...`
 
@@ -381,13 +381,6 @@ Tokens are 32 ASCII letters. Links expire 15 minutes after they are requested, a
 - Access is public. Send JSON `{"token":"..."}` with no other fields, no query parameters, and the configured site origin in the `Origin` header.
 - On success, uses up the link, verifies the email, creates the user if needed, sets the session cookie with a 30-day max age, and returns `204 No Content`. A browser that already had a session cookie gets the new account's cookie instead. Use `GET /api/me` to read the signed-in user.
 - Errors set no cookie and keep the current session. They include `400 validation_failed`, `400 invalid_sign_in_link`, `403 forbidden` for a missing or different origin (the link stays usable), `409 registration_closed` for a new account at or after the registration deadline (the link is used up), `413 payload_too_large`, and `500 internal_error`.
-
-### `GET /api/auth/magic-link/verify?token=...`
-
-- The address of links sent before the confirm page existed. The token must be the only query parameter. Send no request body.
-- Returns `303 See Other` to `<BETTER_AUTH_URL origin>/sign-in/confirm?token=...` with the same token, also when that token is unknown, expired, or used; the confirm page then shows the error from `GET /api/auth/magic-link/info`. It never uses up the link or sets a cookie, for `GET` and `HEAD` alike.
-- Errors (never `invalid_sign_in_link`) include `400 validation_failed` for a missing or malformed token, extra query parameters, or a body, `413 payload_too_large`, and `500 internal_error`.
-- Shares one limit of 600 requests per minute per IP with `POST /api/auth/magic-link/verify`. A `429 too_many_requests` response includes `Retry-After` in seconds.
 
 ### `POST /api/auth/sign-in/google`
 
@@ -408,7 +401,7 @@ Tokens are 32 ASCII letters. Links expire 15 minutes after they are requested, a
 
 ### `GET /api/me`
 
-- Access is public. Send the session cookie to read your own profile. Send no body or an empty JSON object. No query parameters are accepted.
+- Access is public. Send the session cookie to read your own profile. Send no body. No query parameters are accepted.
 - Returns `200 OK` with `{"user":null}` when the session is missing, invalid, expired, or revoked.
 - With a valid session, returns `200 OK` with `user`, `team`, `joinRequests`, and `invitations`. `team` contains the public fields for the user's team plus its current `inviteToken`, or `null` when the user has no team. The user fields are `id`, `name`, `email`, `school`, `grade`, `skills`, `github`, `bio`, `avatar`, `tshirtSize`, `allergies`, `phone`, `termsVersion`, `termsAcceptedAt`, `allergiesConsentAt`, `locale`, `role`, and `isProfileComplete`. The initial name may be empty, nullable profile fields default to `null`, and skills default to `[]`.
 - `joinRequests` lists the signed-in user's pending requests, oldest first, as `{"id","createdAt","team":{"id","name"}}` entries. An empty list is `[]`.
@@ -416,12 +409,12 @@ Tokens are 32 ASCII letters. Links expire 15 minutes after they are requested, a
 - `role` is `participant` or `admin`, or `master_admin` when the user's verified email matches the configured master admin address.
 - `isProfileComplete` is `true` when the saved `name`, `school`, `grade`, `skills`, `tshirtSize`, and `phone` all meet the rules below and `termsVersion` is the current one from `GET /api/settings`.
 - `termsVersion` and `termsAcceptedAt` are the version of the event rules and the privacy policy the user last agreed to, and when. `allergiesConsentAt` is when the user agreed to the storing of their allergies. It can be `null` while `allergies` is set: for accounts from before the consent existed, or when an admin filled the field in.
-- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed` and `500 internal_error`.
+- Responses set `Cache-Control: no-store`, except the `400` for a body. Errors include `400 validation_failed` and `500 internal_error`.
 
 ### `PATCH /api/me`
 
-- Requires a valid session cookie and the configured site origin in the `Origin` header. Send a JSON object with the fields to update. No query parameters are accepted.
-- Omitted fields keep their saved values. `{}` returns the current profile. Use `null` to clear `github`, `bio`, `allergies`, or `avatar`. Unknown fields and changes to identity, role, or team membership return `400 validation_failed`.
+- Requires a valid session cookie and the configured site origin in the `Origin` header. Send a JSON object with at least one field to update. No query parameters are accepted.
+- Omitted fields keep their saved values. An empty object returns `400 validation_failed`. Use `null` to clear `github`, `bio`, `allergies`, or `avatar`. Unknown fields and changes to identity, role, or team membership return `400 validation_failed`.
 - Returns `200 OK` with the same response shape as authenticated `GET /api/me`, including `user.isProfileComplete` computed from the saved profile.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden` for a missing or different origin, `413 payload_too_large`, `429 too_many_requests`, and `500 internal_error`.
 
@@ -457,10 +450,10 @@ The string is `v1.` followed by the base64url encoding of those 640 bytes withou
 
 ### `POST /api/auth/sign-out`
 
-- Access is public. Requests with a cookie must send the configured site origin in the `Origin` header. Send no body or an empty JSON object. No query parameters are accepted.
+- Access is public. Requests with a cookie must send the configured site origin in the `Origin` header. Send no body. No query parameters are accepted.
 - Returns `200 OK` with `{"success":true}`. When a cookie is supplied with the configured origin, the response expires it and deletes any active session it identifies from PostgreSQL. Replaying the old cookie cannot restore access. Other sessions are unaffected.
 - Returns success for missing, expired, or already revoked sessions. Requests without a cookie receive no `Set-Cookie` header.
-- Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `403 forbidden`, and `500 internal_error`.
+- Responses set `Cache-Control: no-store`, except the `400` for a body. Errors include `400 validation_failed`, `403 forbidden`, and `500 internal_error`.
 
 ## Admin incomplete teams
 
