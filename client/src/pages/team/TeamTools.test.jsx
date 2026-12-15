@@ -345,7 +345,7 @@ it('says so, and disables the picker, once everyone without a team is invited', 
   renderTools(signedIn('leader', TEAM));
 
   expect(await screen.findByLabelText('Participant without a team')).toBeDisabled();
-  expect(screen.getByText(/Everyone without a team is already invited/)).toBeInTheDocument();
+  expect(screen.getByText(/Nobody left to invite/)).toBeInTheDocument();
 });
 
 it('lists people by name with their school, and forgets a pick who has since joined a team', async () => {
