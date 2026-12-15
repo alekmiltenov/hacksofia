@@ -244,11 +244,12 @@ describe('built frontend', () => {
     );
   });
 
-  it('sends X-Robots-Tag: noindex only when NOINDEX is set', async () => {
+  it('sends X-Robots-Tag: noindex only when NOINDEX is true', async () => {
     vi.stubEnv('NOINDEX', 'true');
     const staging = createApp(dist);
-    vi.unstubAllEnvs();
+    vi.stubEnv('NOINDEX', 'false');
     const production = createApp(dist);
+    vi.unstubAllEnvs();
 
     for (const path of ['/', '/mentors', '/missing.js']) {
       const stagingResponse = await request(staging).get(path);
