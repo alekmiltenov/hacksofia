@@ -58,7 +58,7 @@ export async function createJoinRequest(id: string, userId: string) {
       where: { id: team.leaderId },
       select: recipientSelect,
     });
-    return { joinRequest, leader, teamName: team.name };
+    return { joinRequest, leader, team };
   });
 }
 
@@ -118,6 +118,6 @@ export async function resolveJoinRequest(
       where: { id: request.userId },
       select: recipientSelect,
     });
-    return { ...recipient, teamName: team.name, status };
+    return { ...recipient, team, status };
   });
 }

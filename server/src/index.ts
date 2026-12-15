@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 function parsePort(rawPort: string | undefined): number {
   const trimmed = rawPort?.trim();
   if (!trimmed) {
@@ -33,6 +35,11 @@ if (process.env.NODE_ENV === 'production') {
   if (missingVariables.length) {
     throw new Error(
       `Missing required environment variables: ${missingVariables.join(', ')}.`,
+    );
+  }
+  if (!z.email().safeParse(process.env.EMAIL_FROM).success) {
+    throw new Error(
+      'EMAIL_FROM must be only an email address, such as notifications@example.com. The emails add the name HackSofia.',
     );
   }
 }
