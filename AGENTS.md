@@ -166,7 +166,7 @@ Mentors, judges and sponsors have **no accounts**: they're lists admins manage.
 | Phone | yes | no | Valid phone number |
 | Language | - | no | `bg` or `en`, `en` for new accounts; the first profile save sets it to the site's language. Used for emails |
 
-- **Private fields** (email, phone, T-shirt, allergies) are visible only to the user and admins. Public endpoints must never return them. Use separate public and private serializers, and test that public responses don't contain them.
+- **Private fields** (email, phone, T-shirt, allergies, and what the person agreed to and when) are visible only to the user and admins. Public endpoints must never return them. Use separate public and private serializers, and test that public responses don't contain them.
 - **Consent:** the profile is complete only once the person has agreed to the current version of the rules and the privacy policy (`TERMS_VERSION` in `server/src/schemas/profile.ts`). Changing the version asks everybody again; people already in a team stay in it. Admins can't agree for someone.
 - **Skills** (fixed list in code, as keys the frontend translates): `frontend`, `backend`, `mobile`, `ai_ml`, `data`, `design`, `hardware`, `devops`, `gamedev`, `security`, `business`.
 - A participant is **looking for a team** whenever they have no team. That's computed, not stored.

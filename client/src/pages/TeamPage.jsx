@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { getTeam } from '../api/hackathonApi.js';
@@ -39,12 +39,21 @@ export default function TeamPage() {
 function Lineup({ teamId }) {
   const { t } = useTranslation();
   const { data, error, loading, reload } = useApi(() => getTeam(teamId), [teamId]);
-  const { team: myTeam } = useSession();
+  const { team: myTeam, isLoading: isSessionLoading } = useSession();
   // The session has a member's own team too: when loading it fails, the team tools stay, with what was typed in them
   const team = data ?? (myTeam?.id === teamId ? myTeam : null);
   const join = useJoinRequest(teamId);
   usePageTitle(team?.name);
   const wallRef = useTiltEffect(); // the height chart drifts a little behind the figures
+
+  // The session says this person joined or left this team (a leader accepted a request, another tab): load it again
+  const isMine = myTeam?.id === teamId;
+  const wasMine = useRef(null);
+  useEffect(() => {
+    if (isSessionLoading) return;
+    if (wasMine.current !== null && wasMine.current !== isMine) reload();
+    wasMine.current = isMine;
+  }, [isSessionLoading, isMine, reload]);
 
   // A request answered not_found: the team was deleted after this page opened. Load it again to show that.
   useEffect(() => {

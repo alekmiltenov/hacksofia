@@ -10,7 +10,8 @@ export default function SignedIn({ session }) {
   const showToast = useToast();
   const [isSigningOut, setSigningOut] = useState(false);
   const { user, team } = session;
-  const copyKey = !user.isProfileComplete ? 'signUp.finishProfileCopy' : team ? 'signUp.hasTeamCopy' : 'signUp.signedInCopy';
+  const unfinishedKey = user.termsVersion ? 'signUp.termsChangedCopy' : 'signUp.finishProfileCopy';
+  const copyKey = !user.isProfileComplete ? unfinishedKey : team ? 'signUp.hasTeamCopy' : 'signUp.signedInCopy';
 
   async function signOut() {
     setSigningOut(true);

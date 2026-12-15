@@ -135,6 +135,16 @@ it('says registration is closed, and keeps the sign-in form, once the deadline h
 });
 
 it.each([
+  ['2020-01-01T00:00:00.000Z', 'SIGN IN'],
+  [null, 'SIGN UP'],
+])('titles the section for a deadline of %s', async (registrationDeadline, title) => {
+  vi.mocked(getEventSettings).mockResolvedValue({ registrationDeadline });
+  renderTicket();
+
+  expect(await screen.findByRole('heading', { level: 2, name: title })).toBeInTheDocument();
+});
+
+it.each([
   ['is in the future', '2099-01-01T00:00:00.000Z'],
   ['is not set', null],
 ])('shows no closed notice while the deadline %s', async (_, registrationDeadline) => {
@@ -157,6 +167,18 @@ it('shows who is signed in and sends an incomplete profile on to the profile ste
   expect(await screen.findByText('HI, ANA.')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'FINISH YOUR PROFILE →' })).toHaveAttribute('href', '/account');
   expect(screen.queryByRole('textbox', { name: 'Email address' })).not.toBeInTheDocument();
+});
+
+it('tells someone who agreed to older rules that they have changed', async () => {
+  vi.mocked(getMe).mockResolvedValue({
+    ...SIGNED_OUT,
+    user: { id: 'u1', name: 'Ana Petrova', email: 'ana@example.com', isProfileComplete: false, termsVersion: '2026-01-01' },
+    team: { id: 't1', name: 'Rakia' },
+  });
+  renderTicket();
+
+  expect(await screen.findByText(/^Signed in as ana@example\.com\. The event rules or the privacy policy have changed/)).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'FINISH YOUR PROFILE →' })).toHaveAttribute('href', '/account');
 });
 
 it('tells someone who has a team so, instead of offering to create or join one', async () => {

@@ -432,7 +432,7 @@ Tokens are 32 ASCII letters. Links expire 15 minutes after they are requested, a
 | `allergies`        | 1–200 characters after trimming, or `null`                                                                                                                                                          |
 | `phone`            | 7–15 digits after trimming surrounding whitespace. An optional leading `+` must be followed by a nonzero digit. Spaces between digits and dashes are rejected.                                      |
 | `avatar`           | An [avatar doodle](#avatar-doodle) string, or `null`                                                                                                                                                |
-| `locale`           | `bg` or `en`. New accounts start as `en`; the web app sends the site's language with the first save that completes the profile.                                                                     |
+| `locale`           | `bg` or `en`. New accounts start as `en`; the web app sends the site's language with the first profile save.                                                                                        |
 | `termsVersion`     | The current `termsVersion` from `GET /api/settings`, sent when the user agrees to the rules and the privacy policy. Any other version is `invalid`. The server saves the time as `termsAcceptedAt`. |
 | `allergiesConsent` | `true`, required with every `allergies` text and not accepted without one. The server saves the time of the first one as `allergiesConsentAt`; `allergies: null` deletes it.                        |
 

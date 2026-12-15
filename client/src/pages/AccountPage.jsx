@@ -48,6 +48,7 @@ function Account({ user, hasTeam }) {
   const isPhone = useIsPhone(tab);
   const [form, setForm] = useState(() => toOwnForm(user)); // above the tabs, so a draft survives switching
   const avatarDraft = useAvatarDraft(user); // the same, with its undo history
+  const incompleteKey = user.termsVersion ? 'termsChanged' : 'incomplete'; // nothing else can go missing after the first save
   // The profile's first field takes the focus, which also scrolls to it on phones
   function showProfile() {
     flushSync(() => setTab('profile')); // on wider screens the field only exists once its tab is open
@@ -84,8 +85,8 @@ function Account({ user, hasTeam }) {
         )}
       />
       {!user.isProfileComplete && (
-        <Alert tone="warning" title={t('account.incomplete.title')} className="account-page__incomplete">
-          {t('account.incomplete.text')}
+        <Alert tone="warning" title={t(`account.${incompleteKey}.title`)} className="account-page__incomplete">
+          {t(`account.${incompleteKey}.text`)}
         </Alert>
       )}
       {isPhone ? (

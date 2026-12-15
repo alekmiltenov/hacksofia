@@ -100,8 +100,8 @@
      the button, and the menu button never gets squeezed */
   .nav__bar { column-gap: 12px; }
   .nav__register-label { flex-shrink: 1; max-width: 8em; }
-  /* the logo gets smaller first, down to about three quarters of its size, before the label is cut */
-  .nav__logo { flex-shrink: 1000; min-width: 128px; }
+  /* the logo gets smaller first, down to about two thirds of its size, before the label is cut */
+  .nav__logo { flex-shrink: 100000; min-width: 112px; }
   .nav__menu-button { flex-shrink: 0; }
   .nav--open .nav__sheet { display: block; }
 }

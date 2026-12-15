@@ -77,7 +77,8 @@ export function countCharacters(text) {
   return [...text.trim()].length;
 }
 
-// People type "+359 88 812-3456"; the backend wants the bare number, so it's checked and sent like that
+// People type "+359 88 812-3456"; the backend wants the bare number, so it's checked and sent like that.
+// The "(0)" after a country code is the trunk digit you don't dial from abroad: "+359 (0)88 …" is +35988 …
 function cleanPhone(phone) {
-  return phone.replace(PHONE_SEPARATORS, '');
+  return phone.replace(/^(\s*\+\d+\s*)\(0\)/, '$1').replace(PHONE_SEPARATORS, '');
 }

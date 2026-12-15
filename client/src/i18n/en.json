@@ -164,6 +164,7 @@
     "signedInCopy": "Signed in as {{email}}. Next: create a team or join one.",
     "hasTeamCopy": "Signed in as {{email}}. You already have a team.",
     "finishProfileCopy": "Signed in as {{email}}. Finish your profile before you create or join a team.",
+    "termsChangedCopy": "Signed in as {{email}}. The event rules or the privacy policy have changed: please accept the new version in your profile.",
     "finishProfile": "FINISH YOUR PROFILE →",
     "myTeam": "MY TEAM →",
     "signOut": "SIGN OUT"
@@ -503,6 +504,10 @@
       "title": "Finish your profile",
       "text": "You can create or join a team once your name, school or university, grade or year, skills, T-shirt size and phone are filled in, and you’ve accepted the event rules."
     },
+    "termsChanged": {
+      "title": "The event rules or the privacy policy have changed",
+      "text": "Please read the new version and accept it at the end of your profile. Until then you can’t create or join a team. If you’re already in a team, you stay in it."
+    },
     "tabs": {
       "label": "Account sections",
       "profile": "Profile",
@@ -539,7 +544,8 @@
           "invalid": "The rules or the privacy policy have changed. Copy anything you don’t want to type again, then reload the page to see the new version."
         }
       },
-      "allergiesConsent": "I agree that the organizers may store and use my allergies, so that the food at the event is safe for me.",
+      "allergiesConsent": "I agree that the organizers may store my food allergies and use them to make the food at the event safe for me.",
+      "allergiesConsentHint": "You can withdraw this at any time: empty the field and save your profile.",
       "terms": "I’m at least 14 years old. I accept the <rules>event rules</rules> and I’ve read the <privacy>privacy policy</privacy>.",
       "termsHint": "The links open in a new tab, so nothing you’ve typed is lost.",
       "termsAgreed": "You accepted the <rules>event rules</rules> and confirmed that you’ve read the <privacy>privacy policy</privacy> on {{date}}.",

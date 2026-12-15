@@ -7,6 +7,7 @@ import { app } from '../../app.js';
 import type { User } from '../../generated/prisma/client.js';
 import { auth } from '../../lib/auth.js';
 import { db } from '../../lib/db.js';
+import { TERMS_VERSION } from '../../schemas/profile.js';
 import { hasError } from '../../../test/has-error.js';
 
 const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
@@ -153,6 +154,7 @@ it('returns stored settings to the verified master while keeping the public them
         themeEn: null,
         bannerBg: null,
         isGoogleSignInEnabled: true,
+        termsVersion: TERMS_VERSION,
       },
     });
 });

@@ -4,6 +4,7 @@ import { updateMe } from '../../api/hackathonApi.js';
 import { useEventContent } from '../../hooks/useEventContent.jsx';
 import { useSession } from '../../hooks/useSession.jsx';
 import { errorMessage, formatDate, skillName } from '../../i18n/format.js';
+import { keepTyped } from '../../utils/keepTyped.js';
 import Alert from '../../ui/Alert.jsx';
 import Badge from '../../ui/Badge.jsx';
 import Button from '../../ui/Button.jsx';
@@ -17,7 +18,7 @@ import Select from '../../ui/Select.jsx';
 import TextArea from '../../ui/TextArea.jsx';
 import TextInput from '../../ui/TextInput.jsx';
 import { useToast } from '../../ui/Toast.jsx';
-import { countCharacters, gradeOptions, LIMITS, SKILLS, toFieldErrors, toForm, toOwnForm, toProfileBody, TSHIRT_SIZES, validateProfile } from './profile.js';
+import { countCharacters, gradeOptions, LIMITS, SKILLS, toFieldErrors, toOwnForm, toProfileBody, TSHIRT_SIZES, validateProfile } from './profile.js';
 
 // In a new tab, so nothing typed is lost
 const TERMS_LINKS = {
@@ -46,7 +47,7 @@ export default function ProfileForm({ user, form, onChange }) {
   function change(field, value) {
     const gone = field === 'allergies' ? ['allergies', 'allergiesConsent'] : [field];
     setErrors((current) => Object.fromEntries(Object.entries(current).filter(([name]) => !gone.includes(name))));
-    onChange({ ...form, [field]: value });
+    onChange((current) => ({ ...current, [field]: value }));
   }
   const update = (field) => (event) => change(field, event.target.value);
   const props = (field) => ({ id: fieldId(field), label: label(field), error: fieldError(field) });
@@ -79,32 +80,42 @@ export default function ProfileForm({ user, form, onChange }) {
     event.preventDefault();
     const found = validateProfile(form);
     if (form.allergies.trim() && !form.allergiesConsent) found.allergiesConsent = 'required';
-    if (asksForTerms && form.termsVersion === '') found.termsVersion = 'required';
+    if (asksForTerms && termsVersion && !form.termsVersion) found.termsVersion = 'required';
     setErrors(found);
     setSaveError(null);
     if (Object.keys(found).length > 0) {
       hasNewErrors.current = true;
       return;
     }
+    if (asksForTerms && !termsVersion) {
+      // The settings didn't load, so there is no version to agree to yet: ask for them again
+      refreshSettings();
+      hasNewErrors.current = true;
+      setSaveError({ code: 'unknown' });
+      return;
+    }
     setIsSaving(true);
+    const submitted = form;
     try {
-      const body = toProfileBody(toForm(form));
-      if (body.allergies) body.allergiesConsent = true;
-      if (asksForTerms) body.termsVersion = form.termsVersion;
+      const { termsVersion: agreedVersion, allergiesConsent, ...profile } = form;
+      const body = toProfileBody(profile);
+      if (body.allergies) body.allergiesConsent = allergiesConsent;
+      if (asksForTerms) body.termsVersion = agreedVersion;
       // The first save takes the site's language as the account's; after that the language setting owns it.
       if (!user.school) body.locale = i18n.language;
       await checkSignedInAs(user.id); // another tab may have switched accounts; the page then shows the one signed in now
       const saved = await updateMe(body);
       await refresh();
-      onChange(toOwnForm(saved.user)); // the server's trimmed values
+      onChange((current) => keepTyped(current, submitted, toOwnForm(saved.user))); // the server's trimmed values, but not over text typed meanwhile
       showToast(t('account.profile.saved'), { tone: 'success' });
     } catch (caught) {
       if (caught.code === 'account_changed') {
         showToast(errorMessage(caught.code), { tone: 'error' });
       } else {
         hasNewErrors.current = true;
-        setErrors(toFieldErrors(caught));
-        setSaveError(caught);
+        const fields = toFieldErrors(caught);
+        setErrors(fields);
+        if (Object.keys(fields).length === 0) setSaveError(caught); // else the list names the fields
       }
     } finally {
       setIsSaving(false);
@@ -114,7 +125,7 @@ export default function ProfileForm({ user, form, onChange }) {
   return (
     <form ref={formRef} className="account-profile" noValidate onSubmit={save} aria-label={t('account.profile.label')}>
       {errorList.length > 0 && <FormError tabIndex={-1} role={hasInvalidField ? undefined : null} title={t('account.profile.fixFields', { count: errorList.length })} errors={errorList} />}
-      {saveError && errorList.length === 0 && <Alert tone="error" tabIndex={-1} role={null}>{errorMessage(saveError.code)}</Alert>}
+      {saveError && <Alert tone="error" tabIndex={-1} role={null}>{errorMessage(saveError.code)}</Alert>}
 
       <div className="account-profile__group">
         <h3 className="account-profile__title">{t('account.profile.publicTitle')}</h3>
@@ -175,6 +186,7 @@ export default function ProfileForm({ user, form, onChange }) {
           <Field {...props('allergiesConsent')} required group>
             <Checkbox
               label={t('account.profile.allergiesConsent')}
+              hint={t('account.profile.allergiesConsentHint')}
               checked={form.allergiesConsent}
               onChange={(event) => change('allergiesConsent', event.target.checked)}
               required
@@ -190,6 +202,7 @@ export default function ProfileForm({ user, form, onChange }) {
             hint={t('account.profile.termsHint')}
             checked={form.termsVersion !== ''}
             onChange={(event) => change('termsVersion', event.target.checked ? termsVersion : '')}
+            disabled={!termsVersion}
             required
           />
         </Field>

@@ -46,7 +46,8 @@ Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `
   signs out on the server and refreshes. A button that acts for the signed-in person first awaits
   `checkSignedInAs(user.id)`: another tab may have switched accounts, and then it throws `account_changed` instead.
   When `error` is set and `user` is `null`, the session couldn't be read: show `components/SessionLoadError.jsx` instead
-  of asking to sign in.
+  of asking to sign in. The session is also read again whenever the tab is shown, so it can change under a page
+  that stays open (someone signs in or out in another tab, a leader accepts a request): a page must cope with that.
 - **After sign-in** people with an incomplete profile go to `/account` (`pages/AccountPage.jsx`), which says why: no team
   until the profile is complete. Its parts (`pages/account/`) are tabs on wider screens and stacked on phones: the
   profile form (rules in `profile.js`, matching `server/src/schemas/profile.ts`), the avatar editor, the inbox (pending
