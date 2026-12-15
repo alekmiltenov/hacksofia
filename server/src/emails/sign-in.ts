@@ -1,24 +1,28 @@
+import type { Locale } from '../generated/prisma/client.js';
+import { renderEmail } from './layout.js';
+
 const texts = {
   en: {
     subject: 'Sign in to HackSofia',
-    getText: (link: string) =>
-      `Use this link to sign in to HackSofia:\n\n${link}\n\nThis one-time link expires in 15 minutes. If you did not request it, you can ignore this email.`,
+    label: 'SIGN-IN LINK',
+    heading: 'SIGN IN TO HACKSOFIA',
+    text: 'Press the button to sign in. The link works once, for the next 15 minutes.',
+    button: 'SIGN IN',
+    copyHint: 'Button not working? Open this address:',
+    note: 'Not expecting this email? You don’t need to do anything: nobody can sign in without the link.',
   },
   bg: {
     subject: 'Вход в HackSofia',
-    getText: (link: string) =>
-      `Използвай този линк, за да влезеш в HackSofia:\n\n${link}\n\nЛинкът е за еднократна употреба и е валиден 15 минути. Ако не си поискал линка, можеш да пренебрегнеш този имейл.`,
+    label: 'ЛИНК ЗА ВХОД',
+    heading: 'ВХОД В HACKSOFIA',
+    text: 'Натисни бутона, за да влезеш. Линкът работи веднъж, през следващите 15 минути.',
+    button: 'ВЛЕЗ',
+    copyHint: 'Бутонът не работи? Отвори този адрес:',
+    note: 'Този имейл не е за теб? Не прави нищо: без линка никой не може да влезе.',
   },
 };
 
-// Without a locale there is no account yet, so we don't know the language: send both.
-export function getSignInEmail(link: string, locale?: string) {
-  if (!locale) {
-    return {
-      subject: `${texts.en.subject} / ${texts.bg.subject}`,
-      text: `${texts.en.getText(link)}\n\n---\n\n${texts.bg.getText(link)}`,
-    };
-  }
-  const { subject, getText } = locale === 'en' ? texts.en : texts.bg;
-  return { subject, text: getText(link) };
+export function getSignInEmail(link: string, locale: Locale = 'en') {
+  const { subject, ...parts } = texts[locale];
+  return { subject, ...renderEmail({ locale, ...parts, url: link }) };
 }

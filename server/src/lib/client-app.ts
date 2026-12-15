@@ -26,6 +26,10 @@ export function serveClient(dist: string) {
         if (path.endsWith('.html')) {
           res.setHeader('Cache-Control', 'no-cache');
         }
+        // Mail programs show the emails' logo, so other origins must be able to load it.
+        if (path === join(dist, 'email-logo.png')) {
+          res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+        }
       },
     }),
   );

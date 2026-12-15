@@ -3,17 +3,18 @@ import { getInvitationReceivedEmail } from '../emails/invitation-received.js';
 import { getJoinRequestEmail } from '../emails/join-request.js';
 import { getSignInEmail } from '../emails/sign-in.js';
 import { getTeamRemovalEmail } from '../emails/team-removal.js';
+import type { Locale } from '../generated/prisma/client.js';
 import { AppError } from './errors.js';
 import { logger } from './logger.js';
 
-export function sendSignInEmail(to: string, link: string, locale?: string) {
+export function sendSignInEmail(to: string, link: string, locale?: Locale) {
   return sendEmail(to, getSignInEmail(link, locale), 'sign-in');
 }
 
 export function sendTeamRemovalEmail(
   to: string,
   teamName: string,
-  locale: string,
+  locale: Locale,
 ) {
   return sendEmail(to, getTeamRemovalEmail(teamName, locale), 'team removal');
 }
@@ -21,7 +22,7 @@ export function sendTeamRemovalEmail(
 export function sendInvitationReceivedEmail(
   to: string,
   teamName: string,
-  locale: string,
+  locale: Locale,
 ) {
   return sendEmail(
     to,
@@ -33,33 +34,33 @@ export function sendInvitationReceivedEmail(
 export function sendInvitationAnsweredEmail(
   to: string,
   name: string,
-  teamName: string,
+  team: { id: string; name: string },
   isAccepted: boolean,
-  locale: string,
+  locale: Locale,
 ) {
   return sendEmail(
     to,
-    getInvitationAnsweredEmail(name, teamName, isAccepted, locale),
+    getInvitationAnsweredEmail(name, team, isAccepted, locale),
     'invitation answer',
   );
 }
 
 export function sendJoinRequestEmail(
   to: string,
-  locale: string,
-  teamName: string,
+  locale: Locale,
+  team: { id: string; name: string },
   status: 'pending' | 'accepted' | 'declined',
 ) {
   return sendEmail(
     to,
-    getJoinRequestEmail(teamName, locale, status),
+    getJoinRequestEmail(team, locale, status),
     'join request',
   );
 }
 
 async function sendEmail(
   to: string,
-  email: { subject: string; text: string },
+  { subject, text, html }: { subject: string; text: string; html: string },
   kind:
     | 'sign-in'
     | 'team removal'
@@ -68,7 +69,7 @@ async function sendEmail(
     | 'join request',
 ) {
   if (process.env.NODE_ENV === 'development') {
-    logger.info({ to, ...email }, `Development ${kind} email`);
+    logger.info({ to, subject, text }, `Development ${kind} email`);
     return;
   }
 
@@ -88,7 +89,13 @@ async function sendEmail(
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ from, to: [to], ...email }),
+    body: JSON.stringify({
+      from: `HackSofia <${from}>`,
+      to: [to],
+      subject,
+      text,
+      html,
+    }),
     redirect: 'error',
     signal: AbortSignal.timeout(5000),
   }).catch(() => {

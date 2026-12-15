@@ -43,7 +43,7 @@ afterEach(async () => {
 it('sends a localized confirm-page link and stores only its hash', async () => {
   const { url, subject, to } = await requestLink(` ${email.toUpperCase()} `);
   expect(to).toEqual([email]);
-  expect(subject).toBe('Sign in to HackSofia / Вход в HackSofia');
+  expect(subject).toBe('Sign in to HackSofia');
   expect(url.origin).toBe(authOrigin);
   expect(url.pathname).toBe('/sign-in/confirm');
   expect([...url.searchParams.keys()]).toEqual(['token']);
