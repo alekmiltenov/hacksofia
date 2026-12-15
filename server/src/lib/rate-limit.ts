@@ -1,4 +1,5 @@
-import { rateLimit, type Options } from 'express-rate-limit';
+import type { Request } from 'express';
+import { ipKeyGenerator, rateLimit, type Options } from 'express-rate-limit';
 import { AppError } from './errors.js';
 
 type RateLimiterOptions = Pick<
@@ -15,14 +16,14 @@ const DEFAULT_LIMIT = 600;
 export function createRateLimiter({
   windowMs = DEFAULT_WINDOW_MS,
   limit = DEFAULT_LIMIT,
-  keyGenerator,
+  keyGenerator = getVisitorIp,
   skip,
   headers,
 }: RateLimiterOptions = {}) {
   return rateLimit({
     windowMs,
     limit,
-    ...(keyGenerator && { keyGenerator }),
+    keyGenerator,
     ...(skip && { skip }),
     standardHeaders: 'draft-7',
     legacyHeaders: false,
@@ -31,4 +32,11 @@ export function createRateLimiter({
       next(new AppError(429, 'too_many_requests', 'Try again later.'));
     },
   });
+}
+
+// Every visitor reaches Render through Cloudflare. It puts their address in
+// CF-Connecting-IP and refuses requests that bring their own. Only our own Render
+// services can connect without it. Locally the connection's address counts.
+function getVisitorIp(req: Request) {
+  return ipKeyGenerator(req.get('CF-Connecting-IP') ?? req.ip ?? '');
 }
