@@ -52,6 +52,7 @@ Both languages have two forms, `_one` and `_other`. Pass the number as `count`:
 - `localized(track, 'name')`: `nameBg` or `nameEn`, falling back to the other language when one is empty.
 - `personName(person)`: the name, or a placeholder while the profile is empty.
 - `skillName('ai_ml')`: a skill key as text.
+- `gradeName('uni2')`: a grade (`'8'`–`'12'`, `'uni1'`–`'uni6'`) as text.
 
 A component using these must also call `useTranslation()`, so that it re-renders when the language changes.
 

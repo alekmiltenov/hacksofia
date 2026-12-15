@@ -39,26 +39,7 @@ adminIncompleteTeams.get('/', requireNoBody, async (req, res) => {
 });
 
 async function getIncompleteTeams(tx: Prisma.TransactionClient) {
-  const soloTeams = await tx.user.groupBy({
-    by: ['teamId'],
-    where: { teamId: { not: null } },
-    having: { teamId: { _count: { equals: 1 } } },
-  });
-  const soloTeamIds = soloTeams
-    .map(({ teamId }) => teamId)
-    .filter((id) => id !== null);
   const teams = await tx.team.findMany({
-    where: {
-      OR: [
-        { id: { in: soloTeamIds } },
-        { projectTitle: null },
-        { projectTitle: '' },
-        { projectDescription: null },
-        { projectDescription: '' },
-        { repoUrl: null },
-        { repoUrl: '' },
-      ],
-    },
     orderBy: { id: 'asc' },
     select: {
       id: true,
@@ -73,14 +54,14 @@ async function getIncompleteTeams(tx: Prisma.TransactionClient) {
     },
   });
 
-  return teams.map(
-    ({ id, name, members, projectTitle, projectDescription, repoUrl }) => {
+  return teams
+    .map(({ id, name, members, projectTitle, projectDescription, repoUrl }) => {
       const reasons: string[] = [];
       if (members.length === 1) reasons.push('one_member');
       if (!projectTitle) reasons.push('missing_project_title');
       if (!projectDescription) reasons.push('missing_project_description');
       if (!repoUrl) reasons.push('missing_repo_url');
       return { id, name, members, reasons };
-    },
-  );
+    })
+    .filter(({ reasons }) => reasons.length > 0);
 }

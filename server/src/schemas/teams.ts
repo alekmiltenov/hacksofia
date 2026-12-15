@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { httpsUrl, id, text } from './fields.js';
+import { httpsUrl, id, multilineText, text } from './fields.js';
 
 export const emptyTeamInput = z.strictObject({});
 export const teamParams = z.strictObject({ id });
@@ -23,7 +23,7 @@ export const teamPatch = z
     name: teamWrite.shape.name,
     trackId: id.nullable(),
     projectTitle: text(1, 80).nullable(),
-    projectDescription: text(1, 2000).nullable(),
+    projectDescription: multilineText(1, 2000).nullable(),
     repoUrl: z.string().trim().regex(githubRepoUrl).nullable(),
     websiteUrl: httpsUrl.nullable(),
     stack: uniqueTextList(10, 30),

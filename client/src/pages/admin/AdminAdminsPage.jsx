@@ -19,8 +19,7 @@ import { useToast } from '../../ui/Toast.jsx';
 export default function AdminAdminsPage() {
   const { t } = useTranslation();
   const showToast = useToast();
-  const [attempt, setAttempt] = useState(0);
-  const { data, error } = useApi(listUsers, [attempt]);
+  const { data, error, reload } = useApi(listUsers, []);
   const [query, setQuery] = useState('');
   const [grantingIds, setGrantingIds] = useState([]);
   const [revoking, setRevoking] = useState(null);
@@ -31,10 +30,10 @@ export default function AdminAdminsPage() {
     try {
       await grantAdmin(person.id);
       showToast(t('admin.admins.granted', { name: personName(person) }), { tone: 'success' });
-      setAttempt((count) => count + 1);
+      reload();
     } catch (caught) {
       showToast(errorMessage(caught.code), { tone: 'error' });
-      if (caught.code === 'not_found') setAttempt((count) => count + 1); // another admin deleted the account
+      if (caught.code === 'not_found') reload(); // another admin deleted the account
     } finally {
       setGrantingIds((ids) => ids.filter((id) => id !== person.id));
     }
@@ -46,13 +45,13 @@ export default function AdminAdminsPage() {
       await revokeAdmin(revoking.id);
       showToast(t('admin.admins.revoked', { name: personName(revoking) }), { tone: 'success' });
       setRevoking(null);
-      setAttempt((count) => count + 1);
+      reload();
     } catch (caught) {
       showToast(errorMessage(caught.code), { tone: 'error' });
       // Another admin deleted the account: the question can only fail again
       if (caught.code === 'not_found') {
         setRevoking(null);
-        setAttempt((count) => count + 1);
+        reload();
       }
     } finally {
       setIsRevokeBusy(false);
@@ -101,7 +100,7 @@ export default function AdminAdminsPage() {
     <>
       <PageHeader eyebrow={t('admin.eyebrow')} title={t('admin.admins.title')} description={t('admin.admins.description')} />
       {error ? (
-        <ErrorState title={t('admin.admins.loadFailed')} onRetry={() => setAttempt(attempt + 1)}>
+        <ErrorState title={t('admin.admins.loadFailed')} onRetry={reload}>
           {errorMessage(error.code)}
         </ErrorState>
       ) : (
