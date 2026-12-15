@@ -128,15 +128,7 @@ export default function RegisterTicket() {
           {isSignedIn ? (
             <SignedIn session={session} />
           ) : status === 'sent' ? (
-            <div ref={doneRef} tabIndex={-1} className="manifesto__done" role="status">
-              <Badge className="manifesto__stamp">{t('signUp.sentStamp')}</Badge>
-              <p className="manifesto__done-title font-display">{t('signUp.sentTitle')}</p>
-              <p className="manifesto__done-copy">{t('signUp.sentCopy', { email: sentTo })}</p>
-              <div className="manifesto__done-actions">
-                <Button variant="outline" size="s" onClick={reset}>{t('signUp.otherEmail')}</Button>
-                <Button size="s" to="/teams">{t('signUp.explore')}</Button>
-              </div>
-            </div>
+            <SentNotice ref={doneRef} email={sentTo} onReset={reset} />
           ) : (
             <form className="manifesto__form" onSubmit={submit} noValidate>
               {isRegistrationClosed ? (
@@ -177,6 +169,22 @@ export default function RegisterTicket() {
         </Card>
       </div>
     </section>
+  );
+}
+
+// The "check your inbox" notice; the page puts focus on it (`ref`) when it replaces the form.
+function SentNotice({ ref, email, onReset }) {
+  const { t } = useTranslation();
+  return (
+    <div ref={ref} tabIndex={-1} className="manifesto__done" role="status">
+      <Badge className="manifesto__stamp">{t('signUp.sentStamp')}</Badge>
+      <p className="manifesto__done-title font-display">{t('signUp.sentTitle')}</p>
+      <p className="manifesto__done-copy">{t('signUp.sentCopy', { email })}</p>
+      <div className="manifesto__done-actions">
+        <Button variant="outline" size="s" onClick={onReset}>{t('signUp.otherEmail')}</Button>
+        <Button size="s" to="/teams">{t('signUp.explore')}</Button>
+      </div>
+    </div>
   );
 }
 
