@@ -85,7 +85,7 @@
 .nav__sheet-link.active { color: var(--accent); }
 .nav__sheet-link.active::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 12px; vertical-align: 0.18em; background: var(--accent); }
 
-/* Phones, and wider screens where the links don't fit (useCompactBar in Nav.jsx): the menu button takes their place.
+/* Phones, and wider screens where the links don't fit (useCompactBar.js): the menu button takes their place.
    The links stay in the layout, invisible, so the script can tell when they fit again. */
 .nav--compact .nav__links { visibility: hidden; }
 .nav--compact .nav__menu-button { display: inline-flex; flex-shrink: 0; }
