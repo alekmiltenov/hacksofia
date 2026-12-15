@@ -159,6 +159,7 @@ it('logs a failed invitation email and still creates the invitation', async () =
   send.mockResolvedValueOnce(new Response('provider details', { status: 500 }));
   await invite(await loginCookie(leaderId)).expect(201);
   expect(warn).toHaveBeenCalledExactlyOnceWith(
+    { status: 500 },
     'Could not send the invitation email',
   );
   expect(await db.invitation.count({ where: { teamId } })).toBe(1);
