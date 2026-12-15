@@ -1,6 +1,6 @@
 // The hero's draw loop. It runs only while the hero is on screen and the tab is visible,
 // and with reduced motion it draws one still frame per wake-up.
-import { prefersReducedMotion } from '../../utils/seeded.js';
+import { prefersReducedMotion } from '../../utils/motion.js';
 import { setRenderer, syncLayout, syncSize } from './heroCanvas.js';
 import { listenPointer, steerPointer } from './heroPointer.js';
 import { createQuality } from './heroQuality.js';

@@ -11,4 +11,3 @@
   line-height: 1;
   text-transform: uppercase;
 }
-.ui-section__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }

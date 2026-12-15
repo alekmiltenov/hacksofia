@@ -41,6 +41,3 @@
 @media (max-width: 760px) {
   .faq__list { grid-template-columns: minmax(0, 1fr); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .faq__a, .faq__sign::before, .faq__sign::after { transition: none; }
-}

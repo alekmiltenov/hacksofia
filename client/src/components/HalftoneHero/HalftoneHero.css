@@ -1,9 +1,5 @@
 .hero {
-  /* Set by HalftoneHero.jsx from the theme (see heroColours in utils/theme.js) */
-  --hero-bg: var(--accent-fill); /* background: colour or gradient */
-  --hero-paper: var(--accent); /* solid version of the background */
-  --hero-ink: var(--black); /* title, button outline */
-  --hero-outline: var(--accent); /* thin outline around the title letters */
+  /* --hero-bg, --hero-paper and --hero-ink are set by HalftoneHero.jsx from the theme (see heroColours in utils/theme.js) */
   position: relative;
   height: clamp(540px, 42vw, 620px);
   overflow: hidden;

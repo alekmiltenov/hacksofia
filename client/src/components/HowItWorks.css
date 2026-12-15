@@ -1,6 +1,6 @@
 /* HOW IT WORKS: a row of five steps joined by a line (a column on phones). */
 .how__steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
-.how__step { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.how__step { display: flex; flex-direction: column; gap: 14px; }
 
 .how__marker { display: flex; align-items: center; }
 .how__num {
@@ -10,13 +10,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  box-sizing: border-box;
   border: var(--border-3) solid var(--line-2);
   font-size: 20px;
   color: var(--white);
 }
 .how__step--now .how__num { border: 0; background: var(--accent-fill); color: var(--black); }
-.how__line { position: relative; flex: 1; height: var(--border-3); background: var(--line-2); overflow: hidden; }
+.how__line { position: relative; flex: 1; height: var(--border-3); overflow: hidden; }
 /* the yellow part of the line between two steps that are both open */
 .how__line--done::after { content: ''; position: absolute; inset: 0; background: var(--accent); }
 
@@ -52,5 +51,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .how__num, .how__when, .how__title, .how__text, .how__line::before, .how__line--done::after { transition: none; opacity: 1; transform: none; }
+  .how__num, .how__when, .how__title, .how__text, .how__line::before, .how__line--done::after { opacity: 1; transform: none; }
 }

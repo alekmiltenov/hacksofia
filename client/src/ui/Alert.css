@@ -15,7 +15,7 @@
 .ui-alert--error { --tone: var(--danger); }
 
 .ui-alert__mark { flex: none; display: grid; place-items: center; width: 24px; height: 24px; background: var(--tone); color: var(--black); font: 700 14px/1 var(--font-mono); }
-.ui-alert__body { flex: 1; min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: var(--space-1); padding-block: 2px; color: var(--text-2); }
+.ui-alert__body { flex: 1; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: var(--space-1); padding-block: 2px; color: var(--text-2); }
 .ui-alert__body > p { margin: 0; }
 .ui-alert__body ul { margin: 0; padding-left: 18px; }
 .ui-alert__body a { color: var(--white); text-underline-offset: 3px; }

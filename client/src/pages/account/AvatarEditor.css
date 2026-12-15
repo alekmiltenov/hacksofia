@@ -4,7 +4,7 @@
 /* At most 40% of the screen's height wide, so a phone keeps room beside the board to scroll past it */
 .avatar-editor__board { display: flex; flex-direction: column; gap: var(--space-3); width: min(100%, 360px, 40vh); }
 .avatar-editor__hint { margin: 0; font-size: var(--type-body-s); color: var(--text-3); }
-.avatar-editor__side { display: flex; flex: 1 1 320px; flex-direction: column; gap: var(--space-5); min-width: 0; }
+.avatar-editor__side { display: flex; flex: 1 1 320px; flex-direction: column; gap: var(--space-5); }
 .avatar-editor__buttons { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .avatar-editor__status { margin: 0; font-family: var(--font-mono); font-size: var(--type-label); letter-spacing: var(--tracking-mono); color: var(--text-2); }
 

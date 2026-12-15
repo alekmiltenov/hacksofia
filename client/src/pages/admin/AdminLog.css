@@ -2,9 +2,9 @@
 .admin-log__filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin-bottom: var(--space-4); }
 .admin-log__count { margin: 0 0 var(--space-3); font-family: var(--font-mono); font-size: var(--type-label-s); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--text-3); }
 .admin-log__list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.admin-log__entry.ui-card { min-width: 0; padding: var(--space-4); }
+.admin-log__entry.ui-card { padding: var(--space-4); }
 .admin-log__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.admin-log__summary { display: grid; gap: var(--space-2); min-width: 0; overflow-wrap: anywhere; }
+.admin-log__summary { display: grid; gap: var(--space-2); overflow-wrap: anywhere; }
 .admin-log__what,
 .admin-log__who { margin: 0; }
 .admin-log__who,

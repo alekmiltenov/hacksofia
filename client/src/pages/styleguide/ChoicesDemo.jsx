@@ -4,7 +4,6 @@ import ChipSelect from '../../ui/ChipSelect.jsx';
 import Field from '../../ui/Field.jsx';
 import RadioGroup from '../../ui/RadioGroup.jsx';
 import Section from '../../ui/Section.jsx';
-import Switch from '../../ui/Switch.jsx';
 import Demo from './Demo.jsx';
 
 export const SKILLS = [
@@ -36,11 +35,6 @@ export default function ChoicesDemo({ number }) {
         <Field label="Rules" error="Accept the rules to sign up" group>
           <Checkbox label="I accept the event rules" />
         </Field>
-      </Demo>
-      <Demo label="Switch">
-        <Switch label="Looking for a team" defaultChecked />
-        <Switch label="Theme revealed" hint="Shows the theme on the home page" />
-        <Switch label="Disabled" disabled />
       </Demo>
       <RadioDemos />
       <ChipDemos />
