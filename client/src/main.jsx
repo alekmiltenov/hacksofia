@@ -19,6 +19,7 @@ import AdminGuard from './pages/admin/AdminGuard.jsx';
 import { ThemeProvider } from './hooks/useTheme.jsx';
 import { EventContentProvider } from './hooks/useEventContent.jsx';
 import { SessionProvider } from './hooks/useSession.jsx';
+import { reloadForNewBuild } from './utils/reloadForNewBuild.js';
 
 // Dev only: the UI kit's style guide (src/ui). Production builds leave it out completely.
 const StyleGuidePage = import.meta.env.DEV ? lazy(() => import('./pages/styleguide/StyleGuidePage.jsx')) : null;
@@ -27,6 +28,9 @@ const AdminArea = lazy(() => import('./pages/admin/AdminArea.jsx'));
 
 // Normal build: real URLs (/teams/rakia). Single-file build: #/teams/rakia (see vite.config.js).
 const Router = __HASH_ROUTER__ ? HashRouter : BrowserRouter;
+
+// Vite's event for a separately loaded part (a lazy import) that fails to load.
+window.addEventListener('vite:preloadError', reloadForNewBuild);
 
 // Routes of the site. Add a page: create it in /pages and add a <Route> here.
 createRoot(document.getElementById('root')).render(

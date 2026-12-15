@@ -140,6 +140,12 @@ describe('built frontend', () => {
     },
   );
 
+  it('keeps a missing asset out of every cache', async () => {
+    const response = await request(site).get('/assets/missing.js').expect(404);
+
+    expect(response.get('Cache-Control')).toBe('no-store');
+  });
+
   it('answers HEAD for a frontend route', async () => {
     const response = await request(site)
       .head('/teams/abc')
