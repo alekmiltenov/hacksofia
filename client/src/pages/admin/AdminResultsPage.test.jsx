@@ -72,6 +72,16 @@ it('adds a result for a picked team, last in the order, with empty fields sent a
   expect(await screen.findByText('Saved.')).toBeInTheDocument();
 });
 
+it('can’t start a new result before the list has loaded, so it still goes last', async () => {
+  const user = userEvent.setup();
+  renderPage();
+
+  expect(button('NEW RESULT')).toBeDisabled();
+  await loaded();
+  await user.click(button('NEW RESULT'));
+  expect(within(screen.getByRole('dialog')).getByRole('textbox', { name: /Order/ })).toHaveValue('6');
+});
+
 it('edits a result from its current values and can clear them', async () => {
   const user = userEvent.setup();
   renderPage();

@@ -50,7 +50,10 @@ export default function AdminFormDialog({ title, size, initialValues, Fields, su
     <Dialog open title={title} size={size} onClose={close} actions={actions} closeLabel={t('common.dismiss')}>
       <form ref={formRef} id={formId} className="admin__form" noValidate onSubmit={onSubmit}>
         {error && <FormError title={errorText(error)} />}
-        <Fields values={values} errors={fieldErrors} onChange={(field, value) => setValues((old) => ({ ...old, [field]: value }))} />
+        {/* Typing during the save would be lost when the dialog closes */}
+        <fieldset className="admin__fields" disabled={isSaving}>
+          <Fields values={values} errors={fieldErrors} onChange={(field, value) => setValues((old) => ({ ...old, [field]: value }))} />
+        </fieldset>
       </form>
     </Dialog>
   );

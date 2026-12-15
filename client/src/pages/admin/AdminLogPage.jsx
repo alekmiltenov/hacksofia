@@ -42,8 +42,9 @@ function LogList({ entries, names }) {
 
   const adminName = (entry) => {
     if (isAutomatic(entry)) return t('admin.log.automatic');
-    if (entry.adminName === null) return t('admin.log.deletedAccount', { id: entry.adminId });
-    return entry.adminName || t('common.unnamed');
+    // An account that hasn't filled in its profile has no name but still exists
+    if (!names.has(entry.adminId)) return t('admin.log.deletedAccount', { id: entry.adminId });
+    return names.get(entry.adminId) || t('common.unnamed');
   };
   const shownEntries = entries.filter(
     (entry) =>

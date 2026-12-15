@@ -156,7 +156,7 @@ export default function AdminResource({
         eyebrow={t('admin.eyebrow')}
         title={texts.title}
         description={texts.description}
-        actions={texts.add && <Button onClick={() => setEditing({ item: null })}>{texts.add}</Button>}
+        actions={texts.add && <Button disabled={items === null} onClick={() => setEditing({ item: null })}>{texts.add}</Button>}
       />
       {loadError ? (
         <ErrorState title={t('admin.resource.loadFailed')} retryLabel={t('admin.retry')} onRetry={reload}>
@@ -182,7 +182,7 @@ export default function AdminResource({
         <AdminFormDialog
           title={editing.item ? texts.editTitle : texts.addTitle}
           size={dialogSize}
-          initialValues={toForm(editing.item, items ?? [])}
+          initialValues={toForm(editing.item, items)}
           Fields={Fields}
           submit={(values) => save(values, editing.item)}
           errorText={(error) => errorText(error, editing.item)}

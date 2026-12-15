@@ -7,7 +7,10 @@ import AdminLogPage from './AdminLogPage.jsx';
 
 vi.mock('../../api/adminApi.js', () => ({ listLogEntries: vi.fn(), listUsers: vi.fn() }));
 
-const USERS = [{ id: 'u1', name: 'Ana', teamId: 'tm1', teamName: 'Rakia' }];
+const USERS = [
+  { id: 'u1', name: 'Ana', teamId: 'tm1', teamName: 'Rakia' },
+  { id: 'a1', name: 'Alek', teamId: null, teamName: null },
+];
 
 // Newest first, as the API sends them
 const ENTRIES = [
@@ -63,6 +66,16 @@ it('lists every entry newest first with admin, action, target and Sofia time', a
   expect(titles()).toEqual(['Account edited Account · Ana', 'Team edited Team · Rakia', 'Team created Team · Banitsa']);
   expect(entries()[0]).toHaveTextContent('by Alek · 1 Feb 2027, 14:00');
   expect(entries()[1]).toHaveTextContent('by deleted account (a2)');
+});
+
+it('shows an admin without a name as unnamed, and only an account that is gone as deleted', async () => {
+  vi.mocked(listUsers).mockResolvedValue([...USERS, { id: 'a2', name: null, teamId: null, teamName: null }]);
+  render(<AdminLogPage />);
+  await screen.findByRole('list');
+
+  expect(entries()[1]).toHaveTextContent('by Unnamed hacker · 31 Jan 2027');
+  expect(entries()[1]).not.toHaveTextContent('deleted account');
+  expect(within(filter('Admin')).getByRole('option', { name: 'Unnamed hacker' })).toBeInTheDocument();
 });
 
 it('shows the before/after only when asked, and marks the changed fields', async () => {

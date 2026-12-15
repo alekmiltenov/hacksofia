@@ -107,6 +107,24 @@ it.each([
   await waitFor(() => expect(name).toHaveFocus());
 });
 
+it('locks the form while it saves and unlocks it after an error', async () => {
+  let reject;
+  vi.mocked(updateTrack).mockReturnValueOnce(new Promise((_, fail) => { reject = fail; }));
+  const user = userEvent.setup();
+  renderPage();
+  await screen.findByRole('cell', { name: 'Здраве' });
+
+  await user.click(within(rowOf('Здраве')).getByRole('button', { name: 'EDIT' }));
+  const dialog = screen.getByRole('dialog', { name: 'Edit track' });
+  const nameEn = within(dialog).getByRole('textbox', { name: /Name in English/ });
+  await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
+  expect(nameEn).toBeDisabled();
+
+  reject({ code: 'internal_error' });
+  expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
+  expect(nameEn).toBeEnabled();
+});
+
 it('shows the server’s field errors in the form and keeps it open', async () => {
   vi.mocked(createTrack).mockRejectedValue({ code: 'validation_failed', fields: { nameBg: 'too_short' } });
   const user = userEvent.setup();
