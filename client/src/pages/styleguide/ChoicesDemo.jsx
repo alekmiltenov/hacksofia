@@ -65,7 +65,7 @@ function ChipDemos() {
   const [noSkills, setNoSkills] = useState([]);
   return (
     <Demo label="ChipSelect" column>
-      <Field label="Skills" hint="Pick at least one" required group>
+      <Field label="Skills" hint="Pick at least one" required group requiredLabel="required">
         <ChipSelect name="sg-skills" options={SKILLS} value={skills} onChange={setSkills} />
       </Field>
       <Field label="Skills (error, focus on the first)" error="Pick at least one skill" group className="sg-focus-inside">
