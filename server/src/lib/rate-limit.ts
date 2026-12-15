@@ -34,6 +34,15 @@ export function createRateLimiter({
   });
 }
 
+// Each caller gets its own count; the limit is per signed-in user, not per address.
+export function createUserRateLimiter() {
+  return createRateLimiter({
+    windowMs: 60 * 60 * 1000,
+    limit: 20,
+    keyGenerator: (_req, res) => res.locals.userId as string,
+  });
+}
+
 // Every visitor reaches Render through Cloudflare. It puts their address in
 // CF-Connecting-IP and refuses requests that bring their own. Only our own Render
 // services can connect without it. Locally the connection's address counts.

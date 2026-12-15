@@ -4,7 +4,7 @@ import { sendTeamRemovalEmail } from '../lib/email.js';
 import { AppError } from '../lib/errors.js';
 import { logger } from '../lib/logger.js';
 import { publicTeamSelect, serializePublicTeam } from '../lib/public-team.js';
-import { createRateLimiter } from '../lib/rate-limit.js';
+import { createRateLimiter, createUserRateLimiter } from '../lib/rate-limit.js';
 import { requireNoBody } from '../lib/require-no-body.js';
 import {
   authenticateTeamUser,
@@ -34,11 +34,7 @@ import { updateTeam } from './team-update.js';
 export const teams = Router();
 
 const limitMemberRemovalTraffic = createRateLimiter();
-const limitMemberRemovalPerUser = createRateLimiter({
-  windowMs: 60 * 60 * 1000,
-  limit: 20,
-  keyGenerator: (_req, res) => res.locals.userId as string,
-});
+const limitMemberRemovalPerUser = createUserRateLimiter();
 
 teams.get('/', requireNoBody, async (req, res) => {
   emptyTeamInput.parse(req.query);

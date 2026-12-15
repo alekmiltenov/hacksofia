@@ -13,7 +13,7 @@ import {
   serializePublicProfile,
 } from '../lib/public-profile.js';
 import { publicTeamSelect, serializePublicTeam } from '../lib/public-team.js';
-import { createRateLimiter } from '../lib/rate-limit.js';
+import { createRateLimiter, createUserRateLimiter } from '../lib/rate-limit.js';
 import { requireNoBody } from '../lib/require-no-body.js';
 import {
   authenticateTeamUser,
@@ -32,11 +32,7 @@ import {
 export const invitations = Router();
 
 const limitInvitations = createRateLimiter();
-const limitInvitationsPerUser = createRateLimiter({
-  windowMs: 60 * 60 * 1000,
-  limit: 20,
-  keyGenerator: (_req, res) => res.locals.userId as string,
-});
+const limitInvitationsPerUser = createUserRateLimiter();
 
 invitations.post(
   '/teams/:id/invitations',
