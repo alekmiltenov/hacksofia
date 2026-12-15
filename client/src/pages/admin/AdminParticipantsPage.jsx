@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { deleteUser, listUsers, updateUser } from '../../api/adminApi.js';
-import { errorMessage, personName, skillName } from '../../i18n/format.js';
+import { errorMessage, gradeName, personName, skillName } from '../../i18n/format.js';
 import Badge from '../../ui/Badge.jsx';
-import { gradeOptions, toFieldErrors, TSHIRT_SIZES } from '../account/profile.js';
+import { toFieldErrors, TSHIRT_SIZES } from '../account/profile.js';
 import AdminResource from './AdminResource.jsx';
 import { toChanges, toParticipantForm, validateChanges } from './participant.js';
 import ParticipantFields from './ParticipantFields.jsx';
@@ -41,7 +41,6 @@ export default function AdminParticipantsPage() {
 
 function useColumns() {
   const { t } = useTranslation();
-  const gradeLabels = Object.fromEntries(gradeOptions(t).map((grade) => [grade.value, grade.label]));
   const dash = '—';
   return [
     {
@@ -63,7 +62,7 @@ function useColumns() {
       key: 'school',
       label: t('admin.participants.columns.school'),
       sortable: true,
-      render: (user) => <Lines main={user.school ?? dash} sub={gradeLabels[user.grade]} />,
+      render: (user) => <Lines main={user.school ?? dash} sub={gradeName(user.grade)} />,
     },
     { key: 'skills', label: t('admin.participants.columns.skills'), render: (user) => user.skills.map(skillName).join(', ') || dash },
     {

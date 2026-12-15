@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { db } from '../lib/db.js';
+import { healthDb } from '../lib/db.js';
 import { AppError } from '../lib/errors.js';
 import { requireNoBody } from '../lib/require-no-body.js';
 import { noInput } from '../schemas/fields.js';
@@ -9,7 +9,7 @@ export const health = Router();
 health.get('/health', requireNoBody, async (req, res) => {
   noInput.parse(req.query);
   try {
-    await db.$queryRaw`SELECT 1`;
+    await healthDb.$queryRaw`SELECT 1`;
   } catch {
     throw new AppError(
       503,

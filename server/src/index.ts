@@ -46,7 +46,7 @@ if (process.env.NODE_ENV === 'production') {
 
 const [
   { app },
-  { db, googleSignInDb },
+  { db, googleSignInDb, healthDb },
   { createShutdownHandler },
   { startSnapshotTimer },
 ] = await Promise.all([
@@ -64,7 +64,11 @@ if (process.env.NODE_ENV !== 'test') {
 const shutdown = createShutdownHandler({
   server,
   async disconnect() {
-    await Promise.all([db.$disconnect(), googleSignInDb.$disconnect()]);
+    await Promise.all([
+      db.$disconnect(),
+      googleSignInDb.$disconnect(),
+      healthDb.$disconnect(),
+    ]);
   },
 });
 

@@ -14,8 +14,7 @@ import { useTeamAction } from './useTeamAction.js';
 export default function JoinRequests({ teamId, onChange }) {
   const { t } = useTranslation();
   const { send, reloadAfterError } = useTeamAction(onChange);
-  const [version, setVersion] = useState(0); // bumped to load the list again
-  const { data: requests, error, loading } = useApi(() => listJoinRequests(teamId), [teamId, version]);
+  const { data: requests, error, loading, reload } = useApi(() => listJoinRequests(teamId), [teamId]);
   const [busy, setBusy] = useState(null); // { id, choice } of the answer being sent
 
   async function answer(requestId, choice) {
@@ -29,13 +28,13 @@ export default function JoinRequests({ teamId, onChange }) {
       await reloadAfterError(caught);
     } finally {
       setBusy(null);
-      setVersion((v) => v + 1); // also after an error: the request may have been answered or cancelled meanwhile
+      reload(); // also after an error: the request may have been answered or cancelled meanwhile
     }
   }
 
   const isBusy = (id, choice) => busy?.id === id && busy.choice === choice;
 
-  if (error) return <ErrorState title={t('teamTools.loadFailed')} onRetry={() => setVersion((v) => v + 1)}>{errorMessage(error.code)}</ErrorState>;
+  if (error) return <ErrorState title={t('teamTools.loadFailed')} onRetry={reload}>{errorMessage(error.code)}</ErrorState>;
   if (!requests) return <Spinner label={t('teamTools.loading')} />;
   return (
     <div className="team-tools__stack" aria-busy={loading}>
