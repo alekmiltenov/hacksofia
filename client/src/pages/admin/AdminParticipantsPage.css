@@ -10,7 +10,7 @@
 
 /* A cell with a second, quieter line (email + phone, school + grade, T-shirt + allergies) */
 .admin-participants__main,
-.admin-participants__sub { display: block; overflow-wrap: break-word; }
+.admin-participants__sub { display: block; overflow-wrap: anywhere; }
 .admin-participants__sub,
 .admin-participants__muted { color: var(--text-3); }
 /* Addresses have no spaces: they break first before the @ (a <wbr> in the markup), and anywhere only when a part is still too long */

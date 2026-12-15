@@ -87,12 +87,19 @@ export async function removeTeamMember(teamId, userId) {
 
 // Tracks, mentors, judges, sponsors and results share one shape: GET and POST /admin/<name>, PATCH and DELETE /admin/<name>/:id.
 // list() → the items; save(item, body) creates (item null) or updates; remove(item) deletes.
+// An update sends only the fields that differ from item, so it can't overwrite what another admin changed meanwhile.
+// With nothing changed it sends nothing: the server refuses an empty PATCH.
 function contentList(name) {
   const path = `/admin/${name}`;
   const itemPath = (item) => `${path}/${encodeURIComponent(item.id)}`;
   return {
     list: async () => (await request(path))[name],
-    save: (item, body) => request(item ? itemPath(item) : path, { method: item ? 'PATCH' : 'POST', body }),
+    save: async (item, body) => {
+      if (!item) return request(path, { method: 'POST', body });
+      const isChanged = ([field, value]) => JSON.stringify(value) !== JSON.stringify(item[field] ?? null);
+      const changes = Object.fromEntries(Object.entries(body).filter(isChanged));
+      if (Object.keys(changes).length > 0) return request(itemPath(item), { method: 'PATCH', body: changes });
+    },
     remove: (item) => request(itemPath(item), { method: 'DELETE' }),
   };
 }
