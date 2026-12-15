@@ -23,6 +23,9 @@ const USER = {
   tshirtSize: 'M',
   allergies: 'Peanuts',
   phone: '+359888123456',
+  termsVersion: '2026-12-15',
+  termsAcceptedAt: '2027-01-10T10:00:00.000Z',
+  allergiesConsentAt: '2027-01-11T10:00:00.000Z',
   locale: 'bg',
   role: 'participant',
   teamId: 't1',
@@ -33,7 +36,7 @@ const USER = {
 const USERS = [
   USER,
   { ...USER, id: 'u2', name: null, email: 'new@example.test', school: null, grade: null, skills: [], github: null, avatar: null,
-    tshirtSize: null, allergies: null, phone: null, teamId: null, teamName: null, isProfileComplete: false },
+    tshirtSize: null, allergies: null, phone: null, termsVersion: null, termsAcceptedAt: null, allergiesConsentAt: null, teamId: null, teamName: null, isProfileComplete: false },
   { ...USER, id: 'u3', name: 'Boris Admin', email: 'boris@example.test', grade: 'uni2', skills: ['backend'], tshirtSize: 'XL',
     role: 'admin', teamId: null, teamName: null },
   { ...USER, id: 'u4', name: 'Master', email: 'master@example.test', role: 'master_admin', teamId: null, teamName: null },
@@ -180,6 +183,19 @@ it('changes the email of someone whose profile is still empty', async () => {
   await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
 
   expect(updateUser).toHaveBeenCalledWith('u2', { email: 'fixed@example.test' });
+});
+
+it('shows what each person has agreed to', async () => {
+  const user = userEvent.setup();
+  await renderPage();
+  const dialog = await openEdit(user, 'Ana Petrova');
+  expect(within(dialog).getByText(/on 10 January 2027 \(rules version: 15 December 2026\)/)).toBeInTheDocument();
+  expect(within(dialog).getByText(/store the allergies: given on 11 January 2027/)).toBeInTheDocument();
+  await user.click(within(dialog).getByRole('button', { name: 'CANCEL' }));
+
+  const newcomer = await openEdit(user, 'Unnamed hacker');
+  expect(within(newcomer).getByText('Hasn’t accepted the event rules yet.')).toBeInTheDocument();
+  expect(within(newcomer).queryByText(/store the allergies/)).not.toBeInTheDocument();
 });
 
 it('removes a drawing (moderation) and can take that back before saving', async () => {

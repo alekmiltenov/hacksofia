@@ -50,8 +50,9 @@ A read without an answer ends after 20 seconds as a `TypeError`, like a lost con
   of asking to sign in. The session is also read again whenever the tab is shown, so it can change under a page
   that stays open (someone signs in or out in another tab, a leader accepts a request): a page must cope with that.
 - **Another tab signed in as someone else:** `request` sends the id of the account the pages show with every change, and
-  the server refuses it with `account_changed` when someone else is signed in by then. `components/ShownAccount.jsx` hands
-  `request` that id, and after a refusal reads the session again and shows the message in a toast, before `request` throws.
+  the server refuses it with `account_changed` when someone else is signed in by then. A `not_logged_in` for a shown account
+  becomes `account_changed` too: the other tab signed out. `components/ShownAccount.jsx` hands `request` that id, and after
+  a refusal reads the session again and shows the message in a toast, before `request` throws.
   A page does nothing for this, except that a form gets `key={user.id}` (or sits in something that has it), so that what
   one person typed never shows up for the next. Something without that key that shows errors itself skips
   `account_changed`, or it says the same as the toast (`useJoinRequest.js`, `JoinPage.jsx`).
@@ -59,7 +60,9 @@ A read without an answer ends after 20 seconds as a `TypeError`, like a lost con
   until the profile is complete. Its parts (`pages/account/`) are tabs on wider screens and stacked on phones: the
   profile form (rules in `profile.js`, matching `server/src/schemas/profile.ts`), the avatar editor, the inbox (pending
   invitations and join requests, counted on its tab and the nav's account link), the language (saved as `locale` for
-  emails, and switches the site; the first profile save sends the site's language) and deleting the account.
+  emails, and switches the site; the first profile save sends the site's language) and deleting the account. The form
+  asks for two consents, which `toOwnForm` adds to the form that admins share: the rules and the privacy policy, until
+  the person has agreed to the current `termsVersion` from the settings, and the allergies, while that field has text.
 - **Avatar doodles:** a person's `avatar` is a 40 × 64 grid of dots on the team page's figure (`server/API.md`,
   "Avatar doodle"). `utils/doodle.js` encodes and decodes it with the server's exact rules, `utils/figure.js` has the
   figure's outline and its plain dotted look, and `<Doodle cells={…} head? />` (`components/Doodle.jsx`) draws it as SVG
@@ -197,7 +200,8 @@ src/
     TeamsHall.jsx        ← TEAMS on the home page: one chunky table per team, as long as the team is big;
                            filled seat = confirmed, hollow = open; full team = solid table. Hover a table for the team.
     RegisterTicket.jsx   ← the sign-up section on the home page: the email form and the Google button
-    ExecuteRail.jsx      ← its slide-to-sign-up control
+    ExecuteRail.jsx      ← its slide-to-sign-up control (the text and the markup)
+    useSlideKnob.js      ← the knob's dragging, spring, vibration and measuring
     SignedIn.jsx         ← its card for someone already signed in
     googleReturn.js      ← what happens when Google sends someone back: the error, the invite link, the profile step
     HowItWorks.jsx       ← the five steps (getSteps in config.js, text under `how` in i18n/*.json)

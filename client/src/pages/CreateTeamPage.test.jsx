@@ -131,7 +131,6 @@ it('offers a retry when the session can’t be read, instead of asking a signed-
 it.each([
   ['already_in_team', signedIn(USER, { id: 't3', name: 'Rakia' }), 'OPEN Rakia →', '/teams/t3'],
   ['profile_incomplete', signedIn({ ...USER, isProfileComplete: false }), 'COMPLETE YOUR PROFILE →', '/account'],
-  ['not_logged_in', SIGNED_OUT, 'SIGN IN TO CREATE A TEAM', '/#register'],
 ])('re-reads the session after %s and shows the way on', async (code, session, linkName, href) => {
   vi.mocked(getMe).mockResolvedValueOnce(signedIn()).mockResolvedValue(session);
   vi.mocked(createTeam).mockRejectedValue(new ApiError(409, code, 'changed meanwhile'));

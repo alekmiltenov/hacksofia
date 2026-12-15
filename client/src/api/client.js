@@ -47,9 +47,11 @@ export async function request(path, { method = 'GET', body, hasTimeout = true } 
 
     if (!response.ok) {
       const { error, message, fields } = await readErrorBody(response);
-      if (error === 'account_changed') await account.onChanged();
+      // To a page, nobody being signed in any more is the same as someone else: the account it shows isn't open here
+      const code = account && error === 'not_logged_in' ? 'account_changed' : (error ?? 'unknown_error');
+      if (code === 'account_changed') await account.onChanged();
       const retryAfter = Number(response.headers.get('Retry-After')) || undefined;
-      throw new ApiError(response.status, error ?? 'unknown_error', message ?? response.statusText, fields, retryAfter);
+      throw new ApiError(response.status, code, message ?? response.statusText, fields, retryAfter);
     }
     return response.status === 204 ? null : await response.json();
   } catch (error) {

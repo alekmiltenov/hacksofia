@@ -16,6 +16,7 @@ import {
 import { app } from '../../app.js';
 import { authOrigin } from '../../lib/auth.js';
 import { db } from '../../lib/db.js';
+import { TERMS_VERSION } from '../../schemas/profile.js';
 import { hasError } from '../../../test/has-error.js';
 
 it('requires an admin session and the site origin for both writes', async () => {
@@ -78,7 +79,13 @@ it('edits private profile fields and audits only saved values that changed', asy
   const cookie = await signInByEmail(email);
   const user = await db.user.update({
     where: { email },
-    data: { name: 'Old name', skills: ['backend'], allergies: 'Peanuts' },
+    data: {
+      name: 'Old name',
+      skills: ['backend'],
+      allergies: 'Peanuts',
+      allergiesConsentAt: new Date(),
+      termsVersion: TERMS_VERSION,
+    },
   });
   const patch = {
     name: 'New name',
@@ -97,7 +104,13 @@ it('edits private profile fields and audits only saved values that changed', asy
     .expect(200)
     .expect(({ body }) => {
       expect(body).toMatchObject({
-        user: { ...patch, email, isProfileComplete: true, role: 'participant' },
+        user: {
+          ...patch,
+          email,
+          allergiesConsentAt: null,
+          isProfileComplete: true,
+          role: 'participant',
+        },
       });
     });
   await expectUser(cookie, { ...patch, email });
@@ -114,11 +127,54 @@ it('edits private profile fields and audits only saved values that changed', asy
     github: null,
     bio: null,
     tshirtSize: null,
-    allergies: 'Peanuts',
+    allergies: '[text]',
     phone: null,
     locale: 'en',
   });
   expect(log.after).toEqual(patch);
+});
+
+it('lets an admin correct allergies but not agree for the participant', async () => {
+  await signInByEmail(email);
+  const allergiesConsentAt = new Date();
+  const { id } = await db.user.update({
+    where: { email },
+    data: { allergies: 'Penuts', allergiesConsentAt },
+  });
+  for (const consent of [
+    { termsVersion: TERMS_VERSION },
+    { allergies: 'Peanuts', allergiesConsent: true },
+  ]) {
+    await write('patch', id)
+      .send(consent)
+      .expect(400)
+      .expect(hasError('validation_failed'));
+  }
+  await write('patch', id).send({ allergies: 'Peanuts' }).expect(200);
+  expect(await db.user.findUniqueOrThrow({ where: { id } })).toMatchObject({
+    allergies: 'Peanuts',
+    allergiesConsentAt,
+    termsVersion: null,
+  });
+});
+
+it('logs that allergies were set, changed or emptied, never what they say', async () => {
+  await signInByEmail(email);
+  const user = await db.user.findUniqueOrThrow({ where: { email } });
+  for (const text of ['Peanuts', 'Gluten', null]) {
+    await write('patch', user.id).send({ allergies: text }).expect(200);
+  }
+
+  const logs = await db.adminLog.findMany({
+    where: { adminId, targetId: user.id },
+    orderBy: { createdAt: 'asc' },
+  });
+  expect(logs.map(({ before, after }) => [before, after])).toEqual([
+    [{ allergies: null }, { allergies: '[text]' }],
+    [{ allergies: '[text]' }, { allergies: '[changed text]' }],
+    [{ allergies: '[text]' }, { allergies: null }],
+  ]);
+  expect(JSON.stringify(logs)).not.toMatch(/Peanuts|Gluten/);
 });
 
 it('rejects a normalized duplicate address and protects the master identity', async () => {

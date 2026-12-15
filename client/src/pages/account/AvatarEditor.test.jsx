@@ -11,6 +11,7 @@ import { decodeDoodle, DOODLE_CELLS, encodeDoodle } from '../../utils/doodle.js'
 import AccountPage from '../AccountPage.jsx';
 
 vi.mock('../../api/hackathonApi.js', () => ({ deleteMe: vi.fn(), getMe: vi.fn(), signOut: vi.fn(), updateMe: vi.fn() }));
+vi.mock('../../hooks/useEventContent.jsx', () => ({ useEventContent: () => ({ termsVersion: '2026-12-15', refreshSettings: vi.fn() }) }));
 
 const DRAFT_KEY = 'hacksofia-avatar-draft-u1';
 const USER = {

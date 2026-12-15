@@ -1,5 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useEventContent } from '../hooks/useEventContent.jsx';
+import { formatDate } from '../i18n/format.js';
 import ErrorState from '../ui/ErrorState.jsx';
 import PageHeader from '../ui/PageHeader.jsx';
 import Spinner from '../ui/Spinner.jsx';
@@ -14,10 +16,11 @@ const TEXTS = {
 // The privacy policy (kind "privacy") and the event rules (kind "rules").
 export default function LegalPage({ kind }) {
   const { t, i18n } = useTranslation();
+  const { termsVersion } = useEventContent();
   const Text = TEXTS[kind][i18n.language === 'bg' ? 'bg' : 'en'];
   return (
     <section className="container section">
-      <PageHeader title={t(`legal.${kind}Title`)} />
+      <PageHeader title={t(`legal.${kind}Title`)} description={termsVersion && t('legal.version', { date: formatDate(termsVersion) })} />
       <div className="legal-text">
         <Suspense fallback={<Spinner />}>
           <Text />

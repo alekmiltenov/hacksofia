@@ -6,7 +6,6 @@ import { db } from '../lib/db.js';
 import { hasError } from '../../test/has-error.js';
 import {
   leaderId,
-  login,
   otherLeaderId,
   otherTeamId,
   profile,
@@ -14,6 +13,7 @@ import {
   setupJoinRequestTests,
   teamId,
 } from '../../test/join-requests.js';
+import { loginCookie } from '../../test/login.js';
 
 const path = `/api/teams/${teamId}/invitations`;
 
@@ -49,7 +49,7 @@ it('lists only pending invitations of the team, oldest first, without private fi
   // toEqual on the whole body also proves that no private field is returned.
   await request(app)
     .get(path)
-    .set('Cookie', await login(leaderId))
+    .set('Cookie', await loginCookie(leaderId))
     .expect('Cache-Control', 'no-store')
     .expect(200, {
       invitations: [
@@ -78,7 +78,7 @@ it('lets only the current leader list invitations and rejects any input', async 
     },
   });
   const [leader, member, otherLeader, outsider] = await Promise.all(
-    [leaderId, memberId, otherLeaderId, requesterId].map(login),
+    [leaderId, memberId, otherLeaderId, requesterId].map(loginCookie),
   );
   const get = (cookie: string, url = path) =>
     request(app).get(url).set('Cookie', cookie);
@@ -108,7 +108,7 @@ it('lets only the current leader list invitations and rejects any input', async 
 });
 
 it('reads leader and pending invitations from one snapshot', async () => {
-  const leader = await login(leaderId);
+  const leader = await loginCookie(leaderId);
   const runTransaction = db.$transaction.bind(db);
   vi.spyOn(db, '$transaction').mockImplementationOnce(
     (

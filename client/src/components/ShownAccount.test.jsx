@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { EventContentProvider } from '../hooks/useEventContent.jsx';
 import { SessionProvider } from '../hooks/useSession.jsx';
 import i18n from '../i18n/i18n.js';
 import Layout from '../Layout.jsx';
@@ -19,7 +20,7 @@ vi.mock('./Nav.jsx', () => ({ default: () => null }));
 vi.mock('./Footer.jsx', () => ({ default: () => null }));
 vi.mock('./ThemePicker.jsx', () => ({ default: () => null }));
 
-const PROFILE = { school: 'SMG', grade: '11', skills: ['frontend'], github: null, bio: null, tshirtSize: 'M', allergies: null, phone: '+359888123456', locale: 'bg', role: 'admin', isProfileComplete: true };
+const PROFILE = { school: 'SMG', grade: '11', skills: ['frontend'], github: null, bio: null, tshirtSize: 'M', allergies: null, phone: '+359888123456', termsVersion: '2026-12-15', locale: 'bg', role: 'admin', isProfileComplete: true };
 const ANA = { ...PROFILE, id: 'ana', name: 'Ana Petrova', email: 'ana@example.test' };
 const BORIS = { ...PROFILE, id: 'boris', name: 'Boris Ivanov', email: 'boris@example.test' };
 const PROJECT = { title: null, description: null, repoUrl: null, websiteUrl: null };
@@ -39,7 +40,7 @@ async function answer(url, { method, headers }) {
   if (method === 'GET') {
     if (path === '/me') return json(200, { user: signedIn, team });
     if (path === '/teams/t1') return json(200, { team: TEAM });
-    return json(200, { tracks: [], mentors: [], settings: {}, people: [], joinRequests: [], invitations: [] });
+    return json(200, { tracks: [], mentors: [], settings: { termsVersion: '2026-12-15' }, sponsors: [], people: [], joinRequests: [], invitations: [] });
   }
   changes.push([method, path, headers['X-Account-Id']]);
   if (!signedIn) return json(401, { error: 'not_logged_in' });
@@ -50,19 +51,21 @@ async function answer(url, { method, headers }) {
 
 function open(path) {
   render(
-    <SessionProvider>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route element={<Layout />}>
-            <Route path="/account" element={<AccountPage />} />
-            <Route path="/teams/new" element={<CreateTeamPage />} />
-            <Route path="/teams/:teamId" element={<TeamPage />} />
-            <Route path="/join/:token" element={<JoinPage />} />
-            <Route path="/admin" element={<AdminGuard><AdminTracksPage /></AdminGuard>} />
-          </Route>
-        </Routes>
-      </MemoryRouter>
-    </SessionProvider>,
+    <EventContentProvider>
+      <SessionProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route path="/account" element={<AccountPage />} />
+              <Route path="/teams/new" element={<CreateTeamPage />} />
+              <Route path="/teams/:teamId" element={<TeamPage />} />
+              <Route path="/join/:token" element={<JoinPage />} />
+              <Route path="/admin" element={<AdminGuard><AdminTracksPage /></AdminGuard>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </SessionProvider>
+    </EventContentProvider>,
   );
 }
 
@@ -180,13 +183,39 @@ it('keeps the page and what was typed when the session can’t be read after a r
   expect(saved).toEqual([]);
 });
 
-it('asks to sign in when the other tab only signed out', async () => {
-  open('/teams/new');
-  await type(/^Team name/, 'Rakia');
+it.each([
+  ['/account', 'About you', 'SAVE PROFILE', 'SIGN IN'],
+  ['/teams/new', /^Team name/, 'CREATE THE TEAM', 'SIGN IN TO CREATE A TEAM'],
+])('asks to sign in on %s when the other tab only signed out', async (path, label, button, signInLink) => {
+  open(path);
+  await type(label, 'Ana wrote this');
   signedIn = null;
 
-  await press('CREATE THE TEAM');
+  await press(button);
 
-  expect(await screen.findByRole('link', { name: 'SIGN IN TO CREATE A TEAM' })).toBeInTheDocument();
-  expect(screen.queryByText(message())).not.toBeInTheDocument();
+  expect(await screen.findByRole('link', { name: signInLink })).toBeInTheDocument();
+  expect(screen.getAllByText(message())).toHaveLength(1);
+  expect(screen.queryByLabelText(label)).not.toBeInTheDocument();
+});
+
+it('asks to sign in when the other tab signed out just before an invite link joins by itself', async () => {
+  vi.mocked(fetch).mockImplementationOnce(async (...request) => {
+    const me = await answer(...request);
+    signedIn = null;
+    return me;
+  });
+  open('/join/tok-1');
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'Sign in first' })).toBeInTheDocument();
+  expect(screen.getByText(message())).toBeInTheDocument();
+});
+
+it('names the account in changes only, not when it reads', async () => {
+  open('/account');
+  await screen.findByRole('heading', { name: /Ana Petrova/ });
+  vi.mocked(fetch).mockClear();
+
+  await act(async () => document.dispatchEvent(new Event('visibilitychange')));
+
+  expect(fetch).toHaveBeenCalledWith('/api/me', expect.objectContaining({ method: 'GET', headers: {} }));
 });

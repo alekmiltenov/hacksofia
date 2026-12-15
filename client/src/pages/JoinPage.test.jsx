@@ -154,15 +154,6 @@ it('forgets the link when someone signs out on this page, so it never reaches th
   expect(localStorage.getItem('hacksofia-after-sign-in')).toBeNull();
 });
 
-it('turns into "Sign in first" when the session lapsed, instead of a retry that can never work', async () => {
-  vi.mocked(joinWithInviteLink).mockRejectedValue(new ApiError(401, 'not_logged_in', 'signed out'));
-  renderPage();
-  vi.mocked(getMe).mockResolvedValue(SIGNED_OUT);
-
-  expect(await screen.findByRole('heading', { level: 1, name: 'Sign in first' })).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'SIGN IN' })).toBeInTheDocument();
-});
-
 it('offers a retry when the session can’t be read, instead of asking a signed-in person to sign in', async () => {
   vi.mocked(getMe)
     .mockRejectedValueOnce(new ApiError(500, 'internal_error', 'boom'))
@@ -211,16 +202,21 @@ it('sends an incomplete profile to the account page', async () => {
   expect(screen.getByRole('link', { name: 'COMPLETE YOUR PROFILE' })).toHaveAttribute('href', '/account');
 });
 
-it('lets the person try again after other errors', async () => {
+it('lets the person try again after other errors, and first names who is signed in by then', async () => {
   vi.mocked(joinWithInviteLink)
     .mockRejectedValueOnce(new ApiError(500, 'internal_error', 'boom'))
     .mockResolvedValueOnce({ id: 't5' });
   renderPage();
-
   expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.internal_error'));
+  vi.mocked(getMe).mockResolvedValue(signedIn(null, BO)); // another tab signed in as someone else
+  await userEvent.click(screen.getByRole('button', { name: 'read session' }));
+
   await userEvent.click(screen.getByRole('button', { name: 'TRY AGAIN' }));
+
+  expect(await screen.findByText('Join the team as bo@example.com?')).toBeInTheDocument();
+  expect(joinWithInviteLink).toHaveBeenCalledTimes(1);
+  await userEvent.click(screen.getByRole('button', { name: 'JOIN THE TEAM' }));
   expect(await screen.findByText('landed on /teams/t5')).toBeInTheDocument();
-  expect(joinWithInviteLink).toHaveBeenCalledTimes(2);
 });
 
 it('asks before joining as whoever is signed in once the session can be read again after a failed join', async () => {

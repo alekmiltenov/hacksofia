@@ -11,7 +11,7 @@ import { requireNoBody } from '../../lib/require-no-body.js';
 import { adminUserPatch } from '../../schemas/admin-users.js';
 import { idParams, noInput } from '../../schemas/fields.js';
 import { isProfileComplete } from '../../schemas/profile.js';
-import { writeAdminLog } from '../../services/admin-log.js';
+import { hideText, writeAdminLog } from '../../services/admin-log.js';
 import { deleteAccount } from '../../services/delete-account.js';
 import { lockUser } from '../../services/team-membership.js';
 
@@ -33,6 +33,9 @@ const userSelect = {
   tshirtSize: true,
   allergies: true,
   phone: true,
+  termsVersion: true,
+  termsAcceptedAt: true,
+  allergiesConsentAt: true,
   locale: true,
   role: true,
   teamId: true,
@@ -119,19 +122,29 @@ async function updateUser(
   if (newEmail) await changeEmailCredentials(tx, previous, newEmail);
   const updated = await tx.user.update({
     where,
-    data: { ...patch, ...(newEmail && { emailVerified: false }) },
+    data: {
+      ...patch,
+      ...(newEmail && { emailVerified: false }),
+      ...(patch.allergies === null && { allergiesConsentAt: null }),
+    },
     select: userSelect,
   });
   const fields = (Object.keys(patch) as (keyof UserPatch)[]).filter(
     (key) => !isDeepStrictEqual(previous[key], updated[key]),
   );
+  const before = Object.fromEntries(fields.map((key) => [key, previous[key]]));
+  const after = Object.fromEntries(fields.map((key) => [key, updated[key]]));
+  if ('allergies' in before) {
+    before.allergies = hideText(previous.allergies);
+    after.allergies = hideText(updated.allergies, previous.allergies);
+  }
   await writeAdminLog(tx, {
     adminId,
     action: 'user.update',
     targetType: 'user',
     targetId: id,
-    before: Object.fromEntries(fields.map((key) => [key, previous[key]])),
-    after: Object.fromEntries(fields.map((key) => [key, updated[key]])),
+    before,
+    after,
   });
   return updated;
 }

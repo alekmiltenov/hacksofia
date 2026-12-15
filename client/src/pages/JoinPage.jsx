@@ -76,7 +76,7 @@ function JoinTeam({ token, askFirst, onJoined, onFailed }) {
     } catch (caught) {
       // For account_changed the screen already shows who is signed in now: it only asks again, naming that person
       if (caught.code !== 'account_changed') {
-        await refresh(); // a lapsed session turns this page into "Sign in first"; already_in_team needs the current team
+        await refresh(); // already_in_team needs the current team
         setError(caught);
       }
       onFailed();
@@ -87,13 +87,13 @@ function JoinTeam({ token, askFirst, onJoined, onFailed }) {
   if (error) {
     const isDeadLink = DEAD_LINK_CODES.includes(error.code);
     const way = errorWay(error.code, team, t);
-    const canRetry = !isDeadLink && !way;
+    const canRetry = !isDeadLink && !way; // TRY AGAIN first asks, naming who is signed in by then
     return (
       <section className="container section">
         <ErrorState
           titleAs="h1"
           title={t('join.failedTitle')}
-          onRetry={canRetry ? join : undefined}
+          onRetry={canRetry ? () => setError(null) : undefined}
           action={way ?? <Button to="/teams">{t('join.allTeams')}</Button>}
         >
           {isDeadLink ? t('join.deadLink') : errorMessage(error.code)}

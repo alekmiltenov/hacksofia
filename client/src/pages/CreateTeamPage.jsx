@@ -82,7 +82,7 @@ function CreateTeamForm({ onCreated }) {
       await refresh();
       onCreated(created);
     } catch (caught) {
-      // A lapsed session, an incomplete profile or a team joined meanwhile: the gate then shows the way
+      // An incomplete profile or a team joined meanwhile: the gate then shows the way
       await refresh();
       setError(caught);
       setSaving(false);

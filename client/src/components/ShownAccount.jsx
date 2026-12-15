@@ -4,8 +4,8 @@ import { useSession } from '../hooks/useSession.jsx';
 import { errorMessage } from '../i18n/format.js';
 import { useToast } from '../ui/Toast.jsx';
 
-// Tells api/client.js whose account the pages show, so every change names it (client/README.md, "Who is signed in").
-// When the server refuses one because someone else is signed in by now, the pages show that account and a toast says why.
+// Tells api/client.js whose account the pages show, so every change names it (client/README.md, "Another tab signed in as
+// someone else"). When the server refuses one for that, the pages show who is signed in now and a toast says why.
 export default function ShownAccount() {
   const { user, refresh } = useSession();
   const showToast = useToast();

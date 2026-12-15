@@ -1,15 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { betterAuth } from 'better-auth';
-import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { app } from '../../app.js';
 import type { User } from '../../generated/prisma/client.js';
-import { auth } from '../../lib/auth.js';
 import { db } from '../../lib/db.js';
+import { TERMS_VERSION } from '../../schemas/profile.js';
 import { hasError } from '../../../test/has-error.js';
+import { loginSession } from '../../../test/login.js';
 
-const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const userId = randomUUID();
 const path = '/api/admin/settings';
 const emptySettings = {
@@ -153,6 +151,7 @@ it('returns stored settings to the verified master while keeping the public them
         themeEn: null,
         bannerBg: null,
         isGoogleSignInEnabled: true,
+        termsVersion: TERMS_VERSION,
       },
     });
 });
@@ -197,8 +196,5 @@ async function signIn(
   },
 ) {
   await db.user.create({ data: { id: userId, name: 'Organizer', ...user } });
-  const { test } = await testAuth.$context;
-  const { cookies, session } = await test.login({ userId });
-  const [cookie] = cookies;
-  return { cookie: `${cookie.name}=${cookie.value}`, session };
+  return loginSession(userId);
 }
