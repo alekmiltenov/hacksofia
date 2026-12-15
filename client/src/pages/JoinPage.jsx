@@ -53,7 +53,8 @@ function JoinTeam({ token, onJoined }) {
   const { t } = useTranslation();
   const { user, team, refresh } = useSession();
   const [isJoining, setJoining] = useState(false);
-  const [error, setError] = useState(null);
+  // Someone who already has a team isn't asked: joining could only fail
+  const [error, setError] = useState(team && { code: 'already_in_team' });
 
   async function join() {
     setJoining(true);

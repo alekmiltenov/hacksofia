@@ -37,11 +37,11 @@ function Controls() {
 }
 
 // StrictMode, as in main.jsx
-function renderPage(entry = '/join/tok-1') {
+function renderPage() {
   render(
     <StrictMode>
       <SessionProvider>
-        <MemoryRouter initialEntries={[entry]}>
+        <MemoryRouter initialEntries={['/join/tok-1']}>
           <Controls />
           <Routes>
             <Route path="/join/:token" element={<JoinPage />} />
@@ -139,10 +139,8 @@ it('stays on the page someone went to while the join was still running', async (
 
 it('forgets the link when someone signs out on this page, so it never reaches the next account', async () => {
   vi.mocked(getMe).mockResolvedValue(signedIn({ id: 't2', name: 'Mine', members: [] }));
-  vi.mocked(joinWithInviteLink).mockRejectedValue(new ApiError(409, 'already_in_team', 'in a team'));
   rememberAfterSignIn('/join/older-link');
   renderPage();
-  await pressJoin();
   await screen.findByRole('alert');
 
   vi.mocked(signOut).mockResolvedValue(undefined);
@@ -186,14 +184,13 @@ it('explains a full team', async () => {
   expect(screen.getByRole('link', { name: 'ALL TEAMS' })).toBeInTheDocument();
 });
 
-it('points someone already in a team to their team', async () => {
+it('points someone already in a team to their team without asking', async () => {
   vi.mocked(getMe).mockResolvedValue(signedIn({ id: 't2', name: 'Mine', members: [] }));
-  vi.mocked(joinWithInviteLink).mockRejectedValue(new ApiError(409, 'already_in_team', 'in a team'));
   renderPage();
-  await pressJoin();
 
   expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.already_in_team'));
   expect(screen.getByRole('link', { name: 'OPEN MY TEAM' })).toHaveAttribute('href', '/teams/t2');
+  expect(joinWithInviteLink).not.toHaveBeenCalled();
 });
 
 it('sends an incomplete profile to the account page without joining, and remembers the link', async () => {
@@ -255,12 +252,12 @@ it('names whoever is signed in once the session can be read again after a failed
 });
 
 it('asks again on Back to an invite page that was already used', async () => {
-  vi.mocked(getMe).mockResolvedValue(signedIn({ id: 't2', name: 'Mine', members: [] }));
-  vi.mocked(joinWithInviteLink).mockRejectedValue(new ApiError(409, 'already_in_team', 'in a team'));
+  vi.mocked(joinWithInviteLink).mockRejectedValue(new ApiError(409, 'team_full', 'full'));
   renderPage();
   await pressJoin();
-  await userEvent.click(await screen.findByRole('link', { name: 'OPEN MY TEAM' }));
-  expect(await screen.findByText('landed on /teams/t2')).toBeInTheDocument();
+  await screen.findByRole('alert');
+  await userEvent.click(screen.getByRole('link', { name: 'ALL TEAMS' }));
+  expect(await screen.findByText('landed on /teams')).toBeInTheDocument();
 
   await userEvent.click(screen.getByRole('button', { name: 'back' }));
 
