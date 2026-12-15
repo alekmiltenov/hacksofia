@@ -54,6 +54,19 @@ it('keeps the halftone initials in the badge photo without a doodle', async () =
   expect(container.querySelector('.badge__doodle')).toBeNull();
 });
 
+// An organizer who is in no team isn't looking for one (GET /api/people/:id)
+it.each([
+  ['offers a team to someone who is looking for one', true, 4],
+  ['says nothing about teams for someone who isn’t', false, 0],
+])('%s', async (_, lookingForTeam, count) => {
+  getPerson.mockResolvedValue(toPerson({ id: 'c', name: 'Vera Ivanova', skills: [], avatar: null, lookingForTeam }));
+  listTeams.mockResolvedValue([]);
+  render(<MemoryRouter initialEntries={['/hackers/c']}><Routes><Route path="/hackers/:personId" element={<BadgePage />} /></Routes></MemoryRouter>);
+
+  await screen.findByRole('heading', { name: 'Vera Ivanova' });
+  expect(screen.queryAllByText(/TEAM/)).toHaveLength(count); // TEAM, NO TEAM YET, LOOKING FOR A TEAM, FIND A TEAM →
+});
+
 it('loads the badge again on TRY AGAIN', async () => {
   getPerson.mockReset().mockRejectedValueOnce(new TypeError('offline')).mockResolvedValue(toPerson({ id: 'c', name: 'Vera Ivanova', skills: [], avatar: null, lookingForTeam: true }));
   render(<MemoryRouter initialEntries={['/hackers/c']}><Routes><Route path="/hackers/:personId" element={<BadgePage />} /></Routes></MemoryRouter>);

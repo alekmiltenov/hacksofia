@@ -132,14 +132,24 @@ afterAll(async () => {
 describe('people', () => {
   it('lets anonymous callers look up profiles through the public fields only', async () => {
     await request(app)
-      .get(`/api/people/${teamless.id}`)
-      .expect(200, { person: { ...teamless, lookingForTeam: true } });
+      .get(`/api/people/${participant.id}`)
+      .expect(200, { person: { ...participant, lookingForTeam: true } });
     await request(app)
       .get(`/api/people/${member.id}`)
       .expect(200, { person: { ...member, lookingForTeam: false } });
     await request(app)
       .get(`/api/people/${newParticipant.id}`)
       .expect(200, { person: newParticipant });
+  });
+
+  it('never says an admin or the master admin is looking for a team', async () => {
+    await request(app)
+      .get(`/api/people/${teamless.id}`)
+      .expect(200, { person: { ...teamless, lookingForTeam: false } });
+    const response = await request(app)
+      .get(`/api/people/${masterId}`)
+      .expect(200);
+    expect(response.body).toMatchObject({ person: { lookingForTeam: false } });
   });
 
   it('lists only participants who can join a team when filtered', async () => {

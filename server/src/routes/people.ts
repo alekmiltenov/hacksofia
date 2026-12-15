@@ -40,10 +40,19 @@ people.get('/:id', requireNoBody, async (req, res) => {
   noInput.parse(req.query);
   const user = await db.user.findUnique({
     where: { id },
-    select: publicProfileSelect,
+    // The private fields only decide the role; the serializer drops them.
+    select: {
+      ...publicProfileSelect,
+      email: true,
+      emailVerified: true,
+      role: true,
+    },
   });
   if (!user) {
     throw new AppError(404, 'not_found', 'This profile does not exist.');
   }
-  return res.json({ person: serializePublicProfile(user) });
+  const person = serializePublicProfile(user);
+  // Admins aren't participants, so an admin without a team isn't looking for one
+  if (getRole(user) !== 'participant') person.lookingForTeam = false;
+  return res.json({ person });
 });
