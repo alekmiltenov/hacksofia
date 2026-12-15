@@ -50,7 +50,7 @@ Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `
 - **Who is signed in:** `useSession()` from `hooks/useSession.jsx`, shared by the whole site:
 
   ```jsx
-  const { user, team, joinRequests, invitations, isLoading, refresh, signOut, checkSignedInAs } = useSession();
+  const { user, team, joinRequests, invitations, isLoading, error, refresh, signOut, checkSignedInAs } = useSession();
   ```
 
   `user` is `null` when signed out, otherwise the `GET /api/me` user (`name`, `email`, `role`, `isProfileComplete`, …;
@@ -58,7 +58,8 @@ Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `
   anything that changes them (saving the profile, joining or leaving a team); it returns the new values. `signOut()`
   signs out on the server and refreshes. A button that acts for the signed-in person first awaits
   `checkSignedInAs(user.id)`: another tab may have switched accounts, and then it throws `account_changed` instead.
-  Without a backend nobody is ever signed in.
+  When `error` is set and `user` is `null`, the session couldn't be read: show `components/SessionLoadError.jsx` instead
+  of asking to sign in. Without a backend nobody is ever signed in.
 - **After sign-in** people with an incomplete profile go to `/account` (`pages/AccountPage.jsx`), which says why: no team
   until the profile is complete. Its parts (`pages/account/`) are tabs on wider screens and stacked on phones: the
   profile form (rules in `profile.js`, matching `server/src/schemas/profile.ts`), the avatar editor, the inbox (pending
@@ -96,7 +97,7 @@ itself; the screens only follow it.
   A section without `to` shows as "soon".
 - **Calls:** `api/adminApi.js`, through the same `request` as the public calls, so errors are `ApiError`s with `code` and
   `fields` for `errorMessage()`. The CSV exports are plain links (`PARTICIPANTS_CSV_URL`, `TEAMS_CSV_URL`).
-- **Dashboard:** `AdminDashboard.jsx`, the counts and the CSV downloads.
+- **Dashboard:** `AdminDashboard.jsx`, the counts, the CSV downloads and the repo snapshot.
 - **Settings:** `AdminSettingsPage.jsx` loads them; `SettingsForm.jsx` saves only what changed (`settingsForm.js`) and asks
   before revealing the theme or publishing the leaderboard. Dates are typed in Sofia time and sent with its offset
   (`sofiaTime.js`).

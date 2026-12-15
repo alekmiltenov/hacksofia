@@ -118,7 +118,7 @@ it('doesn’t send the old order when a result is edited while a move is saving'
 });
 
 it('shows the server’s field errors next to their inputs', async () => {
-  vi.mocked(resultsApi.save).mockRejectedValue({ code: 'validation_failed', fields: { teamId: 'invalid', order: 'too_long' } });
+  vi.mocked(resultsApi.save).mockRejectedValue({ code: 'validation_failed', fields: { teamId: 'invalid', order: 'too_high' } });
   const user = userEvent.setup();
   renderPage();
   await loaded();
@@ -130,7 +130,7 @@ it('shows the server’s field errors next to their inputs', async () => {
 
   expect(await within(dialog).findByRole('alert')).toHaveTextContent('Some of the details are not valid');
   expect(within(dialog).getByRole('combobox', { name: /Team/ })).toHaveAccessibleDescription('Not a valid value.');
-  expect(within(dialog).getByRole('textbox', { name: /Order/ })).toHaveAccessibleDescription(/Too long\./);
+  expect(within(dialog).getByRole('textbox', { name: /Order/ })).toHaveAccessibleDescription(/Too high\./);
 });
 
 it.each([
@@ -192,13 +192,13 @@ it('keeps the focus on the button that moved a result', async () => {
   await user.click(button('Move down: Arrays'));
 
   await waitFor(() => expect(teamCells()).toEqual(['Bytes', 'Arrays', 'Cache']));
-  expect(button('Move down: Arrays')).toHaveFocus();
+  await waitFor(() => expect(button('Move down: Arrays')).toHaveFocus());
 
   // back at the top the up arrow is disabled, so the focus goes to the other one
   vi.mocked(resultsApi.list).mockResolvedValue(RESULTS);
   await user.click(button('Move up: Arrays'));
   await waitFor(() => expect(teamCells()).toEqual(['Arrays', 'Bytes', 'Cache']));
-  expect(button('Move down: Arrays')).toHaveFocus();
+  await waitFor(() => expect(button('Move down: Arrays')).toHaveFocus());
 });
 
 it('explains a failed move and shows what is saved', async () => {
