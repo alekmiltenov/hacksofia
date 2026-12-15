@@ -38,6 +38,9 @@ export default function StructureDemo({ number }) {
           />
         </Card>
       </Demo>
+      <Demo label="PageHeader heading a section" column>
+        <PageHeader titleAs="h2" title="Sponsors" actions={<Button variant="ghost" size="s">Become a sponsor →</Button>} />
+      </Demo>
       <Demo label="Section" column>
         <Section title="Join requests" eyebrow={<><b>2</b> PENDING</>} actions={<Button size="s" variant="outline">Copy invite link</Button>}>
           <p className="sg-note">Section content.</p>

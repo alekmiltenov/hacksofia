@@ -1,17 +1,19 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { handOver, removeMember } from '../../api/teamApi.js';
-import { errorMessage, personName } from '../../i18n/format.js';
+import { personName } from '../../i18n/format.js';
 import Button from '../../ui/Button.jsx';
 import ConfirmDialog from '../../ui/ConfirmDialog.jsx';
 import EmptyState from '../../ui/EmptyState.jsx';
 import { useToast } from '../../ui/Toast.jsx';
 import PersonLine from './PersonLine.jsx';
+import { useReloadAfterError } from './useReloadAfterError.js';
 
 // The leader removes members or hands the team over to one of them. Neither can be undone by the leader, so both ask first.
 export default function Members({ team, onChange }) {
   const { t } = useTranslation();
   const showToast = useToast();
+  const reloadAfterError = useReloadAfterError(onChange);
   const [pending, setPending] = useState(null); // { action: 'remove' | 'handOver', member } while the dialog is open
   const [isBusy, setIsBusy] = useState(false);
   const others = team.members.filter((member) => !member.isLeader);
@@ -19,18 +21,22 @@ export default function Members({ team, onChange }) {
   async function confirm() {
     const { action, member } = pending;
     setIsBusy(true);
+    let failure = null;
     try {
       if (action === 'remove') await removeMember(team.id, member.id);
       else await handOver(team.id, member.id);
-      showToast(t(`teamTools.members.${action}Done`, { name: personName(member) }), { tone: 'success' });
     } catch (caught) {
-      // A toast, not an alert here: after a 403 (no longer the leader) the reload below hides this section
-      showToast(errorMessage(caught.code), { tone: 'error' });
-    } finally {
-      setIsBusy(false);
-      setPending(null);
+      failure = caught;
     }
-    await onChange(); // also after an error: the member may have left meanwhile
+    // Closed before the reload, so focus is back on the row's button, or kept by TeamTools if the reload removes it
+    setIsBusy(false);
+    setPending(null);
+    if (failure) {
+      await reloadAfterError(failure); // a 404 can mean the member left meanwhile
+      return;
+    }
+    showToast(t(`teamTools.members.${action}Done`, { name: personName(member) }), { tone: 'success' });
+    await onChange();
   }
 
   if (others.length === 0) return <EmptyState title={t('teamTools.members.alone')} />;
@@ -55,7 +61,7 @@ export default function Members({ team, onChange }) {
         confirmLabel={pending && t(`teamTools.members.${pending.action}`)}
         cancelLabel={t('teamTools.cancel')}
         onConfirm={confirm}
-        onCancel={() => setPending(null)}
+        onCancel={() => !isBusy && setPending(null)}
         loading={isBusy}
       >
         <p>{pending && t(`teamTools.members.${pending.action}Text`, { name })}</p>

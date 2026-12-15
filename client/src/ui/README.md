@@ -63,7 +63,7 @@ Switch themes there with the COLOUR button.
 
 **Feedback**
 - `Alert` — message in the page: `tone` info | success | warning | error, `title`, children, `onDismiss`. Errors and warnings use role alert, the others role status.
-- `ToastProvider` + `useToast` — wrap the app once; `const showToast = useToast(); showToast('Saved', { tone: 'success', title })`. Errors stay until dismissed, the rest leave after 6 s, counted only while the toast isn't hovered or focused and the window is in front. Announced through a polite live region.
+- `ToastProvider` + `useToast` — wrap the app once; `const showToast = useToast(); showToast('Saved', { tone: 'success', title })`. Errors stay until dismissed, the rest leave after 6 s, counted only while the toast isn't hovered or focused and the window is in front. Announced through a polite live region. On phones they move to the top while a dialog is open, and the dialog's sheet gets shorter, so a toast never covers its buttons.
 - `Spinner` — busy indicator; `label` (screen readers; `null` = decoration), `size` s | m | l.
 - `Skeleton` — dotted placeholder while loading; `width`, `height`. Hidden from screen readers.
 - `EmptyState` — dashed "nothing here yet" box: `title`, children, `action`, `titleAs` (the title's element, `p`; `h1` when the box is the whole page).
@@ -74,7 +74,7 @@ Switch themes there with the COLOUR button.
 - `ConfirmDialog` — "are you sure?" before anything that can't be undone: `open`, `title`, children, `confirmLabel`, `onConfirm`, `onCancel`, `loading`. Focus starts on Cancel, even when the text has a link.
 
 **Structure**
-- `PageHeader` — top of a page: `eyebrow` (wrap a part in `<b>` to colour it; in light areas it sits on an ink chip), `title` (the page's `<h1>`), `description`, `actions`.
+- `PageHeader` — top of a page: `eyebrow` (wrap a part in `<b>` to colour it; in light areas it sits on an ink chip), `title` (the page's `<h1>`), `description`, `actions`. `titleAs="h2"` heads a section of a longer page (the home sections): the title sizes to itself, so the actions only wrap when they don't fit beside it. A `ghost` button in `actions` lines its text up with the page edge.
 - `Section` — titled part of a page (`<h2>`): `title`, `eyebrow`, `actions`, children.
 - `Tabs` — views that replace each other: `label`, `tabs` [{ id, label, content }], `value`, `onChange(id)`. ← → Home End. Only the open tab's content is mounted and each tab's panel starts fresh, so keep drafts that must survive a switch in state above the Tabs.
 - `Table` — admin lists: `caption`, `columns` [{ key, label, render?, sortable?, sortValue?, align? }], `rows`, `rowKey`, `loading`, `empty`. Click a sortable head to sort; on phones each row becomes a card, every cell labelled and tied to its column header (`headers`). No pagination: the API returns full lists.

@@ -1,0 +1,2 @@
+/* The long second label wraps on a phone, so its count is never scrolled out of sight */
+.team-views .ui-tabs__tab:last-child { flex-shrink: 1; }

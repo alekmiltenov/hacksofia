@@ -4,6 +4,8 @@ import { getPerson, listTeams } from '../api/hackathonApi.js';
 import { EVENT } from '../config.js';
 import { useApi } from '../hooks/useApi.js';
 import { errorMessage, personName, skillName } from '../i18n/format.js';
+import { doodleMask } from '../utils/doodle.js';
+import { BUST_BOX } from '../utils/figure.js';
 import { hashString, initials, seededRandom } from '../utils/seeded.js';
 import Avatar from '../components/Avatar.jsx';
 import Button from '../ui/Button.jsx';
@@ -35,6 +37,7 @@ export default function BadgePage() {
   const teammates = team ? team.members.filter((m) => m.id !== person.id) : [];
   const badgeNumber = String((hashString(person.id) % 900) + 100).padStart(4, '0');
   const skillRandom = seededRandom(`${person.id}-skills`);
+  const photoMask = doodleMask(person.avatar, BUST_BOX);
 
   return (
     <section className="badge-page dots">
@@ -50,7 +53,14 @@ export default function BadgePage() {
               </header>
               <div className="badge__body">
                 <div className="badge__identity">
-                  <span className="badge__photo font-display">{initials(name)}</span>
+                  <span className={`badge__photo font-display${photoMask ? ' badge__photo--doodle' : ''}`}>
+                    {photoMask ? (
+                      <>
+                        <span className="badge__doodle" aria-hidden="true" style={{ WebkitMaskImage: photoMask, maskImage: photoMask }} />
+                        <span className="visually-hidden">{initials(name)}</span>
+                      </>
+                    ) : initials(name)}
+                  </span>
                   <div>
                     <h1 className="badge__name font-display">{name}</h1>
                     {person.role && <span className="badge__role font-mono">{skillName(person.role).toUpperCase()}</span>}
@@ -92,7 +102,7 @@ export default function BadgePage() {
               <div className="badge-page__mates">
                 {teammates.map((mate) => (
                   <Card as={Link} key={mate.id} to={`/hackers/${mate.id}`} className="badge-page__mate">
-                    <Avatar name={personName(mate)} size={48} highlight />
+                    <Avatar name={personName(mate)} avatar={mate.avatar} size={48} highlight />
                     <span><b>{personName(mate)}</b><small className="font-mono">{skillName(mate.role)}</small></span>
                   </Card>
                 ))}

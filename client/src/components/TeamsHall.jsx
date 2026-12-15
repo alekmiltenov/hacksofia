@@ -5,6 +5,11 @@ import { listTeams } from '../api/hackathonApi.js';
 import { useApi } from '../hooks/useApi.js';
 import { useInView } from '../hooks/useInView.js';
 import { formatNumber } from '../i18n/format.js';
+import Button from '../ui/Button.jsx';
+import EmptyState from '../ui/EmptyState.jsx';
+import ErrorState from '../ui/ErrorState.jsx';
+import PageHeader from '../ui/PageHeader.jsx';
+import Spinner from '../ui/Spinner.jsx';
 import './TeamsHall.css';
 
 // TEAMS on the home page: the hall, live. One table per team, as long as the team is big.
@@ -33,22 +38,25 @@ export default function TeamsHall() {
   const freeTables = Math.max(0, MIN_TABLES - list.length);
 
   return (
-    <section id="teams" className="section hall" aria-labelledby="teams-title">
+    <section id="teams" className="section hall" aria-label={t('hall.title')}>
       <div className="container">
-        <div className="section-head hall__head">
-          <h2 id="teams-title" className="section-title font-display">{t('hall.title')}</h2>
-          <dl className="hall__stats">
-            <Stat value={list.length} label={t('hall.teams', { count: list.length })} />
-            <Stat value={hackers} label={t('hall.hackers', { count: hackers })} />
-            <Stat value={openSeats} label={t('hall.openSeats', { count: openSeats })} />
-          </dl>
-        </div>
+        <PageHeader
+          titleAs="h2"
+          title={t('hall.title')}
+          actions={(
+            <dl className="hall__stats">
+              <Stat value={list.length} label={t('hall.teams', { count: list.length })} />
+              <Stat value={hackers} label={t('hall.hackers', { count: hackers })} />
+              <Stat value={openSeats} label={t('hall.openSeats', { count: openSeats })} />
+            </dl>
+          )}
+        />
 
         <div className="hall__body">
           <div className="hall__main">
             <div ref={floorRef} className={`hall__floor${inView ? ' hall__floor--in' : ''}`}>
-              {loading && <p className="hall__message font-mono">{t('hall.loading')}</p>}
-              {error && <p className="hall__message font-mono">{t('hall.error')}</p>}
+              {loading && <p className="hall__message font-mono"><Spinner label={null} size="s" /> {t('hall.loading')}</p>}
+              {error && <ErrorState title={t('hall.error')} className="hall__error" />}
               {list.map((team, i) => <Table key={team.id} team={team} index={i} />)}
               {!loading && !error && Array.from({ length: freeTables }, (_, i) => (
                 <span key={`free${i}`} className="hall__free" aria-hidden="true" style={{ '--i': list.length + i }} />
@@ -67,7 +75,7 @@ export default function TeamsHall() {
           <aside className="hall__side" aria-label={t('hall.hiringLabel')}>
             <p className="hall__side-title font-mono">{t('hall.hiring', { count: hiring.length })}</p>
             {hiring.length === 0 && !loading && !error && (
-              <p className="hall__side-empty">{t(list.length ? 'hall.allFull' : 'hall.none')}</p>
+              <EmptyState title={t(list.length ? 'hall.allFull' : 'hall.none')} />
             )}
             <ul className="hall__hiring">
               {hiring.slice(0, HIRING_LIMIT).map((team) => {
@@ -83,14 +91,14 @@ export default function TeamsHall() {
                           : t('hall.seatsOpen', { count: open })}
                       </span>
                     </div>
-                    <Link to={`/teams/${team.id}`} className="hall__ask font-mono">{t('hall.ask')}</Link>
+                    <Button size="s" to={`/teams/${team.id}`} className="hall__ask">{t('hall.ask')}</Button>
                   </li>
                 );
               })}
             </ul>
-            <div className="hall__actions font-mono">
-              <Link to="/teams" className="button button--accent">{list.length ? t('hall.allTeams', { count: list.length }) : t('hall.browseTeams')}</Link>
-              <Link to="/#register" className="button button--outline">{t('hall.signUpToJoin')}</Link>
+            <div className="hall__actions">
+              <Button to="/teams">{list.length ? t('hall.allTeams', { count: list.length }) : t('hall.browseTeams')}</Button>
+              <Button variant="outline" to="/#register">{t('hall.signUpToJoin')}</Button>
             </div>
           </aside>
         </div>

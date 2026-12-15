@@ -28,6 +28,7 @@ export default function Invitations({ teamId, memberCount }) {
   const [actionError, setActionError] = useState(null);
 
   async function run(id, action) {
+    if (busyId) return; // one action at a time, so a cancel can't free INVITE while an invitation is still being sent
     setBusyId(id);
     setActionError(null);
     try {

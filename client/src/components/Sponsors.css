@@ -1,14 +1,12 @@
 .sponsors { padding-top: 40px; padding-bottom: clamp(24px, 3vw, 40px); }
-.sponsors__cta { padding: 10px 0; font-size: 13px; color: var(--accent); }
 
-.headline-sponsor {
+/* a Card whose halftone and two halves run to its edges */
+.sponsors .headline-sponsor {
   position: relative;
   display: flex;
   flex-wrap: wrap;
   overflow: hidden;
-  background: var(--surface);
-  border: 2px solid var(--white);
-  box-shadow: 10px 10px 0 var(--accent-2);
+  padding: 0;
 }
 /* accent halftone fading in from the right */
 .headline-sponsor::before {
@@ -20,7 +18,7 @@
   mask-image: linear-gradient(100deg, transparent 35%, #000 95%);
 }
 .headline-sponsor__text { position: relative; flex: 1 1 320px; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; padding: clamp(24px, 4vw, 44px); }
-.headline-sponsor__badge { align-self: flex-start; padding: 6px 10px; background: var(--accent-fill); color: var(--black); font-size: 12px; font-weight: 700; letter-spacing: 0.14em; transform: rotate(-2deg); }
+.headline-sponsor__badge { align-self: flex-start; }
 .headline-sponsor__name { display: block; font-size: clamp(30px, 3.6vw, 52px); line-height: 0.94; }
 .headline-sponsor__text p { margin: 12px 0 0; max-width: 420px; color: var(--text-2); }
 .headline-sponsor__stage {
@@ -48,6 +46,8 @@
   position: relative;
   display: grid;
   place-items: center;
+  /* one cell the size of the plate, so the logo's max-height has something to be a percentage of */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   aspect-ratio: 16 / 7;
   padding: 16px;
   overflow: hidden;

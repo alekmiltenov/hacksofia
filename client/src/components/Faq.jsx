@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EVENT, getFaq } from '../config.js';
 import { useEventContent } from '../hooks/useEventContent.jsx';
+import Button from '../ui/Button.jsx';
 import './Faq.css';
 
 // FAQ in the footer: questions from config.js, two columns on desktop. The first one starts open.
@@ -16,7 +17,7 @@ export default function Faq() {
     <section id="faq" aria-labelledby="faq-title">
       <div className="faq__head">
         <h2 id="faq-title" className="faq__title font-display">{t('faq.title')}</h2>
-        <a className="faq__cta font-mono" href={`mailto:${EVENT.contactEmail}`}>{t('faq.email')}</a>
+        <Button variant="ghost" size="s" className="faq__cta" href={`mailto:${EVENT.contactEmail}`}>{t('faq.email')}</Button>
       </div>
       {/* first half in the left column, second half in the right: on phones they stack in order */}
       <div className="faq__list">

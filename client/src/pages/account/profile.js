@@ -5,6 +5,14 @@ export const GRADES = ['8', '9', '10', '11', '12', 'uni1', 'uni2', 'uni3', 'uni4
 export const SKILLS = ['frontend', 'backend', 'mobile', 'ai_ml', 'data', 'design', 'hardware', 'devops', 'gamedev', 'security', 'business'];
 export const TSHIRT_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 
+// '8'–'12' are school grades, 'uni1'–'uni6' university years (AGENTS.md §6)
+export function gradeOptions(t) {
+  return GRADES.map((grade) => ({
+    value: grade,
+    label: grade.startsWith('uni') ? t('account.profile.universityYear', { year: grade.slice(3) }) : t('account.profile.schoolGrade', { grade }),
+  }));
+}
+
 // [min, max] characters after trimming; min 0 = optional
 export const LIMITS = { name: [2, 60], school: [2, 100], github: [0, 39], bio: [0, 300], allergies: [0, 200] };
 const GITHUB_RE = /^[a-z\d]+(?:-[a-z\d]+)*$/i;

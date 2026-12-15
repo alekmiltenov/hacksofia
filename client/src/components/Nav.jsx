@@ -2,10 +2,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { EVENT } from '../config.js';
+import { useEventContent } from '../hooks/useEventContent.jsx';
 import { useSession } from '../hooks/useSession.jsx';
 import { errorMessage } from '../i18n/format.js';
 import { isAdmin } from '../pages/admin/AdminGuard.jsx';
 import Button from '../ui/Button.jsx';
+import IconButton from '../ui/IconButton.jsx';
 import { useToast } from '../ui/Toast.jsx';
 import { scrollBehavior } from '../utils/seeded.js';
 import LanguageSwitch from './LanguageSwitch.jsx';
@@ -18,11 +20,14 @@ export default function Nav() {
   const { user, team, signOut } = useSession();
   const showToast = useToast();
   const { t } = useTranslation();
+  const { leaderboardPublished } = useEventContent();
   const close = () => setMenuOpen(false);
   // MY TEAM / MY BADGE only appear once signed in; before that REGISTER is the way in
   const links = [
     { to: '/', label: t('nav.home'), end: true },
     { to: '/teams', label: t('nav.teams') },
+    { to: '/mentors', label: t('nav.mentors') },
+    ...(leaderboardPublished ? [{ to: '/leaderboard', label: t('nav.leaderboard') }] : []),
     ...(team ? [{ to: `/teams/${team.id}`, label: t('nav.myTeam') }] : []),
     ...(user ? [{ to: `/hackers/${user.id}`, label: t('nav.myBadge') }] : []),
     ...(isAdmin(user) ? [{ to: '/admin', label: t('nav.admin') }] : []),
@@ -39,6 +44,20 @@ export default function Nav() {
   const location = useLocation();
   const { headerRef, scrolledRef } = useScrolledHeader();
   const { linksRef, indicator, ghost, onHover, onLeave } = useSlidingIndicator(location.pathname, links.length);
+  const { menuButtonRef, isCompact } = useCompactBar(linksRef, links.length);
+  const sheetRef = useRef(null);
+
+  // Keep focus in the bar when the control it was on is hidden by the swap. When the links take the menu's place,
+  // also close the menu so it doesn't reopen by itself the next time the bar is compact.
+  useLayoutEffect(() => {
+    const focused = document.activeElement;
+    if (isCompact) {
+      if (linksRef.current.contains(focused)) menuButtonRef.current.focus();
+      return;
+    }
+    if (focused === menuButtonRef.current || sheetRef.current?.contains(focused)) linksRef.current.querySelector('a').focus();
+    setMenuOpen(false);
+  }, [isCompact, menuButtonRef, linksRef]);
 
   // Clicking where you already are changes nothing in the URL, so the router does nothing: scroll ourselves.
   const sameSpot = (to) => (e) => {
@@ -53,7 +72,7 @@ export default function Nav() {
   return (
     <header
       ref={headerRef}
-      className={`nav${menuOpen ? ' nav--open' : ''}${scrolledRef.current ? ' nav--scrolled' : ''}`}
+      className={`nav${menuOpen ? ' nav--open' : ''}${isCompact ? ' nav--compact' : ''}${scrolledRef.current ? ' nav--scrolled' : ''}`}
     >
       <div className="nav__bar container">
         <Link to="/" className="nav__logo" onClick={sameSpot('/')}>
@@ -84,26 +103,27 @@ export default function Nav() {
         </nav>
 
         <LanguageSwitch />
-        <Link to={account.to} className="nav__register button button--accent" onClick={sameSpot(account.to)}>
+        <Button to={account.to} shadow className="nav__register" onClick={sameSpot(account.to)}>
           <span className="nav__register-label">{account.label}</span>
           {user && <PendingCount tone="light" />}
-        </Link>
+        </Button>
         {user && <Button variant="ghost" size="s" className="nav__sign-out" onClick={signOutAndClose}>{t('nav.signOut')}</Button>}
-        <button
-          type="button"
+        <IconButton
+          ref={menuButtonRef}
+          variant="outline"
           className="nav__menu-button"
-          aria-label={t(menuOpen ? 'nav.closeMenu' : 'nav.openMenu')}
+          label={t(menuOpen ? 'nav.closeMenu' : 'nav.openMenu')}
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen(!menuOpen)}
         >
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
             <path d={menuOpen ? 'M4 4L16 16M16 4L4 16' : 'M2 5H18M2 10H18M2 15H18'} />
           </svg>
-        </button>
+        </IconButton>
       </div>
 
       {menuOpen && (
-        <nav className="nav__sheet font-display" aria-label={t('nav.mobile')}>
+        <nav ref={sheetRef} className="nav__sheet font-display" aria-label={t('nav.mobile')}>
           {links.map((link) => (
             <NavLink
               key={link.to}
@@ -169,8 +189,12 @@ function useSlidingIndicator(pathname, count) {
     // keep it lined up when the layout changes (fonts arriving, window resizing)
     const ro = new ResizeObserver(() => place(false));
     ro.observe(box);
-    document.fonts?.ready.then(() => place(false));
-    return () => ro.disconnect();
+    let isDisposed = false; // the fonts can arrive after the nav is gone
+    document.fonts?.ready.then(() => !isDisposed && place(false));
+    return () => {
+      isDisposed = true;
+      ro.disconnect();
+    };
   }, [pathname, count, i18n.language]);
 
   const onHover = (e) => {
@@ -181,6 +205,41 @@ function useSlidingIndicator(pathname, count) {
   const onLeave = () => setGhost((s) => ({ ...s, opacity: 0 }));
 
   return { linksRef, indicator, ghost, onHover, onLeave };
+}
+
+/**
+ * Whether the bar shows the menu button instead of the links: always on phones, where Nav.css hides the links, and
+ * on wider screens when the links don't fit next to the logo and the account controls (#226).
+ */
+function useCompactBar(linksRef, count) {
+  const { i18n } = useTranslation(); // the labels change width with the language
+  const menuButtonRef = useRef(null);
+  const [isCompact, setIsCompact] = useState(false);
+
+  useLayoutEffect(() => {
+    const box = linksRef.current;
+    if (!box) return undefined;
+    const measure = () => {
+      // While compact the links are invisible but still measurable, and the menu button takes its room from them
+      const menuButton = menuButtonRef.current;
+      const gap = parseFloat(getComputedStyle(box.parentElement).columnGap) || 0;
+      const menuRoom = menuButton.offsetWidth ? menuButton.offsetWidth + gap : 0;
+      setIsCompact(getComputedStyle(box).display === 'none' || box.scrollWidth > box.clientWidth + menuRoom);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    // the links themselves too: their text can grow while the bar keeps its width
+    box.querySelectorAll(':scope > a').forEach((link) => ro.observe(link));
+    let isDisposed = false; // the fonts can arrive after the nav is gone
+    document.fonts?.ready.then(() => !isDisposed && measure());
+    return () => {
+      isDisposed = true;
+      ro.disconnect();
+    };
+  }, [linksRef, count, i18n.language]);
+
+  return { menuButtonRef, isCompact };
 }
 
 /** Toggle `.nav--scrolled` directly on the header when scrollY leaves 0 so scrolling never re-renders React. */

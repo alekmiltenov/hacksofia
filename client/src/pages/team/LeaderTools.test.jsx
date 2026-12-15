@@ -8,6 +8,7 @@ import { ApiError } from '../../api/client.js';
 import { deleteTeam, handOver, listMentors, pickMentor, removeMember, resetInviteLink, updateTeam } from '../../api/teamApi.js';
 import { useApi } from '../../hooks/useApi.js';
 import { SessionProvider, useSession } from '../../hooks/useSession.jsx';
+import { errorMessage } from '../../i18n/format.js';
 import i18n from '../../i18n/i18n.js';
 import { ToastProvider } from '../../ui/Toast.jsx';
 import TeamTools from './TeamTools.jsx';
@@ -86,6 +87,7 @@ beforeAll(() => i18n.changeLanguage('en'));
 
 beforeEach(() => {
   vi.mocked(getTracks).mockReset().mockResolvedValue([]);
+  vi.mocked(getTeam).mockReset();
   vi.mocked(getEventSettings).mockReset().mockResolvedValue({ mentorSelectionOpensAt: PAST });
   vi.mocked(listMentors).mockReset().mockResolvedValue([MENTOR]);
   for (const call of [deleteTeam, handOver, pickMentor, removeMember, resetInviteLink]) vi.mocked(call).mockReset().mockResolvedValue(undefined);
@@ -123,6 +125,49 @@ it('sends only the changed settings and shows team_name_taken next to the name',
 
   expect(updateTeam).toHaveBeenCalledWith('t1', { name: 'Boza', trackId: 'ai' });
   expect(await screen.findByLabelText('Team name')).toHaveAccessibleDescription(/Another team already uses this name\./);
+  expect(screen.getByRole('alert')).toHaveTextContent('Another team already uses this name.'); // announced
+});
+
+it('clears the track and the size with null, and saves nothing when nothing changed', async () => {
+  const user = userEvent.setup();
+  vi.mocked(getTracks).mockResolvedValue([{ id: 'ai', nameBg: 'ИИ', nameEn: 'AI' }]);
+  const team = { ...TEAM, track: { id: 'ai', nameBg: 'ИИ', nameEn: 'AI' }, targetSize: 4 };
+  renderTools(signedIn('leader', team), team);
+  await user.selectOptions(await screen.findByLabelText('Track'), '');
+  await user.selectOptions(screen.getByLabelText('Team size you want'), '');
+  await user.click(screen.getByRole('button', { name: 'SAVE SETTINGS' }));
+  expect(updateTeam).toHaveBeenCalledWith('t1', { trackId: null, targetSize: null });
+
+  await user.click(await screen.findByRole('button', { name: 'SAVE SETTINGS' }));
+  expect(await screen.findByText('Nothing changed, so there was nothing to save.')).toBeInTheDocument();
+  expect(updateTeam).toHaveBeenCalledTimes(1);
+});
+
+it('reloads the team when a settings save is forbidden, so the leader tools can go away', async () => {
+  const user = userEvent.setup();
+  vi.mocked(updateTeam).mockRejectedValueOnce(new ApiError(403, 'forbidden', 'no'));
+  renderTools(signedIn('leader'));
+  await user.type(await screen.findByLabelText('Team name'), 'X');
+  vi.mocked(getMe).mockResolvedValue(signedIn('leader', HANDED_OVER));
+  vi.mocked(getTeam).mockResolvedValue(HANDED_OVER);
+  await user.click(screen.getByRole('button', { name: 'SAVE SETTINGS' }));
+  expect(await screen.findByText('You don’t have permission to do this.')).toBeInTheDocument();
+  await vi.waitFor(() => expect(heading('Team settings')).not.toBeInTheDocument());
+});
+
+it.each([
+  ['a server error', new ApiError(500, 'internal_error', 'oops')],
+  ['a dropped connection', new TypeError('Failed to fetch')],
+])('keeps the page and the typed settings after %s', async (label, failure) => {
+  const user = userEvent.setup();
+  vi.mocked(updateTeam).mockRejectedValueOnce(failure);
+  renderTools(signedIn('leader'));
+  const name = await screen.findByLabelText('Team name');
+  await user.type(name, 'X');
+  await user.click(screen.getByRole('button', { name: 'SAVE SETTINGS' }));
+  expect(await screen.findByText(errorMessage(failure.code))).toBeInTheDocument();
+  expect(getTeam).toHaveBeenCalledTimes(1); // the first load only
+  expect(name).toHaveValue('RakiaX');
 });
 
 it('asks before removing a member or handing the team over', async () => {
@@ -138,6 +183,16 @@ it('asks before removing a member or handing the team over', async () => {
   await user.click(confirm('MAKE LEADER'));
   expect(handOver).toHaveBeenCalledWith('t1', 'member');
   expect(await screen.findByText('We couldn’t find what you asked for.')).toBeInTheDocument();
+});
+
+it('keeps the remove dialog open while the request runs', async () => {
+  const user = userEvent.setup();
+  vi.mocked(removeMember).mockReturnValue(new Promise(() => {}));
+  renderTools(signedIn('leader'));
+  await user.click(await screen.findByRole('button', { name: 'Remove Mo from the team' }));
+  await user.click(confirm('REMOVE'));
+  await user.keyboard('{Escape}');
+  expect(screen.getByRole('alertdialog')).toBeInTheDocument();
 });
 
 it('resets the invite link after asking, and loads the new one', async () => {
@@ -275,4 +330,22 @@ it('reloads the team after a refused deletion, and keeps the error in sight', as
   for (const name of ['Team settings', 'Members', 'Invite link']) expect(heading(name)).not.toBeInTheDocument();
   expect(screen.getByText('You don’t have permission to do this.')).toBeInTheDocument();
   expect(screen.getByText('My team: Rakia')).toBeInTheDocument();
+});
+
+it('reloads the team when resetting the link is forbidden', async () => {
+  const user = userEvent.setup();
+  vi.mocked(resetInviteLink).mockRejectedValueOnce(new ApiError(403, 'forbidden', 'no'));
+  renderTools(signedIn('leader'));
+  await user.click(await screen.findByRole('button', { name: 'RESET LINK' }));
+  await user.click(confirm('RESET'));
+  expect(await screen.findByText('You don’t have permission to do this.')).toBeInTheDocument();
+  await vi.waitFor(() => expect(getTeam).toHaveBeenCalledTimes(2));
+});
+
+it('copies the invite link', async () => {
+  const user = userEvent.setup();
+  renderTools(signedIn('leader'));
+  await user.click(await screen.findByRole('button', { name: 'COPY LINK' }));
+  expect(await screen.findByText('Link copied.')).toBeInTheDocument();
+  expect(await navigator.clipboard.readText()).toBe(`${window.location.origin}/join/tok123`);
 });

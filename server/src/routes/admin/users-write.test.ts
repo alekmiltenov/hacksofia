@@ -202,6 +202,8 @@ it('requires a leader to transfer or be alone, then deletes the account, team an
               description: '[deleted]',
               repoUrl: '[deleted]',
               websiteUrl: '[deleted]',
+              snapshotSha: '[deleted]',
+              snapshotAt: '[deleted]',
             },
           },
           after: null,

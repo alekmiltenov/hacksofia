@@ -1,7 +1,4 @@
 /* HOW IT WORKS: a row of five steps joined by a line (a column on phones). */
-.how__cta { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; color: var(--accent); text-decoration: none; }
-.how__cta:hover { text-decoration: underline; text-underline-offset: 5px; }
-
 .how__steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
 .how__step { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 
@@ -36,6 +33,11 @@
 .how__line--done::after { transform: scaleX(0); transform-origin: left; transition: transform 0.4s ease-out calc(var(--i) * 0.14s + 0.25s); }
 .how__steps--in .how__num, .how__steps--in .how__when, .how__steps--in .how__title, .how__steps--in .how__text { opacity: 1; transform: none; }
 .how__steps--in .how__line::before, .how__steps--in .how__line--done::after { transform: none; }
+
+/* tablets: the five columns are narrow, so the titles shrink until the longest word (ПРЕЗЕНТАЦИЯ) fits */
+@media (min-width: 761px) and (max-width: 960px) {
+  .how__title { font-size: 2.05vw; }
+}
 
 /* phones: a vertical timeline, the line running down the left */
 @media (max-width: 760px) {
