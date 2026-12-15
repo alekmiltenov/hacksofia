@@ -21,12 +21,13 @@ const NAME_MAX = 40;
 // /teams/new: a teamless participant with a complete profile creates a team and becomes its leader.
 export default function CreateTeamPage() {
   const { t } = useTranslation();
-  const { isLoading } = useSession();
+  const { user, isLoading, error } = useSession();
   const [created, setCreated] = useState(null);
 
   if (isLoading) return <PageMessage>{t('createTeam.loading')}</PageMessage>;
   // Rendered instead of calling navigate(), so someone who left while it was saving stays where they went
   if (created) return <Navigate to={`/teams/${created.id}`} replace />;
+  if (!user && error) return <SessionLoadError />;
   return (
     <section className="container section create-team">
       <PageHeader eyebrow={t('createTeam.eyebrow')} title={t('createTeam.title')} description={t('createTeam.description')} />
@@ -38,9 +39,8 @@ export default function CreateTeamPage() {
 // The form, or why this person can't create a team and where to go instead
 function CreateTeamGate({ onCreated }) {
   const { t } = useTranslation();
-  const { user, team, error } = useSession();
+  const { user, team } = useSession();
 
-  if (!user && error) return <SessionLoadError />;
   if (!user) return <Button to="/#register">{t('createTeam.signIn')}</Button>;
   if (!user.isProfileComplete) {
     return (

@@ -87,17 +87,16 @@ export function toEventSettings(raw) {
   const endsAt = raw.endsAt ? new Date(raw.endsAt) : null;
   let datesText = i18n.t('event.dateTba'); // the dates as written in a sentence
   if (startsAt) datesText = (endsAt ? formatDateRange(startsAt, endsAt) : formatDate(startsAt)) || datesText;
-  const text = (field) => localized(raw, field);
   return {
     dates: datesText.toUpperCase(),
     datesText,
     calendar: startsAt && toCalendar(startsAt, endsAt),
-    venue: toVenue(text('location')),
-    theme: (text('theme') || i18n.t('event.themeUnset')).toUpperCase(),
+    venue: toVenue(localized(raw, 'location')),
+    theme: (localized(raw, 'theme') || i18n.t('event.themeUnset')).toUpperCase(),
     themeRevealed: Boolean(raw.themeRevealed),
     signUp: toSignUp(raw.registrationDeadline),
     discordUrl: raw.discordUrl || null,
-    banner: text('banner') || null,
+    banner: localized(raw, 'banner') || null,
     leaderboardPublished: Boolean(raw.leaderboardPublished),
     isGoogleSignInEnabled: Boolean(raw.isGoogleSignInEnabled),
   };

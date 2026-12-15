@@ -132,6 +132,7 @@ it('offers a retry when the session can’t be read, instead of asking a signed-
   renderPage();
 
   expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.internal_error'));
+  expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   expect(screen.queryByRole('link', { name: 'SIGN IN TO CREATE A TEAM' })).not.toBeInTheDocument();
   vi.mocked(getMe).mockResolvedValue(signedIn());
   await userEvent.click(screen.getByRole('button', { name: i18n.t('common.retry') }));
