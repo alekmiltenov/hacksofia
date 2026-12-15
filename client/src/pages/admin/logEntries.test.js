@@ -1,25 +1,28 @@
 import { beforeAll, expect, it } from 'vitest';
 import i18n from '../../i18n/i18n.js';
-import { diffFields, formatValue, hasErasedValues, namesById, targetLabel } from './logEntries.js';
+import { changedFields, formatValue, isErased, namesById, targetLabel } from './logEntries.js';
 
 beforeAll(() => i18n.changeLanguage('en'));
 
-const changed = (before, after) => diffFields(before, after).filter((row) => row.isChanged).map((row) => row.field);
+const changed = (before, after) => changedFields(before, after).map((row) => row.field);
 
-it('marks only the fields that differ, lists included', () => {
+it('keeps only the fields that differ, lists included', () => {
   const before = { name: 'Rakia', memberIds: ['u1', 'u2'], targetSize: 3, trackId: null };
   const after = { name: 'Rakia', memberIds: ['u1'], targetSize: 4, trackId: null };
 
-  expect(diffFields(before, after).map((row) => row.field)).toEqual(['memberIds', 'name', 'targetSize', 'trackId']);
   expect(changed(before, after)).toEqual(['memberIds', 'targetSize']);
+});
+
+it('keeps the person and the team an entry is about, also when they didn’t change', () => {
+  expect(changed({ userId: 'u1', teamId: null }, { userId: 'u1', teamId: 'tm1' })).toEqual(['teamId', 'userId']);
+  expect(changed({ id: 'r1', teamId: 'tm1', place: 2 }, { id: 'r1', teamId: 'tm1', place: 1 })).toEqual(['place', 'teamId']);
 });
 
 it('compares a nested object field by field', () => {
   const before = { project: { title: 'Old', repoUrl: null } };
   const after = { project: { title: 'New', repoUrl: null } };
 
-  expect(diffFields(before, after)).toContainEqual({ field: 'project.title', before: 'Old', after: 'New', isChanged: true });
-  expect(changed(before, after)).toEqual(['project.title']);
+  expect(changedFields(before, after)).toEqual([{ field: 'project.title', before: 'Old', after: 'New' }]);
 });
 
 it('counts everything set on a created or deleted thing as changed, but not the empty fields', () => {
@@ -30,7 +33,7 @@ it('counts everything set on a created or deleted thing as changed, but not the 
 });
 
 it('has no fields for empty snapshots', () => {
-  expect(diffFields({}, {})).toEqual([]);
+  expect(changedFields({}, {})).toEqual([]);
 });
 
 it('writes values as text: names for known ids, Sofia time for dates, a dash for nothing', () => {
@@ -51,9 +54,8 @@ it('writes values as text: names for known ids, Sofia time for dates, a dash for
 
 it('shows a leaderboard move as the teams in their old and new order', () => {
   const names = namesById([], [{ id: 'u1', name: 'Ana', teamId: 'tm1', teamName: 'Rakia' }, { id: 'u2', name: 'Bo', teamId: 'tm2', teamName: 'Byte' }]);
-  const [row] = diffFields({ teamIds: ['tm1', 'tm2'] }, { teamIds: ['tm2', 'tm1'] });
+  const [row] = changedFields({ teamIds: ['tm1', 'tm2'] }, { teamIds: ['tm2', 'tm1'] });
 
-  expect(row.isChanged).toBe(true);
   expect([row.before, row.after].map((ids) => formatValue(ids, names))).toEqual(['Rakia, Byte', 'Byte, Rakia']);
 });
 
@@ -87,22 +89,22 @@ const erasedEdit = {
 };
 const accountDelete = { targetType: 'user', targetId: 'u9', before: { id: 'u9' }, after: null };
 
-it('says an erased value was erased, in the page’s language', () => {
-  const rows = diffFields(erasedEdit.before, erasedEdit.after);
+it('keeps an erased value, though it reads the same before and after, and says it was erased', () => {
+  const rows = changedFields({ ...erasedEdit.before, grade: '9' }, { ...erasedEdit.after, grade: '9' });
 
-  expect(hasErasedValues(rows)).toBe(true);
+  expect(rows.map((row) => row.field)).toEqual(['name', 'phone']);
+  expect(rows.every(isErased)).toBe(true);
   expect(formatValue(rows[0].before, new Map())).toBe('erased with the account');
-  expect(hasErasedValues(diffFields({ phone: '1' }, { phone: '2' }))).toBe(false);
+  expect(changedFields({ phone: '1' }, { phone: '2' }).some(isErased)).toBe(false);
 });
 
 it('tells a set, changed, emptied and unchanged text apart without showing it', () => {
   const noNames = new Map();
-  const row = (before, after) => diffFields({ note: before }, { note: after })[0];
 
-  expect(row(null, '[text]')).toMatchObject({ isChanged: true });
-  expect(row('[text]', '[changed text]')).toMatchObject({ isChanged: true });
-  expect(row('[text]', null)).toMatchObject({ isChanged: true });
-  expect(row('[text]', '[text]')).toMatchObject({ isChanged: false });
+  expect(changed({ note: null }, { note: '[text]' })).toEqual(['note']);
+  expect(changed({ note: '[text]' }, { note: '[changed text]' })).toEqual(['note']);
+  expect(changed({ note: '[text]' }, { note: null })).toEqual(['note']);
+  expect(changed({ note: '[text]' }, { note: '[text]' })).toEqual([]);
   expect(formatValue('[text]', noNames)).toBe('a text (not kept here)');
   expect(formatValue('[changed text]', noNames)).toBe('a different text (not kept here)');
 });
@@ -110,8 +112,8 @@ it('tells a set, changed, emptied and unchanged text apart without showing it', 
 it('finds erased values inside a team’s project', () => {
   const snapshot = { name: 'Solo', project: { repoUrl: '[deleted]' } };
 
-  expect(hasErasedValues(diffFields(snapshot, snapshot))).toBe(true);
-  expect(hasErasedValues(diffFields(snapshot, null))).toBe(true);
+  expect(changedFields(snapshot, snapshot)).toEqual([{ field: 'project.repoUrl', before: '[deleted]', after: '[deleted]' }]);
+  expect(changedFields(snapshot, null).some(isErased)).toBe(true);
 });
 
 it('calls a deleted account that, not by an erased or missing name', () => {

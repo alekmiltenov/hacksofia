@@ -769,7 +769,6 @@
       "field": "Field",
       "before": "Before",
       "after": "After",
-      "changed": "CHANGED",
       "noChanges": "No fields were changed.",
       "targets": {
         "judge": "Judge",
