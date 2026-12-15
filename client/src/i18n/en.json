@@ -184,6 +184,12 @@
     "whereQuestion": "Where and when?",
     "whereAnswer": "{{venue}}. {{dates}}."
   },
+  "legal": {
+    "privacyTitle": "Privacy policy",
+    "rulesTitle": "Event rules",
+    "loadFailedTitle": "Couldn’t load this text",
+    "loadFailedText": "The site may have just been updated. Try again to open the new version."
+  },
   "footer": {
     "photoCredit": "Hero photo: Deensel, CC BY 2.0, via Wikimedia Commons",
     "mapCredit": "Map: © OpenStreetMap contributors (ODbL), © OpenMapTiles via OpenFreeMap, Natural Earth"
