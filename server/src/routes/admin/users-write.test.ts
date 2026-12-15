@@ -47,6 +47,8 @@ it('rejects invalid input and missing users', async () => {
     { role: 'admin' },
     { email: 'bad email' },
     { skills: [] },
+    { name: 'Ada\nLovelace' },
+    { name: 'Ada\u202Eevol' },
   ]) {
     await write('patch', id)
       .send(body)

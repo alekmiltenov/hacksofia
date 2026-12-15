@@ -173,6 +173,22 @@ it('sets the stack, open roles and target size and logs them', async () => {
     );
 });
 
+it('rejects a team name with a line break or a direction mark', async () => {
+  for (const name of ['Team\nOne', 'Team\u202Eone']) {
+    for (const [method, path, body] of [
+      ['post', teamsPath, { name, leaderId: candidateId }],
+      ['patch', teamPath, { name }],
+    ] as const) {
+      await write(method, path)
+        .send(body)
+        .expect(400)
+        .expect(({ body: error }) =>
+          expect(error).toMatchObject({ fields: { name: 'invalid' } }),
+        );
+    }
+  }
+});
+
 it('deletes the team, frees its members, and logs its pre-delete state', async () => {
   await db.joinRequest.create({ data: { teamId, userId: candidateId } });
   await db.invitation.create({ data: { teamId, userId: candidateId } });
