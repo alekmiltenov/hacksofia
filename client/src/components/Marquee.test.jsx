@@ -1,10 +1,6 @@
 import { render } from '@testing-library/react';
-import { beforeAll, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import Marquee from './Marquee.jsx';
-
-beforeAll(() => {
-  globalThis.IntersectionObserver = class { observe() {} disconnect() {} };
-});
 
 // An inline `animation` shorthand sets play-state: running and wins over the stylesheet's pause on hover and focus.
 it('sets only the speed and direction inline, so the stylesheet can pause it', () => {

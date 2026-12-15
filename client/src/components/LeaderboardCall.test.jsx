@@ -19,8 +19,6 @@ const renderLinks = (leaderboardPublished) => {
 
 beforeAll(() => {
   i18n.changeLanguage('en');
-  // jsdom has no layout: the nav watches its size for the sliding block
-  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
 });
 
 it('links to the leaderboard from the home page and the nav once it’s published', () => {

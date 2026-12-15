@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { watchVisible } from '../utils/watchVisible.js';
 import './ExecuteRail.css';
 
 const STAGES = [
@@ -42,7 +43,7 @@ export default function ExecuteRail({ armed, booting, onSlideComplete }) {
   const step = () => {
     const s = sim.current;
     s.raf = 0;
-    if (!s.visible || document.hidden) return;
+    if (!s.visible) return;
     if (s.dragging) {
       const before = s.x;
       s.x += (s.target - s.x) * 0.38; // trails the finger slightly
@@ -70,34 +71,26 @@ export default function ExecuteRail({ armed, booting, onSlideComplete }) {
   useEffect(() => { complete.current = onSlideComplete; }, [onSlideComplete]);
   const run = () => {
     const s = sim.current;
-    if (s.visible && !document.hidden && !s.raf) s.raf = requestAnimationFrame(step);
+    if (s.visible && !s.raf) s.raf = requestAnimationFrame(step);
   };
 
   useEffect(() => {
     const rail = railRef.current;
     const s = sim.current;
-    let inView = false;
-    const sync = () => {
-      s.visible = inView && !document.hidden;
-      rail.toggleAttribute('data-paused', !s.visible);
-      if (s.visible) {
+    const stopWatching = watchVisible(rail, (isVisible) => {
+      s.visible = isVisible;
+      rail.toggleAttribute('data-paused', !isVisible);
+      if (isVisible) {
         if (s.done || s.x !== s.target || s.v) run();
       } else {
         cancelAnimationFrame(s.raf);
         s.raf = 0;
       }
-    };
-    const io = new IntersectionObserver(([entry]) => {
-      inView = entry.isIntersecting;
-      sync();
     });
-    io.observe(rail);
-    document.addEventListener('visibilitychange', sync);
     return () => {
       cancelAnimationFrame(s.raf);
       s.raf = 0;
-      io.disconnect();
-      document.removeEventListener('visibilitychange', sync);
+      stopWatching();
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

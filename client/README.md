@@ -212,6 +212,7 @@ src/
   hooks/                 ← useApi (data, error, loading, reload), useEventContent, useSession, useJoinRequest, useTurnstile, useTheme, useDeviceTilt, useTiltEffect (lean + light vars), useInView
   styles/global.css      ← colour/font tokens and shared layout helpers
   utils/theme.js         ← colour theme → CSS variables + hero colours
+  utils/watchVisible.js  ← tells you when an element is on screen in a visible tab (hero, map, strips, tilt, slide button)
 scripts/make-dot-grid.py ← turns any photo into dotGrid.js
 public/                  ← static files served as-is: favicons, apple-touch-icon.png, email-logo.png (used by the emails)
 ```
