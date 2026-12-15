@@ -102,7 +102,7 @@ export default function AdminAdminsPage() {
     <>
       <PageHeader eyebrow={t('admin.eyebrow')} title={t('admin.admins.title')} description={t('admin.admins.description')} />
       {error ? (
-        <ErrorState title={t('admin.admins.loadFailed')} retryLabel={t('admin.retry')} onRetry={() => setAttempt(attempt + 1)}>
+        <ErrorState title={t('admin.admins.loadFailed')} retryLabel={t('common.retry')} onRetry={() => setAttempt(attempt + 1)}>
           {errorMessage(error.code)}
         </ErrorState>
       ) : (

@@ -49,7 +49,7 @@ Both languages have two forms, `_one` and `_other`. Pass the number as `count`:
   `formatDate(settings.registrationDeadline) || t('…')`.
 - `formatDateRange(start, end)`: two days of an event, in Sofia time.
 - `formatNumber(1500)`
-- `localized(track, 'name')`: `nameBg` or `nameEn`, falling back to Bulgarian.
+- `localized(track, 'name')`: `nameBg` or `nameEn`, falling back to the other language when one is empty.
 - `personName(person)`: the name, or a placeholder while the profile is empty.
 - `skillName('ai_ml')`: a skill key as text.
 

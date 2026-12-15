@@ -118,6 +118,26 @@ it('shows other errors above the form', async () => {
   expect(screen.getByLabelText(/^Team name/)).toBeInTheDocument();
 });
 
+it('says so when the connection fails, an error without a code', async () => {
+  vi.mocked(createTeam).mockRejectedValue(new TypeError('Failed to fetch'));
+  renderPage();
+
+  await userEvent.type(await nameInput(), 'Rakia');
+  await submit();
+  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.unknown'));
+});
+
+it('offers a retry when the session can’t be read, instead of asking a signed-in person to sign in', async () => {
+  vi.mocked(getMe).mockRejectedValue(new ApiError(502, 'internal_error', 'down'));
+  renderPage();
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.internal_error'));
+  expect(screen.queryByRole('link', { name: 'SIGN IN TO CREATE A TEAM' })).not.toBeInTheDocument();
+  vi.mocked(getMe).mockResolvedValue(signedIn());
+  await userEvent.click(screen.getByRole('button', { name: i18n.t('common.retry') }));
+  expect(await nameInput()).toBeInTheDocument();
+});
+
 it.each([
   ['already_in_team', signedIn(USER, { id: 't3', name: 'Rakia' }), 'OPEN Rakia →', '/teams/t3'],
   ['profile_incomplete', signedIn({ ...USER, isProfileComplete: false }), 'COMPLETE YOUR PROFILE →', '/account'],

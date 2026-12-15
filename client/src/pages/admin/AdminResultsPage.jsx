@@ -45,7 +45,7 @@ export default function AdminResultsPage() {
     { key: 'order', label: t('admin.results.order') },
     { key: 'place', label: t('admin.results.place'), render: (result) => result.place ?? '—' },
     { key: 'teamName', label: t('admin.results.team') },
-    { key: 'award', label: t('admin.results.award'), render: (result) => localized(result, 'award') || result.awardEn || '—' },
+    { key: 'award', label: t('admin.results.award'), render: (result) => localized(result, 'award') || '—' },
     { key: 'note', label: t('admin.results.note'), render: (result) => result.note ?? '—' },
   ];
 

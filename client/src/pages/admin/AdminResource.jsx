@@ -159,7 +159,7 @@ export default function AdminResource({
         actions={texts.add && <Button onClick={() => setEditing({ item: null })}>{texts.add}</Button>}
       />
       {loadError ? (
-        <ErrorState title={t('admin.resource.loadFailed')} retryLabel={t('admin.retry')} onRetry={reload}>
+        <ErrorState title={t('admin.resource.loadFailed')} retryLabel={t('common.retry')} onRetry={reload}>
           {errorMessage(loadError.code)}
         </ErrorState>
       ) : (

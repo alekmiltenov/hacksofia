@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
 import { createTeam } from '../api/hackathonApi.js';
+import SessionLoadError from '../components/SessionLoadError.jsx';
 import { useSession } from '../hooks/useSession.jsx';
 import { errorMessage } from '../i18n/format.js';
 import Alert from '../ui/Alert.jsx';
@@ -37,8 +38,9 @@ export default function CreateTeamPage() {
 // The form, or why this person can't create a team and where to go instead
 function CreateTeamGate({ onCreated }) {
   const { t } = useTranslation();
-  const { user, team } = useSession();
+  const { user, team, error } = useSession();
 
+  if (!user && error) return <SessionLoadError />;
   if (!user) return <Button to="/#register">{t('createTeam.signIn')}</Button>;
   if (!user.isProfileComplete) {
     return (
@@ -90,7 +92,7 @@ function CreateTeamForm({ onCreated }) {
 
   return (
     <Card as="form" shadow className="create-team__form" noValidate onSubmit={submit}>
-      {error?.code && !nameCode && <Alert tone="error">{errorMessage(error.code)}</Alert>}
+      {error && !nameCode && <Alert tone="error">{errorMessage(error.code)}</Alert>}
       <Field
         id="create-team-name"
         label={t('createTeam.name')}

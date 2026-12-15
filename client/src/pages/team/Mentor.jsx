@@ -86,7 +86,7 @@ function MentorPicker({ teamId, onPicked, onError, onSettled }) {
     onSettled();
   }
 
-  if (loadError) return <ErrorState title={t('teamTools.loadFailed')} onRetry={load} retryLabel={t('teamTools.retry')}>{errorMessage(loadError.code)}</ErrorState>;
+  if (loadError) return <ErrorState title={t('teamTools.loadFailed')} onRetry={load} retryLabel={t('common.retry')}>{errorMessage(loadError.code)}</ErrorState>;
   if (!options) return <Spinner label={t('teamTools.loading')} />;
   return (
     <>

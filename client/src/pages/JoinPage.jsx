@@ -95,7 +95,7 @@ function JoinTeam({ token, askFirst, onJoined, onFailed }) {
           titleAs="h1"
           title={t('join.failedTitle')}
           onRetry={canRetry ? () => join(user.id) : undefined}
-          retryLabel={t('join.retry')}
+          retryLabel={t('common.retry')}
           action={way ?? <Button to="/teams">{t('join.allTeams')}</Button>}
         >
           {isDeadLink ? t('join.deadLink') : errorMessage(error.code)}
