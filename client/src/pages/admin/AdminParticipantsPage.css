@@ -3,13 +3,12 @@
 .admin-participants__chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .admin-participants__selects { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--space-3); }
 
-/* A cell with a second, quieter line (email + phone, school + grade, T-shirt + allergies) */
+/* A cell with a second, quieter line (email + phone, school + grade, T-shirt + allergies). Long words break anywhere, so the
+   columns can shrink to fit; an address breaks first before the @ (a <wbr> in the markup). */
 .admin-participants__main,
-.admin-participants__sub { display: block; overflow-wrap: break-word; }
+.admin-participants__sub { display: block; overflow-wrap: anywhere; }
 .admin-participants__sub,
 .admin-participants__muted { color: var(--text-3); }
-/* Addresses have no spaces: they break first before the @ (a <wbr> in the markup), and anywhere only when a part is still too long */
-.admin-participants__email { overflow-wrap: anywhere; }
 .admin-participants__badges { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
 
 .admin-participants__group {

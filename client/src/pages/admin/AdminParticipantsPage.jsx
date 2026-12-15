@@ -55,7 +55,7 @@ function useColumns() {
       sortable: true,
       render: (user) => {
         const [local, domain] = user.email.split('@');
-        return <Lines main={<span className="admin-participants__email">{local}<wbr />@{domain}</span>} sub={user.phone} />;
+        return <Lines main={<>{local}<wbr />@{domain}</>} sub={user.phone} />;
       },
     },
     {
