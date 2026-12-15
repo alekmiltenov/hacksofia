@@ -105,7 +105,6 @@ export default function AvatarEditor({ user, draft }) {
         open={isConfirmingRemove}
         title={t('account.avatar.removeConfirm.title')}
         confirmLabel={t('account.avatar.removeConfirm.confirm')}
-        cancelLabel={t('account.avatar.removeConfirm.cancel')}
         onConfirm={remove}
         onCancel={() => setIsConfirmingRemove(false)}
         loading={isSaving}

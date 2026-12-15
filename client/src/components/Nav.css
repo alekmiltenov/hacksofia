@@ -74,7 +74,7 @@
 .nav .nav__register { position: relative; padding-inline: var(--space-4); white-space: nowrap; font-size: 13px; }
 /* the pending count sits on the corner, so it takes no width from the name; the button's border is added to the offset */
 .nav__register .ui-badge { position: absolute; top: calc(-8px - var(--border-2)); right: calc(-8px - var(--border-2)); border-color: var(--black); }
-/* Signed in, the register button shows the person's name: long names are cut short */
+/* Signed in, the sign-up button shows the person's name: long names are cut short */
 .nav__register-label { flex-shrink: 0; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
 .nav__sheet-sign-out { margin: 12px 0; }
 
@@ -95,12 +95,12 @@
   .nav__sheet .language-switch, .nav__sheet-sign-out { display: none; }
 }
 
-/* The links, the language switch and the register button only fit in one line above this width */
+/* The links, the language switch and the sign-up button only fit in one line above this width */
 @media (max-width: 900px) {
   .nav__links { display: none; }
   .nav .nav__menu-button { display: inline-flex; margin-left: auto; }
   .nav__sign-out { display: none; }
-  /* room for REGISTER and about as long a name; a longer one (or any on the narrowest phones) is cut short inside
+  /* room for SIGN UP and about as long a name; a longer one (or any on the narrowest phones) is cut short inside
      the button, and the menu button never gets squeezed */
   .nav__bar { column-gap: 12px; }
   .nav__register-label { flex-shrink: 1; max-width: 8em; }

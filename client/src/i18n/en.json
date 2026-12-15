@@ -76,7 +76,7 @@
     "buildTextAt": "Build it, together, at {{venue}}.",
     "pitchTitle": "PITCH",
     "pitchText": "Show it to the judges. {{prizes}} in prizes.",
-    "pitchTextNoPrize": "Show it on stage.",
+    "pitchTextNoPrize": "Show it to the judges.",
     "lastDay": "LAST DAY"
   },
   "sponsors": {
@@ -149,6 +149,7 @@
       "sent": "03 LINK SENT",
       "signedIn": "04 SIGNED IN"
     },
+    "haveAccount": "Already have an account? Sign in here with the same email.",
     "closedNotice": "Sign-ups are closed: no new accounts can be created. If you already have an account, you can still sign in here.",
     "sentence": "HI, I’M IN. SEND MY SIGN-IN LINK TO",
     "networkError": "We couldn’t reach the server. Check your connection and try again.",
@@ -195,7 +196,9 @@
     "unnamed": "Unnamed hacker",
     "track": "TRACK · {{name}}",
     "dismiss": "Dismiss",
-    "retry": "TRY AGAIN"
+    "retry": "TRY AGAIN",
+    "cancel": "CANCEL",
+    "loading": "Loading…"
   },
   "leaveGuard": {
     "title": "Leave without saving?",
@@ -270,8 +273,7 @@
     "team": "TEAM",
     "noTeam": "NO TEAM YET",
     "school": "SCHOOL",
-    "grade": "GRADE",
-    "universityYear": "University, year {{year}}",
+    "grade": "GRADE / YEAR",
     "seeTeam": "SEE {{name}} →",
     "findTeam": "FIND A TEAM →",
     "inTeam": "IN TEAM · {{name}}",
@@ -283,7 +285,6 @@
     "membersOnly": "ONLY YOUR TEAM SEES THIS",
     "leaderOnly": "ONLY THE LEADER SEES THIS",
     "publicEditable": "PUBLIC · ANY MEMBER CAN EDIT",
-    "cancel": "CANCEL",
     "loading": "Loading…",
     "loadFailed": "Couldn’t load this list",
     "project": {
@@ -344,7 +345,7 @@
       "track": "Track",
       "noTrack": "No track",
       "size": "Team size you want",
-      "sizeHint": "How many people, you included. Until it’s set, the team stays open up to 5.",
+      "sizeHint": "How many people, you included. If you don’t choose, the team has 5 places.",
       "noSize": "Not set",
       "save": "SAVE SETTINGS",
       "saved": "Team settings saved.",
@@ -464,6 +465,10 @@
     "security": "Security",
     "business": "Business"
   },
+  "grades": {
+    "school": "Grade {{grade}}",
+    "university": "University, year {{year}}"
+  },
   "signInConfirm": {
     "loading": "Checking your sign-in link…",
     "eyebrow": "SIGN IN",
@@ -522,8 +527,6 @@
       "lengthHint": "{{min}}–{{max}} characters",
       "countHint": "Optional · {{count}} of {{max}} characters",
       "gradePlaceholder": "Choose your grade or year",
-      "schoolGrade": "Grade {{grade}}",
-      "universityYear": "University, year {{year}}",
       "githubHint": "Optional. Just the username, like ana-petrova.",
       "skillsHint": "Pick at least one.",
       "emailHint": "You sign in with it. Only the organizers can change it.",
@@ -580,8 +583,7 @@
       "removeConfirm": {
         "title": "Remove your avatar?",
         "text": "Your team’s page goes back to the plain figure. You can draw a new one any time.",
-        "confirm": "REMOVE",
-        "cancel": "CANCEL"
+        "confirm": "REMOVE"
       },
       "fieldError": "Drawing: {{message}}",
       "restored": {
@@ -621,7 +623,6 @@
       "confirmTitle": "Delete your account?",
       "confirmText": "Your profile and personal details are deleted and you are signed out. If you’re the only member of your team, the team is deleted too. This can’t be undone.",
       "confirm": "DELETE",
-      "cancel": "CANCEL",
       "done": "Your account was deleted.",
       "handOverTitle": "Hand over your team first",
       "handOverText": "You lead a team with other members. Make another member the leader on your team’s page, then delete your account.",
@@ -648,7 +649,6 @@
   "admin": {
     "eyebrow": "ADMIN",
     "checking": "Checking your access…",
-    "loading": "Loading…",
     "loadFailedTitle": "Couldn’t load the admin area",
     "loadFailedText": "The site may have just been updated. Try again to open the new version.",
     "signInTitle": "Sign in first",
@@ -915,7 +915,6 @@
       "edit": "EDIT",
       "delete": "DELETE",
       "save": "SAVE",
-      "cancel": "CANCEL",
       "noMatches": "Nothing matches the search",
       "loadFailed": "We couldn’t load the list",
       "saved": "Saved.",
@@ -1062,9 +1061,7 @@
       },
       "skills": "Skills",
       "moveInto": "Put in a team",
-      "chooseTeam": "Choose a team",
-      "schoolGrade": "Grade {{grade}}",
-      "universityYear": "University, year {{year}}"
+      "chooseTeam": "Choose a team"
     },
     "tracks": {
       "title": "Tracks",
@@ -1151,7 +1148,7 @@
     "not_logged_in": "Sign in to continue.",
     "forbidden": "You don’t have permission to do this. Reload the page. If you think this is a mistake, write to the organizers.",
     "turnstile_failed": "The bot check failed. Please try again.",
-    "not_found": "This no longer exists. Reload the page and try again.",
+    "not_found": "This no longer exists. Reload the page to see what changed.",
     "already_in_team": "You’re already in a team. To join another one, leave it first.",
     "person_in_team": "This person is already in a team. Choose someone else.",
     "already_leader": "That member is already the team’s leader.",
@@ -1190,14 +1187,13 @@
     "account_changed": "You signed in or out in another tab, so nothing was sent. Check which account is open and try again."
   },
   "people": {
-    "views": "Teams page views",
+    "views": "Teams and people without a team",
     "teamsTab": "Teams",
     "tab": "People looking for a team",
     "tabCount": "People looking for a team ({{count}})",
     "search": "Search by name or school",
     "skill": "Skill",
     "allSkills": "All skills",
-    "schoolGrade": "Grade {{grade}}",
     "you": "YOU",
     "loading": "Loading people…",
     "loadFailed": "Couldn’t load the list of people.",

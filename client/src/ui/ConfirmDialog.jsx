@@ -1,13 +1,16 @@
 import { useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import Button from './Button.jsx';
 import Dialog from './Dialog.jsx';
 
+// cancelLabel is only for a question that needs other words, like STAY.
 // Focus starts on Cancel, even when the text has a link, so an accidental Enter does no harm.
-export default function ConfirmDialog({ open, title, children, confirmLabel, cancelLabel = 'Cancel', onConfirm, onCancel, loading = false }) {
+export default function ConfirmDialog({ open, title, children, confirmLabel, cancelLabel, onConfirm, onCancel, loading = false }) {
+  const { t } = useTranslation();
   const cancelRef = useRef(null);
   const actions = (
     <>
-      <Button ref={cancelRef} variant="outline" onClick={onCancel}>{cancelLabel}</Button>
+      <Button ref={cancelRef} variant="outline" onClick={onCancel}>{cancelLabel ?? t('common.cancel')}</Button>
       <Button variant="danger" loading={loading} onClick={onConfirm}>{confirmLabel}</Button>
     </>
   );

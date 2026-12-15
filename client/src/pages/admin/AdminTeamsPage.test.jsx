@@ -122,6 +122,19 @@ it('creates a team with a teamless leader', async () => {
   expect(await screen.findByText('Saved.')).toBeInTheDocument();
 });
 
+it('says the person, not the admin, is already in a team when creating a team for them', async () => {
+  vi.mocked(createTeam).mockRejectedValue(conflict('already_in_team'));
+  const view = await renderPage();
+
+  await view.click(screen.getByRole('button', { name: 'NEW TEAM' }));
+  const dialog = screen.getByRole('dialog', { name: 'New team' });
+  await view.type(within(dialog).getByRole('textbox', { name: /Name/ }), 'Newbies');
+  await view.selectOptions(within(dialog).getByRole('combobox', { name: /Leader/ }), 'tina');
+  await view.click(within(dialog).getByRole('button', { name: 'SAVE' }));
+
+  expect(await screen.findByText('This person is already in a team. Choose someone else.')).toBeInTheDocument();
+});
+
 it('opens the members of a new team clicked before the other lists have it', async () => {
   const view = await renderPage();
   let finishLoading;

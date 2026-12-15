@@ -2,11 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { betterAuth } from 'better-auth';
 import { testUtils } from 'better-auth/plugins';
 import request from 'supertest';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, it } from 'vitest';
 import { app } from '../../app.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import { auth, authOrigin } from '../../lib/auth.js';
 import { db } from '../../lib/db.js';
+import { hasError } from '../../../test/has-error.js';
 
 const testAuth = betterAuth({ ...auth.options, plugins: [testUtils()] });
 const adminId = randomUUID();
@@ -160,8 +161,4 @@ async function signIn(role: 'participant' | 'admin') {
   const { cookies } = await test.login({ userId: adminId });
   const [cookie] = cookies;
   return `${cookie.name}=${cookie.value}`;
-}
-
-function hasError(error: string) {
-  return ({ body }: { body: unknown }) => expect(body).toMatchObject({ error });
 }

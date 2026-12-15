@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { httpsUrl, id, text } from './fields.js';
+import { httpsUrl, id, multilineText, text } from './fields.js';
 
 export const adminJudgesQuery = z.strictObject({});
 export const judgeParams = z.strictObject({ id });
@@ -7,8 +7,8 @@ export const judgeParams = z.strictObject({ id });
 const judgeFields = {
   name: text(2, 100),
   company: text(1, 100).nullable(),
-  bioBg: text(1, 1000).nullable(),
-  bioEn: text(1, 1000).nullable(),
+  bioBg: multilineText(1, 1000).nullable(),
+  bioEn: multilineText(1, 1000).nullable(),
   photoUrl: httpsUrl.nullable(),
   isVisible: z.boolean(),
 };

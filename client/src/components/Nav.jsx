@@ -24,7 +24,7 @@ export default function Nav() {
   const { t } = useTranslation();
   const { leaderboardPublished } = useEventContent();
   const close = () => setMenuOpen(false);
-  // MY TEAM / MY BADGE only appear once signed in; before that REGISTER is the way in
+  // MY TEAM / MY BADGE only appear once signed in; before that SIGN UP is the way in
   const links = [
     { to: '/', label: t('nav.home'), end: true },
     { to: '/teams', label: t('nav.teams') },
@@ -67,14 +67,13 @@ export default function Nav() {
     menuButtonRef.current.focus();
   };
 
-  // Clicking where you already are changes nothing in the URL, so the router does nothing: scroll ourselves.
+  // Clicking the page you're on changes nothing in the URL, so the router does nothing: scroll to the top ourselves.
+  // Links to a section do get a new location.key, and Layout scrolls to the section on that.
   const sameSpot = (to) => (e) => {
     close();
-    const [path, hash = ''] = to.split('#');
-    if (path !== location.pathname || `#${hash}` !== (location.hash || '#')) return;
+    if (to !== location.pathname || location.hash) return;
     e.preventDefault();
-    if (hash) document.getElementById(hash)?.scrollIntoView({ behavior: scrollBehavior() });
-    else window.scrollTo({ top: 0, behavior: scrollBehavior() });
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
   };
 
   return (

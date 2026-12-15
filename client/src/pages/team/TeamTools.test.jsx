@@ -2,15 +2,22 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { getEventSettings, getMe, getTeam, getTracks } from '../../api/hackathonApi.js';
+import { getEventSettings, getMe, getMentors, getTeam, getTracks, listPeopleLookingForTeam } from '../../api/hackathonApi.js';
 import { ApiError } from '../../api/client.js';
-import { answerJoinRequest, cancelInvitation, invite, leaveTeam, listInvitations, listJoinRequests, listMentors, listTeamlessPeople, updateTeam } from '../../api/teamApi.js';
+import { answerJoinRequest, cancelInvitation, invite, leaveTeam, listInvitations, listJoinRequests, updateTeam } from '../../api/teamApi.js';
 import { SessionProvider, useSession } from '../../hooks/useSession.jsx';
 import i18n from '../../i18n/i18n.js';
 import { ToastProvider } from '../../ui/Toast.jsx';
 import TeamTools from './TeamTools.jsx';
 
-vi.mock('../../api/hackathonApi.js', () => ({ getEventSettings: vi.fn(), getMe: vi.fn(), getTeam: vi.fn(), getTracks: vi.fn() }));
+vi.mock('../../api/hackathonApi.js', () => ({
+  getEventSettings: vi.fn(),
+  getMe: vi.fn(),
+  getMentors: vi.fn(),
+  getTeam: vi.fn(),
+  getTracks: vi.fn(),
+  listPeopleLookingForTeam: vi.fn(),
+}));
 vi.mock('../../api/teamApi.js', () => ({
   answerJoinRequest: vi.fn(),
   cancelInvitation: vi.fn(),
@@ -18,8 +25,6 @@ vi.mock('../../api/teamApi.js', () => ({
   leaveTeam: vi.fn(),
   listInvitations: vi.fn(),
   listJoinRequests: vi.fn(),
-  listMentors: vi.fn(),
-  listTeamlessPeople: vi.fn(),
   updateTeam: vi.fn(),
 }));
 
@@ -67,10 +72,10 @@ beforeEach(() => {
   vi.mocked(cancelInvitation).mockReset().mockResolvedValue(undefined);
   vi.mocked(getTracks).mockReset().mockResolvedValue([]);
   vi.mocked(getEventSettings).mockReset().mockResolvedValue({ mentorSelectionOpensAt: null });
-  vi.mocked(listMentors).mockReset().mockResolvedValue([]);
+  vi.mocked(getMentors).mockReset().mockResolvedValue([]);
   vi.mocked(listJoinRequests).mockReset().mockResolvedValue([]);
   vi.mocked(listInvitations).mockReset().mockResolvedValue([]);
-  vi.mocked(listTeamlessPeople).mockReset().mockResolvedValue([]);
+  vi.mocked(listPeopleLookingForTeam).mockReset().mockResolvedValue([]);
   vi.mocked(answerJoinRequest).mockReset().mockResolvedValue(undefined);
   vi.mocked(invite).mockReset().mockResolvedValue(undefined);
   vi.mocked(leaveTeam).mockReset().mockResolvedValue(undefined);
@@ -172,7 +177,7 @@ it('accepts a join request, and says so when the team is already full', async ()
 
 it('invites a teamless participant and explains a pending invitation', async () => {
   const user = userEvent.setup();
-  vi.mocked(listTeamlessPeople).mockResolvedValue([{ ...person('free', 'Fea'), lookingForTeam: true }]);
+  vi.mocked(listPeopleLookingForTeam).mockResolvedValue([{ ...person('free', 'Fea'), lookingForTeam: true }]);
   vi.mocked(invite).mockRejectedValueOnce(new ApiError(409, 'invitation_already_pending', 'pending'));
   renderTools(signedIn('leader', TEAM));
   await user.selectOptions(await screen.findByLabelText('Participant without a team'), 'free');
@@ -290,7 +295,7 @@ it('does one invitation action at a time, so INVITE can’t be sent twice', asyn
   const user = userEvent.setup();
   vi.mocked(invite).mockReturnValue(new Promise(() => {})); // still being sent
   vi.mocked(listInvitations).mockResolvedValue([{ id: 'i1', createdAt: '2027-01-01T10:00:00Z', user: person('inv', 'Ina') }]);
-  vi.mocked(listTeamlessPeople).mockResolvedValue([{ ...person('free', 'Fea'), lookingForTeam: true }]);
+  vi.mocked(listPeopleLookingForTeam).mockResolvedValue([{ ...person('free', 'Fea'), lookingForTeam: true }]);
   renderTools(signedIn('leader', TEAM));
   await user.selectOptions(await screen.findByLabelText('Participant without a team'), 'free');
   await user.click(screen.getByRole('button', { name: 'INVITE' }));
@@ -305,7 +310,7 @@ it('lists people by name with their school, and forgets a pick who has since joi
   const user = userEvent.setup();
   const boris = { ...person('boris', 'Boris'), lookingForTeam: true };
   const ani = { ...person('ani', 'Ani'), school: 'NPMG', lookingForTeam: true };
-  vi.mocked(listTeamlessPeople).mockResolvedValueOnce([boris, ani]).mockResolvedValue([boris]);
+  vi.mocked(listPeopleLookingForTeam).mockResolvedValueOnce([boris, ani]).mockResolvedValue([boris]);
   vi.mocked(invite).mockRejectedValueOnce(new ApiError(409, 'already_in_team', 'taken'));
   renderTools(signedIn('leader', TEAM));
   const picker = await screen.findByLabelText('Participant without a team');

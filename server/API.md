@@ -16,7 +16,7 @@ Malformed percent encoding in a path parameter returns `400 validation_failed`.
 
 Field paths use dots for nesting and numeric array indexes. An empty path refers to the whole value being validated. Field codes are `too_short` and `too_long` (text and lists), `too_low` and `too_high` (numbers), `unknown_field`, and `invalid`.
 
-All text fields are trimmed of surrounding whitespace, must be well-formed Unicode without NUL characters, and reject empty strings after trimming with `400 validation_failed` (except `bannerBg` and `bannerEn` in `PATCH /api/admin/settings`, where an empty or whitespace-only string clears the public banner). Use `null` to clear nullable fields. All `https://` URL fields are trimmed, well-formed, at most 500 characters, and reject whitespace or control characters.
+All text fields are trimmed of surrounding whitespace, must be well-formed Unicode without NUL characters, and reject empty strings after trimming with `400 validation_failed` (except `bannerBg` and `bannerEn` in `PATCH /api/admin/settings`, where an empty or whitespace-only string clears the public banner). Use `null` to clear nullable fields. A text field must hold one visible line: control characters (so line breaks and tabs), line and paragraph separators, characters that change the writing direction, and text with nothing visible return `fields: {"name":"invalid"}`. This does not apply to `bio`, `allergies`, `projectDescription`, the `note` of a result and the bios of mentors and judges. All `https://` URL fields are trimmed, well-formed, at most 500 characters, and reject whitespace or control characters.
 
 | HTTP status | Code                             | When it occurs                                                                                                         |
 | ----------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -57,7 +57,7 @@ Limits per IP count the visitor's address from Cloudflare's `CF-Connecting-IP` h
 ## `GET /api/health`
 
 - Access is public. Send no request body or query parameters.
-- Returns `200 OK` with `{"status":"ok"}` when PostgreSQL responds.
+- Returns `200 OK` with `{"status":"ok"}` when PostgreSQL responds. The check uses its own database connection, so it still answers when every other connection is busy. Other requests wait up to 30 seconds for a free connection. The check gives up after 5 seconds.
 - Returns `400 validation_failed` for bodies or query parameters, `413 payload_too_large`, and `503 Service Unavailable` with `{"error":"database_unavailable","message":"The database is temporarily unavailable."}` when the database check fails.
 
 ## Public profiles

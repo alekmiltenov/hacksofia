@@ -183,11 +183,14 @@ it('lists drafts, edits and deletes results, and stores each audit snapshot', as
         fields: { teamId: 'invalid' },
       });
     });
-  const updated = { ...created, awardBg: null, awardEn: 'Gold', order: -1 };
-  await admin
-    .patch(resultPath)
-    .send({ awardBg: null, awardEn: 'Gold', order: -1 })
-    .expect(200, { result: updated });
+  const edit = {
+    awardBg: null,
+    awardEn: 'Gold',
+    note: 'One\nTwo',
+    order: -1,
+  };
+  const updated = { ...created, ...edit };
+  await admin.patch(resultPath).send(edit).expect(200, { result: updated });
   await admin.delete(resultPath).expect(204);
   await admin.get(path).expect(200, { results: [] });
 

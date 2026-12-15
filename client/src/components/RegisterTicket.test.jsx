@@ -118,6 +118,7 @@ it.each([
   expect(screen.queryByText('CHECK YOUR INBOX.')).not.toBeInTheDocument();
 });
 
+const HAVE_ACCOUNT = 'Already have an account? Sign in here with the same email.';
 const CLOSED_NOTICE = /Sign-ups are closed: no new accounts can be created\. If you already have an account/;
 
 it('says registration is closed, and keeps the sign-in form, once the deadline has passed', async () => {
@@ -125,6 +126,7 @@ it('says registration is closed, and keeps the sign-in form, once the deadline h
   renderTicket();
 
   expect(await screen.findByText(CLOSED_NOTICE)).toBeInTheDocument();
+  expect(screen.queryByText(HAVE_ACCOUNT)).not.toBeInTheDocument();
   expect(screen.getByRole('textbox', { name: 'Email address' })).toBeInTheDocument();
 });
 
@@ -138,6 +140,7 @@ it.each([
   await act(async () => {}); // let the settings arrive
   expect(screen.getByRole('textbox', { name: 'Email address' })).toBeInTheDocument();
   expect(screen.queryByText(CLOSED_NOTICE)).not.toBeInTheDocument();
+  expect(screen.getByText(HAVE_ACCOUNT)).toBeInTheDocument();
 });
 
 it('shows who is signed in and sends an incomplete profile on to the profile step', async () => {

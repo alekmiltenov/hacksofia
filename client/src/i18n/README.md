@@ -52,13 +52,14 @@ Both languages have two forms, `_one` and `_other`. Pass the number as `count`:
 - `localized(track, 'name')`: `nameBg` or `nameEn`, falling back to the other language when one is empty.
 - `personName(person)`: the name, or a placeholder while the profile is empty.
 - `skillName('ai_ml')`: a skill key as text.
+- `gradeName('uni2')`: a grade (`'8'`–`'12'`, `'uni1'`–`'uni6'`) as text.
 
 A component using these must also call `useTranslation()`, so that it re-renders when the language changes.
 
 ## API errors
 
 A failed request throws an `ApiError` (`api/client.js`) with a stable `code`, and for `validation_failed` also `fields`.
-`errorMessage(code)` from `format.js` turns either kind of code into text. Don't show the error's `message`: it's English only.
+`errorMessage(code)` from `format.js` turns either kind of code into text. On a page about someone else (inviting, adding, creating a team for them), use `personErrorMessage(code)`: it says "This person is already in a team" where `errorMessage` says "You're already in a team". Don't show the error's `message`: it's English only.
 
 ```jsx
 const [error, setError] = useState(null);

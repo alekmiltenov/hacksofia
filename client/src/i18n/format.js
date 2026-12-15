@@ -50,3 +50,9 @@ export function personName(person) {
 export function skillName(skill) {
   return skill && i18n.t(`skills.${skill}`);
 }
+
+/** A grade from the API: '8'–'12' are school grades, 'uni1'–'uni6' university years (AGENTS.md §6). */
+export function gradeName(grade) {
+  if (!grade) return '';
+  return grade.startsWith('uni') ? i18n.t('grades.university', { year: grade.slice(3) }) : i18n.t('grades.school', { grade });
+}

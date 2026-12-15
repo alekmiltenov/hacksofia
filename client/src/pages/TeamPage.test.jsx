@@ -17,8 +17,10 @@ vi.mock('../api/hackathonApi.js', () => ({
   cancelJoinRequest: vi.fn(),
   getEventSettings: vi.fn(() => Promise.resolve({})),
   getMe: vi.fn(),
+  getMentors: vi.fn(() => Promise.resolve([])),
   getTeam: vi.fn(),
   getTracks: vi.fn(() => Promise.resolve([])),
+  listPeopleLookingForTeam: vi.fn(() => Promise.resolve([])),
   requestToJoin: vi.fn(),
   signOut: vi.fn(),
 }));
@@ -26,8 +28,6 @@ vi.mock('../api/teamApi.js', () => ({
   leaveTeam: vi.fn(),
   listInvitations: vi.fn(() => Promise.resolve([])),
   listJoinRequests: vi.fn(() => Promise.resolve([])),
-  listMentors: vi.fn(() => Promise.resolve([])),
-  listTeamlessPeople: vi.fn(() => Promise.resolve([])),
   updateTeam: vi.fn(),
 }));
 

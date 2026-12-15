@@ -232,7 +232,7 @@ it('drops an invitation that is gone and says why', async () => {
 
   await userEvent.click(button('DECLINE the invitation from Rakia'));
 
-  expect(await screen.findByRole('alert')).toHaveTextContent('This no longer exists. Reload the page and try again.');
+  expect(await screen.findByRole('alert')).toHaveTextContent('This no longer exists. Reload the page to see what changed.');
   expect(await screen.findByText('Nothing pending')).toBeInTheDocument();
 });
 
