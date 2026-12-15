@@ -27,8 +27,9 @@
 .facts__item + .facts__item { padding-left: 18px; border-left: 3px solid var(--black); }
 .facts__grid--visible .facts__item { opacity: 1; transform: none; }
 .facts__label { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; }
-/* Sized to the column so the longest word (FEBRUARY ≈ 7.4em in this font) always fits: words never split */
-.facts__value { font-size: min(38px, 12.8cqi); line-height: 0.95; }
+/* Sized to the column so words don't split: --letters (the longest word) shrinks words over 9 letters, like a long theme,
+   down to 14px or the size of the other facts. Below that a word breaks inside its cell rather than get too small to read. */
+.facts__value { font-size: min(38px, 12.8cqi, max(14px, 116cqi / var(--letters))); line-height: 0.95; overflow-wrap: anywhere; }
 
 /* WHEN calendar + WHERE map, side by side; stacked on phones */
 .facts__hero {

@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { grantAdmin, listAdmins, listUsers, revokeAdmin } from '../../api/adminApi.js';
@@ -120,6 +120,38 @@ it('shows the server’s refusal', async () => {
   await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'REVOKE' }));
 
   expect(await screen.findByText('You don’t have permission to do this.')).toBeInTheDocument();
+  expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+  expect(listAdmins).toHaveBeenCalledTimes(1);
+});
+
+it('closes the question and reloads when the account to revoke was deleted meanwhile', async () => {
+  vi.mocked(revokeAdmin).mockRejectedValue({ code: 'not_found' });
+  const user = userEvent.setup();
+  await renderPage();
+  vi.mocked(listAdmins).mockResolvedValue([ADMINS[0]]);
+
+  await user.click(within(rowOf('Bilyana')).getByRole('button', { name: 'REVOKE' }));
+  await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'REVOKE' }));
+
+  expect(await screen.findByText(/couldn’t find/)).toBeInTheDocument();
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole('cell', { name: 'Bilyana' })).not.toBeInTheDocument());
+});
+
+it('reloads when the account to make an admin was deleted meanwhile, but not on other errors', async () => {
+  vi.mocked(grantAdmin).mockRejectedValueOnce({ code: 'internal_error' }).mockRejectedValueOnce({ code: 'not_found' });
+  const user = userEvent.setup();
+  await renderPage();
+  await user.type(screen.getByRole('searchbox', { name: 'Find a person' }), 'vese');
+
+  await user.click(within(rowOf('Vesela')).getByRole('button', { name: 'MAKE ADMIN' }));
+  expect(await screen.findByText(/Something went wrong/)).toBeInTheDocument();
+  expect(listUsers).toHaveBeenCalledTimes(1);
+
+  vi.mocked(listUsers).mockResolvedValue(USERS.filter((person) => person.id !== 'u1'));
+  await user.click(within(rowOf('Vesela')).getByRole('button', { name: 'MAKE ADMIN' }));
+  expect(await screen.findByText(/couldn’t find/)).toBeInTheDocument();
+  expect(await screen.findByText('Nobody matches the search')).toBeInTheDocument();
 });
 
 it('explains a failed load and tries again', async () => {

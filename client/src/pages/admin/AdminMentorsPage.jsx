@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { mentorsApi } from '../../api/adminApi.js';
 import { errorMessage, localized } from '../../i18n/format.js';
-import { BilingualFields, ImageUrlField, TextField, VisibleField, optionalValues, textValues } from './AdminFields.jsx';
+import { BilingualFields, ImageUrlField, TextField, VisibleField, numberValue, optionalValues, textValues } from './AdminFields.jsx';
 import AdminResource from './AdminResource.jsx';
 import NameCell from './NameCell.jsx';
 
@@ -68,9 +68,7 @@ function MentorFields(form) {
         name="maxTeams"
         label={t('admin.mentors.maxTeams')}
         hint={teamCount === undefined ? undefined : t('admin.mentors.teamsPicked', { count: teamCount })}
-        type="number"
-        min="1"
-        step="1"
+        inputMode="numeric"
         required
       />
       <VisibleField {...form} />
@@ -92,7 +90,7 @@ function saveMentor(values, mentor) {
     name: values.name,
     expertiseBg: values.expertiseBg,
     ...optionalValues(values, OPTIONAL),
-    maxTeams: Number(values.maxTeams),
+    maxTeams: numberValue(values.maxTeams),
     isVisible: values.isVisible,
   });
 }

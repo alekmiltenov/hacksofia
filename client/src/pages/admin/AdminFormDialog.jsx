@@ -6,7 +6,8 @@ import Dialog from '../../ui/Dialog.jsx';
 import FormError from '../../ui/FormError.jsx';
 
 // Mounted fresh for every add or edit, so it starts from that item's values.
-export default function AdminFormDialog({ title, size, noValidate, initialValues, Fields, submit, errorText, onSaved, onNotFound, onClose }) {
+// noValidate: the browser's messages are in its own language, so the server checks the values and its errors are shown.
+export default function AdminFormDialog({ title, size, initialValues, Fields, submit, errorText, onSaved, onNotFound, onClose }) {
   const { t } = useTranslation();
   const formId = useId();
   const formRef = useRef(null);
@@ -15,11 +16,12 @@ export default function AdminFormDialog({ title, size, noValidate, initialValues
   const [isSaving, setIsSaving] = useState(false);
   const fieldErrors = Object.fromEntries(Object.entries(error?.fields ?? {}).map(([field, code]) => [field, errorMessage(code)]));
 
-  // A long form scrolls inside the dialog, so bring what went wrong into view
+  // A long form scrolls inside the dialog, so bring what went wrong into view and move focus to the first invalid field
   useEffect(() => {
     if (!error) return;
     const problem = formRef.current.querySelector('[aria-invalid="true"]') ?? formRef.current.firstElementChild;
     problem.scrollIntoView?.({ block: 'center' }); // jsdom has no scrolling
+    problem.focus({ preventScroll: true }); // the error box can't take focus; as an alert it's read out anyway
   }, [error]);
 
   async function onSubmit(event) {
@@ -46,7 +48,7 @@ export default function AdminFormDialog({ title, size, noValidate, initialValues
   );
   return (
     <Dialog open title={title} size={size} onClose={close} actions={actions} closeLabel={t('common.dismiss')}>
-      <form ref={formRef} id={formId} className="admin__form" noValidate={noValidate} onSubmit={onSubmit}>
+      <form ref={formRef} id={formId} className="admin__form" noValidate onSubmit={onSubmit}>
         {error && <FormError title={errorText(error)} />}
         <Fields values={values} errors={fieldErrors} onChange={(field, value) => setValues((old) => ({ ...old, [field]: value }))} />
       </form>

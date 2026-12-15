@@ -118,9 +118,9 @@ export default function WhenCalendar({ play }) {
 function UndatedCalendar() {
   const { t } = useTranslation();
   return (
-    <div className="cal">
+    <div className="cal cal--undated">
       <span className="facts__label font-mono">{t('when.label')}</span>
-      <strong className="cal__year font-display">{t('when.tba')}</strong>
+      <strong className="cal__year font-display" style={{ '--letters': t('when.tba').length }}>{t('when.tba')}</strong>
       <div className="cal__pad">
         <div className="cal__sheet cal__sheet--event">
           <Rings />
