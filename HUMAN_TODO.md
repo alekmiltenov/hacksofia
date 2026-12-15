@@ -41,13 +41,13 @@ Full step-by-step commands and env vars are in `README.md` (Deploy section) and 
 
 Because HackSofia is in Bulgaria (EU) and accepts high-school students (grades 8–12, ages ~14–18), these must be reviewed by a human and published on the frontend before registration opens:
 
-- [ ] **Privacy Policy (BG + EN):** Tracked in [issue #369](https://github.com/alekmiltenov/hacksofia/issues/369). Explain what data is collected (section 6 of `AGENTS.md`: name, email, phone, school, grade, skills, T-shirt size, food allergies, optional GitHub/bio), why it's collected, how long it's kept, who the data controller is, how to delete an account (`DELETE /api/me`), and list the third-party processors:
+- [ ] **Privacy Policy (BG + EN):** Tracked in [issue #369](https://github.com/alekmiltenov/hacksofia/issues/369). The page `/privacy` exists; put the approved text in `client/src/pages/legal/PrivacyBg.jsx` and `PrivacyEn.jsx` (plain `<h2>`, `<p>`, `<ul>`, `<table>`, `<a>`; the files now hold a placeholder). Explain what data is collected (section 6 of `AGENTS.md`: name, email, phone, school, grade, skills, T-shirt size, food allergies, optional GitHub/bio), why it's collected, how long it's kept, who the data controller is, how to delete an account (`DELETE /api/me`), and list the third-party processors:
   - Render (Frankfurt, EU — hosting & Postgres)
   - Cloudflare (DNS, DDoS protection, Turnstile bot check)
   - Resend (transactional emails)
   - Google (only if the user chooses "Continue with Google")
 - [ ] **Cookie notice (inside Privacy Policy):** Explain the strictly-necessary `__Host-better-auth.session_token` / `__Host-better-auth.state` cookies and Cloudflare Turnstile. _(If you never add analytics/marketing cookies, no opt-in cookie banner is required; if you add analytics later, you must add a real consent banner.)_
-- [ ] **Event Rules / Terms of Participation (BG + EN):** Tracked in [issue #369](https://github.com/alekmiltenov/hacksofia/issues/369). Hackathon rules, code of conduct, eligibility, intellectual property (participants own their code), and photo/video media notice.
+- [ ] **Event Rules / Terms of Participation (BG + EN):** Tracked in [issue #369](https://github.com/alekmiltenov/hacksofia/issues/369). The page `/rules` exists; put the approved text in `client/src/pages/legal/RulesBg.jsx` and `RulesEn.jsx`. Hackathon rules, code of conduct, eligibility, intellectual property (participants own their code), and photo/video media notice.
 - [ ] **Age & parental consent (minors):**
   - Under Bulgaria's Personal Data Protection Act (ЗЗЛД, art. 25в), the digital age of consent is **14** — confirm whether any 8th graders could be 13 at registration time (if so, parental consent is required for online signup).
   - For **in-person attendance** by minors (under 18), prepare the physical/signed parental consent declaration required by the venue / organizers.
