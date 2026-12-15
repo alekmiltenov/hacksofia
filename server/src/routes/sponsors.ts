@@ -15,7 +15,6 @@ sponsors.get('/', requireNoBody, async (req, res) => {
       tier: true,
       logoUrl: true,
       websiteUrl: true,
-      isVisible: true,
     },
     orderBy: [{ tier: 'asc' }, { name: 'asc' }, { id: 'asc' }],
   });

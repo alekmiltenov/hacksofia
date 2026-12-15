@@ -16,7 +16,6 @@ judges.get('/', requireNoBody, async (req, res) => {
       bioBg: true,
       bioEn: true,
       photoUrl: true,
-      isVisible: true,
     },
     orderBy: [{ name: 'asc' }, { id: 'asc' }],
   });

@@ -322,7 +322,7 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 ### `GET /api/mentors`
 
 - Access is public. Send no request body or query parameters.
-- Returns `200 OK` with `{"mentors":[{"id","name","company","expertiseBg","expertiseEn","bioBg","bioEn","contact","photoUrl","maxTeams","isVisible","freeSpots"}]}`, ordered by `name`. Only visible mentors are listed, so `isVisible` is always `true`. Optional fields are `null` when unset; the frontend falls back to Bulgarian for `expertiseEn` and `bioEn`.
+- Returns `200 OK` with `{"mentors":[{"id","name","company","expertiseBg","expertiseEn","bioBg","bioEn","contact","photoUrl","maxTeams","freeSpots"}]}`, ordered by `name`. Only visible mentors are listed. Optional fields are `null` when unset; the frontend falls back to Bulgarian for `expertiseEn` and `bioEn`.
 - `freeSpots` is `maxTeams` minus the number of teams that picked the mentor, never below 0. The list is empty until organizers add mentors.
 - Errors include `400 validation_failed`, `413 payload_too_large`, and `500 internal_error`.
 
@@ -331,7 +331,7 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 ### `GET /api/judges`
 
 - Access is public. Send no request body or query parameters.
-- Returns `200 OK` with `{"judges":[{"id","name","company","bioBg","bioEn","photoUrl","isVisible"}]}`, ordered by `name`. Only visible judges are listed, so `isVisible` is always `true`. Optional fields are `null` when unset; the frontend falls back to Bulgarian for `bioEn`. The list is empty until organizers add judges.
+- Returns `200 OK` with `{"judges":[{"id","name","company","bioBg","bioEn","photoUrl"}]}`, ordered by `name`. Only visible judges are listed. Optional fields are `null` when unset; the frontend falls back to Bulgarian for `bioEn`. The list is empty until organizers add judges.
 - Errors include `400 validation_failed`, `413 payload_too_large`, and `500 internal_error`.
 
 ## Public sponsors
@@ -339,7 +339,7 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 ### `GET /api/sponsors`
 
 - Access is public. Send no request body or query parameters.
-- Returns `200 OK` with `{"sponsors":[{"id","name","tier","logoUrl","websiteUrl","isVisible"}]}`. Only visible sponsors are listed, so `isVisible` is always `true`. `tier` is `alpha`, `beta`, `gamma`, or `partner`; the list is ordered by tier in that order, then by `name`. Optional fields are `null` when unset. The list is empty until organizers add sponsors.
+- Returns `200 OK` with `{"sponsors":[{"id","name","tier","logoUrl","websiteUrl"}]}`. Only visible sponsors are listed. `tier` is `alpha`, `beta`, `gamma`, or `partner`; the list is ordered by tier in that order, then by `name`. Optional fields are `null` when unset. The list is empty until organizers add sponsors.
 - Errors include `400 validation_failed`, `413 payload_too_large`, and `500 internal_error`.
 
 ## Sessions

@@ -20,7 +20,6 @@ mentors.get('/', requireNoBody, async (req, res) => {
       contact: true,
       photoUrl: true,
       maxTeams: true,
-      isVisible: true,
       _count: { select: { teams: true } },
     },
     orderBy: [{ name: 'asc' }, { id: 'asc' }],
