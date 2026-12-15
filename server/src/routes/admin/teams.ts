@@ -122,13 +122,13 @@ adminTeams.delete('/:id', requireNoBody, async (req, res: AdminResponse) => {
   const { id } = idParams.parse(req.params);
   noInput.parse(req.query);
   await db.$transaction(async (tx) => {
-    const team = await deleteTeam(tx, id);
+    const { team, results } = await deleteTeam(tx, id);
     await writeAdminLog(tx, {
       adminId: res.locals.adminId,
       action: 'team.delete',
       targetType: 'team',
       targetId: id,
-      before: teamSnapshot(serializePublicTeam(team)),
+      before: { ...teamSnapshot(serializePublicTeam(team)), results },
       after: null,
     });
   });

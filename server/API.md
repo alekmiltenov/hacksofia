@@ -71,8 +71,8 @@ A public profile contains `id`, `name`, `school`, `grade`, `skills`, `github`, `
 
 ### `GET /api/people`
 
-- Access is public. Send no request body. The optional query parameter `lookingForTeam` accepts the literal `true`. Unknown and repeated query parameters are rejected.
-- Returns `200 OK` with `{"people":[...]}` containing public profiles. With the filter, only people who can join a team are returned: participants (not admins or the master admin) who have no team and have a complete profile (see `isProfileComplete` under `GET /api/me`). So a profile with `lookingForTeam: true` is not necessarily in the filtered list. Without the filter, the list includes every profile. An empty result is `{"people":[]}`.
+- Access is public. Send no request body. The query parameter `lookingForTeam` is required and accepts the literal `true`. Unknown and repeated query parameters are rejected.
+- Returns `200 OK` with `{"people":[...]}` containing public profiles. Only people who can join a team are returned: participants (not admins or the master admin) who have no team and have a complete profile (see `isProfileComplete` under `GET /api/me`). So a profile with `lookingForTeam: true` is not necessarily in the filtered list. An empty result is `{"people":[]}`.
 - Errors include `400 validation_failed`, `413 payload_too_large`, and `500 internal_error`.
 
 ### `GET /api/people/:id`
@@ -508,7 +508,7 @@ All `/api/admin/admins` endpoints require a valid database-backed session cookie
 ### `DELETE /api/admin/tracks/:id`
 
 - Requires an admin or master admin session cookie and an `Origin` header matching `BETTER_AUTH_URL`. Send no request body or query parameters.
-- Returns `204 No Content`, clears `trackId` on any teams referencing the track, and records a `track` `track.delete` entry in the admin log in the same transaction.
+- Returns `204 No Content`, clears `trackId` on any teams referencing the track, and records a `track` `track.delete` entry in the admin log in the same transaction. Its `before` also holds `teamIds`, the teams it cleared.
 - Responses set `Cache-Control: no-store`. Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `404 not_found`, `413 payload_too_large`, and `500 internal_error`.
 
 ## Admin mentors
@@ -543,7 +543,7 @@ All endpoints require an admin or master admin session cookie and reject query p
 
 ### `DELETE /api/admin/mentors/:id`
 
-- Send no request body. Returns `204 No Content` and clears the mentor from assigned teams. An unknown mentor returns `404 not_found`.
+- Send no request body. Returns `204 No Content` and clears the mentor from assigned teams. The `mentor.delete` entry's `before` also holds `teamIds`, the teams it cleared. An unknown mentor returns `404 not_found`.
 
 ## Results and leaderboard
 
@@ -636,7 +636,7 @@ These endpoints require an admin or master admin session cookie and the configur
 - `GET /api/admin/teams` accepts no request body and returns `200 OK` with `{"teams":[...]}`: every team in the same shape as `GET /api/teams`, ordered by `id`, but with a hidden mentor included.
 - `POST /api/admin/teams` accepts `{ "name", "leaderId" }`. Names are trimmed, 3–40 characters, and unique regardless of case. The teamless user becomes the sole member and leader, even if their profile is incomplete. Their pending join requests and invitations are cancelled. Returns `201 Created` with `{"team":{...}}` in the same shape as `GET /api/teams/:id`. Returns `404 not_found` for an unknown leader and `409 already_in_team` or `409 team_name_taken` for conflicts.
 - `PATCH /api/admin/teams/:id` accepts a nonempty JSON object. The fields `name`, `trackId`, `projectTitle`, `projectDescription`, `repoUrl`, `websiteUrl`, `stack`, `openRoles` and `targetSize` use the same format and length rules as `PATCH /api/teams/:id`. Set `leaderId` to an existing member. Set `mentorId` to any existing mentor, including hidden mentors, or `null` to clear it. Admins can assign or replace a mentor regardless of the selection opening date. Keeping the current mentor uses no additional spot. Returns `200 OK` with `{"team":{...}}` in the same shape as `GET /api/teams/:id`. Unknown team, track, mentor or leader IDs return `404 not_found`, unlike `PATCH /api/teams/:id`, which returns `400 validation_failed` for an unknown track. An existing user outside the team returns `400 validation_failed` with `fields.leaderId` set to `invalid`, and conflicts return `409 team_name_taken` or `409 mentor_full`.
-- `DELETE /api/admin/teams/:id` accepts no request body. Returns `204 No Content`, removes the team, project, join requests and invitations, and makes its members teamless. An unknown team returns `404 not_found`.
+- `DELETE /api/admin/teams/:id` accepts no request body. Returns `204 No Content`, removes the team, project, results, join requests and invitations, and makes its members teamless. The `team.delete` entry's `before` also holds `results`, each with `id`, `place`, `awardBg` and `awardEn`; the note stays out of it, because it is free text and can name people. Moving a user out of their solo team, or deleting their account, writes the same entry. An unknown team returns `404 not_found`.
 
 Common errors include `400 validation_failed` for invalid or unknown input, `401 not_logged_in` for a missing or invalid session, `403 forbidden` for participants or a missing or mismatched origin, `413 payload_too_large`, and `500 internal_error`.
 

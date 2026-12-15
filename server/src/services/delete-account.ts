@@ -12,6 +12,7 @@ import {
 import { scrubTeamLog, scrubUserLog, writeAdminLog } from './admin-log.js';
 import { requireMasterAdmin } from './require-master-admin.js';
 import { deleteLoneLeaderTeam, lockTeam, lockUser } from './team-membership.js';
+import { findTeamResults } from './team-write.js';
 
 type Target =
   | { userId: string; sessionId: string; email: string }
@@ -83,6 +84,7 @@ async function deleteAccountInTransaction(
         where: { id: team.id },
         select: publicTeamSelect,
       }));
+    const results = isAdmin && (await findTeamResults(tx, team.id));
     await deleteLoneLeaderTeam(tx, team.id);
     if (deletedTeam) {
       await writeAdminLog(tx, {
@@ -90,7 +92,7 @@ async function deleteAccountInTransaction(
         action: 'team.delete',
         targetType: 'team',
         targetId: team.id,
-        before: teamSnapshot(serializePublicTeam(deletedTeam)),
+        before: { ...teamSnapshot(serializePublicTeam(deletedTeam)), results },
         after: null,
       });
     }

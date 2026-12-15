@@ -79,14 +79,16 @@ adminTracks.delete('/:id', requireNoBody, async (req, res: AdminResponse) => {
   await db.$transaction(async (tx) => {
     const previous = await lockTrack(tx, id);
     // Pre-lock referencing teams in id order to match moveTeamMember and prevent ON DELETE SET NULL deadlocks.
-    await tx.$queryRaw`SELECT id FROM "Team" WHERE "trackId" = ${id} ORDER BY id COLLATE "C" FOR NO KEY UPDATE`;
+    const teams = await tx.$queryRaw<
+      { id: string }[]
+    >`SELECT id FROM "Team" WHERE "trackId" = ${id} ORDER BY id COLLATE "C" FOR NO KEY UPDATE`;
     await tx.track.delete({ where: { id } });
     await writeAdminLog(tx, {
       adminId,
       action: 'track.delete',
       targetType: 'track',
       targetId: id,
-      before: previous,
+      before: { ...previous, teamIds: teams.map((team) => team.id) },
       after: null,
     });
   });
