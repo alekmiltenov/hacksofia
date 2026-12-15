@@ -410,6 +410,26 @@ it('matches a teamless person to a team with free spots', async () => {
   expect(await screen.findByText('Tina is now in “Solo”.')).toBeInTheDocument();
 });
 
+it('keeps focus in the column of people without a team when a person leaves it', async () => {
+  const teamless = (id, name) => ({ id, name, email: `${id}@example.test`, school: null, grade: null, skills: [] });
+  const [tina, vera] = [teamless('tina', 'Tina'), teamless('vera', 'Vera')];
+  vi.mocked(getIncompleteTeams)
+    .mockResolvedValueOnce({ ...INCOMPLETE, teamlessParticipants: [tina, vera] })
+    .mockResolvedValueOnce({ ...INCOMPLETE, teamlessParticipants: [vera] })
+    .mockResolvedValue({ ...INCOMPLETE, teamlessParticipants: [] });
+  const view = await renderPage();
+  const card = (name) => within(screen.getByRole('region', { name: 'Matching' })).getByRole('heading', { name }).closest('li');
+
+  await view.selectOptions(within(card('Tina')).getByRole('combobox', { name: 'Put in a team' }), 'solo');
+  await view.click(within(card('Tina')).getByRole('button', { name: 'ADD' }));
+  await waitFor(() => expect(within(card('Vera')).getByRole('combobox', { name: 'Put in a team' })).toHaveFocus());
+
+  await view.selectOptions(within(card('Vera')).getByRole('combobox', { name: 'Put in a team' }), 'solo');
+  await view.click(within(card('Vera')).getByRole('button', { name: 'ADD' }));
+  const column = (await screen.findByText('Everyone is in a team')).closest('div[tabindex="-1"]');
+  await waitFor(() => expect(column).toHaveFocus());
+});
+
 it('asks before a matched person’s new team is deleted, naming it, and sends the answer', async () => {
   // Tina made a team after this list loaded, so the list can't tell
   vi.mocked(addTeamMember).mockRejectedValueOnce(moveDeletesTeam('Tina’s team'));

@@ -72,7 +72,10 @@ adminExport.get('/teams.csv', requireNoBody, async (req, res) => {
     select: {
       name: true,
       leader: { select: { name: true, email: true } },
-      members: { select: { name: true }, orderBy: { name: 'asc' } },
+      members: {
+        select: { name: true, email: true },
+        orderBy: [{ name: 'asc' }, { email: 'asc' }],
+      },
       track: { select: { nameBg: true } },
       mentor: { select: { name: true } },
       projectTitle: true,
@@ -102,7 +105,7 @@ adminExport.get('/teams.csv', requireNoBody, async (req, res) => {
     team.leader.name,
     team.leader.email,
     team.members.length,
-    team.members.map((member) => member.name).join('; '),
+    team.members.map((member) => member.name || member.email).join('; '),
     team.track?.nameBg ?? null,
     team.mentor?.name ?? null,
     team.projectTitle,
