@@ -128,6 +128,16 @@ export async function completeGoogle(extraQuery?: { hd: string }) {
     });
 }
 
+export function expectGoogleFailure(
+  response: TestResponse,
+  code = 'google_sign_in_failed',
+) {
+  expect(response.status, JSON.stringify(response.body)).toBe(303);
+  expect(response.get('Location')).toBe(`/?signInError=${code}#register`);
+  expect(response.get('Set-Cookie')).toBeUndefined();
+  expect(response.get('Cache-Control')).toBe('no-store');
+}
+
 export async function requestEmailLink(email: string) {
   await request(app)
     .post('/api/auth/sign-in/magic-link')

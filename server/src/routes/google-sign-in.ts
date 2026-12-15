@@ -1,5 +1,5 @@
-import { Router } from 'express';
-import { z } from 'zod';
+import { Router, type ErrorRequestHandler } from 'express';
+import { z, ZodError } from 'zod';
 import {
   auth,
   authOrigin,
@@ -7,6 +7,7 @@ import {
   withSignInTransaction,
 } from '../lib/auth.js';
 import { AppError } from '../lib/errors.js';
+import { logger } from '../lib/logger.js';
 import { createRateLimiter } from '../lib/rate-limit.js';
 import { requireNoBody } from '../lib/require-no-body.js';
 import { verifyTurnstile } from '../lib/turnstile.js';
@@ -44,6 +45,23 @@ const callbackHeaders = {
   'Referrer-Policy': 'no-referrer',
 };
 const limitGoogleSignIn = createRateLimiter({ headers: callbackHeaders });
+
+// Google's callback is a page load, so a failure goes back to the site instead of answering with JSON.
+const redirectToSignUp: ErrorRequestHandler = (
+  error: unknown,
+  _req,
+  res,
+  _next,
+) => {
+  if (!(error instanceof AppError || error instanceof ZodError)) {
+    logger.error({ err: error }, 'Unexpected request error');
+  }
+  const code =
+    error instanceof AppError && error.code === 'registration_closed'
+      ? error.code
+      : 'google_sign_in_failed';
+  res.redirect(303, `/?signInError=${code}#register`);
+};
 
 export const googleSignIn = Router();
 
@@ -139,6 +157,7 @@ if (isGoogleSignInEnabled) {
       return res.set('Set-Cookie', cookies).redirect(303, '/');
     },
   );
+  googleSignIn.use('/auth/callback/google', redirectToSignUp);
 }
 
 function hasNonEmptyCookie(cookieHeader: string | undefined, name: string) {
