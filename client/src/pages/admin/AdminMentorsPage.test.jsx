@@ -137,7 +137,7 @@ it('shows the server’s field errors next to their inputs, in Bulgarian too', a
   await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
 
   expect(await within(dialog).findByRole('alert')).toHaveTextContent('Some of the details are not valid');
-  expect(within(dialog).getByRole('textbox', { name: /Photo URL/ })).toHaveAccessibleDescription(/Not a valid value\./);
+  expect(within(dialog).getByRole('textbox', { name: /Photo URL/ })).toHaveAccessibleDescription(/This isn’t filled in correctly\./);
   expect(within(dialog).getByRole('textbox', { name: /Bio in English/ })).toHaveAccessibleDescription('Too short.');
 });
 

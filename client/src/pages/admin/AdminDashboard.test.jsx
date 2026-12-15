@@ -45,7 +45,7 @@ it('counts accounts, complete profiles, teams, teamless people and incomplete te
     'Complete profiles': '2',
     Teams: '2',
     'Participants without a team': '1',
-    'Incomplete teams': '1',
+    'Teams with gaps': '1',
   });
   expect(screen.getByRole('link', { name: 'PARTICIPANTS · CSV' })).toHaveAttribute('href', expect.stringMatching(/\/admin\/export\/participants\.csv$/));
   expect(screen.getByRole('link', { name: 'TEAMS · CSV' })).toHaveAttribute('href', expect.stringMatching(/\/admin\/export\/teams\.csv$/));
@@ -55,7 +55,7 @@ it('explains a failed load and tries again', async () => {
   vi.mocked(listUsers).mockRejectedValueOnce({ code: 'forbidden' });
   render(<AdminDashboard />);
 
-  expect(await screen.findByRole('alert')).toHaveTextContent('You don’t have permission to do this.');
+  expect(await screen.findByRole('alert')).toHaveTextContent('You don’t have permission to do this. Reload the page. If you think this is a mistake, write to the organizers.');
   await userEvent.click(screen.getByRole('button', { name: 'TRY AGAIN' }));
 
   expect(await screen.findAllByText('3')).not.toHaveLength(0);
@@ -132,7 +132,7 @@ it('starts one run when the confirm button is clicked twice while it is running'
 
 it.each([
   ['submission_deadline_not_set', 'Set a submission deadline in Settings first.'],
-  ['submission_deadline_not_passed', 'The submission deadline hasn’t passed yet.'],
+  ['submission_deadline_not_passed', 'The submission deadline hasn’t passed yet. Try again after it.'],
   ['submission_deadline_changed', 'The submission deadline changed while the snapshot was running, so nothing was saved. Try again.'],
   ['too_many_requests', 'Too many attempts. Please wait a while and try again.'],
 ])('shows the translated error when runSnapshot fails with %s', async (code, message) => {

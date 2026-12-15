@@ -10,6 +10,7 @@ export default function SignedIn({ session }) {
   const showToast = useToast();
   const [isSigningOut, setSigningOut] = useState(false);
   const { user, team } = session;
+  const copyKey = !user.isProfileComplete ? 'signUp.finishProfileCopy' : team ? 'signUp.hasTeamCopy' : 'signUp.signedInCopy';
 
   async function signOut() {
     setSigningOut(true);
@@ -28,7 +29,7 @@ export default function SignedIn({ session }) {
         {user.name ? t('signUp.helloName', { name: user.name.split(' ')[0].toUpperCase() }) : t('signUp.signedInTitle')}
       </p>
       <p className="manifesto__done-copy">
-        {t(user.isProfileComplete ? 'signUp.signedInCopy' : 'signUp.finishProfileCopy', { email: user.email })}
+        {t(copyKey, { email: user.email })}
       </p>
       <div className="manifesto__done-actions">
         {!user.isProfileComplete ? (

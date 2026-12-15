@@ -104,7 +104,7 @@ it('checks the address before asking the server', async () => {
 it.each([
   [{ code: 'too_many_requests', retryAfter: 1500 }, 'Too many attempts. Try again in 25 minutes.'],
   [{ code: 'too_many_requests' }, 'Too many attempts. Please wait a while and try again.'],
-  [{ code: 'registration_closed' }, 'Registration is closed.'],
+  [{ code: 'registration_closed' }, 'Sign-ups are closed, so you can’t create a new account. If you already have one, sign in with the email you used for it.'],
   [{ code: 'turnstile_failed' }, 'The bot check failed. Please try again.'],
   [{ code: 'email_delivery_failed' }, 'We couldn’t send the email. Please try again in a moment.'],
   [new TypeError('Failed to fetch'), 'We couldn’t reach the server. Check your connection and try again.'],
@@ -118,13 +118,15 @@ it.each([
   expect(screen.queryByText('CHECK YOUR INBOX.')).not.toBeInTheDocument();
 });
 
-const CLOSED_NOTICE = /Registration is closed: no new accounts can be created\. If you already have an account/;
+const HAVE_ACCOUNT = 'Already have an account? Sign in here with the same email.';
+const CLOSED_NOTICE = /Sign-ups are closed: no new accounts can be created\. If you already have an account/;
 
 it('says registration is closed, and keeps the sign-in form, once the deadline has passed', async () => {
   vi.mocked(getEventSettings).mockResolvedValue({ registrationDeadline: '2020-01-01T00:00:00.000Z' });
   renderTicket();
 
   expect(await screen.findByText(CLOSED_NOTICE)).toBeInTheDocument();
+  expect(screen.queryByText(HAVE_ACCOUNT)).not.toBeInTheDocument();
   expect(screen.getByRole('textbox', { name: 'Email address' })).toBeInTheDocument();
 });
 
@@ -138,6 +140,7 @@ it.each([
   await act(async () => {}); // let the settings arrive
   expect(screen.getByRole('textbox', { name: 'Email address' })).toBeInTheDocument();
   expect(screen.queryByText(CLOSED_NOTICE)).not.toBeInTheDocument();
+  expect(screen.getByText(HAVE_ACCOUNT)).toBeInTheDocument();
 });
 
 it('shows who is signed in and sends an incomplete profile on to the profile step', async () => {
@@ -150,6 +153,18 @@ it('shows who is signed in and sends an incomplete profile on to the profile ste
   expect(await screen.findByText('HI, ANA.')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'FINISH YOUR PROFILE →' })).toHaveAttribute('href', '/account');
   expect(screen.queryByRole('textbox', { name: 'Email address' })).not.toBeInTheDocument();
+});
+
+it('tells someone who has a team so, instead of offering to create or join one', async () => {
+  vi.mocked(getMe).mockResolvedValue({
+    ...SIGNED_OUT,
+    user: { id: 'u1', name: 'Ana Petrova', email: 'ana@example.com', isProfileComplete: true },
+    team: { id: 't1', name: 'Rakia' },
+  });
+  renderTicket();
+
+  expect(await screen.findByText('Signed in as ana@example.com. You already have a team.')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'MY TEAM →' })).toHaveAttribute('href', '/teams/t1');
 });
 
 it('shows the Google button only when the server has Google sign-in', async () => {
@@ -184,7 +199,7 @@ it('turns the Google button off while the email link is being sent', async () =>
 });
 
 it.each([
-  ['registration_closed', 'Registration is closed.'],
+  ['registration_closed', 'Sign-ups are closed, so you can’t create a new account. If you already have one, sign in with the email you used for it.'],
   ['google_sign_in_failed', 'Google sign-in didn’t finish. Try again or use an email link.'],
 ])('explains a failed return from Google (%s) and drops the code from the address', async (code, message) => {
   renderTicket(`/?signInError=${code}#register`);

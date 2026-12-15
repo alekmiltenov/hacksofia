@@ -1,5 +1,5 @@
 import i18n from '../../i18n/i18n.js';
-import { errorMessage } from '../../i18n/format.js';
+import { personErrorMessage } from '../../i18n/format.js';
 import { MAX_TEAM_SIZE } from './teamForm.js';
 
 // Shared by the members dialog and the matching view, which both add, move and remove members.
@@ -16,8 +16,8 @@ export function memberCount(team) {
 export function showMemberError(showToast, error, action) {
   const fixKey = [`admin.teams.fix.${action}.${error.code}`, `admin.teams.fix.${error.code}`].find((key) => i18n.exists(key));
   if (!fixKey) {
-    showToast(errorMessage(error.code), { tone: 'error' });
+    showToast(personErrorMessage(error.code), { tone: 'error' });
     return;
   }
-  showToast(i18n.t(fixKey), { tone: 'error', title: errorMessage(error.code) });
+  showToast(i18n.t(fixKey), { tone: 'error', title: personErrorMessage(error.code) });
 }

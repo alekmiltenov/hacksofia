@@ -141,7 +141,7 @@ it('shows the server’s field errors next to their inputs', async () => {
   await user.click(within(dialog).getByRole('button', { name: 'SAVE' }));
 
   expect(await within(dialog).findByRole('alert')).toHaveTextContent('Some of the details are not valid');
-  expect(within(dialog).getByRole('combobox', { name: /Team/ })).toHaveAccessibleDescription('Not a valid value.');
+  expect(within(dialog).getByRole('combobox', { name: /Team/ })).toHaveAccessibleDescription('This isn’t filled in correctly. Check it.');
   expect(within(dialog).getByRole('textbox', { name: /Order/ })).toHaveAccessibleDescription(/Too high\./);
 });
 

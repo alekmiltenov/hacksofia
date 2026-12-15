@@ -122,7 +122,7 @@ it('saves the project and shows the server’s field errors next to the inputs',
   await user.click(screen.getByRole('button', { name: 'SAVE PROJECT' }));
 
   expect(updateTeam).toHaveBeenCalledWith('t1', { projectTitle: 'Bus tracker', stack: ['React', 'Go'] });
-  expect(await screen.findByLabelText('GitHub repo')).toHaveAccessibleDescription(/Not a valid value\./);
+  expect(await screen.findByLabelText('GitHub repo')).toHaveAccessibleDescription(/This isn’t filled in correctly\./);
   expect(screen.getByLabelText('Stack')).toHaveAccessibleDescription(/Too long\./);
   // The general error sits by the Save button, where a phone user is looking
   const alert = screen.getByRole('alert');
@@ -169,6 +169,10 @@ it('accepts a join request, and says so when the team is already full', async ()
   vi.mocked(answerJoinRequest).mockRejectedValueOnce(new ApiError(409, 'team_full', 'full'));
   await user.click(screen.getByRole('button', { name: 'ACCEPT' }));
   expect(await screen.findByText('This team is already full.')).toBeInTheDocument();
+
+  vi.mocked(answerJoinRequest).mockRejectedValueOnce(new ApiError(409, 'already_in_team', 'taken'));
+  await user.click(screen.getByRole('button', { name: 'ACCEPT' }));
+  expect(await screen.findByText('This person is already in a team. Choose someone else.')).toBeInTheDocument();
 });
 
 it('invites a teamless participant and explains a pending invitation', async () => {
@@ -180,7 +184,7 @@ it('invites a teamless participant and explains a pending invitation', async () 
   await user.click(screen.getByRole('button', { name: 'INVITE' }));
 
   expect(invite).toHaveBeenCalledWith('t1', 'free');
-  expect(await screen.findByText('This person already has a pending invitation from the team.')).toBeInTheDocument();
+  expect(await screen.findByText('This person already has a pending invitation from the team. Wait for their answer.')).toBeInTheDocument();
 });
 
 it('lets a member leave', async () => {
@@ -315,6 +319,7 @@ it('lists people by name with their school, and forgets a pick who has since joi
   await user.click(screen.getByRole('button', { name: 'INVITE' }));
 
   expect(invite).toHaveBeenCalledWith('t1', 'ani');
+  expect(await screen.findByText('This person is already in a team. Choose someone else.')).toBeInTheDocument();
   await vi.waitFor(() => expect(within(picker).queryByRole('option', { name: 'Ani · NPMG' })).not.toBeInTheDocument());
   expect(picker).toHaveValue('');
   expect(screen.getByRole('button', { name: 'INVITE' })).toBeDisabled();

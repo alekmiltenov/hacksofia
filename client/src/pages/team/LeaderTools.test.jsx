@@ -148,7 +148,7 @@ it('sends only the changed settings and shows team_name_taken next to the name',
 
   expect(updateTeam).toHaveBeenCalledWith('t1', { name: 'Boza', trackId: 'ai' });
   expect(await screen.findByLabelText('Team name')).toHaveAccessibleDescription(/Another team already uses this name\./);
-  expect(screen.getByRole('alert')).toHaveTextContent('Another team already uses this name.'); // announced
+  expect(screen.getByRole('alert')).toHaveTextContent('Another team already uses this name. Choose a different one.'); // announced
 });
 
 it('clears the track and the size with null, and saves nothing when nothing changed', async () => {
@@ -174,7 +174,7 @@ it('reloads the team when a settings save is forbidden, so the leader tools can 
   vi.mocked(getMe).mockResolvedValue(signedIn('leader', HANDED_OVER));
   vi.mocked(getTeam).mockResolvedValue(HANDED_OVER);
   await user.click(screen.getByRole('button', { name: 'SAVE SETTINGS' }));
-  expect(await screen.findByText('You don’t have permission to do this.')).toBeInTheDocument();
+  expect(await screen.findByText('You don’t have permission to do this. Reload the page. If you think this is a mistake, write to the organizers.')).toBeInTheDocument();
   await vi.waitFor(() => expect(heading('Team settings')).not.toBeInTheDocument());
 });
 
@@ -205,7 +205,7 @@ it('asks before removing a member or handing the team over', async () => {
   await user.click(screen.getByRole('button', { name: 'Make Mo the leader' }));
   await user.click(confirm('MAKE LEADER'));
   expect(handOver).toHaveBeenCalledWith('t1', 'member');
-  expect(await screen.findByText('We couldn’t find what you asked for.')).toBeInTheDocument();
+  expect(await screen.findByText('This no longer exists. Reload the page to see what changed.')).toBeInTheDocument();
 });
 
 it('keeps the remove dialog open while the request runs', async () => {
@@ -250,8 +250,8 @@ it('opens the picker by itself at the opening time, without loading again', asyn
 });
 
 it.each([
-  ['mentor_selection_closed', 'Mentor selection isn’t open yet.'],
-  ['mentor_full', 'This mentor has no free spots.'],
+  ['mentor_selection_closed', 'Mentor selection isn’t open yet. See the Mentors page for when it opens.'],
+  ['mentor_full', 'This mentor has no free spots. Pick another one.'],
 ])('explains %s and keeps the pick busy until the mentors are loaded again', async (code, message) => {
   const user = userEvent.setup();
   let showMentors;
@@ -281,7 +281,7 @@ it('shows the hidden mentor’s 404 and leaves focus with the result when the me
   vi.mocked(getMentors).mockResolvedValue([]);
   await user.click(confirm('PICK'));
   expect(await screen.findByText('No mentors yet.')).toBeInTheDocument();
-  const message = screen.getByText('We couldn’t find what you asked for.');
+  const message = screen.getByText('This no longer exists. Reload the page to see what changed.');
   await vi.waitFor(() => expectFocusNear(message));
 });
 
@@ -328,7 +328,7 @@ it('drops the picker after a 403 when the team was handed over meanwhile', async
   await user.click(confirm('PICK'));
 
   expect(await screen.findByText(/Your leader picks one/)).toBeInTheDocument();
-  expect(screen.getByText('You don’t have permission to do this.')).toBeInTheDocument();
+  expect(screen.getByText('You don’t have permission to do this. Reload the page. If you think this is a mistake, write to the organizers.')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /^Pick / })).not.toBeInTheDocument();
 });
 
@@ -378,7 +378,7 @@ it('reloads the team after a refused deletion, and keeps the error in sight', as
 
   await vi.waitFor(() => expect(heading('Delete the team')).not.toBeInTheDocument());
   for (const name of ['Team settings', 'Members', 'Invite link']) expect(heading(name)).not.toBeInTheDocument();
-  expect(screen.getByText('You don’t have permission to do this.')).toBeInTheDocument();
+  expect(screen.getByText('You don’t have permission to do this. Reload the page. If you think this is a mistake, write to the organizers.')).toBeInTheDocument();
   expect(screen.getByText('My team: Rakia')).toBeInTheDocument();
 });
 
@@ -388,7 +388,7 @@ it('reloads the team when resetting the link is forbidden', async () => {
   renderTools(signedIn('leader'));
   await user.click(await screen.findByRole('button', { name: 'RESET LINK' }));
   await user.click(confirm('RESET'));
-  expect(await screen.findByText('You don’t have permission to do this.')).toBeInTheDocument();
+  expect(await screen.findByText('You don’t have permission to do this. Reload the page. If you think this is a mistake, write to the organizers.')).toBeInTheDocument();
   await vi.waitFor(() => expect(getTeam).toHaveBeenCalledTimes(2));
 });
 

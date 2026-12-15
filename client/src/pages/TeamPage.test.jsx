@@ -85,7 +85,7 @@ it('loads the team again when a request finds it deleted, and shows that it is g
 
   expect(await screen.findByRole('heading', { level: 1, name: 'Team not found' })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'ALL TEAMS →' })).toHaveAttribute('href', '/teams');
-  expect(screen.queryByRole('button', { name: /Request to join as/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Request to join, open role/ })).not.toBeInTheDocument();
 });
 
 it('drops the request error once OPEN MY TEAM has gone to the person’s own team', async () => {
@@ -163,7 +163,7 @@ it('shows that the team is gone when it was deleted before LEAVE TEAM was presse
 
 it('offers open spots to someone without a team', async () => {
   renderPage();
-  expect(await screen.findAllByRole('button', { name: 'Request to join as ANY ROLE' })).toHaveLength(2);
+  expect(await screen.findAllByRole('button', { name: 'Request to join, open role: ANY ROLE' })).toHaveLength(2);
 });
 
 it('only shows open spots to someone with a team, as their request could never work', async () => {
