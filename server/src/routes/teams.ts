@@ -1,9 +1,8 @@
-import { Router, type Request, type Response } from 'express';
+import { Router, type Response } from 'express';
 import { db } from '../lib/db.js';
 import { sendTeamRemovalEmail } from '../lib/email.js';
 import { authenticateUser, type UserLocals } from '../lib/authenticate-user.js';
 import { AppError } from '../lib/errors.js';
-import { logger } from '../lib/logger.js';
 import { serializePublicTeam, visitorTeamSelect } from '../lib/public-team.js';
 import { limitUserChanges, createUserRateLimiter } from '../lib/rate-limit.js';
 import { requireNoBody } from '../lib/require-no-body.js';
@@ -60,7 +59,6 @@ teams.post(
   authenticateUser,
   limitUserChanges,
   async (req, res: Response<unknown, UserLocals>) => {
-    noInput.parse(req.params);
     noInput.parse(req.query);
     const { userId: leaderId } = res.locals;
     const { name } = teamWrite.parse(req.body);
@@ -86,24 +84,22 @@ teams.patch(
   },
 );
 
-async function removeTeamMembership(
-  req: Request,
-  res: Response<unknown, UserLocals>,
-) {
-  const { id } = idParams.parse(req.params);
-  noInput.parse(req.query);
-  const { userId } = res.locals;
+teams.post(
+  '/:id/leave',
+  authenticateUser,
+  limitUserChanges,
+  requireNoBody,
+  async (req, res: Response<unknown, UserLocals>) => {
+    const { id } = idParams.parse(req.params);
+    noInput.parse(req.query);
+    const { userId } = res.locals;
 
-  await db.$transaction(async (tx) => {
-    if (req.method === 'DELETE') {
-      await lockLeaderTeam(tx, id, userId, 'delete the team');
-      await tx.team.delete({ where: { id } });
-      return;
-    }
-    const team = await lockTeamOrThrow(tx, id);
-    if (team.leaderId === userId) {
-      await deleteLoneLeaderTeam(tx, id);
-    } else {
+    await db.$transaction(async (tx) => {
+      const team = await lockTeamOrThrow(tx, id);
+      if (team.leaderId === userId) {
+        await deleteLoneLeaderTeam(tx, id);
+        return;
+      }
       const { count } = await tx.user.updateMany({
         where: { id: userId, teamId: id },
         data: { teamId: null },
@@ -115,24 +111,27 @@ async function removeTeamMembership(
           'Only members can leave the team.',
         );
       }
-    }
-  });
-  return res.status(204).end();
-}
-
-teams.post(
-  '/:id/leave',
-  authenticateUser,
-  limitUserChanges,
-  requireNoBody,
-  removeTeamMembership,
+    });
+    return res.status(204).end();
+  },
 );
+
 teams.delete(
   '/:id',
   authenticateUser,
   limitUserChanges,
   requireNoBody,
-  removeTeamMembership,
+  async (req, res: Response<unknown, UserLocals>) => {
+    const { id } = idParams.parse(req.params);
+    noInput.parse(req.query);
+    const { userId } = res.locals;
+
+    await db.$transaction(async (tx) => {
+      await lockLeaderTeam(tx, id, userId, 'delete the team');
+      await tx.team.delete({ where: { id } });
+    });
+    return res.status(204).end();
+  },
 );
 teams.post('/:id/mentor', authenticateUser, limitUserChanges, selectMentor);
 
@@ -166,9 +165,7 @@ teams.delete(
       userId,
     );
 
-    await sendTeamRemovalEmail(email, teamName, locale).catch(() => {
-      logger.warn({ teamId: id }, 'Could not send team removal email');
-    });
+    await sendTeamRemovalEmail(email, teamName, locale);
     return res.status(204).end();
   },
 );

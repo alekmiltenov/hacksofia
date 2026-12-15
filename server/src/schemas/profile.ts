@@ -52,7 +52,7 @@ const requiredProfile = z.object({
     .regex(/^(?:\+[1-9]|[0-9])[0-9]{6,14}$/),
 });
 
-export const profilePatch = z
+export const profileFields = z
   .strictObject({
     ...requiredProfile.shape,
     github: z
@@ -67,6 +67,10 @@ export const profilePatch = z
     locale,
   })
   .partial();
+
+export const profilePatch = profileFields.refine(
+  (patch) => Object.keys(patch).length > 0,
+);
 
 export function isProfileComplete(
   profile: Pick<User, keyof z.infer<typeof requiredProfile>>,

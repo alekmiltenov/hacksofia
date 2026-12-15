@@ -1,4 +1,4 @@
-import { Router, type Response } from 'express';
+import { Router } from 'express';
 import type { Judge, Prisma } from '../../generated/prisma/client.js';
 import { db } from '../../lib/db.js';
 import { AppError } from '../../lib/errors.js';
@@ -6,8 +6,7 @@ import { requireNoBody } from '../../lib/require-no-body.js';
 import { judgeCreate, judgePatch } from '../../schemas/admin-judges.js';
 import { idParams, noInput } from '../../schemas/fields.js';
 import { writeAdminLog } from '../../services/admin-log.js';
-
-type AdminResponse = Response<unknown, { adminId: string }>;
+import type { AdminResponse } from '../admin.js';
 
 export const adminJudges = Router();
 

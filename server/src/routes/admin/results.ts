@@ -1,4 +1,4 @@
-import { Router, type Response } from 'express';
+import { Router } from 'express';
 import type { Prisma, Result } from '../../generated/prisma/client.js';
 import { db } from '../../lib/db.js';
 import { AppError } from '../../lib/errors.js';
@@ -10,6 +10,7 @@ import {
   resultsOrder,
 } from '../../schemas/results.js';
 import { writeAdminLog } from '../../services/admin-log.js';
+import type { AdminResponse } from '../admin.js';
 
 export const adminResults = Router();
 
@@ -21,116 +22,103 @@ adminResults.get('/', requireNoBody, async (req, res) => {
   return res.json({ results });
 });
 
-adminResults.post(
-  '/',
-  async (req, res: Response<unknown, { adminId: string }>) => {
-    noInput.parse(req.query);
-    const resultInput = resultCreate.parse(req.body);
-    const result = await db.$transaction(async (tx) => {
-      await requireTeam(tx, resultInput.teamId);
-      const created = await tx.result.create({ data: resultInput });
-      await writeAdminLog(tx, {
-        adminId: res.locals.adminId,
-        action: 'result.create',
-        targetType: 'result',
-        targetId: created.id,
-        before: null,
-        after: created,
-      });
-      return created;
+adminResults.post('/', async (req, res: AdminResponse) => {
+  noInput.parse(req.query);
+  const resultInput = resultCreate.parse(req.body);
+  const result = await db.$transaction(async (tx) => {
+    await requireTeam(tx, resultInput.teamId);
+    const created = await tx.result.create({ data: resultInput });
+    await writeAdminLog(tx, {
+      adminId: res.locals.adminId,
+      action: 'result.create',
+      targetType: 'result',
+      targetId: created.id,
+      before: null,
+      after: created,
     });
-    return res.status(201).json({ result });
-  },
-);
+    return created;
+  });
+  return res.status(201).json({ result });
+});
 
-adminResults.put(
-  '/order',
-  async (req, res: Response<unknown, { adminId: string }>) => {
-    noInput.parse(req.query);
-    const { resultIds } = resultsOrder.parse(req.body);
-    await db.$transaction(async (tx) => {
-      // Blocks other result writes, so the list below is the one being replaced.
-      // EXCLUSIVE also waits for the row lock an edit takes first: no deadlock.
-      await tx.$executeRaw`LOCK TABLE "Result" IN EXCLUSIVE MODE`;
-      const results = await tx.result.findMany({
-        orderBy: [{ order: 'asc' }, { id: 'asc' }],
-      });
-      const isSameList =
-        results.length === resultIds.length &&
-        results.every((result) => resultIds.includes(result.id));
-      if (!isSameList) {
-        throw new AppError(
-          409,
-          'results_changed',
-          'The results changed. Load them again.',
-        );
-      }
-      const moved: Result[] = [];
-      for (const [index, id] of resultIds.entries()) {
-        moved.push(
-          await tx.result.update({ where: { id }, data: { order: index + 1 } }),
-        );
-      }
-      await writeAdminLog(tx, {
-        adminId: res.locals.adminId,
-        action: 'leaderboard.reorder',
-        targetType: 'leaderboard',
-        targetId: 'results',
-        before: { teamIds: results.map((result) => result.teamId) },
-        after: { teamIds: moved.map((result) => result.teamId) },
-      });
+adminResults.put('/order', async (req, res: AdminResponse) => {
+  noInput.parse(req.query);
+  const { resultIds } = resultsOrder.parse(req.body);
+  await db.$transaction(async (tx) => {
+    // Blocks other result writes, so the list below is the one being replaced.
+    // EXCLUSIVE also waits for the row lock an edit takes first: no deadlock.
+    await tx.$executeRaw`LOCK TABLE "Result" IN EXCLUSIVE MODE`;
+    const results = await tx.result.findMany({
+      orderBy: [{ order: 'asc' }, { id: 'asc' }],
     });
-    return res.status(204).end();
-  },
-);
+    const isSameList =
+      results.length === resultIds.length &&
+      results.every((result) => resultIds.includes(result.id));
+    if (!isSameList) {
+      throw new AppError(
+        409,
+        'results_changed',
+        'The results changed. Load them again.',
+      );
+    }
+    const moved: Result[] = [];
+    for (const [index, id] of resultIds.entries()) {
+      moved.push(
+        await tx.result.update({ where: { id }, data: { order: index + 1 } }),
+      );
+    }
+    await writeAdminLog(tx, {
+      adminId: res.locals.adminId,
+      action: 'leaderboard.reorder',
+      targetType: 'leaderboard',
+      targetId: 'results',
+      before: { teamIds: results.map((result) => result.teamId) },
+      after: { teamIds: moved.map((result) => result.teamId) },
+    });
+  });
+  return res.status(204).end();
+});
 
-adminResults.patch(
-  '/:id',
-  async (req, res: Response<unknown, { adminId: string }>) => {
-    noInput.parse(req.query);
-    const { id } = idParams.parse(req.params);
-    const patch = resultPatch.parse(req.body);
-    const result = await db.$transaction(async (tx) => {
-      if (patch.teamId !== undefined) {
-        await requireTeam(tx, patch.teamId);
-      }
-      const before = await lockResult(tx, id);
-      const after = await tx.result.update({ where: { id }, data: patch });
-      await writeAdminLog(tx, {
-        adminId: res.locals.adminId,
-        action: 'result.update',
-        targetType: 'result',
-        targetId: id,
-        before,
-        after,
-      });
-      return after;
+adminResults.patch('/:id', async (req, res: AdminResponse) => {
+  noInput.parse(req.query);
+  const { id } = idParams.parse(req.params);
+  const patch = resultPatch.parse(req.body);
+  const result = await db.$transaction(async (tx) => {
+    if (patch.teamId !== undefined) {
+      await requireTeam(tx, patch.teamId);
+    }
+    const before = await lockResult(tx, id);
+    const after = await tx.result.update({ where: { id }, data: patch });
+    await writeAdminLog(tx, {
+      adminId: res.locals.adminId,
+      action: 'result.update',
+      targetType: 'result',
+      targetId: id,
+      before,
+      after,
     });
-    return res.json({ result });
-  },
-);
+    return after;
+  });
+  return res.json({ result });
+});
 
-adminResults.delete(
-  '/:id',
-  requireNoBody,
-  async (req, res: Response<unknown, { adminId: string }>) => {
-    noInput.parse(req.query);
-    const { id } = idParams.parse(req.params);
-    await db.$transaction(async (tx) => {
-      const before = await lockResult(tx, id);
-      await tx.result.delete({ where: { id } });
-      await writeAdminLog(tx, {
-        adminId: res.locals.adminId,
-        action: 'result.delete',
-        targetType: 'result',
-        targetId: id,
-        before,
-        after: null,
-      });
+adminResults.delete('/:id', requireNoBody, async (req, res: AdminResponse) => {
+  noInput.parse(req.query);
+  const { id } = idParams.parse(req.params);
+  await db.$transaction(async (tx) => {
+    const before = await lockResult(tx, id);
+    await tx.result.delete({ where: { id } });
+    await writeAdminLog(tx, {
+      adminId: res.locals.adminId,
+      action: 'result.delete',
+      targetType: 'result',
+      targetId: id,
+      before,
+      after: null,
     });
-    return res.status(204).end();
-  },
-);
+  });
+  return res.status(204).end();
+});
 
 async function requireTeam(tx: Prisma.TransactionClient, id: string) {
   // Keep the team from being deleted between validation and the result write.

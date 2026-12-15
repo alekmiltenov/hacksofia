@@ -18,9 +18,11 @@ import { adminTeams } from './admin/teams.js';
 import { adminTracks } from './admin/tracks.js';
 import { adminUsers } from './admin/users.js';
 
+export type AdminResponse = Response<unknown, { adminId: string }>;
+
 export const admin = Router();
 
-admin.use(async (req, res: Response<unknown, { adminId: string }>, next) => {
+admin.use(async (req, res: AdminResponse, next) => {
   const session = await getSession(req.headers.cookie);
   const user = session
     ? await db.user.findUnique({

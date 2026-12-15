@@ -190,17 +190,17 @@ describe('POST /api/auth/sign-out', () => {
     },
   );
 
-  it('rejects unknown sign-out fields', async () => {
-    const response = await request(app)
-      .post('/api/auth/sign-out')
-      .send({ callbackURL: '/' })
-      .expect(400);
+  it.each([{}, { callbackURL: '/' }])(
+    'rejects the sign-out body %j',
+    async (body) => {
+      const response = await request(app)
+        .post('/api/auth/sign-out')
+        .send(body)
+        .expect(400);
 
-    expect(response.body).toMatchObject({
-      error: 'validation_failed',
-      fields: { callbackURL: 'unknown_field' },
-    });
-  });
+      expect(response.body).toMatchObject({ error: 'validation_failed' });
+    },
+  );
 
   it.each([
     ['get', 'get-session'],

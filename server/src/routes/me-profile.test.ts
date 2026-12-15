@@ -61,7 +61,7 @@ describe('PATCH /api/me', () => {
       .get('/api/me')
       .set('Cookie', cookie)
       .expect(200, expected);
-    await patch({}).expect(200, expected);
+    await patch({}).expect(400);
   });
 
   it('returns the profile saved by each concurrent update', async () => {

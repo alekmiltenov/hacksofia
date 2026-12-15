@@ -168,8 +168,7 @@ it.each([
     expectEmail(requesterId, `HackSofia join request ${status}`);
     if (deliveryStatus === 503) {
       expect(warn).toHaveBeenCalledWith(
-        { joinRequestId: row.id },
-        'Could not send join request email',
+        'Could not send the join request email',
       );
     }
   },

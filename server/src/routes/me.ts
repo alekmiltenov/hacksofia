@@ -51,16 +51,9 @@ const privateUserSelect = {
   },
 } satisfies Prisma.UserSelect;
 
-me.get('/me', async (req, res) => {
+me.get('/me', requireNoBody, async (req, res) => {
   res.set('Cache-Control', 'no-store');
   noInput.parse(req.query);
-  if (
-    req.body === undefined &&
-    (Number(req.get('Content-Length')) > 0 || req.get('Transfer-Encoding'))
-  ) {
-    throw new AppError(400, 'validation_failed', 'The body must be JSON.');
-  }
-  noInput.optional().parse(req.body);
 
   const session = await getSession(req.headers.cookie);
   const user = session
@@ -80,20 +73,12 @@ me.patch(
   async (req, res: Response<unknown, UserLocals>) => {
     noInput.parse(req.query);
     const profile = profilePatch.parse(req.body);
-    const userQuery = {
-      where: { id: res.locals.userId },
-      select: privateUserSelect,
-    };
+    const where = { id: res.locals.userId };
     // Prisma's updateManyAndReturn cannot select the pending requests relation.
-    const user =
-      Object.keys(profile).length === 0
-        ? await db.user.findUnique(userQuery)
-        : (
-            await db.$transaction([
-              db.user.updateMany({ where: userQuery.where, data: profile }),
-              db.user.findUnique(userQuery),
-            ])
-          )[1];
+    const [, user] = await db.$transaction([
+      db.user.updateMany({ where, data: profile }),
+      db.user.findUnique({ where, select: privateUserSelect }),
+    ]);
     if (!user) {
       throw new AppError(
         401,

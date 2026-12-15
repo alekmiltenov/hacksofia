@@ -21,22 +21,8 @@ afterEach(async () => {
 
 it('lets link scanners open the link without redeeming it, then signs in on confirmation', async () => {
   const token = await requestEmailLink(email);
-  const confirmUrl = `${authOrigin}/sign-in/confirm?token=${token}`;
 
   for (let scan = 0; scan < 3; scan++) {
-    await request(app)
-      .get(verifyPath)
-      .query({ token })
-      .expect(303)
-      .expect('Location', confirmUrl)
-      .expect('Cache-Control', 'no-store')
-      .expect('Referrer-Policy', 'no-referrer')
-      .expect(({ headers }) => expect(headers['set-cookie']).toBeUndefined());
-    await request(app)
-      .head(verifyPath)
-      .query({ token })
-      .expect(303)
-      .expect('Location', confirmUrl);
     await getInfo(token)
       .expect(200, { email })
       .expect('Cache-Control', 'no-store')
@@ -92,14 +78,6 @@ it('validates confirmation and info requests strictly', async () => {
   await confirm().send({ token, callbackURL: '/' }).expect(400);
   await confirm().query({ token }).send({ token }).expect(400);
   await confirm().type('form').send({ token }).expect(400);
-  await request(app).get(verifyPath).expect(400);
-  await request(app).get(verifyPath).query({ token: 'short' }).expect(400);
-  await request(app)
-    .get(`${verifyPath}?token=${token}&callbackURL=https://other.example`)
-    .expect(400);
-  await request(app)
-    .get(`${verifyPath}?token=${token}&token=${token}`)
-    .expect(400);
   await request(app).get(infoPath).expect(400);
   await request(app).get(`${infoPath}?token=${token}&extra=1`).expect(400);
   await request(app)

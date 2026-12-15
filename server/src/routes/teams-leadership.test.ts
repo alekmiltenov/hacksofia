@@ -212,8 +212,7 @@ it.each([
     expect(text).toBe(notification);
     if (status === 503) {
       expect(warn).toHaveBeenCalledExactlyOnceWith(
-        { teamId },
-        'Could not send team removal email',
+        'Could not send the team removal email',
       );
     } else {
       expect(warn).not.toHaveBeenCalled();
