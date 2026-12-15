@@ -339,6 +339,15 @@ it('does one invitation action at a time, so INVITE can’t be sent twice', asyn
   expect(cancelInvitation).not.toHaveBeenCalled();
 });
 
+it('says so, and disables the picker, once everyone without a team is invited', async () => {
+  vi.mocked(listInvitations).mockResolvedValue([{ id: 'i1', createdAt: '2027-01-01T10:00:00Z', user: person('inv', 'Ina') }]);
+  vi.mocked(listPeopleLookingForTeam).mockResolvedValue([{ ...person('inv', 'Ina'), lookingForTeam: true }]);
+  renderTools(signedIn('leader', TEAM));
+
+  expect(await screen.findByLabelText('Participant without a team')).toBeDisabled();
+  expect(screen.getByText(/Nobody left to invite/)).toBeInTheDocument();
+});
+
 it('lists people by name with their school, and forgets a pick who has since joined a team', async () => {
   const user = userEvent.setup();
   const boris = { ...person('boris', 'Boris'), lookingForTeam: true };

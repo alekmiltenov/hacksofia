@@ -38,16 +38,15 @@
   max-width: 96px;
   margin-top: calc(-1 * var(--space-3));
   padding: 2px var(--space-2);
-  overflow: hidden;
+  overflow-wrap: anywhere;
   background: var(--white);
   color: var(--black);
   font-family: var(--font-display);
   font-stretch: var(--font-display-stretch);
   font-weight: var(--font-display-weight);
   font-size: var(--type-body-s);
-  text-overflow: ellipsis;
+  text-align: center;
   text-transform: uppercase;
-  white-space: nowrap;
   transform: rotate(-1.5deg);
 }
 .avatar-preview__placard--leader { background: var(--accent-fill); }

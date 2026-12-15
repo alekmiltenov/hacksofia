@@ -23,5 +23,5 @@
 .ui-page-header--section > .ui-page-header__text { flex-basis: auto; }
 
 /* Light areas: the accent can't be read on them, so the eyebrow's <b> sits on an ink chip */
-.ink-block .ui-page-header__eyebrow { color: var(--text-4); }
+.ink-block .ui-page-header__eyebrow { color: var(--muted-on-white); }
 .ink-block .ui-page-header__eyebrow b { padding: 2px 6px; background: var(--black); }

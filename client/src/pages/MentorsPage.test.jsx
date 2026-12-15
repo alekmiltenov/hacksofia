@@ -74,8 +74,8 @@ describe('MentorsPage', () => {
 
     await screen.findByRole('heading', { name: 'Мария Иванова' });
     const maria = within(cardOf('Мария Иванова'));
-    expect(maria.getByText('Machine learning')).toBeInTheDocument();
-    expect(maria.getByText('Био на български')).toBeInTheDocument();
+    expect(maria.getByText('Machine learning')).not.toHaveAttribute('lang');
+    expect(maria.getByText('Био на български')).toHaveAttribute('lang', 'bg'); // screen readers read it as Bulgarian
     expect(screen.getByText('Judge')).toBeInTheDocument();
   });
 

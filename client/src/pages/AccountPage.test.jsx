@@ -109,6 +109,13 @@ it('explains why a new account has to finish its profile', async () => {
   expect(field('Email')).toHaveAttribute('readonly');
 });
 
+it('heads the open tab with a second-level heading, so the sections in it follow the title in order', async () => {
+  renderPage();
+
+  expect(await screen.findByRole('heading', { level: 2, name: 'Profile' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 3, name: 'On your badge' })).toBeInTheDocument();
+});
+
 it('shows the form’s own checks next to the fields and saves nothing', async () => {
   renderPage();
   await saveButton();

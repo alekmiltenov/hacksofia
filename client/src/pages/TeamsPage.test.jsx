@@ -46,6 +46,7 @@ describe('TeamsPage', () => {
     listTeams.mockResolvedValue([full, open]);
     renderPage();
     expect(await screen.findByRole('link', { name: i18n.t('teamCard.viewTeam', { name: 'Full Table' }) })).toHaveAttribute('href', '/teams/full');
+    expect(screen.getByRole('heading', { level: 2, name: 'Full Table' })).toBeInTheDocument(); // the title is the page's only first level
 
     const filters = within(screen.getByRole('group', { name: i18n.t('teams.filter') }));
     const all = filters.getByRole('button', { name: i18n.t('teams.all') });

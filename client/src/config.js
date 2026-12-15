@@ -83,7 +83,7 @@ export const THEMES = [
   { name: 'Yellow', style: 'solid', colors: ['#F5C518'] },
   { name: 'Orange', style: 'solid', colors: ['#FF5A1F'] },
   { name: 'Mint', style: 'solid', colors: ['#3DF5B4'] },
-  { name: 'Blue', style: 'solid', colors: ['#4D6BFF'] },
+  { name: 'Blue', style: 'solid', colors: ['#6680FF'] },
   { name: 'Red', style: 'solid', colors: ['#FF3B30'] },
   { name: 'Lime', style: 'solid', colors: ['#C6FF3D'] },
   { name: 'Cyan', style: 'solid', colors: ['#2EE6FF'] },

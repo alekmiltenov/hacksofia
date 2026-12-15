@@ -30,7 +30,7 @@ export default function TeamCard({ team, number }) {
       <Divider dashed className="team-card__perforation" aria-hidden="true" />
       <div className="team-card__body">
         {team.track && <span className="team-card__track font-mono">{t('common.track', { name: localized(team.track, 'name').toUpperCase() })}</span>}
-        <h3 className="team-card__name font-display">{team.name}</h3>
+        <h2 className="team-card__name font-display">{team.name}</h2>
         <p className="team-card__pitch">{team.pitch}</p>
         <div className="team-card__footer">
           <div className="team-card__avatars">

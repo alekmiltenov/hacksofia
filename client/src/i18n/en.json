@@ -575,6 +575,7 @@
       "intro": "Draw your own figure in dots. It replaces the plain figure on your team’s page, so everyone gets their own look.",
       "board_one": "Your avatar drawing: a grid of 40 × 64 dots over a head-and-shoulders figure, {{count}} dot drawn.",
       "board_other": "Your avatar drawing: a grid of 40 × 64 dots over a head-and-shoulders figure, {{count}} dots drawn.",
+      "boardEmpty": "Your avatar drawing: a grid of 40 × 64 dots over a head-and-shoulders figure, nothing drawn yet.",
       "hint": "Draw with a mouse, pen or finger. Shortcuts: Ctrl+Z undo, Ctrl+Y redo, Ctrl+S save.",
       "tool": {
         "label": "Tool",

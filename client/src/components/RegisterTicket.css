@@ -61,8 +61,8 @@
   letter-spacing: -0.02em;
   text-transform: none;
 }
-.manifesto__blank::placeholder { color: color-mix(in srgb, var(--white) 24%, transparent); }
-.manifesto__blank:focus { outline: none; background: color-mix(in srgb, var(--white) 6%, transparent); }
+.manifesto__blank::placeholder { color: var(--text-4); }
+.manifesto__blank:focus { background: color-mix(in srgb, var(--white) 6%, transparent); }
 
 /* Turnstile's bot check: takes no room unless Cloudflare wants a click */
 .manifesto__check { padding-inline: clamp(24px, 4vw, 44px); }

@@ -50,6 +50,9 @@ Both languages have two forms, `_one` and `_other`. Pass the number as `count`:
 - `formatDateRange(start, end)`: two days of an event, in Sofia time.
 - `formatNumber(1500)`
 - `localized(track, 'name')`: `nameBg` or `nameEn`, falling back to the other language when one is empty.
+  Where it's a text of its own (a bio, an award, the banner), put `lang={fallbackLang(mentor, 'bio')}` on its element: the
+  language it fell back to (nothing otherwise), so screen readers read it in the right voice. A single name inside other
+  text, like a track's, goes without.
 - `personName(person)`: the name, or a placeholder while the profile is empty.
 - `skillName('ai_ml')`: a skill key as text.
 - `gradeName('uni2')`: a grade (`'8'`–`'12'`, `'uni1'`–`'uni6'`) as text.

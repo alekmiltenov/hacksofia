@@ -28,6 +28,12 @@ export function localized(item, field) {
   return item[`${field}${own}`] || item[`${field}${other}`];
 }
 
+/** The language of what localized() returns when it fell back to the other one, for a lang attribute; nothing when it didn't. */
+export function fallbackLang(item, field) {
+  const [own, other] = i18n.language === 'en' ? ['En', 'bg'] : ['Bg', 'en'];
+  return item[`${field}${own}`] ? undefined : other;
+}
+
 /** The message for a stable backend error code: `error.code`, or one of `error.fields`. */
 export function errorMessage(code) {
   return i18n.t([`errors.${code}`, 'errors.unknown']);

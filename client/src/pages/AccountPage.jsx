@@ -70,6 +70,8 @@ function Account({ user, hasTeam }) {
     { id: 'language', label: t('account.tabs.language'), content: <LanguageSettings user={user} /> },
     { id: 'danger', label: t('account.tabs.danger'), content: <DeleteAccount /> },
   ];
+  // A tab's panel has no heading of its own, so its sections would jump from the title to the third level
+  const tabs = parts.map((part) => ({ ...part, content: <><h2 className="visually-hidden">{part.label}</h2>{part.content}</> }));
 
   return (
     <section className="container section account-page">
@@ -94,7 +96,7 @@ function Account({ user, hasTeam }) {
           <Section key={part.id} id={`account-${part.id}`} title={part.label} onFocus={() => setTab(part.id)}>{part.content}</Section>
         ))
       ) : (
-        <Tabs label={t('account.tabs.label')} tabs={parts} value={tab} onChange={setTab} />
+        <Tabs label={t('account.tabs.label')} tabs={tabs} value={tab} onChange={setTab} />
       )}
       <LeaveGuard isBlocking={avatarDraft.isDirty}>{t('account.leave.avatar')}</LeaveGuard>
     </section>

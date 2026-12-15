@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { localized } from '../../i18n/format.js';
+import { fallbackLang, localized } from '../../i18n/format.js';
 import Button from '../../ui/Button.jsx';
 import Section from '../../ui/Section.jsx';
 import MentorOrJudgeCard from '../mentors/MentorOrJudgeCard.jsx';
@@ -28,7 +28,7 @@ export default function ProjectAndMentor({ project, mentor }) {
       {mentor && (
         <Section title={t('team.mentor')} className="team-about">
           <MentorOrJudgeCard person={mentor}>
-            <p className="team-about__expertise">{localized(mentor, 'expertise')}</p>
+            <p className="team-about__expertise" lang={fallbackLang(mentor, 'expertise')}>{localized(mentor, 'expertise')}</p>
           </MentorOrJudgeCard>
         </Section>
       )}

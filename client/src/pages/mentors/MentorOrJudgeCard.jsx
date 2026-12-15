@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Avatar from '../../components/Avatar.jsx';
-import { localized } from '../../i18n/format.js';
+import { fallbackLang, localized } from '../../i18n/format.js';
 import Card from '../../ui/Card.jsx';
 import './MentorOrJudgeCard.css';
 
@@ -33,7 +33,7 @@ export default function MentorOrJudgeCard({ person, badge, children }) {
         </div>
       </div>
       {children}
-      {bio && <p className="mentors__bio">{bio}</p>}
+      {bio && <p className="mentors__bio" lang={fallbackLang(person, 'bio')}>{bio}</p>}
     </Card>
   );
 }

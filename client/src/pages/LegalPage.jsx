@@ -19,7 +19,7 @@ export default function LegalPage({ kind }) {
   const { termsVersion } = useEventContent();
   const Text = TEXTS[kind][i18n.language === 'bg' ? 'bg' : 'en'];
   return (
-    <section className="container section">
+    <section className="container section legal-page">
       <PageHeader title={t(`legal.${kind}Title`)} description={termsVersion && t('legal.version', { date: formatDate(termsVersion) })} />
       <div className="legal-text">
         <Suspense fallback={<Spinner />}>
