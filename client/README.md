@@ -47,6 +47,7 @@ Errors come back as `{ "error": "team_full", "message": "..." }`; `request` in `
 - **Sign in** happens in the register section on the home page (`components/RegisterTicket.jsx`): an email link or
   Google, both behind Cloudflare Turnstile (`hooks/useTurnstile.js`). The email link opens `/sign-in/confirm?token=…`
   (`pages/SignInConfirmPage.jsx`), which shows the address and signs in only when the person presses the button.
+  A failed return from Google lands on `/?signInError=<code>#register`; the section shows the message and drops the code.
 - **Who is signed in:** `useSession()` from `hooks/useSession.jsx`, shared by the whole site:
 
   ```jsx
