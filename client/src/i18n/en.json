@@ -1226,7 +1226,6 @@
     "retry": "TRY AGAIN",
     "confirmTitle": "Join this team?",
     "confirm": "JOIN THE TEAM",
-    "sessionFailedTitle": "Couldn’t check your account",
     "confirmAs": "Join the team as {{email}}?"
   },
   "mentors": {
@@ -1249,5 +1248,9 @@
     "expertise": "Expertise",
     "contact": "Contact",
     "photo": "Photo of {{name}}"
+  },
+  "session": {
+    "loadFailedTitle": "Couldn’t check your account",
+    "retry": "TRY AGAIN"
   }
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { joinWithInviteLink } from '../api/hackathonApi.js';
+import SessionLoadError from '../components/SessionLoadError.jsx';
 import { useSession } from '../hooks/useSession.jsx';
 import { errorMessage } from '../i18n/format.js';
 import { rememberAfterSignIn } from '../utils/afterSignIn.js';
@@ -24,7 +25,7 @@ export default function JoinPage() {
   const { token } = useParams();
   const navigate = useNavigate();
   const { pathname, state } = useLocation();
-  const { user, isLoading, error, refresh } = useSession();
+  const { user, isLoading, error } = useSession();
   const [askFirst, setAskFirst] = useState(Boolean(state?.askFirst)); // how this entry was when the page opened
   const [joined, setJoined] = useState(null);
 
@@ -35,15 +36,7 @@ export default function JoinPage() {
   // Rendered instead of calling navigate(), so someone who left while it was joining stays where they went
   if (joined) return <Navigate to={`/teams/${joined.id}`} replace />;
   if (isLoading) return <PageMessage>{t('join.joining')}</PageMessage>;
-  if (!user && error) {
-    return (
-      <section className="container section">
-        <ErrorState titleAs="h1" title={t('join.sessionFailedTitle')} onRetry={refresh} retryLabel={t('join.retry')}>
-          {errorMessage(error.code)}
-        </ErrorState>
-      </section>
-    );
-  }
+  if (!user && error) return <SessionLoadError />;
   if (!user) {
     return (
       <section className="container section">
