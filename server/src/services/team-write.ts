@@ -56,7 +56,13 @@ export async function deleteTeam(tx: Prisma.TransactionClient, id: string) {
 export function findTeamResults(tx: Prisma.TransactionClient, teamId: string) {
   return tx.result.findMany({
     where: { teamId },
-    select: { id: true, place: true, awardBg: true, awardEn: true },
+    select: {
+      id: true,
+      place: true,
+      awardBg: true,
+      awardEn: true,
+      order: true,
+    },
     orderBy: { order: 'asc' },
   });
 }

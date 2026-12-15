@@ -107,6 +107,9 @@ function SnapshotResult({ snapshot }) {
         {t('admin.dashboard.snapshotRecorded', { count: snapshot.recorded })} ·{' '}
         {t('admin.dashboard.snapshotWithoutRepo', { count: snapshot.withoutRepo })}
       </p>
+      {snapshot.replaced.length > 0 && (
+        <p className="admin__card-text">{t('admin.dashboard.snapshotReplaced', { count: snapshot.replaced.length })}</p>
+      )}
       {snapshot.failed.length > 0 && (
         <>
           <h3 className="admin__subtitle">{t('admin.dashboard.snapshotFailed', { count: snapshot.failed.length })}</h3>

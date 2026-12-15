@@ -119,6 +119,7 @@ it('records each team and reports the ones that failed', async () => {
       name: `Team ${repo}`,
       reason,
     })),
+    replaced: [],
   };
   await runSnapshot().expect(200, { snapshot });
   // GitHub includes a commit made exactly at `until`.
@@ -149,6 +150,34 @@ it('records each team and reports the ones that failed', async () => {
       after: snapshot,
     },
   ]);
+});
+
+it('lists the commits a run replaced, not a first or an unchanged one', async () => {
+  await setDeadline(deadline);
+  await createTeam('ok', oldSha);
+  await createTeam('also-ok', sha);
+  await createTeam('first');
+  github.mockImplementation(() => Promise.resolve(Response.json([{ sha }])));
+
+  const response = await runSnapshot().expect(200);
+  expect(response.body).toMatchObject({
+    snapshot: {
+      recorded: 3,
+      replaced: [{ teamId: `${prefix}-ok`, name: 'Team ok', sha: oldSha }],
+    },
+  });
+  const [entry] = await db.adminLog.findMany({ where: { adminId } });
+  expect(entry.after).toMatchObject({
+    replaced: [{ teamId: `${prefix}-ok`, name: 'Team ok', sha: oldSha }],
+  });
+
+  // The same commit again replaces nothing.
+  await runSnapshot().expect(200);
+  const entries = await db.adminLog.findMany({
+    where: { adminId },
+    orderBy: { createdAt: 'desc' },
+  });
+  expect(entries[0].after).toMatchObject({ replaced: [] });
 });
 
 it('asks for commits before a deadline with milliseconds', async () => {

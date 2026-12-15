@@ -282,6 +282,32 @@ it('sets the order of all results in one change and logs it once', async () => {
   ]);
 });
 
+it('logs the results of a team with two of them in their old and new order', async () => {
+  const admin = request
+    .agent(app)
+    .set('Cookie', adminCookie)
+    .set('Origin', authOrigin);
+  const first = await db.result.create({ data: { teamId, order: 1 } });
+  const second = await db.result.create({ data: { teamId, order: 2 } });
+
+  await admin
+    .put(`${path}/order`)
+    .send({ resultIds: [second.id, first.id] })
+    .expect(204);
+  expect(await db.adminLog.findMany({ where: { adminId } })).toMatchObject([
+    {
+      before: {
+        teamIds: [teamId, teamId],
+        resultIds: [first.id, second.id],
+      },
+      after: {
+        teamIds: [teamId, teamId],
+        resultIds: [second.id, first.id],
+      },
+    },
+  ]);
+});
+
 it('keeps the order when the list is not exactly the current results', async () => {
   const admin = request
     .agent(app)

@@ -9,8 +9,13 @@ import {
 import { logger } from '../lib/logger.js';
 import { writeAdminLog } from './admin-log.js';
 
-type Team = { id: string; name: string; repoUrl: string | null };
-type Commit = { teamId: string; repoUrl: string; sha: string };
+type Team = {
+  id: string;
+  name: string;
+  repoUrl: string | null;
+  snapshotSha: string | null;
+};
+type Commit = Team & { repoUrl: string; sha: string };
 type Failure = { teamId: string; name: string; reason: FailureReason };
 
 // The admin log actor of automatic runs. No account has this id.
@@ -47,7 +52,7 @@ export async function recordSnapshots(
   claimedAt?: Date,
 ) {
   const teams = await db.team.findMany({
-    select: { id: true, name: true, repoUrl: true },
+    select: { id: true, name: true, repoUrl: true, snapshotSha: true },
     orderBy: { createdAt: 'asc' },
   });
   const { commits, failed } = await getCommits(teams, deadline);
@@ -55,26 +60,36 @@ export async function recordSnapshots(
     await lockDeadline(tx, deadline);
     if (claimedAt) {
       await finishClaim(tx, deadline, claimedAt);
+      // So going back to an earlier deadline runs it again.
+      await tx.snapshotRun.deleteMany({
+        where: { deadline: { not: deadline } },
+      });
     }
     let recorded = 0;
+    // The commits a run replaced, so the log shows what to put back.
+    const replaced: { teamId: string; name: string; sha: string }[] = [];
     const snapshotAt = new Date();
     // Locks teams by id, like every other change that locks several, so two
     // of them can't wait for each other.
-    commits.sort((a, b) => (a.teamId < b.teamId ? -1 : 1));
-    for (const { teamId, repoUrl, sha } of commits) {
+    commits.sort((a, b) => (a.id < b.id ? -1 : 1));
+    for (const { id, name, repoUrl, sha, snapshotSha } of commits) {
       // A failed team keeps its earlier snapshot. A team whose repo changed
       // during the run, or that was deleted, gets nothing.
       const { count } = await tx.team.updateMany({
-        where: { id: teamId, repoUrl },
+        where: { id, repoUrl },
         data: { snapshotSha: sha, snapshotRepoUrl: repoUrl, snapshotAt },
       });
       recorded += count;
+      if (count && snapshotSha && snapshotSha !== sha) {
+        replaced.push({ teamId: id, name, sha: snapshotSha });
+      }
     }
     const snapshot = {
       deadline: deadline.toISOString(),
       recorded,
       withoutRepo: teams.filter((team) => !team.repoUrl).length,
       failed,
+      replaced,
     };
     await writeAdminLog(tx, {
       adminId,
@@ -171,7 +186,8 @@ async function getCommits(teams: Team[], deadline: Date) {
   const commits: Commit[] = [];
   const failed: Failure[] = [];
   let isRateLimited = false;
-  for (const { id, name, repoUrl } of teams) {
+  for (const team of teams) {
+    const { id, name, repoUrl } = team;
     if (!repoUrl) {
       continue;
     }
@@ -180,7 +196,7 @@ async function getCommits(teams: Team[], deadline: Date) {
       ? { reason: 'rate_limited' }
       : await getLastCommit(repoUrl, deadline);
     if ('sha' in commit) {
-      commits.push({ teamId: id, repoUrl, sha: commit.sha });
+      commits.push({ ...team, repoUrl, sha: commit.sha });
     } else {
       isRateLimited = commit.reason === 'rate_limited';
       failed.push({ teamId: id, name, reason: commit.reason });

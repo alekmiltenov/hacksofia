@@ -53,6 +53,11 @@ function LogDiff({ entry, names, caption }) {
   const value = (side) => (row) => (
     row.field === 'failed' ? (
       <FailedTeams teams={row[side]} />
+    ) : row.field === 'replaced' ? (
+      <ReplacedCommits teams={row[side]} />
+    ) : row.field === 'resultIds' ? (
+      // A result without an award has no name: a short id keeps the cell narrow
+      formatValue(row[side]?.map((id) => names.get(id) ?? id.slice(0, 8)), NO_NAMES)
     ) : (
       // A snapshot's own id stays an id: written as the name it would look like the name field
       formatValue(row[side], row.field === 'id' ? NO_NAMES : names)
@@ -78,6 +83,19 @@ function LogDiff({ entry, names, caption }) {
         empty={<p>{t('admin.log.noChanges')}</p>}
       />
     </>
+  );
+}
+
+// The commits a snapshot run replaced, short like on GitHub, so they can be put back
+function ReplacedCommits({ teams }) {
+  const { t } = useTranslation();
+  if (!teams?.length) return '—';
+  return (
+    <ul className="admin-log__failed">
+      {teams.map((team) => (
+        <li key={team.teamId}>{t('admin.log.replacedCommit', { name: team.name, sha: team.sha.slice(0, 7) })}</li>
+      ))}
+    </ul>
   );
 }
 

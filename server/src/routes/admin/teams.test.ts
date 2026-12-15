@@ -224,6 +224,7 @@ it('deletes the team, frees its members, and logs its pre-delete state', async (
             place: 1,
             awardBg: 'Първо място',
             awardEn: null,
+            order: 1,
           },
         ],
       },

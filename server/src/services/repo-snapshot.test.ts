@@ -49,6 +49,20 @@ it('runs automatically once per deadline', async () => {
   expect(await db.adminLog.count(systemRuns)).toBe(2);
 });
 
+it('runs again for an earlier deadline the deadline went back to', async () => {
+  await createTeam('ok');
+  const movedDeadline = new Date(deadline.getTime() + 60_000);
+  for (const next of [deadline, movedDeadline, deadline]) {
+    await setDeadline(next);
+    await runDueSnapshot();
+    await runDueSnapshot();
+  }
+
+  expect(github).toHaveBeenCalledTimes(3);
+  expect(await db.adminLog.count(systemRuns)).toBe(3);
+  expect(await db.snapshotRun.count()).toBe(1);
+});
+
 it('runs again after a restart stopped the run', async () => {
   const teamId = await createTeam('ok');
   await setDeadline(deadline);

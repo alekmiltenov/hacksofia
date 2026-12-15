@@ -89,6 +89,7 @@ it('runs the repo snapshot and shows the recorded count', async () => {
     recorded: 3,
     withoutRepo: 1,
     failed: [],
+    replaced: [],
   });
   const user = userEvent.setup();
   render(<AdminDashboard />);
@@ -97,6 +98,7 @@ it('runs the repo snapshot and shows the recorded count', async () => {
 
   const status = await screen.findByRole('status');
   expect(status).toHaveTextContent('3 teams recorded · 1 team without a repo');
+  expect(status).not.toHaveTextContent('replaced');
   expect(screen.queryByRole('list')).not.toBeInTheDocument();
 });
 
@@ -105,6 +107,7 @@ it('lists failed teams with each translated reason', async () => {
     deadline: '2027-02-08T12:00:00.000Z',
     recorded: 1,
     withoutRepo: 0,
+    replaced: [{ teamId: 't9', name: 'Old Team', sha: 'b'.repeat(40) }],
     failed: [
       { teamId: 't1', name: 'Missing Repo Team', reason: 'repo_not_found' },
       { teamId: 't2', name: 'Empty Repo Team', reason: 'no_commits' },
@@ -120,6 +123,7 @@ it('lists failed teams with each translated reason', async () => {
   const status = await screen.findByRole('status');
   expect(status).toHaveTextContent('1 team recorded · 0 teams without a repo');
   expect(status).toHaveTextContent('4 teams not recorded');
+  expect(status).toHaveTextContent('1 team’s earlier commit replaced');
   expect(within(status).getAllByRole('listitem').map((row) => row.textContent)).toEqual([
     'Missing Repo Team: repository missing or private',
     'Empty Repo Team: no commit before the deadline',
@@ -160,6 +164,7 @@ it('renders snapshot labels and reasons in Bulgarian', async () => {
     recorded: 1,
     withoutRepo: 1,
     failed: [{ teamId: 't1', name: 'Отбор 1', reason: 'no_commits' }],
+    replaced: [{ teamId: 't2', name: 'Отбор 2', sha: 'b'.repeat(40) }],
   });
   await i18n.changeLanguage('bg');
   try {
@@ -173,6 +178,7 @@ it('renders snapshot labels and reasons in Bulgarian', async () => {
     const status = await screen.findByRole('status');
     expect(status).toHaveTextContent('1 отбор със записан комит · 1 отбор без хранилище');
     expect(status).toHaveTextContent('Отбор 1: няма комит преди крайния срок');
+    expect(status).toHaveTextContent('Заменен е по-ранният комит на 1 отбор');
   } finally {
     await i18n.changeLanguage('en');
   }

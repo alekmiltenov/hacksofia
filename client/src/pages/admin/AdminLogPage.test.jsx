@@ -203,6 +203,7 @@ const SNAPSHOT_RUN = {
       { teamId: 'tm3', name: 'Lyutenitsa', reason: 'rate_limited' },
       { teamId: 'tm4', name: 'Shopska', reason: 'github_error' },
     ],
+    replaced: [{ teamId: 'tm5', name: 'Tarator', sha: 'b'.repeat(40) }],
   },
   createdAt: '2027-02-01T16:01:00.000Z',
 };
@@ -289,4 +290,59 @@ it('shows a dash, not [], when every team was recorded', async () => {
   await renderSnapshotRun('en', { ...SNAPSHOT_RUN, after: { ...SNAPSHOT_RUN.after, failed: [] } });
 
   expect(await afterCell('failed')).toHaveTextContent(/^—$/);
+});
+
+it.each([
+  ['en', 'Tarator: was bbbbbbb'],
+  ['bg', 'Tarator: беше bbbbbbb'],
+])('lists the replaced commits by team with a short sha (%s)', async (language, line) => {
+  await renderSnapshotRun(language);
+
+  const items = within(await afterCell('replaced')).getAllByRole('listitem');
+  expect(items.map((item) => item.textContent)).toEqual([line]);
+});
+
+it('shows a dash when a run replaced no commit', async () => {
+  await renderSnapshotRun('en', { ...SNAPSHOT_RUN, after: { ...SNAPSHOT_RUN.after, replaced: [] } });
+
+  expect(await afterCell('replaced')).toHaveTextContent(/^—$/);
+});
+
+it('shows a new order of one team’s results by award, with a short id when there is none', async () => {
+  await i18n.changeLanguage('en');
+  vi.mocked(listLogEntries).mockResolvedValue([
+    {
+      id: 'e9',
+      adminId: 'a1',
+      adminName: 'Alek',
+      action: 'leaderboard.reorder',
+      targetType: 'leaderboard',
+      targetId: 'results',
+      before: { teamIds: ['tm1', 'tm1'], resultIds: ['r1', 'r2-without-an-award-id'] },
+      after: { teamIds: ['tm1', 'tm1'], resultIds: ['r2-without-an-award-id', 'r1'] },
+      createdAt: '2027-02-02T12:00:00.000Z',
+    },
+    {
+      id: 'e8',
+      adminId: 'a1',
+      adminName: 'Alek',
+      action: 'result.create',
+      targetType: 'result',
+      targetId: 'r1',
+      before: null,
+      after: { id: 'r1', teamId: 'tm1', awardBg: 'Златен', order: 1 },
+      createdAt: '2027-02-02T11:00:00.000Z',
+    },
+  ]);
+  render(<AdminLogPage />);
+  await screen.findByRole('list');
+
+  await userEvent.setup().click(screen.getAllByRole('button', { name: 'SHOW CHANGES' })[0]);
+  const row = within(screen.getByRole('table'))
+    .getAllByRole('row')
+    .find((candidate) => candidate.textContent.startsWith('resultIds'));
+  const [, before, after] = within(row).getAllByRole('cell');
+  expect(before).toHaveTextContent('Златен, r2-witho');
+  expect(after).toHaveTextContent('r2-witho, Златен');
+  expect(document.body).not.toHaveTextContent('r2-without-an-award-id');
 });
