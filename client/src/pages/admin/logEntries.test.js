@@ -13,6 +13,11 @@ it('keeps only the fields that differ, lists included', () => {
   expect(changed(before, after)).toEqual(['memberIds', 'targetSize']);
 });
 
+it('keeps the person and the team an entry is about, also when they didn’t change', () => {
+  expect(changed({ userId: 'u1', teamId: null }, { userId: 'u1', teamId: 'tm1' })).toEqual(['teamId', 'userId']);
+  expect(changed({ id: 'r1', teamId: 'tm1', place: 2 }, { id: 'r1', teamId: 'tm1', place: 1 })).toEqual(['place', 'teamId']);
+});
+
 it('compares a nested object field by field', () => {
   const before = { project: { title: 'Old', repoUrl: null } };
   const after = { project: { title: 'New', repoUrl: null } };

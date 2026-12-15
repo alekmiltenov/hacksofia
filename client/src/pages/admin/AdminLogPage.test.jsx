@@ -100,6 +100,21 @@ it('names the ids a snapshot refers to, but keeps its own id', async () => {
   expect(rows.map((row) => within(row).getAllByRole('cell')[2].textContent)).toEqual(['tm2', 'Ana', 'Banitsa']);
 });
 
+it('says who was added to a team', async () => {
+  vi.mocked(listLogEntries).mockResolvedValue([
+    { ...ENTRIES[1], action: 'team.member_add', before: { userId: 'u1', teamId: null }, after: { userId: 'u1', teamId: 'tm1' } },
+  ]);
+  const user = userEvent.setup();
+  render(<AdminLogPage />);
+  await user.click(await screen.findByRole('button', { name: 'SHOW CHANGES' }));
+
+  const rows = within(screen.getByRole('table', { name: 'Member added: Team · Rakia' })).getAllByRole('row').slice(1);
+  expect(rows.map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))).toEqual([
+    ['teamId', '—', 'Rakia'],
+    ['userId', 'Ana', 'Ana'],
+  ]);
+});
+
 it('explains an erased edit and a deleted account in Bulgarian', async () => {
   await i18n.changeLanguage('bg');
   vi.mocked(listUsers).mockResolvedValue([]);
