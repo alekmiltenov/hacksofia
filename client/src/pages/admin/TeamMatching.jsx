@@ -80,6 +80,8 @@ function TeamlessPerson({ person, teams, onChanged }) {
     } catch (caught) {
       showMemberError(showToast, caught, 'move');
       setIsBusy(false);
+      // Another admin deleted the person or the team: the current lists drop them
+      if (caught.code === 'not_found') onChanged();
     }
   }
 
