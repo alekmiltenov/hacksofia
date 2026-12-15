@@ -170,8 +170,16 @@ it('returns public team data and gives authority to the new leader', async () =>
 });
 
 it.each([
-  ['bg', `Вече не си част от отбора „${teamName}“.`, 200],
-  ['en', `You were removed from the team "${teamName}".`, 503],
+  [
+    'bg',
+    `Вече не си част от отбора „${teamName}“. Можеш да създадеш отбор или да се присъединиш към друг.\n\n${authOrigin}/teams\n\nПолучаваш този имейл, защото имаш профил в HackSofia.`,
+    200,
+  ],
+  [
+    'en',
+    `You were removed from the team “${teamName}”. You can create a team or join another one.\n\n${authOrigin}/teams\n\nYou’re getting this email because you have a HackSofia account.`,
+    503,
+  ],
 ] as const)(
   'commits removal before attempting the %s email',
   async (locale, notification, status) => {
@@ -200,7 +208,7 @@ it.each([
       text: string;
     };
     expect(to).toEqual([memberEmail]);
-    expect(text).toContain(notification);
+    expect(text).toBe(notification);
     if (status === 503) {
       expect(warn).toHaveBeenCalledExactlyOnceWith(
         { teamId },

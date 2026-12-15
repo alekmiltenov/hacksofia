@@ -1,5 +1,6 @@
 import type request from 'supertest';
 import { expect, it, vi } from 'vitest';
+import { authOrigin } from '../lib/auth-origin.js';
 import { db } from '../lib/db.js';
 import {
   decision,
@@ -22,12 +23,12 @@ it.each([
   [
     'en',
     'New HackSofia join request',
-    `Someone requested to join "${teamName}". Review the request on the HackSofia site.`,
+    `There’s a new request to join “${teamName}”. Accept or decline it on the team’s page.\n\n${authOrigin}/teams/${teamId}\n\nYou’re getting this email because you have a HackSofia account.`,
   ],
   [
     'bg',
     'Нова заявка за присъединяване в HackSofia',
-    `Има нова заявка за присъединяване към „${teamName}“. Виж заявката на сайта на HackSofia.`,
+    `Има нова заявка за присъединяване към „${teamName}“. Приеми я или я откажи на страницата на отбора.\n\n${authOrigin}/teams/${teamId}\n\nПолучаваш този имейл, защото имаш профил в HackSofia.`,
   ],
 ] as const)(
   'sends the join-request received email in %s',
@@ -45,25 +46,25 @@ it.each([
     'accept',
     'en',
     'HackSofia join request accepted',
-    `Your request to join "${teamName}" was accepted.`,
+    `Your request to join “${teamName}” was accepted.\n\n${authOrigin}/teams/${teamId}\n\nYou’re getting this email because you have a HackSofia account.`,
   ],
   [
     'accept',
     'bg',
     'Заявката ти за присъединяване в HackSofia е приета',
-    `Заявката ти за присъединяване към „${teamName}“ е приета.`,
+    `Заявката ти за присъединяване към „${teamName}“ е приета.\n\n${authOrigin}/teams/${teamId}\n\nПолучаваш този имейл, защото имаш профил в HackSofia.`,
   ],
   [
     'decline',
     'en',
     'HackSofia join request declined',
-    `Your request to join "${teamName}" was declined.`,
+    `Your request to join “${teamName}” was declined. You can try another team or create your own.\n\n${authOrigin}/teams\n\nYou’re getting this email because you have a HackSofia account.`,
   ],
   [
     'decline',
     'bg',
     'Заявката ти за присъединяване в HackSofia е отказана',
-    `Заявката ти за присъединяване към „${teamName}“ е отказана.`,
+    `Заявката ти за присъединяване към „${teamName}“ е отказана. Можеш да пробваш в друг отбор или да създадеш свой.\n\n${authOrigin}/teams\n\nПолучаваш този имейл, защото имаш профил в HackSofia.`,
   ],
 ] as const)(
   'sends the join-request %s email in %s',

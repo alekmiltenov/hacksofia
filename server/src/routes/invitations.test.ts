@@ -192,7 +192,7 @@ it('lets the invitee accept, joins the team and emails the leader', async () => 
   expect(sentEmails()).toEqual([
     {
       to: [`${leaderId}@example.com`],
-      text: `Invitee Name accepted the invitation and joined the team "${teamName}".`,
+      text: `Invitee Name accepted the invitation and is now on the team “${teamName}”.\n\n${authOrigin}/teams/${teamId}\n\nYou’re getting this email because you have a HackSofia account.`,
     },
   ]);
   await accept(id, invitee)
@@ -244,7 +244,7 @@ it('lets the invitee decline and emails the leader', async () => {
   expect(sentEmails()).toEqual([
     {
       to: [`${leaderId}@example.com`],
-      text: `Invitee Name declined the invitation to join the team "${teamName}".`,
+      text: `Invitee Name declined the invitation to join the team “${teamName}”.\n\n${authOrigin}/teams/${teamId}\n\nYou’re getting this email because you have a HackSofia account.`,
     },
   ]);
   for (const path of answerPaths(id)) {

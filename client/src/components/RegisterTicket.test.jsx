@@ -152,10 +152,18 @@ it('shows who is signed in and sends an incomplete profile on to the profile ste
   expect(screen.queryByRole('textbox', { name: 'Email address' })).not.toBeInTheDocument();
 });
 
+it('shows the Google button only when the server has Google sign-in', async () => {
+  renderTicket();
+  await act(async () => {}); // let the settings arrive
+
+  expect(screen.queryByRole('button', { name: /CONTINUE WITH GOOGLE/ })).not.toBeInTheDocument();
+});
+
 it('marks the Google button busy while it fetches the address, and ignores a second click', async () => {
+  vi.mocked(getEventSettings).mockResolvedValue({ isGoogleSignInEnabled: true });
   vi.mocked(getGoogleSignInUrl).mockReturnValue(new Promise(() => {}));
   renderTicket();
-  const google = screen.getByRole('button', { name: /CONTINUE WITH GOOGLE/ });
+  const google = await screen.findByRole('button', { name: /CONTINUE WITH GOOGLE/ });
 
   await userEvent.click(google);
   await userEvent.click(google);
@@ -165,8 +173,10 @@ it('marks the Google button busy while it fetches the address, and ignores a sec
 });
 
 it('turns the Google button off while the email link is being sent', async () => {
+  vi.mocked(getEventSettings).mockResolvedValue({ isGoogleSignInEnabled: true });
   vi.mocked(requestSignInLink).mockReturnValue(new Promise(() => {}));
   renderTicket();
+  await screen.findByRole('button', { name: /CONTINUE WITH GOOGLE/ });
 
   await sendLink('ana@example.com');
 

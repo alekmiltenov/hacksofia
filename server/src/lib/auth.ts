@@ -15,23 +15,12 @@ import {
   googleSignInDatabase,
   lockEmailSignIn,
 } from './auth-database.js';
+import { authOrigin } from './auth-origin.js';
 import { sendSignInEmail } from './email.js';
 import { logger } from './logger.js';
 
-export const authOrigin = new URL(
-  z
-    .union([
-      z.httpUrl(),
-      z.url({ protocol: /^http$/, hostname: /^localhost$/ }),
-    ])
-    .refine(
-      (url) =>
-        process.env.NODE_ENV !== 'production' ||
-        new URL(url).protocol === 'https:',
-      'BETTER_AUTH_URL must use HTTPS in production.',
-    )
-    .parse(process.env.BETTER_AUTH_URL),
-).origin;
+export { authOrigin };
+
 const masterAdminEmail = process.env.MASTER_ADMIN_EMAIL;
 const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();

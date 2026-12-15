@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { isGoogleSignInEnabled } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { requireNoBody } from '../lib/require-no-body.js';
 import { settingsDefaults, settingsQuery } from '../schemas/settings.js';
@@ -20,6 +21,7 @@ settings.get('/', requireNoBody, async (req, res) => {
       // An empty banner means no banner.
       bannerBg: eventSettings.bannerBg || null,
       bannerEn: eventSettings.bannerEn || null,
+      isGoogleSignInEnabled,
     },
   });
 });

@@ -58,12 +58,12 @@ it.each([
   [
     'en',
     'You were invited to a HackSofia team',
-    `The team "${teamName}" invited you to join. Open the HackSofia site to accept or decline the invitation.`,
+    `The team “${teamName}” invited you to join. Accept or decline the invitation on your account page.\n\n${authOrigin}/account\n\nYou’re getting this email because you have a HackSofia account.`,
   ],
   [
     'bg',
     'Покана за отбор в HackSofia',
-    `Отборът „${teamName}“ те кани да се присъединиш. Отвори сайта на HackSofia, за да приемеш или откажеш поканата.`,
+    `Отборът „${teamName}“ те кани да се присъединиш. Приеми или откажи поканата в профила си.\n\n${authOrigin}/account\n\nПолучаваш този имейл, защото имаш профил в HackSofia.`,
   ],
 ] as const)(
   'sends the invitation received email in %s',
@@ -84,28 +84,28 @@ it.each([
     'en',
     200,
     'Your HackSofia invitation was accepted',
-    `Invitee Name accepted the invitation and joined the team "${teamName}".`,
+    `Invitee Name accepted the invitation and is now on the team “${teamName}”.\n\n${authOrigin}/teams/${teamId}\n\nYou’re getting this email because you have a HackSofia account.`,
   ],
   [
     'accept',
     'bg',
     200,
     'Поканата ти в HackSofia беше приета',
-    `Invitee Name прие поканата и се присъедини към отбора „${teamName}“.`,
+    `Invitee Name прие поканата и вече е в отбора „${teamName}“.\n\n${authOrigin}/teams/${teamId}\n\nПолучаваш този имейл, защото имаш профил в HackSofia.`,
   ],
   [
     'decline',
     'en',
     204,
     'Your HackSofia invitation was declined',
-    `Invitee Name declined the invitation to join the team "${teamName}".`,
+    `Invitee Name declined the invitation to join the team “${teamName}”.\n\n${authOrigin}/teams/${teamId}\n\nYou’re getting this email because you have a HackSofia account.`,
   ],
   [
     'decline',
     'bg',
     204,
     'Поканата ти в HackSofia беше отказана',
-    `Invitee Name отказа поканата да се присъедини към отбора „${teamName}“.`,
+    `Invitee Name отказа поканата да се присъедини към отбора „${teamName}“.\n\n${authOrigin}/teams/${teamId}\n\nПолучаваш този имейл, защото имаш профил в HackSofia.`,
   ],
 ] as const)(
   'sends the invitation %s email in %s',
@@ -127,9 +127,12 @@ it.each([
 it.each([
   [
     'en',
-    `A participant declined the invitation to join the team "${teamName}".`,
+    `A participant declined the invitation to join the team “${teamName}”.\n\n${authOrigin}/teams/${teamId}\n\nYou’re getting this email because you have a HackSofia account.`,
   ],
-  ['bg', `Участник отказа поканата да се присъедини към отбора „${teamName}“.`],
+  [
+    'bg',
+    `Участник отказа поканата да се присъедини към отбора „${teamName}“.\n\n${authOrigin}/teams/${teamId}\n\nПолучаваш този имейл, защото имаш профил в HackSofia.`,
+  ],
 ] as const)(
   'uses a neutral fallback in %s when an unnamed invitee declines',
   async (locale, text) => {
