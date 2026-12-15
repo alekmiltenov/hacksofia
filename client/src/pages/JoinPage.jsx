@@ -33,9 +33,9 @@ export default function JoinPage() {
     if (!state?.askFirst) navigate(pathname, { replace: true, state: { askFirst: true } });
   }, [state, pathname, navigate]);
 
-  // Whoever signs in while this page is open (another tab) may not be the person who opened the link
+  // Whoever signs in or completes a profile while this page is open (another tab) may not be the person who opened the link
   useEffect(() => {
-    if (!isLoading && !user) setAskFirst(true);
+    if (!isLoading && !user?.isProfileComplete) setAskFirst(true);
   }, [isLoading, user]);
 
   // Rendered instead of calling navigate(), so someone who left while it was joining stays where they went

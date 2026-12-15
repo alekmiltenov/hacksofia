@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { updateMe } from '../../api/hackathonApi.js';
 import { useEventContent } from '../../hooks/useEventContent.jsx';
 import { useSession } from '../../hooks/useSession.jsx';
@@ -33,7 +33,6 @@ const fieldId = (field) => `account-${field}`;
 // Every profile field from AGENTS.md §6. `form` lives in the page, so a draft survives switching tabs.
 export default function ProfileForm({ user, form, onChange }) {
   const { t, i18n } = useTranslation();
-  const navigate = useNavigate();
   const { refresh } = useSession();
   const { termsVersion, refreshSettings } = useEventContent();
   const showToast = useToast();
@@ -42,6 +41,7 @@ export default function ProfileForm({ user, form, onChange }) {
   const [errors, setErrors] = useState({}); // { field: code }
   const [saveError, setSaveError] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [returnPath, setReturnPath] = useState(null);
 
   const label = (field) => t(`account.profile.fields.${field}`);
   // The consents have their own words for some codes
@@ -114,10 +114,7 @@ export default function ProfileForm({ user, form, onChange }) {
       await refresh();
       onChange((current) => keepTyped(current, submitted, toOwnForm(saved.user))); // the server's trimmed values, but not over text typed meanwhile
       showToast(t('account.profile.saved'), { tone: 'success' });
-      // The first complete profile brings someone who came for an invite link back to it, to press Join.
-      // An unsaved avatar drawing isn't lost by leaving: it's kept as a draft (useAvatarDraft).
-      const returnPath = user.isProfileComplete ? null : takeAfterSignIn();
-      if (returnPath) navigate(returnPath, { state: { askFirst: true } });
+      if (!user.isProfileComplete) setReturnPath(takeAfterSignIn());
     } catch (caught) {
       hasNewErrors.current = true;
       const fields = toFieldErrors(caught);
@@ -133,6 +130,9 @@ export default function ProfileForm({ user, form, onChange }) {
     }
   }
 
+  // A completed profile brings someone who came for an invite link back to it, to press Join. Rendered instead of calling
+  // navigate(), so someone who left while it was saving stays where they went. An unsaved avatar drawing stays a draft.
+  if (returnPath) return <Navigate to={returnPath} replace state={{ askFirst: true }} />;
   return (
     <form ref={formRef} className="account-profile" noValidate onSubmit={save} aria-label={t('account.profile.label')}>
       {errorList.length > 0 && <FormError tabIndex={-1} role={hasInvalidField ? undefined : null} title={t('account.profile.fixFields', { count: errorList.length })} errors={errorList} />}

@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/client.js';
 import { deleteMe, getMe, signOut, updateMe } from '../api/hackathonApi.js';
@@ -63,6 +63,7 @@ function renderPage() {
     <SessionProvider>
       <MemoryRouter initialEntries={['/account']}>
         <ToastProvider>
+          <Link to="/teams">nav</Link>
           <Routes>
             <Route path="/account" element={<AccountPage />} />
             <Route path="*" element={<Landed />} />
@@ -245,9 +246,9 @@ it('saves trimmed values, clears emptied optional fields and refreshes the sessi
 });
 
 describe('after the first save', () => {
-  async function completeProfile() {
+  async function completeProfile(saving = Promise.resolve(signedIn(COMPLETE_USER))) {
     vi.mocked(getMe).mockResolvedValueOnce(signedIn(NEW_USER)).mockResolvedValue(signedIn(COMPLETE_USER));
-    vi.mocked(updateMe).mockResolvedValue(signedIn(COMPLETE_USER));
+    vi.mocked(updateMe).mockReturnValue(saving);
     renderPage();
     await saveButton();
     await userEvent.type(field('Name'), 'Ana Petrova');
@@ -266,6 +267,17 @@ describe('after the first save', () => {
 
     expect(await screen.findByText('landed on /join/tok-1')).toBeInTheDocument();
     expect(takeAfterSignIn()).toBeNull();
+  });
+
+  it('leaves someone alone who went to another page while it was saving', async () => {
+    rememberAfterSignIn('/join/tok-1');
+    const { promise, resolve } = Promise.withResolvers();
+    await completeProfile(promise);
+    await userEvent.click(screen.getByRole('link', { name: 'nav' }));
+    await act(async () => resolve(signedIn(COMPLETE_USER)));
+
+    expect(await screen.findByText('Profile saved.')).toBeInTheDocument();
+    expect(screen.getByText('landed on /teams')).toBeInTheDocument();
   });
 
   it('stays on the account page when no page was remembered', async () => {
