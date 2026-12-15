@@ -23,7 +23,11 @@ import {
 import { invitationParams, invitationWrite } from '../schemas/invitations.js';
 import { emptyTeamInput, teamParams } from '../schemas/teams.js';
 import { lockPendingInvitation } from '../services/invitations.js';
-import { joinTeam, lockLeaderTeam } from '../services/team-membership.js';
+import {
+  joinTeam,
+  lockLeaderTeam,
+  requireLeader,
+} from '../services/team-membership.js';
 
 export const invitations = Router();
 
@@ -113,16 +117,7 @@ invitations.get('/teams/:id/invitations', requireNoBody, async (req, res) => {
         where: { id },
         select: { leaderId: true },
       });
-      if (!team) {
-        throw new AppError(404, 'not_found', 'This team does not exist.');
-      }
-      if (team.leaderId !== session.user.id) {
-        throw new AppError(
-          403,
-          'forbidden',
-          'Only the leader can view invitations.',
-        );
-      }
+      requireLeader(team, session.user.id, 'view invitations');
       return tx.invitation.findMany({
         where: { teamId: id, status: 'pending' },
         select: {

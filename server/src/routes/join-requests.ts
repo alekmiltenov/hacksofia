@@ -21,6 +21,7 @@ import {
   resolveJoinRequest,
   joinRequestSelect,
 } from '../services/join-requests.js';
+import { requireLeader } from '../services/team-membership.js';
 
 export const joinRequests = Router();
 const limitJoinRequests = createRateLimiter();
@@ -79,16 +80,7 @@ joinRequests.get(
           where: { id },
           select: { leaderId: true },
         });
-        if (!team) {
-          throw new AppError(404, 'not_found', 'This team does not exist.');
-        }
-        if (team.leaderId !== session.user.id) {
-          throw new AppError(
-            403,
-            'forbidden',
-            'Only the leader can view join requests.',
-          );
-        }
+        requireLeader(team, session.user.id, 'view join requests');
         return tx.joinRequest.findMany({
           where: { teamId: id, status: 'pending' },
           select: {
