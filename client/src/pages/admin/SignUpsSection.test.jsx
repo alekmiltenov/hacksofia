@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { emailWaitingPeople, getAdminSettings, getWaitingCount, updateAdminSettings } from '../../api/adminApi.js';
@@ -66,8 +66,17 @@ it('emails the people waiting once sign-ups are open', async () => {
   expect(emailWaitingPeople).toHaveBeenCalledOnce();
   expect(await screen.findByText('12 emails sent.')).toBeInTheDocument();
   expect(updateAdminSettings).not.toHaveBeenCalled();
+  await waitFor(() => expect(button('CLOSE SIGN-UPS')).toHaveFocus());
   expect(screen.queryByRole('button', { name: 'EMAIL THE PEOPLE WAITING' })).not.toBeInTheDocument();
-  expect(button('CLOSE SIGN-UPS')).toHaveFocus();
+});
+
+it('gives focus back to the email button when the dialog is cancelled', async () => {
+  await renderSection({ signUpsOpen: true, count: 2 });
+
+  await userEvent.click(button('EMAIL THE PEOPLE WAITING'));
+  await userEvent.keyboard('{Escape}');
+
+  expect(button('EMAIL THE PEOPLE WAITING')).toHaveFocus();
 });
 
 it('shows why the emails failed and counts again', async () => {

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { emailWaitingPeople, getAdminSettings, getWaitingCount, updateAdminSettings } from '../../api/adminApi.js';
 import { useApi } from '../../hooks/useApi.js';
@@ -20,13 +20,15 @@ export default function SignUpsSection() {
   const [confirming, setConfirming] = useState(null); // null | 'open' | 'close' | 'email'
   const [isBusy, setIsBusy] = useState(false);
   const switchRef = useRef(null);
+  const hadEmailButton = useRef(false);
   const switchAction = data?.isSwitchedOn ? 'close' : 'open';
   const count = data?.waitingCount;
 
-  function askToEmail() {
-    switchRef.current.focus(); // the dialog gives focus back here: the email button goes away once nobody is waiting
-    setConfirming('email');
-  }
+  // The email button goes away once nobody is waiting, and focus would fall to the page's start
+  useEffect(() => {
+    if (hadEmailButton.current && count === 0 && document.activeElement === document.body) switchRef.current.focus();
+    hadEmailButton.current = count > 0;
+  }, [count]);
 
   async function runConfirmed() {
     setIsBusy(true);
@@ -62,7 +64,7 @@ export default function SignUpsSection() {
           <div className="admin__buttons">
             <Button ref={switchRef} onClick={() => setConfirming(switchAction)}>{t(`admin.signUps.${switchAction}`)}</Button>
             {count > 0 && (
-              <Button variant="outline" disabled={data.state !== 'open'} onClick={askToEmail}>
+              <Button variant="outline" disabled={data.state !== 'open'} onClick={() => setConfirming('email')}>
                 {t('admin.signUps.email')}
               </Button>
             )}

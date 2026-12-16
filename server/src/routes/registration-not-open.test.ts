@@ -12,6 +12,7 @@ import {
   signInByEmail,
 } from '../../test/google-sign-in.js';
 import { app } from '../app.js';
+import { authOrigin } from '../lib/auth.js';
 import { db } from '../lib/db.js';
 import { logger } from '../lib/logger.js';
 
@@ -61,15 +62,24 @@ it('still signs in people who have an account', async () => {
   expect(await db.waitingEmail.count()).toBe(0);
 });
 
-it('answers someone with an account the same way when the email cannot be sent', async () => {
+it('answers someone with an account before the email is sent, and the same way when it cannot be', async () => {
   await signInByEmail(email);
   await setSignUps(false);
-  vi.stubEnv('RESEND_API_KEY', '');
+  const send = Promise.withResolvers<Response>();
+  fetchProvider
+    .mockResolvedValueOnce(
+      Response.json({
+        success: true,
+        hostname: new URL(authOrigin).hostname,
+      }),
+    )
+    .mockReturnValueOnce(send.promise);
   const logError = vi.spyOn(logger, 'error').mockReturnValue();
 
   const response = await askForLink(email, 'en');
 
   expect(response.body).toEqual({ success: true });
+  send.resolve(new Response(null, { status: 500 }));
   await vi.waitFor(() => expect(logError).toHaveBeenCalledOnce());
   logError.mockRestore();
 });

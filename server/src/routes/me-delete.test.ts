@@ -58,6 +58,7 @@ it('deletes only the signed-in account and rejects old credentials after signup'
   const otherCookie = await signInByEmail(email);
   const user = await db.user.findUniqueOrThrow({ where: { email } });
   await db.user.update({ where: { id: user.id }, data: { school: 'School' } });
+  await db.waitingEmail.create({ data: { email } });
   const oldToken = await requestEmailLink(email);
   const otherEmail = `${subject}-other@gmail.com`;
   const unrelatedCookie = await signInByEmail(otherEmail);
@@ -91,6 +92,7 @@ it('deletes only the signed-in account and rejects old credentials after signup'
   expect(await db.user.findUnique({ where: { email } })).toBeNull();
   expect(await db.account.count({ where: { userId: user.id } })).toBe(0);
   expect(await db.session.count({ where: { userId: user.id } })).toBe(0);
+  expect(await db.waitingEmail.count({ where: { email } })).toBe(0);
   expect(
     await db.verification.count({
       where: { id: `${subject}:magic-link:normalized` },
