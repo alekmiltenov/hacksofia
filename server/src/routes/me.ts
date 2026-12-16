@@ -34,6 +34,7 @@ const privateUserSelect = {
   allergiesConsentAt: true,
   locale: true,
   role: true,
+  placedInTeamId: true,
   team: { select: { ...publicTeamSelect, inviteToken: true } },
   invitations: {
     where: { status: 'pending' },

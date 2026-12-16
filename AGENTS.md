@@ -343,13 +343,15 @@ In the user's language (`bg`/`en`), templates in `server/src/emails/`. The sign-
 | Invitation accepted / declined | the leader |
 | Removed from a team (not when an admin moves them to another) | the removed member |
 
+Someone an admin puts in a team gets a notice in the inbox on the site, not an email.
+
 Not now: admin announcement emails.
 
 ---
 
 ## 11. Data model
 
-- **User:** id, email (unique), name, school, grade, skills[], github?, bio?, avatar? (avatar doodle, `v1.` dot grid, see `server/API.md`), tshirtSize, allergies?, phone, termsVersion?, termsAcceptedAt?, allergiesConsentAt?, locale, role (`participant` / `admin`), teamId?, createdAt
+- **User:** id, email (unique), name, school, grade, skills[], github?, bio?, avatar? (avatar doodle, `v1.` dot grid, see `server/API.md`), tshirtSize, allergies?, phone, termsVersion?, termsAcceptedAt?, allergiesConsentAt?, locale, role (`participant` / `admin`), teamId?, placedInTeamId? (the team an admin put them in, until they dismiss the notice), createdAt
 - **Team:** id, name (unique, case-insensitive), leaderId, mentorId?, trackId?, projectTitle?, projectDescription?, repoUrl?, websiteUrl?, stack[], openRoles[], targetSize?, inviteToken, snapshotSha?, snapshotRepoUrl?, snapshotAt?, createdAt
 - **JoinRequest:** id, userId, teamId, status (`pending` / `accepted` / `declined` / `cancelled`), createdAt
 - **Invitation:** id, teamId, userId, status (same), createdAt

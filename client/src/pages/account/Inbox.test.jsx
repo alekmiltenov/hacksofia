@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { acceptInvitation, cancelJoinRequest, declineInvitation, getMe, getTeam } from '../../api/hackathonApi.js';
+import { acceptInvitation, cancelJoinRequest, declineInvitation, getMe, getTeam, updateMe } from '../../api/hackathonApi.js';
 import { SessionProvider } from '../../hooks/useSession.jsx';
 import i18n from '../../i18n/i18n.js';
 import { ToastProvider } from '../../ui/Toast.jsx';
@@ -14,6 +14,7 @@ vi.mock('../../api/hackathonApi.js', () => ({
   declineInvitation: vi.fn(),
   getMe: vi.fn(),
   getTeam: vi.fn(),
+  updateMe: vi.fn(),
 }));
 
 vi.mock('../../hooks/useEventContent.jsx', () => ({ useEventContent: () => ({ termsVersion: '2026-12-15', refreshSettings: vi.fn() }) }));
@@ -72,6 +73,31 @@ it('lists pending invitations and requests with their teams and counts them on t
   expect(await screen.findByText('1 member')).toBeInTheDocument();
   expect(inboxTab()).toHaveAccessibleName('Inbox 2 pending');
   expect(screen.queryByText('Nothing pending')).not.toBeInTheDocument();
+});
+
+it('tells the person an admin put them in a team until they dismiss it', async () => {
+  const placed = { ...me({ user: { ...USER, placedInTeamId: 't1' } }), team: { id: 't1', name: 'Rakia' } };
+  vi.mocked(getMe).mockResolvedValue(placed);
+  await openInbox();
+
+  expect(screen.getByRole('heading', { name: 'An organizer put you in this team' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Rakia' })).toHaveAttribute('href', '/teams/t1');
+  expect(inboxTab()).toHaveAccessibleName('Inbox 1 pending');
+
+  vi.mocked(getMe).mockResolvedValue({ ...placed, user: { ...USER, placedInTeamId: null } });
+  await userEvent.click(button('GOT IT, I’m now in Rakia'));
+
+  expect(await screen.findByText('Nothing pending')).toBeInTheDocument();
+  expect(updateMe).toHaveBeenCalledExactlyOnceWith({ placedInTeamId: null });
+  expect(inboxTab()).toHaveAccessibleName('Inbox');
+});
+
+it('shows no notice once the person is in another team', async () => {
+  vi.mocked(getMe).mockResolvedValue({ ...me({ user: { ...USER, placedInTeamId: 't1' } }), team: { id: 't2', name: 'Tram 5' } });
+  await openInbox();
+
+  expect(screen.getByText('Nothing pending')).toBeInTheDocument();
+  expect(inboxTab()).toHaveAccessibleName('Inbox');
 });
 
 it('shows the empty state and no badge when nothing is pending', async () => {

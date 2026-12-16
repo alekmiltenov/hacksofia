@@ -60,7 +60,10 @@ export async function addTeamMember(
     throw new AppError(409, 'team_full', 'This team already has 5 members.');
   }
 
-  await tx.user.update({ where: { id: userId }, data: { teamId: id } });
+  await tx.user.update({
+    where: { id: userId },
+    data: { teamId: id, placedInTeamId: null },
+  });
   await cancelPendingTeamItems(tx, userId);
 }
 

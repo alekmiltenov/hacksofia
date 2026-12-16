@@ -116,6 +116,10 @@ export async function moveTeamMember(
     await deleteLoneLeaderTeam(tx, current.teamId);
   }
   await addTeamMember(tx, id, userId);
+  await tx.user.update({
+    where: { id: userId },
+    data: { placedInTeamId: id },
+  });
   // Last, so nobody is asked about a move that can't happen (a full team answers team_full first). Both teams are
   // locked, and throwing undoes the deletion, so the answer can't be out of date.
   if (deletedTeam && !deletesTeam) {

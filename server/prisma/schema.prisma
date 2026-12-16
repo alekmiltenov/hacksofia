@@ -52,6 +52,8 @@ model User {
   role               Role          @default(participant)
   teamId             String?
   team               Team?         @relation("TeamMembers", fields: [teamId], references: [id], onDelete: SetNull)
+  // The team an admin put them in, until they dismiss the notice in their inbox.
+  placedInTeamId     String?
   ledTeams           Team[]        @relation("TeamLeader")
   joinRequests       JoinRequest[]
   invitations        Invitation[]

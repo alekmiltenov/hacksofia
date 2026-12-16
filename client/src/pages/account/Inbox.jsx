@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
-import { acceptInvitation, cancelJoinRequest, declineInvitation, getTeam } from '../../api/hackathonApi.js';
+import { acceptInvitation, cancelJoinRequest, declineInvitation, getTeam, updateMe } from '../../api/hackathonApi.js';
 import { useApi } from '../../hooks/useApi.js';
 import { useSession } from '../../hooks/useSession.jsx';
 import { errorMessage } from '../../i18n/format.js';
@@ -12,10 +12,13 @@ import EmptyState from '../../ui/EmptyState.jsx';
 import { useToast } from '../../ui/Toast.jsx';
 import './Inbox.css';
 
-// Pending invitations to the person and their own pending join requests, both from GET /api/me.
+const dismissPlacement = () => updateMe({ placedInTeamId: null });
+
+// What waits for the person in GET /api/me: the team an admin put them in, invitations and their own join requests.
 export default function Inbox({ onShowProfile, onLastAnswered }) {
   const { t } = useTranslation();
-  const { invitations, joinRequests, refresh } = useSession();
+  const { user, team, invitations, joinRequests, refresh } = useSession();
+  const placements = team !== null && user.placedInTeamId === team.id ? [{ id: team.id, team }] : [];
   const navigate = useNavigate();
   const showToast = useToast();
   const [pending, setPending] = useState(null); // the action being sent: { id, run }
@@ -42,7 +45,7 @@ export default function Inbox({ onShowProfile, onLastAnswered }) {
   // The session is read again after a failure too: the item may have been cancelled or answered meanwhile.
   async function act(id, run, onDone) {
     if (pending) return;
-    answeredAt.current = [...invitations, ...joinRequests].findIndex((item) => item.id === id);
+    answeredAt.current = [...placements, ...invitations, ...joinRequests].findIndex((item) => item.id === id);
     setPending({ id, run });
     setError(null);
     try {
@@ -82,9 +85,12 @@ export default function Inbox({ onShowProfile, onLastAnswered }) {
           )}
         </Alert>
       )}
-      {invitations.length === 0 && joinRequests.length === 0 && (
+      {placements.length === 0 && invitations.length === 0 && joinRequests.length === 0 && (
         <EmptyState title={t('account.inbox.emptyTitle')}>{t('account.inbox.emptyText')}</EmptyState>
       )}
+      <ItemList title={t('account.inbox.placement')} items={placements}>
+        {(item) => button(item, dismissPlacement, 'dismiss', () => showToast(t('account.inbox.dismissed'), { tone: 'success' }), 'outline')}
+      </ItemList>
       <ItemList title={t('account.inbox.invitations')} items={invitations}>
         {(item) => (
           <>

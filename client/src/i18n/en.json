@@ -630,6 +630,10 @@
       "discard": "DISCARD CHANGES"
     },
     "inbox": {
+      "placement": "An organizer put you in this team",
+      "dismiss": "GOT IT",
+      "dismissLabel": "GOT IT, I’m now in {{team}}",
+      "dismissed": "Notice dismissed.",
       "invitations": "Invitations",
       "joinRequests": "Your join requests",
       "members_one": "{{count}} member",

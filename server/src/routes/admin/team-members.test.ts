@@ -58,6 +58,7 @@ it('moves a member to another team and records both team IDs', async () => {
   await write('post', otherMembersPath).send({ userId: memberId }).expect(200);
   expect(await db.user.findUnique({ where: { id: memberId } })).toMatchObject({
     teamId: otherTeamId,
+    placedInTeamId: otherTeamId,
   });
   expect(await db.team.findUnique({ where: { id: teamId } })).toMatchObject({
     leaderId,
