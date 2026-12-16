@@ -72,8 +72,13 @@ function roll(ball, tilt, { width, height }, dt) {
   ball.speedY = (ball.speedY + tilt.y * PUSH * dt) * kept;
   const x = ball.x + ball.speedX * dt;
   const y = ball.y + ball.speedY * dt;
-  ball.x = Math.max(width * 0.08, Math.min(width * 0.92, x));
-  ball.y = Math.max(height * 0.1, Math.min(height * 0.9, y));
+  ball.x = keepInside(x, ball.x, width);
+  ball.y = keepInside(y, ball.y, height);
   if (ball.x !== x) ball.speedX *= -BOUNCE;
   if (ball.y !== y) ball.speedY *= -BOUNCE;
+}
+
+// The ball stops 10% before an edge. If a finger left it closer, it stays there instead of jumping back.
+function keepInside(next, current, size) {
+  return Math.max(Math.min(current, size * 0.1), Math.min(Math.max(current, size * 0.9), next));
 }

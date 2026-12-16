@@ -43,9 +43,9 @@ it('keeps its direction at first when tilted back, then turns around', () => {
 it('bounces off the edge, then rests there while the tilt lasts', () => {
   const { input, hold } = createHero();
   while (input.speedX >= 0) hold(RIGHT, FRAME);
-  expect(hold(RIGHT, FRAME)).toBeLessThan(400 * 0.92);
-  expect(hold(RIGHT, 3000)).toBe(400 * 0.92);
-  expect(hold(RIGHT, FRAME)).toBe(400 * 0.92);
+  expect(hold(RIGHT, FRAME)).toBeLessThan(360);
+  expect(hold(RIGHT, 3000)).toBe(360);
+  expect(hold(RIGHT, FRAME)).toBe(360);
 });
 
 it('rolls about as far at 30 fps as at 60', () => {
@@ -61,4 +61,14 @@ it('follows the finger, and rolls from there without its old speed', () => {
   expect(hold(RIGHT, 2000)).toBeCloseTo(120);
   input.held = false;
   expect(hold(LEVEL, 500)).toBeCloseTo(120);
+});
+
+it('stays where the finger left it near an edge', () => {
+  const { f, input, hold } = createHero();
+  Object.assign(input, { held: true, targetX: 3, targetY: 796 });
+  hold(LEVEL, 2000);
+  input.held = false;
+  hold(LEVEL, FRAME);
+  expect(f.pointer.x).toBeCloseTo(3);
+  expect(f.pointer.y).toBeCloseTo(796);
 });
