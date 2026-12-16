@@ -9,6 +9,7 @@ import {
   getMagicLinkEmail,
   MAGIC_LINK_PREFIX,
 } from '../lib/magic-link-record.js';
+import { logger } from '../lib/logger.js';
 import { createRateLimiter } from '../lib/rate-limit.js';
 import { requireNoBody } from '../lib/require-no-body.js';
 import { requireSiteOrigin } from '../lib/require-site-origin.js';
@@ -72,16 +73,18 @@ emailSignIn.post(
   limitSignIn,
   async (_req, res: Response<unknown, SignInLocals>) => {
     const { email, locale } = res.locals;
-    if (await mustWait(email)) {
+    const settings = await db.settings.findUnique({ where: { id: 1 } });
+    const isSignUpOpen = settings?.signUpsOpen ?? true;
+    // New people can't sign up while an admin keeps sign-ups off.
+    if (!isSignUpOpen && !(await db.user.findUnique({ where: { email } }))) {
       await db.waitingEmail.upsert({
         where: { email },
         create: { email, locale },
         update: { locale },
       });
-      // The same answer as for an account, so it doesn't tell who has one.
       return res.json({ success: true });
     }
-    await withSignInTransaction(
+    const sending = withSignInTransaction(
       () =>
         auth.api.signInMagicLink({
           body: { email, metadata: { locale } },
@@ -89,6 +92,14 @@ emailSignIn.post(
         }),
       email,
     );
+    if (isSignUpOpen) {
+      await sending;
+    } else {
+      // A slower or failed answer would tell that this address has an account.
+      sending.catch((err: unknown) => {
+        logger.error({ err }, 'Could not send a sign-in link');
+      });
+    }
     return res.json({ success: true });
   },
 );
@@ -146,13 +157,6 @@ emailSignIn.get(
     res.json({ email });
   },
 );
-
-// New people can't sign up while an admin keeps sign-ups off.
-async function mustWait(email: string) {
-  const settings = await db.settings.findUnique({ where: { id: 1 } });
-  if (settings?.signUpsOpen !== false) return false;
-  return !(await db.user.findUnique({ where: { email } }));
-}
 
 function invalidLink() {
   return new AppError(

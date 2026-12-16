@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   completeGoogle,
   confirmEmailLink,
@@ -13,6 +13,7 @@ import {
 } from '../../test/google-sign-in.js';
 import { app } from '../app.js';
 import { db } from '../lib/db.js';
+import { logger } from '../lib/logger.js';
 
 const resend = 'https://api.resend.com/emails';
 
@@ -51,9 +52,26 @@ it('still signs in people who have an account', async () => {
   await signInByEmail(email);
   await setSignUps(false);
 
-  await expectUser(await signInByEmail(email), { email });
+  fetchProvider.mockClear();
+  await askForLink(email, 'en');
+  const token = await vi.waitFor(getSentToken);
+  const session = await confirmEmailLink(token);
+  await expectUser(sessionCookie(session, 204), { email });
   await expectUser(sessionCookie(await completeGoogle()), { email });
   expect(await db.waitingEmail.count()).toBe(0);
+});
+
+it('answers someone with an account the same way when the email cannot be sent', async () => {
+  await signInByEmail(email);
+  await setSignUps(false);
+  vi.stubEnv('RESEND_API_KEY', '');
+  const logError = vi.spyOn(logger, 'error').mockReturnValue();
+
+  const response = await askForLink(email, 'en');
+
+  expect(response.body).toEqual({ success: true });
+  await vi.waitFor(() => expect(logError).toHaveBeenCalledOnce());
+  logError.mockRestore();
 });
 
 it('uses up a link from before the switch without creating an account', async () => {
@@ -99,6 +117,13 @@ function askForLink(email: string, locale: 'bg' | 'en') {
     .post('/api/auth/sign-in/magic-link')
     .send({ email, turnstileToken: 'challenge', locale })
     .expect(200);
+}
+
+function getSentToken() {
+  const call = fetchProvider.mock.calls.find(([url]) => url === resend);
+  const token = /token=([A-Za-z]{32})/.exec(call?.[1]?.body as string)?.[1];
+  if (!token) throw new Error('No sign-in email yet.');
+  return token;
 }
 
 async function expectWaiting(locale = 'en') {

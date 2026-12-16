@@ -6,7 +6,7 @@ import { getJoinRequestEmail } from '../emails/join-request.js';
 import { getRegistrationOpenEmail } from '../emails/registration-open.js';
 import { getSignInEmail } from '../emails/sign-in.js';
 import { getTeamRemovalEmail } from '../emails/team-removal.js';
-import type { Locale } from '../generated/prisma/client.js';
+import type { Locale, WaitingEmail } from '../generated/prisma/client.js';
 import { AppError } from './errors.js';
 import { logger } from './logger.js';
 
@@ -80,9 +80,7 @@ export function sendJoinRequestEmail(
 }
 
 /** Emails up to 100 people at once. Returns how many addresses Resend refused. */
-export async function sendRegistrationOpenEmails(
-  people: { email: string; locale: Locale }[],
-) {
+export async function sendRegistrationOpenEmails(people: WaitingEmail[]) {
   const kind = 'registration open';
   if (process.env.NODE_ENV === 'development') {
     for (const { email, locale } of people) {
@@ -96,9 +94,10 @@ export async function sendRegistrationOpenEmails(
   const response = await postToResend('emails/batch', messages, kind, {
     // One bad address must not stop the other 99.
     'x-batch-validation': 'permissive',
-    // Sending the same batch again within 24 hours emails nobody twice.
+    // Sending the same batch again within 24 hours emails nobody twice. Someone
+    // who left and came back to the list has a new createdAt, so a new key.
     'Idempotency-Key': createHash('sha256')
-      .update(JSON.stringify(messages))
+      .update(JSON.stringify(people))
       .digest('hex'),
   });
   const { errors } = batchResponse.parse(await response.json());
@@ -163,7 +162,7 @@ async function postToResend(
       },
       body: JSON.stringify(body),
       redirect: 'error',
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(path === 'emails' ? 5000 : 30_000),
     }).catch(() => undefined);
 
   let response = await post();

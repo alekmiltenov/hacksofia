@@ -158,6 +158,16 @@ it('drops an address Resend refuses and does not count it', async () => {
   ]);
 });
 
+it('emails someone again who came back to the list', async () => {
+  for (const createdAt of [new Date(1), new Date(2)]) {
+    await db.waitingEmail.create({
+      data: { email: 'back@example.com', createdAt },
+    });
+    await send().expect(200);
+  }
+  expect(idempotencyKey(1)).not.toBe(idempotencyKey(0));
+});
+
 function wait(count: number) {
   return db.waitingEmail.createMany({
     data: Array.from({ length: count }, (_, i) => ({
