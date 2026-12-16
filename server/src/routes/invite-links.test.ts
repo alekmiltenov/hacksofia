@@ -117,6 +117,11 @@ it('joins the team and cancels all pending items for the caller', async () => {
   ];
   await db.joinRequest.createMany({ data: items });
   await db.invitation.createMany({ data: items });
+  // An admin put them in this team before and they left without dismissing the notice.
+  await db.user.update({
+    where: { id: firstId },
+    data: { placedInTeamId: teamId },
+  });
 
   const first = await loginCookie(firstId);
   await post(joinPath(), first)
@@ -132,6 +137,9 @@ it('joins the team and cancels all pending items for the caller', async () => {
         expect(body.team).not.toHaveProperty('inviteToken');
       },
     );
+  expect(await db.user.findUnique({ where: { id: firstId } })).toMatchObject({
+    placedInTeamId: null,
+  });
   for (const rows of [
     await db.joinRequest.findMany(),
     await db.invitation.findMany(),

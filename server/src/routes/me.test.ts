@@ -25,6 +25,7 @@ const profile = {
   phone: '+359888888888',
   locale: 'en' as const,
   role: 'participant' as const,
+  placedInTeamId: null,
 };
 
 afterEach(async () => {

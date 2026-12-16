@@ -630,6 +630,10 @@
       "discard": "ОТХВЪРЛИ ПРОМЕНИТЕ"
     },
     "inbox": {
+      "placement": "Организатор те добави в този отбор",
+      "dismiss": "РАЗБРАХ",
+      "dismissLabel": "РАЗБРАХ, вече съм в {{team}}",
+      "dismissed": "Известието е скрито.",
       "invitations": "Покани",
       "joinRequests": "Твоите заявки",
       "members_one": "{{count}} член",

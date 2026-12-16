@@ -35,6 +35,9 @@ it('creates a team with its leader, cancels pending items, and logs the creation
     members: [{ id: candidateId }],
   });
   expect(team.inviteToken).toBeUndefined();
+  expect(
+    await db.user.findUnique({ where: { id: candidateId } }),
+  ).toMatchObject({ placedInTeamId: team.id });
   expect(await db.joinRequest.findFirst({ where: pending })).toMatchObject({
     status: 'cancelled',
   });

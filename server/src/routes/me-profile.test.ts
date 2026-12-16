@@ -53,6 +53,7 @@ describe('PATCH /api/me', () => {
         allergiesConsentAt: null,
         locale: 'en',
         role: 'participant',
+        placedInTeamId: null,
         isProfileComplete: true,
       },
       team: null,
@@ -129,6 +130,23 @@ describe('PATCH /api/me', () => {
       200,
     );
     expect(saved.body).toMatchObject({ user: fields });
+  });
+
+  it('dismisses the notice about the team an admin put the user in, and cannot set it', async () => {
+    const { patch } = await signIn();
+    const where = { id: userId };
+    await db.user.update({ where, data: { placedInTeamId: 'team' } });
+    await patch({ placedInTeamId: 'other' }).expect(400);
+    await patch({ bio: 'Hello' })
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({ user: { placedInTeamId: 'team' } });
+      });
+    await patch({ placedInTeamId: null })
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({ user: { placedInTeamId: null } });
+      });
   });
 
   it('is incomplete until the participant agrees to the current terms', async () => {

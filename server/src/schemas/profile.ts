@@ -72,11 +72,12 @@ export const profileFields = z
   })
   .partial();
 
-// Only the participant can agree, so these two are not in the admins' patch.
+// Only the participant can agree or dismiss their notice, so these are not in the admins' patch.
 export const ownProfilePatch = profileFields
   .extend({
     termsVersion: z.literal(TERMS_VERSION).optional(),
     allergiesConsent: z.literal(true).optional(),
+    placedInTeamId: z.null().optional(),
   })
   .refine((patch) => Object.keys(patch).length > 0)
   .refine(
