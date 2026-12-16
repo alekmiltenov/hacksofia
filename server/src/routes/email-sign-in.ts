@@ -72,6 +72,15 @@ emailSignIn.post(
   limitSignIn,
   async (_req, res: Response<unknown, SignInLocals>) => {
     const { email, locale } = res.locals;
+    if (await mustWait(email)) {
+      await db.waitingEmail.upsert({
+        where: { email },
+        create: { email, locale },
+        update: { locale },
+      });
+      // The same answer as for an account, so it doesn't tell who has one.
+      return res.json({ success: true });
+    }
     await withSignInTransaction(
       () =>
         auth.api.signInMagicLink({
@@ -80,7 +89,7 @@ emailSignIn.post(
         }),
       email,
     );
-    res.json({ success: true });
+    return res.json({ success: true });
   },
 );
 
@@ -111,6 +120,9 @@ emailSignIn.post(
     if (error === 'registration_closed') {
       throw new AppError(409, error, 'Registration is closed.');
     }
+    if (error === 'registration_not_open') {
+      throw new AppError(409, error, 'Registration is not open.');
+    }
 
     const cookies = result.headers.getSetCookie();
     if (!location || error || cookies.length === 0) {
@@ -134,6 +146,13 @@ emailSignIn.get(
     res.json({ email });
   },
 );
+
+// New people can't sign up while an admin keeps sign-ups off.
+async function mustWait(email: string) {
+  const settings = await db.settings.findUnique({ where: { id: 1 } });
+  if (settings?.signUpsOpen !== false) return false;
+  return !(await db.user.findUnique({ where: { email } }));
+}
 
 function invalidLink() {
   return new AppError(

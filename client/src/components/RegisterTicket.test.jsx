@@ -189,6 +189,21 @@ it.each([
   expect(await screen.findByRole('heading', { level: 2, name: title })).toBeInTheDocument();
 });
 
+it('takes the email of new people while sign-ups are off', async () => {
+  vi.mocked(getEventSettings).mockResolvedValue({ signUpsOpen: false });
+  renderTicket();
+
+  expect(await screen.findByRole('heading', { level: 2, name: 'LEAVE YOUR EMAIL' })).toBeInTheDocument();
+  expect(screen.getByText(/Sign-ups aren’t open right now/)).toBeInTheDocument();
+  expect(screen.queryByText('03 LINK SENT')).not.toBeInTheDocument();
+
+  await sendLink('ana@example.com');
+
+  expect(await screen.findByText('WE’LL WRITE TO YOU.')).toBeInTheDocument();
+  expect(screen.getByText(/We’ll write to ana@example\.com when sign-ups open/)).toBeInTheDocument();
+  expect(screen.queryByText('CHECK YOUR INBOX.')).not.toBeInTheDocument();
+});
+
 it.each([
   ['is in the future', '2099-01-01T00:00:00.000Z'],
   ['is not set', null],

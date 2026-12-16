@@ -247,12 +247,13 @@ Send no request body or query parameters. IDs use ASCII letters, digits, hyphens
 ### `GET /api/settings`
 
 - Access is public. Send no request body or query parameters.
-- Returns `200 OK` with `{"settings":{...}}`. Dates are ISO 8601 strings. Every field is `null` until an organizer sets it, except the booleans, which default to `false`, and `prizeEuros`, which defaults to `1000`: `registrationDeadline`, `startsAt`, `endsAt`, `locationBg`, `locationEn`, `discordUrl`, `mentorSelectionOpensAt`, `submissionDeadline`, `themeBg`, `themeEn`, `themeRevealed`, `bannerBg`, `bannerEn`, `leaderboardPublished`, and `prizeEuros`.
+- Returns `200 OK` with `{"settings":{...}}`. Dates are ISO 8601 strings. Every field is `null` until an organizer sets it, except `signUpsOpen`, which defaults to `true`, the other booleans, which default to `false`, and `prizeEuros`, which defaults to `1000`: `signUpsOpen`, `registrationDeadline`, `startsAt`, `endsAt`, `locationBg`, `locationEn`, `discordUrl`, `mentorSelectionOpensAt`, `submissionDeadline`, `themeBg`, `themeEn`, `themeRevealed`, `bannerBg`, `bannerEn`, `leaderboardPublished`, and `prizeEuros`.
+- `signUpsOpen` is the admins' switch for new accounts. While it is `false`, nobody new can create one, whatever `registrationDeadline` says: show that sign-ups aren't open and offer to leave an email (see [Sessions](#sessions)).
 - `isGoogleSignInEnabled` is not an organizer setting. It is `true` only when the server has Google's credentials, so the frontend shows "Continue with Google" only then. When it is `false`, `POST /api/auth/sign-in/google` returns `404 not_found`.
 - `themeBg` and `themeEn` are `null` until `themeRevealed` is `true`. An empty banner is returned as `null`, so the frontend shows a banner only when `bannerBg` or `bannerEn` is set. Pick the language field and fall back to Bulgarian.
 - `prizeEuros` is a whole number of euros, or `null` when organizers hide the prize.
 - `termsVersion` is not an organizer setting. It is the date of the last important change of the event rules or the privacy policy, for example `2026-12-15` (`TERMS_VERSION` in `server/src/schemas/profile.ts`). A new date asks everybody to agree again.
-- When no settings exist yet, every organizer setting is `null` or `false`, except `prizeEuros`, which is `1000`.
+- When no settings exist yet, every organizer setting is `null` or `false`, except `signUpsOpen`, which is `true`, and `prizeEuros`, which is `1000`.
 - Errors include `400 validation_failed`, `413 payload_too_large`, and `500 internal_error`.
 
 ## Admin API
@@ -263,17 +264,30 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 
 - Requires a valid database-backed session cookie for a stored admin or the verified master admin email. Send no request body or query parameters.
 - Returns `200 OK` with `{"settings":{...}}` and `Cache-Control: no-store`. The object contains the editable fields listed under public settings. Dates are ISO 8601 strings and the singleton ID is omitted.
-- Both theme values are returned as stored regardless of `themeRevealed`. Empty banner strings are preserved. When the settings row is absent, nullable fields default to `null`, booleans to `false` and `prizeEuros` to `1000`.
+- Both theme values are returned as stored regardless of `themeRevealed`. Empty banner strings are preserved. When the settings row is absent, nullable fields default to `null`, `signUpsOpen` to `true`, the other booleans to `false` and `prizeEuros` to `1000`.
 - Errors include `400 validation_failed` for bodies or query parameters (including repeated parameters), `401 not_logged_in` for a missing, invalid, expired, or revoked session, `403 forbidden` for participants, `413 payload_too_large`, and `500 internal_error`.
 
 ### `PATCH /api/admin/settings`
 
 - Requires the same admin session as the GET endpoint and an `Origin` header exactly matching the origin of `BETTER_AUTH_URL`. Send no query parameters.
 - Send a nonempty JSON object containing any of the editable fields. Omitted fields keep their values. `null` clears any nullable field.
-- Dates accept ISO 8601 date-times with seconds and a timezone (`Z` or a numeric offset), with a UTC year from 1970 to 9999. `discordUrl` accepts an HTTPS URL or `null`. `locationBg` and `locationEn` accept 1–200 Unicode code points after trimming, `themeBg` and `themeEn` accept 1–100, and `bannerBg` and `bannerEn` accept 0–300, or `null`. An empty or whitespace-only banner hides that language's banner. Longer text returns `400 validation_failed` with `fields` set to `too_long` for that field. `themeRevealed` and `leaderboardPublished` accept booleans. `prizeEuros` accepts a whole number from 1 to 1,000,000,000, or `null` to hide the prize.
+- Dates accept ISO 8601 date-times with seconds and a timezone (`Z` or a numeric offset), with a UTC year from 1970 to 9999. `discordUrl` accepts an HTTPS URL or `null`. `locationBg` and `locationEn` accept 1–200 Unicode code points after trimming, `themeBg` and `themeEn` accept 1–100, and `bannerBg` and `bannerEn` accept 0–300, or `null`. An empty or whitespace-only banner hides that language's banner. Longer text returns `400 validation_failed` with `fields` set to `too_long` for that field. `signUpsOpen`, `themeRevealed` and `leaderboardPublished` accept booleans. `prizeEuros` accepts a whole number from 1 to 1,000,000,000, or `null` to hide the prize.
 - `endsAt` cannot be before `startsAt` (the same moment is allowed). The check uses the settings as they would be saved, so it also applies when only one of the two dates is sent. A change that breaks it returns `400 validation_failed` with `fields: {"endsAt":"before_start"}` and saves nothing.
 - Returns `200 OK` with the updated `{"settings":{...}}` in the same shape as the admin GET and `Cache-Control: no-store`. The update and its `settings.update` audit entry commit together. The first update has a `null` before snapshot when the singleton is absent.
 - Errors include `400 validation_failed` for invalid, empty, or unknown input, `401 not_logged_in` for an invalid or missing session, `403 forbidden` for participants or a missing or mismatched origin, `413 payload_too_large`, and `500 internal_error`.
+
+### `GET /api/admin/waiting-emails`
+
+- Requires the same admin session as the settings. Send no request body or query parameters.
+- Returns `200 OK` with `{"count":12}`: how many people left their email while `signUpsOpen` was `false`. The addresses themselves are never returned.
+- Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, and `500 internal_error`.
+
+### `POST /api/admin/waiting-emails/send`
+
+- Requires the same admin session and `Origin` header as the other admin writes. Send no request body or query parameters.
+- Emails everybody waiting, in the language they used the site in, that registration is open, with a link to the website. It isn't a sign-in link. Nothing is sent by itself when sign-ups open.
+- Returns `200 OK` with `{"sent":12}`. Emails go out 100 at a time, oldest first. Each batch that went out leaves the list, together with addresses the email provider refused (not counted in `sent`), and writes a `waiting_emails.send` log entry with `after: {"sent","rejected"}`.
+- Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `409 sign_ups_not_open` while `signUpsOpen` is `false` or the registration deadline has passed, `503 email_delivery_failed` (whoever wasn't emailed yet stays on the list: send the request again), and `500 internal_error`.
 
 ### `GET /api/admin/log`
 
@@ -356,12 +370,15 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 
 The `__Host-better-auth.session_token` cookie is `HttpOnly`, `Secure`, and `SameSite=Lax`, with path `/` and no `Domain` attribute. Sessions expire 30 days after creation and are checked against PostgreSQL. The registration deadline only applies to new accounts. An absent deadline leaves registration open. At and after the deadline, account creation fails with `409 registration_closed`. Existing accounts can still sign in, and existing sessions remain active until expiry or revocation.
 
+While an admin keeps `signUpsOpen` `false`, account creation fails with `409 registration_not_open`, also before or after the deadline, and the email goes on a waiting list with the language of the site (English after a Google sign-in, which doesn't send one). Admins can email the list once sign-ups are open (`POST /api/admin/waiting-emails/send`). An email leaves the list when it has been sent or when its owner creates an account.
+
 Turnstile checks must come from the `BETTER_AUTH_URL` hostname. Outside production, answers to Cloudflare's [test keys](https://developers.cloudflare.com/turnstile/troubleshooting/testing/) are also accepted, since those always report the hostname `example.com`; `.env.example` uses the always-pass test secret.
 
 ### `POST /api/auth/sign-in/magic-link`
 
 - Access is public. Send JSON with `email`, `turnstileToken` and `locale` (`bg` or `en`, the language the site is showing) only. No query parameters are accepted. The email is trimmed and lowercased before validation and throttling. Pass the Cloudflare Turnstile widget response as `turnstileToken`.
 - Returns `200 OK` with `{"success":true}` once the sign-in email has been sent or logged in development. The response is the same for new and existing addresses. The email is written in the requested `locale`, whether or not the address already has an account.
+- While `signUpsOpen` is `false`, an address without an account gets no email: it goes on the waiting list with its `locale`. The response is the same `{"success":true}`, so it doesn't tell who has an account.
 - Each canonicalized address gets five requests with a successful Turnstile check per one-hour window (stripping `+` subaddress tags from the local part, and for `gmail.com` / `googlemail.com`, stripping dots from the local part and normalizing the domain to `gmail.com`, while keeping the stored/delivered address as trimmed and lowercased). This endpoint also accepts 600 requests per minute per IP. A `429 too_many_requests` response includes `Retry-After` in seconds.
 - Other errors are `400 validation_failed`, `403 turnstile_failed` for a rejected challenge, `413 payload_too_large`, `503 turnstile_unavailable`, `503 email_delivery_failed`, and `500 internal_error`.
 
@@ -382,7 +399,7 @@ Tokens are 32 ASCII letters. Links expire 15 minutes after they are requested, a
 
 - Access is public. Send JSON `{"token":"..."}` with no other fields, no query parameters, and the configured site origin in the `Origin` header.
 - On success, uses up the link, verifies the email, creates the user if needed, sets the session cookie with a 30-day max age, and returns `204 No Content`. A browser that already had a session cookie gets the new account's cookie instead. Use `GET /api/me` to read the signed-in user.
-- Errors set no cookie and keep the current session. They include `400 validation_failed`, `400 invalid_sign_in_link`, `403 forbidden` for a missing or different origin (the link stays usable), `409 registration_closed` for a new account at or after the registration deadline (the link is used up), `413 payload_too_large`, and `500 internal_error`.
+- Errors set no cookie and keep the current session. They include `400 validation_failed`, `400 invalid_sign_in_link`, `403 forbidden` for a missing or different origin (the link stays usable), `409 registration_closed` for a new account at or after the registration deadline (the link is used up), `409 registration_not_open` for a new account while `signUpsOpen` is `false` (the link is used up and the email goes on the waiting list), `413 payload_too_large`, and `500 internal_error`.
 
 ### `POST /api/auth/sign-in/google`
 
@@ -397,7 +414,7 @@ Tokens are 32 ASCII letters. Links expire 15 minutes after they are requested, a
 - On success, returns `303 See Other` to `/` and sets the usual 30-day session cookie. Use `GET /api/me` to read the signed-in user.
 - The server uses Google's verified subject to recognize returning Google users, and matches first-time Google sign-ins to an existing verified account by trimmed, lowercased email. Signing in preserves the stored email, profile, and role.
 - Google sign-in requires a verified Gmail address or a verified Workspace address with a hosted-domain (`hd`) claim in the signed ID token. For other addresses, request and redeem a link using the email sign-in endpoints above. That proves control of the mailbox and signs the user in without linking Google. [Google's email authority rules](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)
-- A failure also returns `303 See Other`, because the browser loads this address as a page: to `/?signInError=<code>#register`, the sign-up section, which shows the message. `<code>` is `registration_closed` for a new account after registration closes, and `google_sign_in_failed` for everything else: a cancelled or rejected OAuth flow, a missing, invalid or expired state, a rejected Google identity, an invalid query, too many requests, or an unexpected error (logged). It creates no account or session and sets no cookie.
+- A failure also returns `303 See Other`, because the browser loads this address as a page: to `/?signInError=<code>#register`, the sign-up section, which shows the message. `<code>` is `registration_closed` for a new account after registration closes, `registration_not_open` for a new account while `signUpsOpen` is `false` (the email goes on the waiting list), and `google_sign_in_failed` for everything else: a cancelled or rejected OAuth flow, a missing, invalid or expired state, a rejected Google identity, an invalid query, too many requests, or an unexpected error (logged). It creates no account or session and sets no cookie.
 - Errors are JSON only when the request never reaches this route: `404 not_found` when Google is disabled, and a body the shared JSON parser rejects (`400 validation_failed` or `413 payload_too_large`).
 - Both Google routes share a limit of 600 requests per minute per IP. Past it, `POST /api/auth/sign-in/google` returns `429 too_many_requests` with `Retry-After` in seconds. Both routes set `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
 

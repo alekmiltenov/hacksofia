@@ -89,7 +89,7 @@ export function toEventSettings(raw) {
     venue: toVenue(localized(raw, 'location')),
     theme: (localized(raw, 'theme') || i18n.t('event.themeUnset')).toUpperCase(),
     themeRevealed: Boolean(raw.themeRevealed),
-    signUp: toSignUp(raw.registrationDeadline),
+    signUp: toSignUp(raw),
     discordUrl: raw.discordUrl || null,
     banner: localized(raw, 'banner') || null,
     bannerLang: fallbackLang(raw, 'banner'),
@@ -142,7 +142,9 @@ function toVenue(location) {
 }
 
 // No deadline set means sign-ups are open.
-function toSignUp(deadline) {
+// isWaiting: an admin keeps sign-ups off, so new people can only leave their email.
+function toSignUp({ signUpsOpen, registrationDeadline: deadline }) {
+  if (signUpsOpen === false) return { isOpen: false, isWaiting: true, when: i18n.t('event.notOpen') };
   if (!deadline) return { isOpen: true, when: i18n.t('event.openNow') };
   if (new Date(deadline) <= new Date()) return { isOpen: false, when: i18n.t('event.closed') };
   const date = formatDate(deadline, { day: 'numeric', month: 'long' }).toUpperCase();

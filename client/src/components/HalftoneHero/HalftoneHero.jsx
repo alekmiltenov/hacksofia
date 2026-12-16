@@ -69,7 +69,7 @@ export default function HalftoneHero() {
         </span>
       </div>
       <div className="hero__footer">
-        <Button variant="outline" size="l" shadow className="hero__cta" to="/#register">{signUp.isOpen ? t('hero.register') : t('account.signIn')}</Button>
+        <Button variant="outline" size="l" shadow className="hero__cta" to="/#register">{signUp.isOpen ? t('hero.register') : t(signUp.isWaiting ? 'signUp.notifyMe' : 'account.signIn')}</Button>
         {tiltPermission.needed && !reduced && (
           <Button variant="outline" size="s" className="hero__tilt" onClick={tiltPermission.request}>{t('hero.tilt')}</Button>
         )}

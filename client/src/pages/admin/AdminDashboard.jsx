@@ -12,6 +12,7 @@ import PageHeader from '../../ui/PageHeader.jsx';
 import Section from '../../ui/Section.jsx';
 import Skeleton from '../../ui/Skeleton.jsx';
 import Spinner from '../../ui/Spinner.jsx';
+import SignUpsSection from './SignUpsSection.jsx';
 
 const COUNT_KEYS = ['participants', 'completeProfiles', 'teams', 'teamless', 'incompleteTeams'];
 
@@ -39,6 +40,7 @@ export default function AdminDashboard() {
           </dl>
         </>
       )}
+      <SignUpsSection />
       <Section title={t('admin.dashboard.exports')}>
         <p className="admin__note">{t('admin.dashboard.exportsText')}</p>
         <div className="admin__buttons">

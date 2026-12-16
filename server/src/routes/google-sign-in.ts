@@ -48,6 +48,9 @@ const callbackHeaders = {
 };
 const limitGoogleSignIn = createRateLimiter({ headers: callbackHeaders });
 
+// Every other failure is shown as google_sign_in_failed.
+const SHOWN_ERRORS = ['registration_closed', 'registration_not_open'];
+
 // Google's callback is a page load, so a failure goes back to the site instead of answering with JSON.
 const redirectToSignUp: ErrorRequestHandler = (
   error: unknown,
@@ -59,7 +62,7 @@ const redirectToSignUp: ErrorRequestHandler = (
     logger.error({ err: error }, 'Unexpected request error');
   }
   const code =
-    error instanceof AppError && error.code === 'registration_closed'
+    error instanceof AppError && SHOWN_ERRORS.includes(error.code)
       ? error.code
       : 'google_sign_in_failed';
   res.redirect(303, `/?signInError=${code}#register`);
@@ -128,6 +131,9 @@ if (isGoogleSignInEnabled) {
       const error = redirect && redirect.searchParams.get('error');
       if ('code' in query && error === 'registration_closed') {
         throw new AppError(409, error, 'Registration is closed.');
+      }
+      if ('code' in query && error === 'registration_not_open') {
+        throw new AppError(409, error, 'Registration is not open.');
       }
       if (
         result.status >= 500 ||

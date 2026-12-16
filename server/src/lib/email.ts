@@ -1,6 +1,9 @@
+import { createHash } from 'node:crypto';
+import { z } from 'zod';
 import { getInvitationAnsweredEmail } from '../emails/invitation-answered.js';
 import { getInvitationReceivedEmail } from '../emails/invitation-received.js';
 import { getJoinRequestEmail } from '../emails/join-request.js';
+import { getRegistrationOpenEmail } from '../emails/registration-open.js';
 import { getSignInEmail } from '../emails/sign-in.js';
 import { getTeamRemovalEmail } from '../emails/team-removal.js';
 import type { Locale } from '../generated/prisma/client.js';
@@ -12,7 +15,14 @@ type EmailKind =
   | 'team removal'
   | 'invitation'
   | 'invitation answer'
-  | 'join request';
+  | 'join request'
+  | 'registration open';
+
+type EmailContent = { subject: string; text: string; html: string };
+
+const batchResponse = z.object({
+  errors: z.array(z.unknown()).nullish(),
+});
 
 export function sendSignInEmail(to: string, link: string, locale: Locale) {
   return sendEmail(to, getSignInEmail(link, locale), 'sign-in');
@@ -69,26 +79,67 @@ export function sendJoinRequestEmail(
   );
 }
 
+/** Emails up to 100 people at once. Returns how many addresses Resend refused. */
+export async function sendRegistrationOpenEmails(
+  people: { email: string; locale: Locale }[],
+) {
+  const kind = 'registration open';
+  if (process.env.NODE_ENV === 'development') {
+    for (const { email, locale } of people) {
+      await sendEmail(email, getRegistrationOpenEmail(locale), kind);
+    }
+    return 0;
+  }
+  const messages = people.map(({ email, locale }) =>
+    toMessage(email, getRegistrationOpenEmail(locale)),
+  );
+  const response = await postToResend('emails/batch', messages, kind, {
+    // One bad address must not stop the other 99.
+    'x-batch-validation': 'permissive',
+    // Sending the same batch again within 24 hours emails nobody twice.
+    'Idempotency-Key': createHash('sha256')
+      .update(JSON.stringify(messages))
+      .digest('hex'),
+  });
+  const { errors } = batchResponse.parse(await response.json());
+  return errors?.length ?? 0;
+}
+
 // The change it tells about is already saved, so a notification that can't be
 // sent must not answer that change with an error. sendEmail has logged it.
 async function sendNotification(
   to: string,
-  content: { subject: string; text: string; html: string },
+  content: EmailContent,
   kind: Exclude<EmailKind, 'sign-in'>,
 ) {
   await sendEmail(to, content, kind).catch(() => undefined);
 }
 
-async function sendEmail(
-  to: string,
-  { subject, text, html }: { subject: string; text: string; html: string },
-  kind: EmailKind,
-) {
+async function sendEmail(to: string, content: EmailContent, kind: EmailKind) {
   if (process.env.NODE_ENV === 'development') {
+    const { subject, text } = content;
     logger.info({ to, subject, text }, `Development ${kind} email`);
     return;
   }
+  await postToResend('emails', toMessage(to, content), kind);
+}
 
+function toMessage(to: string, { subject, text, html }: EmailContent) {
+  return {
+    from: `HackSofia <${process.env.EMAIL_FROM}>`,
+    to: [to],
+    subject,
+    text,
+    html,
+  };
+}
+
+async function postToResend(
+  path: 'emails' | 'emails/batch',
+  body: object,
+  kind: EmailKind,
+  headers?: Record<string, string>,
+) {
   const fail = (status?: number) => {
     logger.warn({ status }, `Could not send the ${kind} email`);
     return new AppError(
@@ -103,19 +154,14 @@ async function sendEmail(
   }
 
   const post = () =>
-    fetch('https://api.resend.com/emails', {
+    fetch(`https://api.resend.com/${path}`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
+        ...headers,
       },
-      body: JSON.stringify({
-        from: `HackSofia <${from}>`,
-        to: [to],
-        subject,
-        text,
-        html,
-      }),
+      body: JSON.stringify(body),
       redirect: 'error',
       signal: AbortSignal.timeout(5000),
     }).catch(() => undefined);
@@ -132,4 +178,5 @@ async function sendEmail(
   if (!response?.ok) {
     throw fail(response?.status);
   }
+  return response;
 }

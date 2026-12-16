@@ -19,6 +19,7 @@ import { adminTeamMembers } from './admin/team-members.js';
 import { adminTeams } from './admin/teams.js';
 import { adminTracks } from './admin/tracks.js';
 import { adminUsers } from './admin/users.js';
+import { adminWaitingEmails } from './admin/waiting-emails.js';
 
 export type AdminResponse = Response<unknown, { adminId: string }>;
 
@@ -64,3 +65,4 @@ admin.use('/export', adminExport);
 admin.use('/results', adminResults);
 admin.use('/judges', adminJudges);
 admin.use('/snapshot', adminSnapshot);
+admin.use('/waiting-emails', adminWaitingEmails);

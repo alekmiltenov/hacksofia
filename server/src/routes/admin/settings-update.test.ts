@@ -12,6 +12,7 @@ const userId = randomUUID();
 const path = '/api/admin/settings';
 const origin = 'https://hacksofia.example';
 const emptySettings = {
+  signUpsOpen: true,
   registrationDeadline: null,
   startsAt: null,
   endsAt: null,
@@ -214,6 +215,7 @@ it('creates the missing singleton from defaults and logs a null before', async (
 it('keeps omitted values, clears nulls and logs exact snapshots', async () => {
   const { cookie } = await signIn();
   const stored = {
+    signUpsOpen: false,
     registrationDeadline: '2027-01-10T00:00:00.000Z',
     startsAt: '2027-02-01T09:00:00.000Z',
     endsAt: '2027-02-03T17:00:00.000Z',
@@ -238,6 +240,7 @@ it('keeps omitted values, clears nulls and logs exact snapshots', async () => {
     discordUrl: null,
     bannerBg: '',
     themeRevealed: true,
+    signUpsOpen: true,
   };
   const updated = {
     ...stored,
@@ -246,6 +249,7 @@ it('keeps omitted values, clears nulls and logs exact snapshots', async () => {
     discordUrl: null,
     bannerBg: '',
     themeRevealed: true,
+    signUpsOpen: true,
   };
   await patchSettings(cookie, patch).expect(200, { settings: updated });
   await request(app)

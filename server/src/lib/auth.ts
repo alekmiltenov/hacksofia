@@ -5,6 +5,7 @@ import {
 } from '@better-auth/core/context';
 import { prismaAdapter } from '@better-auth/prisma-adapter';
 import { betterAuth } from 'better-auth';
+import { APIError } from 'better-auth/api';
 import { magicLink } from 'better-auth/plugins/magic-link';
 import { google, verifyGoogleIdToken } from 'better-auth/social-providers';
 import { z } from 'zod';
@@ -158,12 +159,26 @@ export async function withSignInTransaction<T>(
             ...transaction,
             async create(args) {
               if (args.model !== 'user') return transaction.create(args);
-              // If the deadline rejects signup, keep the link or OAuth state consumed.
+              const newEmail = z.string().parse(args.data.email);
+              // If registration isn't open, keep the link or OAuth state consumed.
               await tx.$executeRaw`SAVEPOINT create_auth_user`;
               try {
+                await tx.waitingEmail.deleteMany({
+                  where: { email: newEmail },
+                });
                 return await transaction.create(args);
               } catch (error) {
                 await tx.$executeRaw`ROLLBACK TO SAVEPOINT create_auth_user`;
+                if (
+                  error instanceof APIError &&
+                  error.body?.code === 'registration_not_open'
+                ) {
+                  // They may be on the list already, with their language.
+                  await tx.waitingEmail.createMany({
+                    data: { email: newEmail },
+                    skipDuplicates: true,
+                  });
+                }
                 throw error;
               }
             },

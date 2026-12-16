@@ -148,6 +148,7 @@ Mentors, judges and sponsors have **no accounts**: they're lists admins manage.
 - Sign-in emails: max 5 per email per hour; Turnstile check on the request.
 - **Sign-up = first login.** A new user must complete their profile before creating or joining a team (`409 profile_incomplete` otherwise).
 - **Registration deadline** (admin setting): not set means sign-ups are open. Once passed, no new accounts can be created; existing users keep full access.
+- **Sign-up switch** (admin setting `signUpsOpen`, on by default): while it's off, no new accounts can be created either (`409 registration_not_open`), and the email of anyone who tries goes on a waiting list. Once sign-ups are open, admins press a button that emails everyone waiting. Existing users sign in as usual.
 - **Account deletion:** users can delete their own account. A leader with other members must hand over leadership first. Deletion removes all personal data.
 
 ---
@@ -300,12 +301,13 @@ The paths for signing in and out are in `server/API.md`.
 - `POST /api/invitations/:id/accept` and `/decline`: the invitee. `/cancel`: the leader.
 
 **Admin** (admin only; every change written to the admin log)
-- `GET`/`PATCH /api/admin/settings`: event info, dates, location, Discord link, registration deadline, mentor selection date, submission deadline, theme (bg/en), `themeRevealed`, banner (bg/en; empty = no banner), `leaderboardPublished`, `prizeEuros` (whole euros, starts at 1000; empty = no prize).
+- `GET`/`PATCH /api/admin/settings`: event info, dates, location, Discord link, `signUpsOpen`, registration deadline, mentor selection date, submission deadline, theme (bg/en), `themeRevealed`, banner (bg/en; empty = no banner), `leaderboardPublished`, `prizeEuros` (whole euros, starts at 1000; empty = no prize).
 - `GET /api/admin/users`, `PATCH`/`DELETE /api/admin/users/:id`: all fields, including private ones and email.
 - `GET`/`POST`/`PATCH`/`DELETE /api/admin/teams[/:id]`, plus `POST /api/admin/teams/:id/members` (`{ userId }`, moves the user from their current team; a leader with other members must hand over first, and `deletesTeam: true` confirms a move that deletes their solo team), `DELETE /api/admin/teams/:id/members/:userId`, leader and mentor changes through `PATCH`.
 - `GET /api/admin/teams/incomplete`: teams with 1 member or missing project fields, and teamless participants.
 - CRUD `/api/admin/mentors`, `/api/admin/judges`, `/api/admin/sponsors`, `/api/admin/tracks`, `/api/admin/results`. `PUT /api/admin/results/order` sets the order of all results at once.
 - `GET /api/admin/export/participants.csv` and `/teams.csv`.
+- `GET /api/admin/waiting-emails` (how many people wait for sign-ups to open), `POST /api/admin/waiting-emails/send` (email them that registration is open).
 - `POST /api/admin/snapshot`: run the repo snapshot by hand, once the deadline has passed.
 - **Master only:** `GET /api/admin/log`, `GET /api/admin/admins`, `POST /api/admin/admins` (`{ userId }`), `DELETE /api/admin/admins/:userId`. The master admin can't be demoted or deleted. Only the master admin can change an admin's email or delete an admin's account in the admin area.
 
@@ -338,6 +340,7 @@ In the user's language (`bg`/`en`), templates in `server/src/emails/`. The sign-
 | When | To |
 | --- | --- |
 | Sign-in link requested | the user |
+| Registration open (an admin presses the button) | everyone on the waiting list |
 | Join request received | the leader |
 | Join request accepted / declined | the requester |
 | Invitation received | the invitee |
@@ -346,7 +349,7 @@ In the user's language (`bg`/`en`), templates in `server/src/emails/`. The sign-
 
 Someone an admin puts in a team gets a notice in the inbox on the site, not an email.
 
-Not now: admin announcement emails.
+Not now: other admin announcement emails.
 
 ---
 
@@ -363,6 +366,7 @@ Not now: admin announcement emails.
 - **Result:** id, teamId, place?, awardBg?, awardEn?, note?, order
 - **Settings:** a single row with everything in the admin settings endpoint
 - **AdminLog:** id, adminId, action, targetType, targetId, before (JSON), after (JSON), createdAt
+- **WaitingEmail:** email, locale, createdAt. Deleted once the email is sent or the person has an account
 - **SnapshotRun:** deadline, claimedAt, finishedAt?
 - Plus the auth library's tables (accounts, sessions, verification tokens)
 
