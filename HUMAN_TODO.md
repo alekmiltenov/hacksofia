@@ -8,9 +8,9 @@ Everything below requires a human (accounts, legal/GDPR decisions, DNS, or pre-l
 
 Full step-by-step commands and env vars are in `README.md` (Deploy section) and [issue #104](https://github.com/alekmiltenov/hacksofia/issues/104#issuecomment-7673060389).
 
-- [ ] **Render (Frankfurt):** Create the managed PostgreSQL database (private / **not** publicly reachable: delete the `0.0.0.0/0` block in its **Info → Networking**) and the web service from `render.yaml`.
+- [ ] **Render (Frankfurt):** Create production's database and web service from `render.production.yaml`, as in the Deploy section of `README.md`. Then check in the database's **Info → Networking** that no outside address may connect.
 - [ ] **Render daily backups:** Confirm automatic daily Postgres backups are enabled on the production database.
-- [ ] **Environment variables in Render:** Set `MASTER_ADMIN_EMAIL`, `BETTER_AUTH_SECRET` (random 32+ bytes), `BETTER_AUTH_URL`, `DATABASE_URL`, `RESEND_API_KEY`, `EMAIL_FROM`, `TURNSTILE_SECRET_KEY`, `VITE_TURNSTILE_SITE_KEY` (the Turnstile site key, read when the frontend is built), and (if using Google sign-in) `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
+- [ ] **Environment variables in Render:** Render asks for these when it creates production: `MASTER_ADMIN_EMAIL`, `RESEND_API_KEY`, `EMAIL_FROM`, `TURNSTILE_SECRET_KEY`, `VITE_TURNSTILE_SITE_KEY` (the Turnstile site key, read when the frontend is built), and (if using Google sign-in) `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
 - [ ] **GitHub token (before the submission deadline):** In Render, set `GITHUB_TOKEN` to a fine-grained GitHub token with **public repositories (read-only)** access, no other permissions and an expiry date after the event, so the repo snapshot gets GitHub's higher rate limit. Never give it private-repo access: the snapshot SHA is shown publicly.
 - [ ] **Cloudflare:** Point domain nameservers to Cloudflare, add the custom domain in Render, proxy the DNS record (orange cloud), and set SSL/TLS mode to **Full (strict)**. Never leave dangling DNS/CNAME records pointing to deleted services (prevents subdomain takeover).
 - [ ] **Cloudflare Turnstile:** Create separate Turnstile widgets/keys for staging and production (each restricted to its exact hostname — the backend verifies `hostname` on every sign-in).
