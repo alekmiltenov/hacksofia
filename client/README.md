@@ -237,7 +237,7 @@ public/                  ← static files served as-is: favicons, apple-touch-ic
 
 ## Common changes
 
-- **Event facts:** dates, registration deadline, venue, Discord link, banner, theme, prize, tracks and sponsors come from the admin API (`server/API.md`), loaded once by `src/hooks/useEventContent.jsx`. Anything unset shows a placeholder. The drawn map still reads `config.js`.
+- **Event facts:** dates, registration deadline, venue, Discord link, banner, theme, prize, tracks and sponsors come from the admin API (`server/API.md`), loaded once by `src/hooks/useEventContent.jsx`. Anything unset shows a placeholder. The drawn map still reads `config.js`, and so does the big Paysafe card (`HEADLINE_SPONSOR`); every sponsor from the admin API shows below it.
 - **Text:** every word on the site is in `src/i18n/bg.json` and `en.json`.
 - **Event length, team size, contact email, the map's venue:** edit `EVENT` in `src/config.js`.
 - **Logo:** the nav uses `lineSmall` (bigger dots, made for ~20 px), the hero title `stack`, the footer `line`; the favicon is the HS mark.

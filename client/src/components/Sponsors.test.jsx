@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeAll, expect, it, vi } from 'vitest';
 import { getSponsors } from '../api/hackathonApi.js';
 import { EventContentProvider } from '../hooks/useEventContent.jsx';
@@ -12,6 +12,7 @@ vi.mock('../api/hackathonApi.js', () => ({
 }));
 
 const SPONSORS = [
+  { name: 'Example Alpha', tier: 'alpha', logoUrl: null, websiteUrl: null },
   { name: 'Example Beta', tier: 'beta', logoUrl: null, websiteUrl: 'https://beta.example.test' },
   { name: 'Example Gamma', tier: 'gamma', logoUrl: null, websiteUrl: null },
   { name: 'Example Partner', tier: 'partner', logoUrl: 'https://partner.example.test/logo.png', websiteUrl: 'https://partner.example.test' },
@@ -40,7 +41,6 @@ it('links a sponsor and a partner to their websites, once for the keyboard', asy
     expect(link).toHaveAttribute('href');
     expect(link).toHaveAttribute('tabindex', '-1');
   });
-  expect(screen.queryByText('THIS SPOT IS OPEN')).not.toBeInTheDocument();
 });
 
 it('shows a partner’s logo, and its name when there is none or the logo fails', async () => {
@@ -53,19 +53,23 @@ it('shows a partner’s logo, and its name when there is none or the logo fails'
   expect(screen.getAllByText('[Example Partner]')).toHaveLength(1); // the copy keeps its own, still loading logo
 });
 
-it('invites a sponsor while there are none', async () => {
-  await renderSponsors(Promise.resolve([]));
+it('keeps every sponsor from the admin list, Alpha too, below the big Paysafe card', async () => {
+  await renderSponsors(Promise.resolve(SPONSORS));
 
-  expect(screen.getByText('THIS SPOT IS OPEN')).toBeInTheDocument();
-  expect(screen.getByText('YOUR LOGO HERE')).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'BECOME A SPONSOR →' })).toHaveAttribute('href', expect.stringMatching(/^mailto:/));
+  expect(within(screen.getByRole('article')).getByRole('img', { name: 'Paysafe logo' })).toBeInTheDocument();
+  expect(within(screen.getByRole('article')).queryByText('Example Alpha')).not.toBeInTheDocument();
+  expect(screen.getAllByText('Example Alpha')).toHaveLength(2); // the strip draws everything twice
 });
 
 it.each([
-  ['while the sponsors load', () => new Promise(() => {})],
-  ['when they could not be loaded', () => Promise.reject(new Error('offline'))],
-])('shows nothing %s', async (_, getAnswer) => {
+  ['while there are no others', () => Promise.resolve([])],
+  ['while the others load', () => new Promise(() => {})],
+  ['when the others could not be loaded', () => Promise.reject(new Error('offline'))],
+])('shows only Paysafe %s', async (_, getAnswer) => {
   await renderSponsors(getAnswer());
 
-  expect(screen.queryByRole('region')).not.toBeInTheDocument();
+  expect(screen.getByText('PAYSAFE')).toBeInTheDocument();
+  expect(screen.getAllByRole('img')).toHaveLength(1);
+  expect(document.querySelector('.sponsors__strips')).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'BECOME A SPONSOR →' })).toHaveAttribute('href', expect.stringMatching(/^mailto:/));
 });

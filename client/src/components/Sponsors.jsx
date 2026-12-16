@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { EVENT } from '../config.js';
+import { EVENT, HEADLINE_SPONSOR } from '../config.js';
 import { useEventContent } from '../hooks/useEventContent.jsx';
 import { useTiltEffect } from '../hooks/useTiltEffect.js';
 import Badge from '../ui/Badge.jsx';
@@ -12,10 +12,9 @@ import './Sponsors.css';
 
 export default function Sponsors() {
   const { t } = useTranslation();
-  const { headlineSponsor, sponsors, partners, hasNoSponsors } = useEventContent();
+  const { sponsors, partners } = useEventContent();
   const showSponsorsStrip = sponsors.length > 0;
   const showPartnersStrip = partners.length > 0;
-  if (!headlineSponsor && !showSponsorsStrip && !showPartnersStrip && !hasNoSponsors) return null;
 
   return (
     <section className="section sponsors" aria-label={t('sponsors.title')}>
@@ -25,8 +24,7 @@ export default function Sponsors() {
           title={t('sponsors.title')}
           actions={<Button variant="ghost" size="s" href={`mailto:${EVENT.contactEmail}`}>{t('sponsors.become')}</Button>}
         />
-        {headlineSponsor && <HeadlineSponsor sponsor={headlineSponsor} logoText={t('sponsors.logo')} />}
-        {hasNoSponsors && <HeadlineSponsor sponsor={{ name: t('sponsors.openSpot') }} logoText={t('sponsors.yourLogo')} />}
+        <HeadlineSponsor />
       </div>
 
       {(showSponsorsStrip || showPartnersStrip) && (
@@ -61,23 +59,24 @@ export default function Sponsors() {
 // The logo plate tilts toward the mouse anywhere over the card (or with phone tilt).
 // Light tricks are pure CSS driven by the hook's --lean-x/--lean-y: tilted glossy band, parallax, moving shadow.
 
-function HeadlineSponsor({ sponsor, logoText }) {
+function HeadlineSponsor() {
   const { t } = useTranslation();
   const cardRef = useRef(null);
   const stageRef = useTiltEffect({ track: cardRef });
-  const content = <SponsorLogo sponsor={sponsor}><span className="font-mono">{logoText}</span></SponsorLogo>;
 
   return (
     <Card as="article" shadow ref={cardRef} className="headline-sponsor">
       <div className="headline-sponsor__text">
         <Badge stamp className="headline-sponsor__badge">{t('sponsors.headline')}</Badge>
         <div>
-          <span className="headline-sponsor__name font-display">{sponsor.name.toUpperCase()}</span>
+          <span className="headline-sponsor__name font-display">{HEADLINE_SPONSOR.name.toUpperCase()}</span>
         </div>
       </div>
       <div ref={stageRef} className="headline-sponsor__stage">
         <span className="headline-sponsor__shadow" aria-hidden="true" />
-        <SponsorLink sponsor={sponsor} className="headline-sponsor__plate">{content}</SponsorLink>
+        <div className="headline-sponsor__plate">
+          <img src={HEADLINE_SPONSOR.logo} alt={t('sponsors.logoAlt', HEADLINE_SPONSOR)} loading="lazy" decoding="async" />
+        </div>
       </div>
     </Card>
   );
