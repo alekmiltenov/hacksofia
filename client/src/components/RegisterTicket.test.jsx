@@ -189,6 +189,16 @@ it.each([
   expect(await screen.findByRole('heading', { level: 2, name: title })).toBeInTheDocument();
 });
 
+it('says the email was saved when sign-ups closed after the page was opened', async () => {
+  renderTicket();
+  await screen.findByRole('heading', { level: 2, name: 'SIGN UP' });
+  vi.mocked(getEventSettings).mockResolvedValue({ signUpsOpen: false });
+
+  await sendLink('ana@example.com');
+
+  expect(await screen.findByText('WE’LL WRITE TO YOU.')).toBeInTheDocument();
+});
+
 it('takes the email of new people while sign-ups are off', async () => {
   vi.mocked(getEventSettings).mockResolvedValue({ signUpsOpen: false });
   renderTicket();
@@ -349,6 +359,7 @@ it('turns the Google button off while the email link is being sent', async () =>
 
 it.each([
   ['registration_closed', 'Sign-ups are closed, so you can’t create a new account. If you already have one, sign in with the email you used for it.'],
+  ['registration_not_open', 'Sign-ups aren’t open right now, so you can’t create an account yet. We saved your email and will write to you when they open.'],
   ['google_sign_in_failed', 'Google sign-in didn’t finish. Try again or use an email link.'],
 ])('explains a failed return from Google (%s) and drops the code from the address', async (code, message) => {
   renderTicket(`/?signInError=${code}#register`);

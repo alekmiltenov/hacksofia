@@ -24,7 +24,7 @@ const EMAIL_RE = /^\S+@\S+\.\S+$/;
 export default function RegisterTicket() {
   const { t, i18n } = useTranslation();
   const session = useSession();
-  const { signUp, isGoogleSignInEnabled } = useEventContent();
+  const { signUp, isGoogleSignInEnabled, refreshSettings } = useEventContent();
   const { isWaiting } = signUp;
   // Sign-ups are off: the form takes the email of anyone without an account
   const texts = isWaiting
@@ -79,6 +79,7 @@ export default function RegisterTicket() {
     setStatus('sending');
     try {
       await requestSignInLink(cleanEmail, await getToken(), i18n.language);
+      await refreshSettings(); // an admin may have closed sign-ups since this page was opened: then no link was sent
       setSentTo(cleanEmail);
       setStatus('sent');
     } catch (caught) {

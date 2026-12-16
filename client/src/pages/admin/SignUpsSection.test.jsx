@@ -40,8 +40,8 @@ async function pressAndConfirm(name) {
 }
 
 it.each([
-  [true, 'CLOSE SIGN-UPS', false, 'Sign-ups are closed.'],
-  [false, 'OPEN SIGN-UPS', true, 'Sign-ups are open.'],
+  [true, 'CLOSE SIGN-UPS', false, 'Sign-ups switched off.'],
+  [false, 'OPEN SIGN-UPS', true, 'Sign-ups switched on.'],
 ])('switches sign-ups after a confirmation (open now: %s)', async (signUpsOpen, name, sent, done) => {
   await renderSection({ signUpsOpen });
 
@@ -60,11 +60,14 @@ it('emails the people waiting once sign-ups are open', async () => {
   await renderSection({ signUpsOpen: true, count: 12 });
   expect(screen.getByText('12 people are waiting for sign-ups to open.')).toBeInTheDocument();
 
+  vi.mocked(getWaitingCount).mockResolvedValue(0);
   await pressAndConfirm('EMAIL THE PEOPLE WAITING');
 
   expect(emailWaitingPeople).toHaveBeenCalledOnce();
   expect(await screen.findByText('12 emails sent.')).toBeInTheDocument();
   expect(updateAdminSettings).not.toHaveBeenCalled();
+  expect(screen.queryByRole('button', { name: 'EMAIL THE PEOPLE WAITING' })).not.toBeInTheDocument();
+  expect(button('CLOSE SIGN-UPS')).toHaveFocus();
 });
 
 it('shows why the emails failed and counts again', async () => {

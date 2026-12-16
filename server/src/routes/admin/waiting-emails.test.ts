@@ -95,7 +95,7 @@ it('tells each person in their language, without a sign-in link, and empties the
     [
       {
         to: ['bg@example.com'],
-        subject: 'Регистрацията за HackSofia е отворена',
+        subject: 'Записването за HackSofia е отворено',
       },
       {
         to: ['en@example.com'],
