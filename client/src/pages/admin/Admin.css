@@ -27,7 +27,7 @@ a.admin__section:not(.active):hover { color: var(--white); }
 
 /* Dashboard */
 .admin__stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-4); margin: 0 0 var(--space-7); }
-.admin__stat { display: grid; align-content: start; gap: var(--space-3); }
+.admin__stat { display: grid; align-content: space-between; gap: var(--space-3); }
 .admin__stat-label { font-family: var(--font-mono); font-size: var(--type-label-s); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--text-3); }
 .admin__stat-value {
   margin: 0;

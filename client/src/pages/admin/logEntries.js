@@ -10,8 +10,8 @@ const DELETED = '[deleted]';
 // whether it was set, changed or emptied (null) is logged
 const TEXT = '[text]';
 const CHANGED_TEXT = '[changed text]';
-// One row of settings, one leaderboard: they need no name
-export const SINGLE_TARGETS = ['settings', 'leaderboard'];
+// One row of settings, one leaderboard, one waiting list: they need no name
+export const SINGLE_TARGETS = ['settings', 'leaderboard', 'waiting_emails'];
 // Who was added to a team, whose result it is: the entry's title doesn't say it, so these show even when they didn't change
 const KEPT_FIELDS = ['userId', 'teamId'];
 

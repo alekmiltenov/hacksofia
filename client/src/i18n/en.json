@@ -29,7 +29,8 @@
     "themeUnset": "TO BE REVEALED",
     "openNow": "OPEN NOW",
     "openUntil": "OPEN UNTIL {{date}}",
-    "closed": "CLOSED"
+    "closed": "CLOSED",
+    "notOpen": "NOT OPEN YET"
   },
   "hero": {
     "label": "{{name}}, {{hours}}-hour hackathon in {{city}}",
@@ -154,6 +155,14 @@
     "retryIn_other": "Too many attempts. Try again in {{count}} minutes.",
     "sentStamp": "● SIGN-IN LINK SENT",
     "sentTitle": "CHECK YOUR INBOX.",
+    "notifyMe": "NOTIFY ME",
+    "waitTitle": "LEAVE YOUR EMAIL",
+    "waitNotice": "Sign-ups aren’t open right now. Leave your email and we’ll write to you when they open. If you already have an account, you’ll get a sign-in link.",
+    "waitSentence": "HI, I WANT IN. WRITE TO ME AT",
+    "waitSlide": "SLIDE TO SEND →",
+    "waitSentStamp": "● EMAIL SAVED",
+    "waitSentTitle": "WE’LL WRITE TO YOU.",
+    "waitSentCopy": "We’ll write to {{email}} when sign-ups open. If you already have an account, your sign-in link is in your inbox.",
     "otherEmail": "USE ANOTHER EMAIL",
     "signedInStamp": "● SIGNED IN",
     "helloName": "HI, {{name}}.",
@@ -781,7 +790,8 @@
         "sponsor": "Sponsor",
         "team": "Team",
         "track": "Track",
-        "user": "Account"
+        "user": "Account",
+        "waiting_emails": "Waiting list"
       },
       "actions": {
         "admin": {
@@ -832,6 +842,9 @@
         "user": {
           "update": "Account edited",
           "delete": "Account deleted"
+        },
+        "waiting_emails": {
+          "send": "Waiting list emailed"
         }
       },
       "reasons": {
@@ -888,6 +901,31 @@
       "snapshotWithoutRepo_other": "{{count}} teams without a repo",
       "snapshotFailed_one": "{{count}} team not recorded",
       "snapshotFailed_other": "{{count}} teams not recorded"
+    },
+    "signUps": {
+      "title": "Sign-ups",
+      "loadFailed": "We couldn’t load the sign-up status",
+      "state": {
+        "open": "Sign-ups are open: anyone can create an account.",
+        "off": "Sign-ups are closed: nobody new can create an account. Whoever tries leaves their email here. People with an account can still sign in.",
+        "deadlinePassed": "The registration deadline has passed, so nobody new can create an account. Change the deadline in Settings to open sign-ups again."
+      },
+      "waiting_one": "{{count}} person is waiting for sign-ups to open.",
+      "waiting_other": "{{count}} people are waiting for sign-ups to open.",
+      "open": "OPEN SIGN-UPS",
+      "openTitle": "Open sign-ups?",
+      "openText": "Anyone can create an account from now on, unless the registration deadline has passed. The people waiting aren’t emailed yet: there’s a separate button for that.",
+      "openDone": "Sign-ups switched on.",
+      "close": "CLOSE SIGN-UPS",
+      "closeTitle": "Close sign-ups?",
+      "closeText": "Nobody new can create an account until you open them again. Whoever tries leaves their email. People with an account can still sign in.",
+      "closeDone": "Sign-ups switched off.",
+      "email": "EMAIL THE PEOPLE WAITING",
+      "emailTitle_one": "Email {{count}} person?",
+      "emailTitle_other": "Email {{count}} people?",
+      "emailText": "They get an email that registration is open, with a link to the website. Then they leave the waiting list.",
+      "emailDone_one": "{{count}} email sent.",
+      "emailDone_other": "{{count}} emails sent."
     },
     "settings": {
       "title": "Settings",
@@ -1197,6 +1235,8 @@
     "person_profile_incomplete": "This person’s profile isn’t complete yet, for example because the event rules have changed. They need to open their account and finish it first.",
     "terms_not_loaded": "The event rules haven’t loaded, so your profile isn’t saved yet. Please try again in a moment.",
     "registration_closed": "Sign-ups are closed, so you can’t create a new account. If you already have one, sign in with the email you used for it.",
+    "registration_not_open": "Sign-ups aren’t open right now, so you can’t create an account yet. We saved your email and will write to you when they open.",
+    "sign_ups_not_open": "Nobody can sign up right now. Open sign-ups first.",
     "request_already_pending": "You already have a pending request to this team.",
     "request_not_pending": "This request has already been answered or cancelled.",
     "results_changed": "The results were changed by someone else, so the move wasn’t saved. The list is up to date now.",

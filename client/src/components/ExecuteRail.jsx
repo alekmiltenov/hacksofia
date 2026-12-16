@@ -20,7 +20,7 @@ function stageKey(progress) {
  * with a little bounce if you let go early, leaves a trail of dots behind it, and (on phones that can)
  * ticks with a tiny vibration every quarter of the way and buzzes when it lands.
  */
-export default function ExecuteRail({ armed, booting, onSlideComplete }) {
+export default function ExecuteRail({ armed, booting, hint, onSlideComplete }) {
   const { t } = useTranslation();
   const { railRef, knobRef, pct, knobProps } = useSlideKnob({ armed, booting, onSlideComplete });
 
@@ -30,7 +30,7 @@ export default function ExecuteRail({ armed, booting, onSlideComplete }) {
     : shown > 2
       ? `[${String(shown).padStart(3, '0')}%] ${t(stageKey(shown / 100))}` // percent first, so it shows even when the text gets cut on phones
       : armed
-        ? t('signUp.slide')
+        ? hint
         : '';
 
   return (

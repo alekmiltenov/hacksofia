@@ -11,6 +11,7 @@ import { loginSession } from '../../../test/login.js';
 const userId = randomUUID();
 const path = '/api/admin/settings';
 const emptySettings = {
+  signUpsOpen: true,
   registrationDeadline: null,
   startsAt: null,
   endsAt: null,
@@ -115,6 +116,7 @@ it('returns stored settings to the verified master while keeping the public them
     role: 'participant',
   });
   const dates = {
+    signUpsOpen: true,
     registrationDeadline: '2027-01-10T00:00:00.000Z',
     startsAt: '2027-02-01T09:00:00.000Z',
     endsAt: '2027-02-03T17:00:00.000Z',

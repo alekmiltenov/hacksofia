@@ -12,6 +12,9 @@ vi.mock('../../api/adminApi.js', async (importOriginal) => ({
   runSnapshot: vi.fn(),
 }));
 
+// Tested on its own
+vi.mock('./SignUpsSection.jsx', () => ({ default: () => null }));
+
 // The admins have complete profiles too, but they aren't counted
 const USERS = [
   { role: 'participant', isProfileComplete: true },

@@ -17,6 +17,7 @@ Full step-by-step commands and env vars are in `README.md` (Deploy section) and 
 - [ ] **Cloudflare rate limiting rule:** In the domain's Cloudflare dashboard, go to **Security rules → Create rule → Rate limiting rules** and add one for paths that start with `/api/`: block an address for 10 seconds after 300 requests in 10 seconds. The free plan allows one rule, with only these two times, and it covers the whole domain, staging too. On event days everyone at the venue shares one address: open an IP-check page on the venue's Wi-Fi to find it, and add an [IP Access rule](https://developers.cloudflare.com/waf/tools/ip-access-rules/) with the action **Allow** for it. That address then skips Cloudflare's other rules too, so delete the rule after the event.
 - [ ] **Render address off:** Once the production domain works, turn off the production service's `onrender.com` address, because it skips Cloudflare's rules.
 - [ ] **Resend plan:** Every sign-in needs an email, and the [free plan](https://resend.com/docs/knowledge-base/account-quotas-and-limits) stops at 100 emails a day. Move to Pro, which has no daily limit, before registration opens, or nobody else can sign in on a busy day.
+- [ ] **Waiting list:** The button that emails everyone waiting for sign-ups needs the Pro plan too: the free plan's 100 emails a day are shared with the sign-in emails.
 - [ ] **Email DNS (Resend):** Add and verify **SPF**, **DKIM**, and **DMARC** records for the sending domain.
 - [ ] **Google OAuth:** Configure the production OAuth consent screen and exact redirect URI (`https://<domain>/api/auth/callback/google`).
 - [x] **Staging first:** Staging is deployed, and [issue #28](https://github.com/alekmiltenov/hacksofia/issues/28) (verify real client IP / `trust proxy` behind Cloudflare + Render) is done.
@@ -42,7 +43,7 @@ Full step-by-step commands and env vars are in `README.md` (Deploy section) and 
 
 Because HackSofia is in Bulgaria (EU) and accepts high-school students (grades 8–12, ages ~14–18), these must be reviewed by a human and published on the frontend before registration opens:
 
-- [ ] **Privacy Policy (BG + EN):** Tracked in [issue #369](https://github.com/alekmiltenov/hacksofia/issues/369). The page `/privacy` exists; put the approved text in `client/src/pages/legal/PrivacyBg.jsx` and `PrivacyEn.jsx` (plain `<h2>`, `<h3>`, `<p>`, `<ul>`, `<ol>`, `<table>`, `<a>`; the files now hold a placeholder). Explain what data is collected (section 6 of `AGENTS.md`: name, email, phone, school, grade, skills, T-shirt size, food allergies, optional GitHub/bio), why it's collected, how long it's kept, who the data controller is, how to delete an account (`DELETE /api/me`), and list the third-party processors:
+- [ ] **Privacy Policy (BG + EN):** Tracked in [issue #369](https://github.com/alekmiltenov/hacksofia/issues/369). The page `/privacy` exists; put the approved text in `client/src/pages/legal/PrivacyBg.jsx` and `PrivacyEn.jsx` (plain `<h2>`, `<h3>`, `<p>`, `<ul>`, `<ol>`, `<table>`, `<a>`; the files now hold a placeholder). Explain what data is collected (section 6 of `AGENTS.md`: name, email, phone, school, grade, skills, T-shirt size, food allergies, optional GitHub/bio, and the email of people who try to sign up while sign-ups are closed), why it's collected, how long it's kept, who the data controller is, how to delete an account (`DELETE /api/me`), and list the third-party processors:
   - Render (Frankfurt, EU — hosting & Postgres)
   - Cloudflare (DNS, DDoS protection, Turnstile bot check)
   - Resend (transactional emails)
@@ -56,7 +57,7 @@ Because HackSofia is in Bulgaria (EU) and accepts high-school students (grades 8
   - For **in-person attendance** by minors (under 18), prepare the physical/signed parental consent declaration required by the venue / organizers.
 - [ ] **Organizer contact details:** The contact email is already in the site footer. Add the organizer / legal entity name to the footer and the Privacy Policy.
 - [ ] **Ask everybody to agree to the final texts:** When the final Privacy Policy and Event Rules go live, or either changes in an important way later, set `TERMS_VERSION` in `server/src/schemas/profile.ts` to that date. Until people agree again, they aren't in the "looking for a team" list and can't create or join a team; teams stay as they are.
-- [ ] **Data retention cleanup after the event:** Set a reminder after HackSofia 2027 ends to delete/anonymize personal data (phone numbers, allergies, emails) you no longer have a legal basis to keep.
+- [ ] **Data retention cleanup after the event:** Set a reminder after HackSofia 2027 ends to delete/anonymize personal data (phone numbers, allergies, emails, the waiting list) you no longer have a legal basis to keep.
 
 ---
 

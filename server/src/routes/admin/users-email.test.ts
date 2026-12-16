@@ -49,6 +49,7 @@ it('lets the master admin change a plain admin email', async () => {
     where: { email: masterEmail },
   });
   const newEmail = `${subject}-new@example.com`;
+  await db.waitingEmail.create({ data: { email: newEmail } });
   try {
     await request(app)
       .patch(`/api/admin/users/${adminId}`)
@@ -61,7 +62,9 @@ it('lets the master admin change a plain admin email', async () => {
       role: 'admin',
       emailVerified: false,
     });
+    expect(await db.waitingEmail.count()).toBe(0);
   } finally {
+    await db.waitingEmail.deleteMany();
     await db.adminLog.deleteMany({
       where: { adminId: master.id, targetId: adminId },
     });

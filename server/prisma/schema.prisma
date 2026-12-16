@@ -188,7 +188,9 @@ model Verification {
 
 model Settings {
   id                     Int       @id @default(1)
-  // Registration is open when the row or deadline is absent.
+  // Registration is open when the row is absent.
+  signUpsOpen            Boolean   @default(true)
+  // No deadline when absent.
   registrationDeadline   DateTime?
   startsAt               DateTime?
   endsAt                 DateTime?
@@ -205,6 +207,14 @@ model Settings {
   leaderboardPublished   Boolean   @default(false)
   // Whole euros shown as "1000+"; null hides the prize.
   prizeEuros             Int?      @default(1000)
+}
+
+// Who tried to sign up while sign-ups were off. Deleted once they're told
+// registration is open or they create an account.
+model WaitingEmail {
+  email     String   @id
+  locale    Locale   @default(en)
+  createdAt DateTime @default(now())
 }
 
 model AdminLog {

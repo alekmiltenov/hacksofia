@@ -13,6 +13,7 @@ const PATHS = {
   teamMember: (teamId, userId) => `/admin/teams/${encodeURIComponent(teamId)}/members/${encodeURIComponent(userId)}`,
   log: '/admin/log',
   snapshot: '/admin/snapshot',
+  waitingEmails: '/admin/waiting-emails',
   admins: '/admin/admins',
   admin: (userId) => `/admin/admins/${encodeURIComponent(userId)}`,
 };
@@ -123,6 +124,16 @@ export async function listLogEntries() {
 /** Records each team's latest GitHub commit before the submission deadline. */
 export async function runSnapshot() {
   return (await request(PATHS.snapshot, { method: 'POST', hasTimeout: false })).snapshot;
+}
+
+/** How many people left their email while sign-ups were off. */
+export async function getWaitingCount() {
+  return (await request(PATHS.waitingEmails)).count;
+}
+
+/** Emails everybody waiting that registration is open. Returns how many emails were sent. */
+export async function emailWaitingPeople() {
+  return (await request(`${PATHS.waitingEmails}/send`, { method: 'POST', hasTimeout: false })).sent;
 }
 
 // Master admin only: who has admin access (the list of admins is in listUsers, by role)

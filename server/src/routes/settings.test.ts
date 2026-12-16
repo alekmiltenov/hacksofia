@@ -6,6 +6,7 @@ import { db } from '../lib/db.js';
 import { TERMS_VERSION } from '../schemas/profile.js';
 
 const emptySettings = {
+  signUpsOpen: true,
   registrationDeadline: null,
   startsAt: null,
   endsAt: null,

@@ -4,7 +4,7 @@ import { takeAfterSignIn } from '../utils/afterSignIn.js';
 
 const GOOGLE_PENDING_KEY = 'hacksofia-google-sign-in';
 // What a failed return from Google can put in /?signInError=… (see server/API.md)
-const GOOGLE_ERROR_CODES = ['registration_closed', 'google_sign_in_failed'];
+const GOOGLE_ERROR_CODES = ['registration_closed', 'registration_not_open', 'google_sign_in_failed'];
 
 // A failed Google sign-in comes back with its code in the address. The code is dropped from there, so a reload or a
 // shared link doesn't show the message again.

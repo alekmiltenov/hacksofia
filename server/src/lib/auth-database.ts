@@ -3,11 +3,19 @@ import { z } from 'zod';
 import { Prisma } from '../generated/prisma/client.js';
 import { db, googleSignInDb } from './db.js';
 
-const registrationClosedError = z.object({
+// Raised by the database trigger check_registration_deadline.
+const registrationError = z.object({
   driverAdapterError: z.object({
-    cause: z.object({ originalCode: z.literal('HS001') }),
+    cause: z.object({ originalCode: z.enum(['HS001', 'HS002']) }),
   }),
 });
+const registrationErrors = {
+  HS001: { code: 'registration_closed', message: 'Registration is closed.' },
+  HS002: {
+    code: 'registration_not_open',
+    message: 'Registration is not open.',
+  },
+};
 
 const authQueries = Prisma.defineExtension({
   query: {
@@ -16,16 +24,13 @@ const authQueries = Prisma.defineExtension({
         try {
           return await query(args);
         } catch (error) {
-          if (
-            error instanceof Prisma.PrismaClientKnownRequestError &&
-            registrationClosedError.safeParse(error.meta).success
-          ) {
-            throw APIError.from('CONFLICT', {
-              code: 'registration_closed',
-              message: 'Registration is closed.',
-            });
+          if (!(error instanceof Prisma.PrismaClientKnownRequestError)) {
+            throw error;
           }
-          throw error;
+          const { data } = registrationError.safeParse(error.meta);
+          if (!data) throw error;
+          const { originalCode } = data.driverAdapterError.cause;
+          throw APIError.from('CONFLICT', registrationErrors[originalCode]);
         }
       },
     },

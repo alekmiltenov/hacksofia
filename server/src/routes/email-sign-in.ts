@@ -9,6 +9,7 @@ import {
   getMagicLinkEmail,
   MAGIC_LINK_PREFIX,
 } from '../lib/magic-link-record.js';
+import { logger } from '../lib/logger.js';
 import { createRateLimiter } from '../lib/rate-limit.js';
 import { requireNoBody } from '../lib/require-no-body.js';
 import { requireSiteOrigin } from '../lib/require-site-origin.js';
@@ -72,7 +73,18 @@ emailSignIn.post(
   limitSignIn,
   async (_req, res: Response<unknown, SignInLocals>) => {
     const { email, locale } = res.locals;
-    await withSignInTransaction(
+    const settings = await db.settings.findUnique({ where: { id: 1 } });
+    const isSignUpOpen = settings?.signUpsOpen ?? true;
+    // New people can't sign up while an admin keeps sign-ups off.
+    if (!isSignUpOpen && !(await db.user.findUnique({ where: { email } }))) {
+      await db.waitingEmail.upsert({
+        where: { email },
+        create: { email, locale },
+        update: { locale },
+      });
+      return res.json({ success: true });
+    }
+    const sending = withSignInTransaction(
       () =>
         auth.api.signInMagicLink({
           body: { email, metadata: { locale } },
@@ -80,7 +92,15 @@ emailSignIn.post(
         }),
       email,
     );
-    res.json({ success: true });
+    if (isSignUpOpen) {
+      await sending;
+    } else {
+      // A slower or failed answer would tell that this address has an account.
+      sending.catch((err: unknown) => {
+        logger.error({ err }, 'Could not send a sign-in link');
+      });
+    }
+    return res.json({ success: true });
   },
 );
 
@@ -110,6 +130,9 @@ emailSignIn.post(
     if (error === 'INVALID_TOKEN') throw invalidLink();
     if (error === 'registration_closed') {
       throw new AppError(409, error, 'Registration is closed.');
+    }
+    if (error === 'registration_not_open') {
+      throw new AppError(409, error, 'Registration is not open.');
     }
 
     const cookies = result.headers.getSetCookie();

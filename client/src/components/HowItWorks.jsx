@@ -19,7 +19,7 @@ export default function HowItWorks() {
         <PageHeader
           titleAs="h2"
           title={t('how.title')}
-          actions={<Button variant="ghost" size="s" to="/#register">{content.signUp.isOpen ? t('how.cta') : t('account.signIn')}</Button>}
+          actions={<Button variant="ghost" size="s" to="/#register">{content.signUp.isOpen ? t('how.cta') : t(content.signUp.isWaiting ? 'signUp.notifyMe' : 'account.signIn')}</Button>}
         />
         <ol ref={ref} className={`how__steps${inView ? ' how__steps--in' : ''}`}>
           {steps.map((step, i) => {

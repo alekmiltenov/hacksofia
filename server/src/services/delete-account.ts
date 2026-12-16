@@ -123,6 +123,8 @@ async function deleteUserRows(
   const where = { id: target.userId };
   await scrubTeamLog(tx, where.id, soloTeamId);
   await deleteMagicLinks(tx, [normalizeEmail(email)]);
+  // Deletion removes every trace of the email.
+  await tx.waitingEmail.deleteMany({ where: { email: normalizeEmail(email) } });
   // Foreign keys cascade to all provider accounts and sessions.
   await tx.user.delete({ where });
   await scrubUserLog(tx, where.id);

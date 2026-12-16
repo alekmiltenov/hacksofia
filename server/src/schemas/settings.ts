@@ -13,6 +13,7 @@ const nullableDate = z.iso
 
 export const settingsPatch = z
   .strictObject({
+    signUpsOpen: z.boolean(),
     registrationDeadline: nullableDate,
     startsAt: nullableDate,
     endsAt: nullableDate,
@@ -35,6 +36,7 @@ export const settingsPatch = z
   .refine((patch) => Object.keys(patch).length > 0);
 
 export const settingsDefaults = {
+  signUpsOpen: true,
   registrationDeadline: null,
   startsAt: null,
   endsAt: null,

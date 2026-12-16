@@ -181,6 +181,8 @@ async function prepareEmailChange(
   await tx.account.deleteMany({ where: { userId: user.id } });
   await tx.session.deleteMany({ where: { userId: user.id } });
   await deleteMagicLinks(tx, [normalizeEmail(user.email), email]);
+  // The new address has an account now, so nothing to wait for.
+  await tx.waitingEmail.deleteMany({ where: { email } });
   return true;
 }
 
