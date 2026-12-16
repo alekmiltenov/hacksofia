@@ -43,22 +43,19 @@
 
 .headline-sponsor__plate {
   position: relative;
-  display: grid;
-  place-items: center;
-  /* one cell the size of the plate, so the logo's max-height has something to be a percentage of */
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   aspect-ratio: 16 / 7;
-  padding: 16px;
   overflow: hidden;
-  background: var(--white);
-  color: var(--muted-on-white);
-  font-size: 13px;
-  letter-spacing: 0.14em;
-  text-decoration: none;
   transform: rotateX(calc(var(--lean-y, 0) * -1 * var(--turn-x))) rotateY(calc(var(--lean-x, 0) * var(--turn-y))) rotate(1.5deg);
   transition: transform 0.2s ease-out;
 }
-.headline-sponsor__plate img { max-width: 100%; max-height: 100%; object-fit: contain; }
+/* it drifts a little inside the frame (parallax) */
+.headline-sponsor__plate img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.08) translate(calc(var(--lean-x, 0) * -2.5%), calc(var(--lean-y, 0) * -2.5%));
+  transition: transform 0.2s ease-out;
+}
 
 /* Tilted glossy light streak across the plate (transform-only, zero repaint). */
 .headline-sponsor__plate::after {

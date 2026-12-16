@@ -100,13 +100,11 @@ export function toEventSettings(raw) {
   };
 }
 
-/** GET /sponsors → the first alpha sponsor gets the big card, partners their own strip, the rest the sponsor strip. */
+/** GET /sponsors → partners get their own strip, the rest the sponsor strip. The big card is HEADLINE_SPONSOR in config.js. */
 export function toSponsors(raw) {
   const all = raw.map((s) => ({ name: s.name, tier: s.tier.toUpperCase(), logo: s.logoUrl, url: s.websiteUrl }));
-  const headlineSponsor = all.find((s) => s.tier === 'ALPHA') ?? null;
   return {
-    headlineSponsor,
-    sponsors: all.filter((s) => s !== headlineSponsor && s.tier !== 'PARTNER'),
+    sponsors: all.filter((s) => s.tier !== 'PARTNER'),
     partners: all.filter((s) => s.tier === 'PARTNER'),
   };
 }

@@ -83,9 +83,6 @@
     "title": "SPONSORS",
     "become": "BECOME A SPONSOR →",
     "headline": "HEADLINE SPONSOR",
-    "logo": "SPONSOR LOGO",
-    "openSpot": "THIS SPOT IS OPEN",
-    "yourLogo": "YOUR LOGO HERE",
     "logoAlt": "{{name}} logo",
     "website": "{{name}} website",
     "tiers": {
@@ -1162,7 +1159,7 @@
     },
     "sponsors": {
       "title": "Sponsors",
-      "description": "Shown on the home page by tier: the first Alpha sponsor by name gets the big card, partners have their own strip. While there are no sponsors, the big card invites one.",
+      "description": "Shown on the home page below the big Paysafe card, in order of tier. Partners have their own strip. The big card isn’t in this list.",
       "caption": "Sponsors",
       "add": "NEW SPONSOR",
       "addTitle": "New sponsor",

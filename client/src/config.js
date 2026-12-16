@@ -1,6 +1,7 @@
 // The event details that aren't admin settings, and the colour themes. The site's text is in src/i18n/*.json.
-// The dates, venue, theme, prize, tracks and sponsors shown on the site come from the admin API (see hooks/useEventContent.jsx).
+// The dates, venue, theme, prize, tracks and the other sponsors shown on the site come from the admin API (see hooks/useEventContent.jsx).
 
+import paysafeLogo from './assets/sponsors/paysafe.webp';
 import { formatNumber, localized } from './i18n/format.js';
 
 export const EVENT = {
@@ -18,6 +19,9 @@ export const EVENT = {
   },
   contactEmail: 'support@hacksofia.com',
 };
+
+// The big card in the sponsors section. The logo is a banner that fills the plate (16:7).
+export const HEADLINE_SPONSOR = { name: 'Paysafe', logo: paysafeLogo };
 
 const prizes = (prizeEuros, t) => t('event.prizes', { amount: formatNumber(prizeEuros) });
 
