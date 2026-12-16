@@ -156,6 +156,7 @@ it('returns the saved membership on GET and PATCH /api/me', async () => {
       ...privateFields,
       email: `${member.id}@example.com`,
       role: 'participant',
+      placedInTeamId: null,
       isProfileComplete: true,
     },
     team: { ...team, inviteToken },
