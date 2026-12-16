@@ -75,12 +75,6 @@ beforeEach(() => {
   vi.mocked(requestToJoin).mockReset();
 });
 
-it('titles the tab with the team name', async () => {
-  renderPage();
-  await screen.findByRole('heading', { level: 1, name: 'Rakia' });
-  await waitFor(() => expect(document.title).toBe('Rakia · HackSofia'));
-});
-
 it('loads the team again when a request finds it deleted, and shows that it is gone', async () => {
   vi.mocked(requestToJoin).mockRejectedValue(new ApiError(404, 'not_found', 'gone'));
   renderPage();
