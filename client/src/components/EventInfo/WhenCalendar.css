@@ -40,14 +40,21 @@
 
 .cal__week, .cal__days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 0 10px; text-align: center; }
 .cal__week { padding-block: 10px 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; opacity: 0.6; }
-.cal__days { grid-auto-rows: clamp(30px, 3.4vw, 44px); align-items: center; font-size: clamp(14px, 1.6vw, 22px); }
+.cal__days { position: relative; grid-auto-rows: clamp(30px, 3.4vw, 44px); align-items: center; font-size: clamp(14px, 1.6vw, 22px); }
 .cal__day--weekend { opacity: 0.5; }
-/* The event days. The outline keeps them visible when the accent is the paper's own colour (black & white themes). */
-.cal__day--event { opacity: 1; background: var(--accent-fill); outline: 2px solid var(--black); outline-offset: -2px; }
+/* The event days: one box behind their numbers, in a piece per week. Absolute in its grid area, so no seams between
+   days and no cells taken. The outline keeps it visible on an accent close to the paper (Bone). */
+.cal__range { position: absolute; inset: 3px 0; border: 0 solid var(--black); border-block-width: 2px; background: var(--accent-fill); }
+.cal__range--start { border-left-width: 2px; border-start-start-radius: 6px; border-end-start-radius: 6px; }
+.cal__range--end { border-right-width: 2px; border-start-end-radius: 6px; border-end-end-radius: 6px; }
+.cal__day--event { position: relative; opacity: 1; }
+/* In the black & white themes --accent-fill is the paper's own colour, and the accent is the ink */
+[data-mix] .cal__range { background: var(--black); }
+[data-mix] .cal__day--event { color: var(--white); }
 .cal__foot { margin-top: auto; padding: 10px 14px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; opacity: 0.6; }
 
 /* February's days drop in once the other pages are gone */
-.cal--done .cal__sheet--event .cal__day { animation: cal-day 0.36s cubic-bezier(0.2, 0.8, 0.3, 1.2) both; animation-delay: calc(var(--i) * 20ms + 220ms); }
+.cal--done .cal__sheet--event :is(.cal__day, .cal__range) { animation: cal-day 0.36s cubic-bezier(0.2, 0.8, 0.3, 1.2) both; animation-delay: calc(var(--i) * 20ms + 220ms); }
 @keyframes cal-day {
   from { opacity: 0; transform: translateY(8px) scale(0.6); }
 }

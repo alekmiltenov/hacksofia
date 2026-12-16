@@ -46,6 +46,18 @@ function buildSheets({ year, month }) {
 
 const TOTAL_FLIPS = FLIPS.length;
 
+/** The box behind the event days, one piece per week row, as cell indexes. */
+function eventRanges(cells, { firstDay, lastDay }) {
+  const first = cells.indexOf(firstDay);
+  const last = cells.indexOf(lastDay);
+  const ranges = [];
+  for (let from = first; from <= last; from += 7 - (from % 7)) {
+    const to = Math.min(last, from + 6 - (from % 7));
+    ranges.push({ from, to, isStart: from === first, isEnd: to === last });
+  }
+  return ranges;
+}
+
 // WHEN: a tear-off calendar. Six earlier months sit on top and flip away fast at first, then
 // slow down as they land on the event month; the big year above ticks over as December goes.
 export default function WhenCalendar({ play }) {
@@ -99,6 +111,14 @@ export default function WhenCalendar({ play }) {
               </div>
               <div className="cal__week font-mono" aria-hidden="true">{week.map((d, k) => <span key={k}>{d}</span>)}</div>
               <div className="cal__days font-display">
+                {isEvent && calendar.firstDay && eventRanges(sheet.cells, calendar).map(({ from, to, isStart, isEnd }) => (
+                  <span
+                    key={`range-${from}`}
+                    className={`cal__range${isStart ? ' cal__range--start' : ''}${isEnd ? ' cal__range--end' : ''}`}
+                    style={{ gridRow: `${Math.floor(from / 7) + 1} / span 1`, gridColumn: `${(from % 7) + 1} / ${(to % 7) + 2}`, '--i': from }}
+                    aria-hidden="true"
+                  />
+                ))}
                 {sheet.cells.map((day, k) => {
                   const isEventDay = isEvent && day >= calendar.firstDay && day <= calendar.lastDay;
                   return (
