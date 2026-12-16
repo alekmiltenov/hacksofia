@@ -217,7 +217,7 @@ src/
       heroLoop.js          the draw loop: runs only on screen, ~30 fps on phones
       heroCanvas.js        picks WebGL or Canvas2D, sizes the canvases
       heroQuality.js       adaptive quality: steps down fast, back up slowly (wait doubles each time)
-      heroPointer.js       mouse/finger/tilt steering of the swollen spot
+      heroPointer.js       mouse/finger steering of the swollen spot; phone tilt rolls it like a ball
       halftoneGrid.js      dot positions, cover layout, title gap; describes the frame both renderers draw
       webglRenderer.js     draws dots with WebGL (shaders in halftoneShaders.js)
       canvasRenderer.js    Canvas2D fallback, lighter on weak phones
