@@ -3,7 +3,6 @@ import { Trans, useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { confirmSignInLink, getSignInLinkEmail } from '../api/hackathonApi.js';
 import { useApi } from '../hooks/useApi.js';
-import { usePageTitle } from '../hooks/usePageTitle.js';
 import { useSession } from '../hooks/useSession.jsx';
 import { errorMessage } from '../i18n/format.js';
 import { takeAfterSignIn } from '../utils/afterSignIn.js';
@@ -34,7 +33,6 @@ export default function SignInConfirmPage() {
   const [isConfirming, setConfirming] = useState(false);
   const [confirmError, setConfirmError] = useState(null);
   const email = link.data;
-  usePageTitle(t('signInConfirm.eyebrow')); // the heading isn't plain text: the address in it is marked up
 
   async function confirm() {
     setConfirming(true);

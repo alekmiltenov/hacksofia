@@ -10,7 +10,6 @@ export const LANGUAGES = ['bg', 'en'];
 
 i18n.on('languageChanged', (language) => {
   document.documentElement.lang = language;
-  document.title = i18n.t('meta.title');
   document.querySelector('meta[name="description"]')?.setAttribute('content', i18n.t('meta.description'));
 });
 
@@ -24,8 +23,7 @@ i18n.use(initReactI18next).init({
 export default i18n;
 
 export function setLanguage(language) {
-  // Not when it's on already: languageChanged would put the site's own title over the page's
-  if (language !== i18n.language) i18n.changeLanguage(language);
+  i18n.changeLanguage(language);
   try {
     localStorage.setItem(STORAGE_KEY, language);
   } catch {

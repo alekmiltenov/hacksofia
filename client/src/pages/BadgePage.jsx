@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getPerson, listTeams } from '../api/hackathonApi.js';
 import { EVENT } from '../config.js';
 import { useApi } from '../hooks/useApi.js';
-import { usePageTitle } from '../hooks/usePageTitle.js';
 import { errorMessage, gradeName, personName, skillName } from '../i18n/format.js';
 import { doodleMask } from '../utils/doodle.js';
 import { BUST_BOX } from '../utils/figure.js';
@@ -26,8 +25,6 @@ export default function BadgePage() {
     const team = person.lookingForTeam ? null : (await listTeams()).find((t) => t.members.some((m) => m.id === person.id)) ?? null;
     return { person, team };
   }, [personId]);
-
-  usePageTitle(data ? personName(data.person) : null);
 
   if (loading) return <PageMessage>{t('badge.loading')}</PageMessage>;
   if (error?.status === 404) return <NotFoundPage />;

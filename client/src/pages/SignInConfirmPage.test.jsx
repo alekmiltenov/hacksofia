@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
@@ -56,7 +56,6 @@ it('asks before signing in and never confirms by itself', async () => {
 
   await confirmButton();
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Sign in as ana@example.com?');
-  await waitFor(() => expect(document.title).toBe('SIGN IN · HackSofia'));
   expect(getSignInLinkEmail).toHaveBeenCalledWith('abc');
   expect(confirmSignInLink).not.toHaveBeenCalled();
 });

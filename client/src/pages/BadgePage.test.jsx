@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
@@ -37,7 +37,6 @@ it("puts the person's doodle in the badge photo and on their teammates, keeping 
   const { container } = render(<MemoryRouter initialEntries={['/hackers/a']}><Routes><Route path="/hackers/:personId" element={<BadgePage />} /></Routes></MemoryRouter>);
 
   await screen.findByRole('heading', { name: 'Ana Petrova' });
-  await waitFor(() => expect(document.title).toBe('Ana Petrova · HackSofia'));
   const photo = container.querySelector('.badge__photo');
   expect(photo.querySelector('.badge__doodle').style.maskImage).toBe(doodleMask(avatar, BUST_BOX));
   expect(photo.querySelector('.visually-hidden')).toHaveTextContent('AP');
