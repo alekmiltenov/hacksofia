@@ -397,7 +397,7 @@ The master admin's role comes from `MASTER_ADMIN_EMAIL` on every request, not fr
 
 ## 13. Hosting and domain
 
-- One Render web service (Frankfurt) runs Express. It serves `/api` and the built React app from the same domain (no CORS needed).
+- One Render web service (Frankfurt) runs Express. It serves `/api` and the built React app from the same domain (no CORS needed). The HTML of the home page also carries the main facts and the FAQ as plain text (`server/src/lib/home-page.ts`), because most AI crawlers don't run JavaScript.
 - Render managed Postgres, not publicly reachable.
 - Domain: added to Cloudflare (nameservers at the registrar point to Cloudflare), custom domain added in Render, DNS record proxied (orange cloud), SSL mode Full (strict). SPF, DKIM and DMARC records for the email provider.
 - Merging to `main` deploys to **staging** automatically. **Production** is deployed by hand once staging looks right.
