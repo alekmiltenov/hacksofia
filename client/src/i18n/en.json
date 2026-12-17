@@ -705,6 +705,7 @@
     "menu": "MENU",
     "sections": {
       "dashboard": "Dashboard",
+      "statistics": "Statistics",
       "settings": "Settings",
       "participants": "Participants",
       "teams": "Teams",
@@ -901,6 +902,76 @@
       "snapshotWithoutRepo_other": "{{count}} teams without a repo",
       "snapshotFailed_one": "{{count}} team not recorded",
       "snapshotFailed_other": "{{count}} teams not recorded"
+    },
+    "statistics": {
+      "title": "Statistics",
+      "description": "Who visits the site, where they come from and what they read. No cookies, no personal data.",
+      "loadFailed": "Couldn’t load the statistics",
+      "period": "Period",
+      "lastDays_one": "Last day",
+      "lastDays_other": "Last {{count}} days",
+      "note": "The numbers are approximate. Nothing is stored in the browser and nobody is followed from one day to the next, so a person who visits on two days counts twice, and visits where the report is blocked are missing.",
+      "visitors": "Visitors",
+      "interacted": "Pressed something",
+      "sawSignUp": "Saw the sign-up",
+      "signUps": "Signed up",
+      "onPhone": "On a phone",
+      "averageTime": "Time on site",
+      "empty": "Nothing yet.",
+      "days": {
+        "title": "Visitors per day",
+        "label": "Visitors per day. Move between days with the left and right arrow keys.",
+        "hint": "Hover over a bar or use ← → to see a day.",
+        "busiest": "Busiest day, {{day}}: {{visitors}}",
+        "reading": "{{day}}: {{visitors}}, {{signUps}}",
+        "visitorsCount_one": "{{count}} visitor",
+        "visitorsCount_other": "{{count}} visitors",
+        "signUpsCount_one": "{{count}} signed up",
+        "signUpsCount_other": "{{count}} signed up",
+        "day": "Day",
+        "visitors": "Visitors",
+        "signUps": "Signed up"
+      },
+      "sources": {
+        "title": "Where they come from",
+        "direct": "Direct",
+        "groups": {
+          "search": "Search engine",
+          "ai": "AI assistant",
+          "social": "Social network",
+          "direct": "Typed or bookmarked",
+          "other": "Another site"
+        }
+      },
+      "places": {
+        "title": "Where they are",
+        "unknown": "Unknown"
+      },
+      "sections": {
+        "title": "What they read",
+        "average": "{{time}} on average",
+        "names": {
+          "hero": "Top of the home page",
+          "facts": "Event info",
+          "how": "How it works",
+          "sponsors": "Sponsors",
+          "teams": "Teams on the home page",
+          "signUp": "Sign-up section",
+          "faq": "FAQ",
+          "teamsPage": "Teams page",
+          "teamPage": "A team’s page",
+          "mentorsPage": "Mentors page",
+          "leaderboardPage": "Leaderboard",
+          "hackerPage": "Badge page",
+          "accountPage": "Account page",
+          "joinPage": "Team invite page",
+          "signInPage": "Sign-in page",
+          "legalPage": "Rules and privacy"
+        }
+      },
+      "seconds": "{{s}} s",
+      "minutes": "{{m}} min",
+      "minutesSeconds": "{{m}} min {{s}} s"
     },
     "signUps": {
       "title": "Sign-ups",
