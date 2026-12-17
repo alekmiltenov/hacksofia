@@ -120,7 +120,7 @@ export default function RegisterTicket() {
       <div className="container">
         <PageHeader
           titleAs="h2"
-          title={texts.title}
+          title={isSignedIn ? t('signUp.nextTitle') : texts.title}
           actions={!isSignedIn && isGoogleSignInEnabled && (
             <Button variant="light" shadow loading={isGoogleBusy} disabled={isSending} onClick={continueWithGoogle}>
               <GoogleMark />

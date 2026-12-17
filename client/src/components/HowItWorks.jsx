@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { getSteps } from '../config.js';
 import { useEventContent } from '../hooks/useEventContent.jsx';
 import { useInView } from '../hooks/useInView.js';
+import { useSession } from '../hooks/useSession.jsx';
 import Button from '../ui/Button.jsx';
 import PageHeader from '../ui/PageHeader.jsx';
 import './HowItWorks.css';
@@ -12,6 +13,7 @@ export default function HowItWorks() {
   const { t } = useTranslation();
   const [ref, inView] = useInView({ threshold: 0.25 });
   const content = useEventContent();
+  const { user } = useSession();
   const steps = getSteps(content, t);
   return (
     <section id="how" className="section" aria-label={t('how.title')}>
@@ -19,7 +21,7 @@ export default function HowItWorks() {
         <PageHeader
           titleAs="h2"
           title={t('how.title')}
-          actions={<Button variant="ghost" size="s" to="/#register">{content.signUp.isOpen ? t('how.cta') : t(content.signUp.isWaiting ? 'signUp.notifyMe' : 'account.signIn')}</Button>}
+          actions={!user && <Button variant="ghost" size="s" to="/#register">{content.signUp.isOpen ? t('how.cta') : t(content.signUp.isWaiting ? 'signUp.notifyMe' : 'account.signIn')}</Button>}
         />
         <ol ref={ref} className={`how__steps${inView ? ' how__steps--in' : ''}`}>
           {steps.map((step, i) => {
