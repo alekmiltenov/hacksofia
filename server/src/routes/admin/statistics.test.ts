@@ -89,6 +89,17 @@ it('adds up the visits of the period', async () => {
   expect(await getStatistics(30)).toMatchObject({ visitors: 4 });
 });
 
+it('keeps the biggest 100 sources when somebody makes up more', async () => {
+  await addVisit('2026-12-17', 'Google', {});
+  await addVisit('2026-12-17', 'Google', {});
+  for (let index = 0; index < 100; index += 1) {
+    await addVisit('2026-12-17', `made-up-${index}`, {});
+  }
+  const { sources } = await getStatistics(7);
+  expect(sources).toHaveLength(100);
+  expect(sources[0]).toMatchObject({ source: 'Google', visitors: 2 });
+});
+
 it('is all zeros without visits', async () => {
   expect(await getStatistics(7)).toMatchObject({
     visitors: 0,
@@ -104,7 +115,7 @@ async function getStatistics(days: number) {
     .set('Cookie', cookie)
     .expect(200)
     .expect('Cache-Control', 'no-store');
-  return (response.body as { statistics: object }).statistics;
+  return (response.body as { statistics: { sources: object[] } }).statistics;
 }
 
 function addVisit(

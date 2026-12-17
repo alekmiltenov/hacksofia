@@ -10,7 +10,7 @@ import { getVisitorHash } from '../lib/visitor-hash.js';
 import { noInput } from '../schemas/fields.js';
 import { visitReport } from '../schemas/visits.js';
 
-const BOTS = /bot|crawl|spider|headless|lighthouse|preview/i;
+const BOTS = /bot|crawl|spider|headless|lighthouse/i;
 
 export const visits = Router();
 
@@ -52,7 +52,8 @@ visits.post('/', createRateLimiter(), async (req, res) => {
         ...(hasSignedUp && { hasSignedUp }),
       },
     });
-    for (const [section, seconds] of Object.entries(report.seconds)) {
+    // Always in the same order, or two reports of one visitor lock each other out.
+    for (const [section, seconds] of Object.entries(report.seconds).sort()) {
       await tx.sectionTime.upsert({
         where: { day_visitorHash_section: { day, visitorHash, section } },
         create: { day, visitorHash, section, seconds },

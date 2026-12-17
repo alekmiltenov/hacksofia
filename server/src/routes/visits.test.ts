@@ -59,9 +59,24 @@ it('keeps one row per visitor per day and adds up the time', async () => {
 });
 
 it('counts two tabs of a new visitor that report at once as one', async () => {
-  await Promise.all([1, 2, 3].map(() => report({ seconds: { hero: 1 } })));
+  // The order the tabs saw the sections in
+  const tabs = [
+    { hero: 1, facts: 1, how: 1 },
+    { how: 1, facts: 1, hero: 1 },
+  ];
+  await Promise.all(
+    Array.from({ length: 20 }, (_, index) =>
+      report({ seconds: tabs[index % 2] }),
+    ),
+  );
   expect(await savedVisits()).toMatchObject([
-    { sections: [{ section: 'hero', seconds: 3 }] },
+    {
+      sections: [
+        { section: 'facts', seconds: 20 },
+        { section: 'hero', seconds: 20 },
+        { section: 'how', seconds: 20 },
+      ],
+    },
   ]);
 });
 
@@ -124,7 +139,7 @@ it('leaves out a strange source but keeps the visit', async () => {
 
 it.each([
   { seconds: { unknown: 5 } },
-  { seconds: { hero: 3601 } },
+  { seconds: { hero: 86_401 } },
   { seconds: { hero: 0 } },
   { email: 'someone@example.com' },
 ])('rejects %j', async (body) => {

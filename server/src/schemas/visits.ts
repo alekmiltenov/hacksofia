@@ -37,7 +37,7 @@ export const visitReport = z.strictObject({
     .nullable()
     .catch(null),
   hasInteracted: z.boolean(),
-  seconds: z.partialRecord(section, z.int().min(1).max(3600)),
+  seconds: z.partialRecord(section, z.int().min(1).max(86_400)),
 });
 
 export const statisticsQuery = z.strictObject({

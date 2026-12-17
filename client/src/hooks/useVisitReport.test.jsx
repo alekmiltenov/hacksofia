@@ -28,12 +28,12 @@ function Site() {
     <Routes>
       <Route path="/" element={<section data-section="hero"><p data-testid="middle">Hero</p><Link to="/teams">Teams</Link></section>} />
       <Route path="/teams" element={<Link to="/teams/7">Team</Link>} />
-      <Route path="/teams/:id" element={null} />
+      <Route path="*" element={null} />
     </Routes>
   );
 }
 
-const visit = () => render(<MemoryRouter><Site /></MemoryRouter>);
+const visit = (path = '/') => render(<MemoryRouter initialEntries={[path]}><Site /></MemoryRouter>);
 const wait = (ms) => act(() => vi.advanceTimersByTime(ms));
 function show(state) {
   visibility.mockReturnValue(state);
@@ -68,6 +68,18 @@ it('reports someone who leaves at once', () => {
   expect(sendVisitReport).toHaveBeenCalledExactlyOnceWith({ utmSource: null, referrer: null, hasInteracted: false, seconds: {} });
   show('hidden');
   expect(sendVisitReport).toHaveBeenCalledOnce(); // nothing new to tell
+});
+
+it('reports when the page is left without being hidden first', () => {
+  visit();
+  fireEvent(window, new Event('pagehide'));
+  expect(sendVisitReport).toHaveBeenCalledOnce();
+});
+
+it('counts no time on a page that does not exist', () => {
+  visit('/constructor');
+  wait(5000);
+  expect(sendVisitReport).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ seconds: {} }));
 });
 
 it('counts no time in a hidden tab or after a minute without a move', () => {

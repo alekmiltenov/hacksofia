@@ -272,10 +272,12 @@ Send no request body or query parameters. IDs use ASCII letters, digits, hyphens
 }
 ```
 
-- `utmSource` is the `utm_source` of the opened link (1-50 characters) and `referrer` the host name of the site before ours; either can be `null`, and a value that can't be read counts as `null`. `hasInteracted` is `true` once the person has pressed a link, button or field. `seconds` has whole seconds from 1 to 3600 for any of `hero`, `facts`, `how`, `sponsors`, `teams`, `signUp`, `faq`, `teamsPage`, `teamPage`, `mentorsPage`, `leaderboardPage`, `hackerPage`, `accountPage`, `joinPage`, `signInPage` and `legalPage`.
+- `utmSource` is the `utm_source` of the opened link (1-50 characters) and `referrer` the host name of the site before ours; either can be `null`, and a value that can't be read counts as `null`. `hasInteracted` is `true` once the person has pressed a link, button or field. `seconds` has whole seconds from 1 to 86400 for any of `hero`, `facts`, `how`, `sponsors`, `teams`, `signUp`, `faq`, `teamsPage`, `teamPage`, `mentorsPage`, `leaderboardPage`, `hackerPage`, `accountPage`, `joinPage`, `signInPage` and `legalPage`.
 - Returns `204 No Content`. Reports of admins and of bots (by `User-Agent`) get the same answer and aren't counted.
 - The reports of one visitor on one day (in Sofia) add up in one row, which keeps the source of the first one. A visitor is a keyed hash of the address and `User-Agent`. The key is random, lives only in the server's memory and is replaced every day, so nobody is followed from one day to the next. People behind one address with the same browser count as one, and a restart of the server counts that day's visitors again.
-- Saved: source, country and city from Cloudflare's `CF-IPCountry` and `CF-IPCity` headers, phone or not, whether they pressed something, whether the signed-in account was created the same day, and the seconds. Not saved: the address, the account or the time of day. Nothing is stored in the browser.
+- Saved: source, country and city from Cloudflare's `CF-IPCountry` and `CF-IPCity` headers, phone or not, whether they pressed something, whether the signed-in account was created the same day, and the seconds. Not saved: the address, the `User-Agent`, the account or the time of day. Nothing is stored in the browser.
+- The server uses the address and the session cookie for a moment, to make the hash, to leave out admins and to see when the account was created. The marks for country, city and sign-up are not tied to an account, but on a day with a single sign-up whoever can read the database can tell which account that visit was. Render and Cloudflare keep request logs of their own.
+- Anyone can send made-up reports, so the numbers are a guide, not a proof.
 - Errors are `400 validation_failed`, `403 forbidden` for another origin, `413 payload_too_large`, `429 too_many_requests` after 600 requests per minute per IP, and `500 internal_error`.
 
 ## Admin API
@@ -336,7 +338,7 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 ```
 
 - One person counts once a day, so someone who comes on three days is three visitors. `sawSignUp` had the sign-up form on screen, and `signUps` are visitors whose account was created that day: someone who signs up on one device and opens the site on another the same day counts twice. `averageSeconds` is per visitor, and in `sections` per visitor who saw the section.
-- `days` has every day of the period, oldest first. `sources` and `places` start with the most visitors, `sections` with the longest average time.
+- `days` has every day of the period, oldest first. `sources` (at most 100) and `places` start with the most visitors, `sections` with the longest average time.
 - `group` is `search`, `ai`, `social`, `direct` or `other`. `source` is a name such as `Google` or `ChatGPT`, the host name of another site, the `utm_source` of a link, or `direct` when the browser didn't tell. `country` is a two-letter code and `city` English text; both can be `null`.
 - Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, and `500 internal_error`.
 

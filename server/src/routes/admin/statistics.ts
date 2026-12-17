@@ -6,6 +6,8 @@ import { getSourceGroup } from '../../lib/visit-source.js';
 import { statisticsQuery } from '../../schemas/visits.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+// Anybody can make up a utm_source, so there can be thousands.
+const MAX_SOURCES = 100;
 
 export const adminStatistics = Router();
 
@@ -56,13 +58,14 @@ adminStatistics.get('/', requireNoBody, async (req, res) => {
           ),
         };
       }),
-      sources: [...new Set(bySource.map(({ source }) => source))]
-        .map((source) => ({
+      sources: [...Map.groupBy(bySource, ({ source }) => source)]
+        .map(([source, groups]) => ({
           source,
           group: getSourceGroup(source),
-          ...countVisitors(bySource.filter((group) => group.source === source)),
+          ...countVisitors(groups),
         }))
-        .sort((a, b) => b.visitors - a.visitors),
+        .sort((a, b) => b.visitors - a.visitors)
+        .slice(0, MAX_SOURCES),
       places: byPlace
         .map(({ country, city, _count }) => ({
           country,
