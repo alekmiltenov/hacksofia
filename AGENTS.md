@@ -400,7 +400,8 @@ The master admin's role comes from `MASTER_ADMIN_EMAIL` on every request, not fr
 - One Render web service (Frankfurt) runs Express. It serves `/api` and the built React app from the same domain (no CORS needed). The HTML of the home page also carries the main facts and the FAQ as plain text (`server/src/lib/home-page.ts`), because most AI crawlers don't run JavaScript.
 - Render managed Postgres, not publicly reachable.
 - Domain: added to Cloudflare (nameservers at the registrar point to Cloudflare), custom domain added in Render, DNS record proxied (orange cloud), SSL mode Full (strict). SPF, DKIM and DMARC records for the email provider.
-- Merging to `main` deploys to **staging** automatically. **Production** is deployed by hand once staging looks right.
+- There is only production, https://hacksofia.com; no staging. Merging to `main` deploys nothing: Alek deploys by hand in Render (`README.md`, "Deploy a change").
+- **Migrations must be safe for the version that is still running.** It keeps answering on the changed database until the deploy is done, and one deploy can carry several merges. So a migration only adds: new tables, and new columns that are optional or have a default in the database (not only in Prisma, such as `cuid()` or `@updatedAt`), but no stricter rule (required, unique) on a column that exists. Rename or remove something only once a version that doesn't use it runs in production.
 
 ---
 
@@ -423,7 +424,7 @@ Work happens through GitHub issues. Two roles: the **builder** writes code, the 
 3. Make the smallest change that meets every acceptance criterion. Aim for under about 300 changed lines; if bigger, split the issue.
 4. Add or update tests for the changed behaviour, including the permission and error cases. Every bug fix gets a test that would have caught it.
 5. Update `server/API.md` if an endpoint changed.
-6. Run `npm run check` (the server's type checks, lint, format check, tests and build). If you changed `client/`, also run `npm test` and `npm run build` there. Everything must pass.
+6. Check the change in the local demo (the site running on your computer). Run `npm run check` (the server's type checks, lint, format check, tests and build). If you changed `client/`, also run `npm test` and `npm run build` there. Everything must pass.
 7. Open a pull request: `Closes #<issue>`, what changed, why, how it was tested. Title: `feat: ...`, `fix: ...` or `chore: ...`.
 8. Set the issue to `in-review`.
 9. Answer every review comment: fix it, or push back with a short reason.
@@ -438,13 +439,14 @@ Review the diff against the issue and this file. Be strict and specific; you are
 - **Security:** unvalidated input, queries from strings, secrets in code.
 - **Unnecessary code:** anything not needed for the issue, unused code, needless abstractions or wrappers, comments repeating the code, extra dependencies.
 - **Readability:** unclear names, files or functions too long, code in the wrong folder, rules in this file broken.
+- **Migrations:** would the version running in production still work after it (section 13)?
 - **Tests and docs:** weak or missing tests; `API.md` not updated.
 
 Mark each comment **blocker**, **should-fix** or **nit**. Point to the line, say what to change and why, suggest the fix if short. Push back on the approach if a simpler one exists. Don't rewrite the code yourself; request changes. When everything is fixed, approve and set `approved`. After three rounds without agreement, set `needs-human`.
 
 ### Merging
 
-`main` is protected: pull request, approving review and green checks required. Alek squash-merges.
+`main` is protected: pull request, approving review and green checks required, then a squash merge. Tell Alek before merging anything that touches sign-in, emails or the database, and wait for a yes.
 
 ### Handoff notes
 
@@ -469,7 +471,7 @@ Turn these into issues in this order. Each milestone is several small issues.
 7. **Mentor selection:** opening date, capacity, first come first served.
 8. **Admin:** users, teams, matching, incomplete list, content CRUD, admin log, CSV exports, master-only admin management.
 9. **Leaderboard:** results and publishing.
-10. **Deploy:** Render staging and production, Cloudflare, email DNS, k6 load test.
+10. **Deploy:** Render, Cloudflare, email DNS, k6 load test.
 
 ---
 

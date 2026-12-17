@@ -4,27 +4,31 @@ Everything below requires a human (accounts, legal/GDPR decisions, DNS, or pre-l
 
 ---
 
-## 1. Accounts, Hosting & DNS (Staging → Production)
+## 1. Accounts, Hosting & DNS (Production)
 
 Full step-by-step commands and env vars are in `README.md` (Deploy section) and [issue #104](https://github.com/alekmiltenov/hacksofia/issues/104#issuecomment-7673060389).
 
-- [ ] **Render (Frankfurt):** Create production's database and web service from `render.production.yaml`, as in the Deploy section of `README.md`. Then check in the database's **Info → Networking** that no outside address may connect.
+- [x] **Render (Frankfurt):** Production's database and web service run from `render.production.yaml` since 2026-12-17.
+- [ ] **Private database:** Check in the database's **Info → Networking** in Render that no outside address may connect.
+- [ ] **Deploys only by hand:** Changes are checked in the local demo, merged with green checks, and then you deploy them: the steps are in `README.md` under "Deploy a change". Migrations in them are safe for the version still running (`AGENTS.md`, section 13). Check once in the production Blueprint's settings in Render that **Auto Sync** is **No**.
+- [ ] **Staging leftovers:** The staging site is deleted. Delete what only it used too: its Blueprint in Render (a sync could create the paid service and database again), its Turnstile widget and its Resend key.
 - [ ] **Render daily backups:** Confirm automatic daily Postgres backups are enabled on the production database.
-- [ ] **Environment variables in Render:** Render asks for these when it creates production: `MASTER_ADMIN_EMAIL`, `RESEND_API_KEY`, `EMAIL_FROM`, `TURNSTILE_SECRET_KEY`, `VITE_TURNSTILE_SITE_KEY` (the Turnstile site key, read when the frontend is built), and (if using Google sign-in) `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
+- [x] **Environment variables in Render:** Set when production was created: `MASTER_ADMIN_EMAIL`, `RESEND_API_KEY`, `EMAIL_FROM`, `TURNSTILE_SECRET_KEY`, `VITE_TURNSTILE_SITE_KEY` (the Turnstile site key, read when the frontend is built), and (if using Google sign-in) `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
 - [ ] **GitHub token (before the submission deadline):** In Render, set `GITHUB_TOKEN` to a fine-grained GitHub token with **public repositories (read-only)** access, no other permissions and an expiry date after the event, so the repo snapshot gets GitHub's higher rate limit. Never give it private-repo access: the snapshot SHA is shown publicly.
 - [ ] **Cloudflare:** Point domain nameservers to Cloudflare, add the custom domain in Render, proxy the DNS record (orange cloud), and set SSL/TLS mode to **Full (strict)**. Never leave dangling DNS/CNAME records pointing to deleted services (prevents subdomain takeover).
-- [ ] **Cloudflare Turnstile:** Create separate Turnstile widgets/keys for staging and production (each restricted to its exact hostname — the backend verifies `hostname` on every sign-in).
-- [ ] **Cloudflare rate limiting rule:** In the domain's Cloudflare dashboard, go to **Security rules → Create rule → Rate limiting rules** and add one for paths that start with `/api/`: block an address for 10 seconds after 300 requests in 10 seconds. The free plan allows one rule, with only these two times, and it covers the whole domain, staging too. On event days everyone at the venue shares one address: open an IP-check page on the venue's Wi-Fi to find it, and add an [IP Access rule](https://developers.cloudflare.com/waf/tools/ip-access-rules/) with the action **Allow** for it. That address then skips Cloudflare's other rules too, so delete the rule after the event.
+- [ ] **Cloudflare Turnstile:** Check that production's widget allows only `hacksofia.com`. The server checks the hostname on every sign-in too.
+- [ ] **Cloudflare rate limiting rule:** In the domain's Cloudflare dashboard, go to **Security rules → Create rule → Rate limiting rules** and add one for paths that start with `/api/`: block an address for 10 seconds after 300 requests in 10 seconds. The free plan allows one rule, with only these two times.
+- [ ] **Venue Wi-Fi, before the event:** Everyone on the venue's Wi-Fi shares one address, so Cloudflare could count the whole room as one visitor and block it. Open an IP-check page on that Wi-Fi to find the address, and add an [IP Access rule](https://developers.cloudflare.com/waf/tools/ip-access-rules/) with the action **Allow** for it.
+- [ ] **Venue Wi-Fi, after the event:** Delete that rule, because the address skips Cloudflare's other rules too.
 - [ ] **City in the statistics:** In the domain's Cloudflare dashboard, go to **Rules → Settings → Managed Transforms** and turn on **Add visitor location headers**. Without it the admin statistics show only the country.
-- [ ] **Render address off:** Once the production domain works, turn off the production service's `onrender.com` address, because it skips Cloudflare's rules.
+- [x] **Render address off:** The service's `onrender.com` address is turned off, because it skips Cloudflare's rules.
 - [ ] **Resend plan:** Every sign-in needs an email, and the [free plan](https://resend.com/docs/knowledge-base/account-quotas-and-limits) stops at 100 emails a day. Move to Pro, which has no daily limit, before registration opens, or nobody else can sign in on a busy day.
 - [ ] **Waiting list:** The button that emails everyone waiting for sign-ups needs the Pro plan too: the free plan's 100 emails a day are shared with the sign-in emails.
 - [ ] **Email DNS (Resend):** Add and verify **SPF**, **DKIM**, and **DMARC** records for the sending domain.
 - [ ] **Google OAuth:** Configure the production OAuth consent screen and exact redirect URI (`https://<domain>/api/auth/callback/google`).
-- [x] **Staging first:** Staging is deployed, and [issue #28](https://github.com/alekmiltenov/hacksofia/issues/28) (verify real client IP / `trust proxy` behind Cloudflare + Render) is done.
-- [x] **k6 500-user load test:** Run on staging on 2026-12-15. Nothing crashed, but on staging's small plans the site is too slow for 500 visitors at once. The numbers are in `load-test/README.md`.
-- [ ] **Bigger database for the event:** Before the busy days, give production's Postgres the `0.5c-1g` plan: $19 a month, the smallest is $6 ([prices](https://render.com/pricing) on 2026-12-15). This is a first guess, so put staging on it first and run the load test again. Watch the CPU of the database and of the web service in Render meanwhile: if the web service is full, it needs a bigger plan too. The site is down for [a few minutes](https://render.com/docs/postgresql-creating-connecting#changing-your-compute-plan) while its database changes the plan, so do it at a quiet time.
-- [x] **Staging privacy:** Staging sends `X-Robots-Tag: noindex` (`NOINDEX=true` in `render.yaml`), so search engines skip it. Never set `NOINDEX` on production.
+- [x] **Visitors' real addresses behind Cloudflare and Render:** Checked on staging before it was deleted ([issue #28](https://github.com/alekmiltenov/hacksofia/issues/28)).
+- [x] **k6 500-user load test:** Run on 2026-12-15 on the old staging site. Nothing crashed, but on its small plans, the ones production has now, the site is too slow for 500 visitors at once. The numbers are in `load-test/README.md`.
+- [ ] **Bigger database for the event:** Before the busy days, give production's Postgres the `0.5c-1g` plan: $19 a month, the smallest is $6 ([prices](https://render.com/pricing) on 2026-12-15). This is a first guess, so run the load test again right after, while sign-ups are still closed (`load-test/README.md`). Watch the CPU of the database and of the web service in Render meanwhile: if the web service is full, it needs a bigger plan too. The site is down for [a few minutes](https://render.com/docs/postgresql-creating-connecting#changing-your-compute-plan) while its database changes the plan, so do it at a quiet time.
 
 ---
 

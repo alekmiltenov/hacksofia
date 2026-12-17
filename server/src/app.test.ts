@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { app, createApp } from './app.js';
 
 describe('API middleware', () => {
@@ -257,24 +257,7 @@ describe('built frontend', () => {
     );
   });
 
-  it('sends X-Robots-Tag: noindex only when NOINDEX is true', async () => {
-    vi.stubEnv('NOINDEX', 'true');
-    const staging = createApp(dist);
-    vi.stubEnv('NOINDEX', 'false');
-    const production = createApp(dist);
-    vi.unstubAllEnvs();
-
-    for (const path of ['/', '/mentors', '/missing.js']) {
-      const stagingResponse = await request(staging).get(path);
-      const productionResponse = await request(production).get(path);
-
-      expect(stagingResponse.get('X-Robots-Tag')).toBe('noindex');
-      expect(productionResponse.get('X-Robots-Tag')).toBeUndefined();
-    }
-  });
-
-  it('sends X-Robots-Tag: noindex on pages with participants or a secret, also in production', async () => {
-    const production = createApp(dist);
+  it('sends X-Robots-Tag: noindex on pages with participants or a secret', async () => {
     const noindexPaths = [
       '/api/health',
       '/api/people?lookingForTeam=true',
@@ -289,12 +272,12 @@ describe('built frontend', () => {
     ];
 
     for (const path of noindexPaths) {
-      const response = await request(production).get(path);
+      const response = await request(site).get(path);
 
       expect(response.get('X-Robots-Tag'), path).toBe('noindex');
     }
     for (const path of ['/', '/mentors', '/leaderboard', '/teamsx']) {
-      const response = await request(production).get(path);
+      const response = await request(site).get(path);
 
       expect(response.get('X-Robots-Tag'), path).toBeUndefined();
     }
