@@ -2,3 +2,4 @@
 # (X-Robots-Tag: noindex, server/src/app.ts), and a crawler has to read a page to see that.
 User-agent: *
 Disallow:
+Sitemap: https://hacksofia.com/sitemap.xml

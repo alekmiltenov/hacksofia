@@ -1,16 +1,22 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Banner from './components/Banner.jsx';
 import Nav from './components/Nav.jsx';
 import Footer from './components/Footer.jsx';
 import ShownAccount from './components/ShownAccount.jsx';
 import ThemePicker from './components/ThemePicker.jsx';
+import { setLanguage } from './i18n/i18n.js';
 import { ToastProvider } from './ui/Toast.jsx';
 import { scrollBehavior } from './utils/motion.js';
 
 // Frame around every page: navigation, page content, footer, colour picker.
 export default function Layout() {
+  const { pathname } = useLocation();
   useScrollOnNavigate();
+  // /bg is Bulgarian, also when the visitor got there with the back button
+  useEffect(() => {
+    if (pathname === '/bg') setLanguage('bg');
+  }, [pathname]);
   return (
     <ToastProvider>
       <ShownAccount />
@@ -29,7 +35,12 @@ export default function Layout() {
 // next Tab goes on from there, not from the link that was followed.
 function useScrollOnNavigate() {
   const { pathname, hash, key } = useLocation();
+  const previousPath = useRef(pathname);
   useEffect(() => {
+    const from = previousPath.current;
+    previousPath.current = pathname;
+    // / and /bg are one page in two languages: switching between them keeps the place
+    if (from !== pathname && ['/', '/bg'].includes(from) && ['/', '/bg'].includes(pathname)) return undefined;
     if (!hash) {
       window.scrollTo(0, 0);
       return undefined;

@@ -39,7 +39,7 @@ createRoot(document.getElementById('root')).render(
             <BrowserRouter>
               <Routes>
                 <Route element={<Layout />}>
-                  <Route index element={<HomePage />} />
+                  <Route path="bg?" element={<HomePage />} />
                   <Route path="teams" element={<TeamsPage />} />
                   <Route path="teams/new" element={<CreateTeamPage />} />
                   <Route path="teams/:teamId" element={<TeamPage />} />

@@ -18,7 +18,7 @@ let linksWidth = { scroll: 0, client: 0 };
 let isPhone = false;
 let phoneListeners = [];
 
-const renderNav = () => render(<ToastProvider><MemoryRouter><Nav /></MemoryRouter></ToastProvider>);
+const renderNav = (address = '/') => render(<ToastProvider><MemoryRouter initialEntries={[address]}><Nav /></MemoryRouter></ToastProvider>);
 const mainNav = () => screen.getByRole('navigation', { name: i18n.t('nav.main') });
 const menuButton = () => screen.getByRole('button', { name: i18n.t('nav.openMenu') });
 
@@ -105,6 +105,30 @@ describe('Nav', () => {
 
     expect(screen.getByText('Unsaved')).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: i18n.t('nav.mobile') })).not.toBeInTheDocument();
+  });
+
+  it('keeps the home links on /bg in Bulgarian, and marks HOME as the current page there', async () => {
+    await i18n.changeLanguage('bg');
+    renderNav('/bg');
+    const home = within(mainNav()).getByRole('link', { name: i18n.t('nav.home') });
+    expect(home).toHaveAttribute('href', '/bg');
+    expect(home).toHaveClass('active');
+    expect(screen.getByRole('link', { name: i18n.t('nav.register') })).toHaveAttribute('href', '/bg#register');
+    expect(screen.getByRole('link', { name: 'HACKSOFIA' })).toHaveAttribute('href', '/bg');
+    await i18n.changeLanguage('en');
+  });
+
+  it('links to the home page on /bg from other pages in Bulgarian, but stays on / when the visitor is there', async () => {
+    await i18n.changeLanguage('bg');
+    const { unmount } = renderNav('/mentors');
+    expect(within(mainNav()).getByRole('link', { name: i18n.t('nav.home') })).toHaveAttribute('href', '/bg');
+    unmount();
+
+    renderNav('/');
+    const home = within(mainNav()).getByRole('link', { name: i18n.t('nav.home') });
+    expect(home).toHaveAttribute('href', '/');
+    expect(home).toHaveClass('active');
+    await i18n.changeLanguage('en');
   });
 
   it('links to the leaderboard only once it is published', () => {

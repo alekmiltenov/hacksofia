@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fallbackLang, gradeName, localized } from './format.js';
 import i18n from './i18n.js';
 
@@ -28,4 +28,30 @@ it.each([
   await i18n.changeLanguage(language);
   expect(gradeName(grade)).toBe(expected);
   await i18n.changeLanguage('en');
+});
+
+describe('the language at start', () => {
+  afterEach(() => {
+    localStorage.clear();
+    window.history.pushState({}, '', '/');
+  });
+
+  async function startAt(address, saved) {
+    if (saved) localStorage.setItem('hacksofia-language', saved);
+    window.history.pushState({}, '', address);
+    vi.resetModules();
+    return (await import('./i18n.js')).default.language;
+  }
+
+  it('is Bulgarian on /bg, even for a visitor who chose English', async () => {
+    expect(await startAt('/bg', 'en')).toBe('bg');
+  });
+
+  it('is the saved choice on /', async () => {
+    expect(await startAt('/', 'bg')).toBe('bg');
+  });
+
+  it('is English on any other address for a visitor who never chose', async () => {
+    expect(await startAt('/mentors', null)).toBe('en');
+  });
 });

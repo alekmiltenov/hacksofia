@@ -21,12 +21,15 @@ export default function Nav() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { user, team, signOut } = useSession();
   const showToast = useToast();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const location = useLocation();
   const { leaderboardPublished, signUp } = useEventContent();
+  // Bulgarian has its own address for the home page; someone who reached / in Bulgarian stays there
+  const home = i18n.language === 'bg' && location.pathname !== '/' ? '/bg' : '/';
   const close = () => setMenuOpen(false);
   // MY TEAM / MY BADGE only appear once signed in; before that SIGN UP is the way in
   const links = [
-    { to: '/', label: t('nav.home'), end: true },
+    { to: home, label: t('nav.home'), end: true },
     { to: '/teams', label: t('nav.teams') },
     { to: '/mentors', label: t('nav.mentors') },
     ...(leaderboardPublished ? [{ to: '/leaderboard', label: t('nav.leaderboard') }] : []),
@@ -36,14 +39,13 @@ export default function Nav() {
   ];
   const account = user
     ? { to: '/account', label: user.name || t('nav.account') }
-    : { to: '/#register', label: signUp.isOpen ? t('nav.register') : t('account.signIn') };
+    : { to: `${home}#register`, label: signUp.isOpen ? t('nav.register') : t('account.signIn') };
 
   const signOutAndClose = () => {
     close();
     signOut().catch((caught) => showToast(errorMessage(caught.code), { tone: 'error' }));
   };
 
-  const location = useLocation();
   const { headerRef, scrolledRef } = useScrolledHeader();
   const { linksRef, indicator, ghost, onHover, onLeave } = useSlidingIndicator(location.pathname, links.length);
   const sheetRef = useRef(null);
@@ -83,7 +85,7 @@ export default function Nav() {
       className={`nav${menuOpen ? ' nav--open' : ''}${isCompact ? ' nav--compact' : ''}${scrolledRef.current ? ' nav--scrolled' : ''}`}
     >
       <div className="nav__bar container">
-        <Link to="/" className="nav__logo" onClick={sameSpot('/')}>
+        <Link to={home} className="nav__logo" onClick={sameSpot(home)}>
           <Logo variant="lineSmall" className="nav__logo-svg" label={EVENT.name} />
         </Link>
 
