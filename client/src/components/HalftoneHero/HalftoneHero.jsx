@@ -4,6 +4,7 @@ import { EVENT, HERO } from '../../config.js';
 import { useTheme } from '../../hooks/useTheme.jsx';
 import { useDeviceTilt, useTiltPermission } from '../../hooks/useDeviceTilt.js';
 import { useEventContent } from '../../hooks/useEventContent.jsx';
+import { useSession } from '../../hooks/useSession.jsx';
 import { localized } from '../../i18n/format.js';
 import { prefersReducedMotion } from '../../utils/motion.js';
 import { heroColours, isMono } from '../../utils/theme.js';
@@ -20,6 +21,7 @@ export default function HalftoneHero() {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const { dates, venue, signUp } = useEventContent();
+  const { user } = useSession();
   const [inverted, setInverted] = useState(false);
   const [glitching, setGlitching] = useState(false);
 
@@ -49,6 +51,7 @@ export default function HalftoneHero() {
   return (
     <section
       ref={heroRef}
+      data-section="hero"
       className={`hero${glitching && visible && canFlash ? ' hero--glitch' : ''}`}
       style={{ '--hero-bg': colours.background, '--hero-paper': colours.paper, '--hero-ink': colours.text }}
       aria-label={t('hero.label', { name: EVENT.name, hours: EVENT.durationHours, city: localized(EVENT.venue, 'city') })}
@@ -69,7 +72,11 @@ export default function HalftoneHero() {
         </span>
       </div>
       <div className="hero__footer">
-        <Button variant="outline" size="l" shadow className="hero__cta" to="/#register">{signUp.isOpen ? t('hero.register') : t(signUp.isWaiting ? 'signUp.notifyMe' : 'account.signIn')}</Button>
+        {user ? (
+          <Button variant="outline" size="l" shadow className="hero__cta" to="/account">{t('nav.account')}</Button>
+        ) : (
+          <Button variant="outline" size="l" shadow className="hero__cta" to="/#register">{signUp.isOpen ? t('hero.register') : t(signUp.isWaiting ? 'signUp.notifyMe' : 'account.signIn')}</Button>
+        )}
         {tiltPermission.needed && !reduced && (
           <Button variant="outline" size="s" className="hero__tilt" onClick={tiltPermission.request}>{t('hero.tilt')}</Button>
         )}

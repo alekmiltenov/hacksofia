@@ -280,6 +280,7 @@ The paths for signing in and out are in `server/API.md`.
 - `GET /api/people?lookingForTeam=true`: teamless participants with a complete profile, without admins.
 - `GET /api/mentors` (with each mentor's free spots), `GET /api/judges`, `GET /api/sponsors`, `GET /api/tracks`.
 - `GET /api/leaderboard`: results once published, else `{ "published": false }`.
+- `POST /api/visits`: the site's own visit report (section on screen, seconds, where the visitor came from).
 
 **Teams** (logged in)
 - `POST /api/teams`: create; caller becomes leader.
@@ -308,6 +309,7 @@ The paths for signing in and out are in `server/API.md`.
 - CRUD `/api/admin/mentors`, `/api/admin/judges`, `/api/admin/sponsors`, `/api/admin/tracks`, `/api/admin/results`. `PUT /api/admin/results/order` sets the order of all results at once.
 - `GET /api/admin/export/participants.csv` and `/teams.csv`.
 - `GET /api/admin/waiting-emails` (how many people wait for sign-ups to open), `POST /api/admin/waiting-emails/send` (email them that registration is open).
+- `GET /api/admin/statistics?days=7|30|90`: visitors, sources, places, time per section and sign-ups.
 - `POST /api/admin/snapshot`: run the repo snapshot by hand, once the deadline has passed.
 - **Master only:** `GET /api/admin/log`, `GET /api/admin/admins`, `POST /api/admin/admins` (`{ userId }`), `DELETE /api/admin/admins/:userId`. The master admin can't be demoted or deleted. Only the master admin can change an admin's email or delete an admin's account in the admin area.
 
@@ -367,6 +369,8 @@ Not now: other admin announcement emails.
 - **Settings:** a single row with everything in the admin settings endpoint
 - **AdminLog:** id, adminId, action, targetType, targetId, before (JSON), after (JSON), createdAt
 - **WaitingEmail:** email, locale, createdAt. Deleted once the email is sent or the person has an account
+- **Visit:** day, visitorHash, source, country?, city?, isOnPhone, hasInteracted, hasSignedUp. One row per visitor per day
+- **SectionTime:** day, visitorHash, section, seconds
 - **SnapshotRun:** deadline, claimedAt, finishedAt?
 - Plus the auth library's tables (accounts, sessions, verification tokens)
 
@@ -386,6 +390,7 @@ The master admin's role comes from `MASTER_ADMIN_EMAIL` on every request, not fr
 - The database is not publicly reachable; daily backups on.
 - GitHub secret scanning with push protection, Dependabot and CodeQL turned on.
 - Participants include minors (14+): store only the fields in section 6.
+- Visits are counted without a cookie of their own, and no IP address, account or time of day is saved with them (`server/API.md`, "Visits"). No outside analytics service.
 - Before launch: load-test with k6 at 500 virtual users.
 
 ---

@@ -17,7 +17,7 @@ export default function Sponsors() {
   const showPartnersStrip = partners.length > 0;
 
   return (
-    <section className="section sponsors" aria-label={t('sponsors.title')}>
+    <section data-section="sponsors" className="section sponsors" aria-label={t('sponsors.title')}>
       <div className="container">
         <PageHeader
           titleAs="h2"

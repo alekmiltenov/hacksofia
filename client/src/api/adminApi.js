@@ -14,6 +14,7 @@ const PATHS = {
   log: '/admin/log',
   snapshot: '/admin/snapshot',
   waitingEmails: '/admin/waiting-emails',
+  statistics: '/admin/statistics',
   admins: '/admin/admins',
   admin: (userId) => `/admin/admins/${encodeURIComponent(userId)}`,
 };
@@ -124,6 +125,11 @@ export async function listLogEntries() {
 /** Records each team's latest GitHub commit before the submission deadline. */
 export async function runSnapshot() {
   return (await request(PATHS.snapshot, { method: 'POST', hasTimeout: false })).snapshot;
+}
+
+/** The visits of the last `days` (7, 30 or 90): the numbers, per day, and by source, place and section (server/API.md). */
+export async function getStatistics(days) {
+  return (await request(`${PATHS.statistics}?days=${days}`)).statistics;
 }
 
 /** How many people left their email while sign-ups were off. */

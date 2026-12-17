@@ -116,11 +116,11 @@ export default function RegisterTicket() {
   }, [isSignedIn, status, error]);
 
   return (
-    <section id="register" tabIndex={-1} className="section manifesto dots" aria-label={t('signUp.label')}>
+    <section id="register" data-section="signUp" tabIndex={-1} className="section manifesto dots" aria-label={t('signUp.label')}>
       <div className="container">
         <PageHeader
           titleAs="h2"
-          title={texts.title}
+          title={isSignedIn ? t('signUp.nextTitle') : texts.title}
           actions={!isSignedIn && isGoogleSignInEnabled && (
             <Button variant="light" shadow loading={isGoogleBusy} disabled={isSending} onClick={continueWithGoogle}>
               <GoogleMark />

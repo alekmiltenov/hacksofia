@@ -15,6 +15,7 @@ Full step-by-step commands and env vars are in `README.md` (Deploy section) and 
 - [ ] **Cloudflare:** Point domain nameservers to Cloudflare, add the custom domain in Render, proxy the DNS record (orange cloud), and set SSL/TLS mode to **Full (strict)**. Never leave dangling DNS/CNAME records pointing to deleted services (prevents subdomain takeover).
 - [ ] **Cloudflare Turnstile:** Create separate Turnstile widgets/keys for staging and production (each restricted to its exact hostname — the backend verifies `hostname` on every sign-in).
 - [ ] **Cloudflare rate limiting rule:** In the domain's Cloudflare dashboard, go to **Security rules → Create rule → Rate limiting rules** and add one for paths that start with `/api/`: block an address for 10 seconds after 300 requests in 10 seconds. The free plan allows one rule, with only these two times, and it covers the whole domain, staging too. On event days everyone at the venue shares one address: open an IP-check page on the venue's Wi-Fi to find it, and add an [IP Access rule](https://developers.cloudflare.com/waf/tools/ip-access-rules/) with the action **Allow** for it. That address then skips Cloudflare's other rules too, so delete the rule after the event.
+- [ ] **City in the statistics:** In the domain's Cloudflare dashboard, go to **Rules → Settings → Managed Transforms** and turn on **Add visitor location headers**. Without it the admin statistics show only the country.
 - [ ] **Render address off:** Once the production domain works, turn off the production service's `onrender.com` address, because it skips Cloudflare's rules.
 - [ ] **Resend plan:** Every sign-in needs an email, and the [free plan](https://resend.com/docs/knowledge-base/account-quotas-and-limits) stops at 100 emails a day. Move to Pro, which has no daily limit, before registration opens, or nobody else can sign in on a busy day.
 - [ ] **Waiting list:** The button that emails everyone waiting for sign-ups needs the Pro plan too: the free plan's 100 emails a day are shared with the sign-in emails.
@@ -50,7 +51,7 @@ Because HackSofia is in Bulgaria (EU) and accepts high-school students (grades 8
   - Google (only if the user chooses "Continue with Google")
   - GitHub (the repo snapshot sends it the address of each project's repository)
   - The servers that the pictures of mentors, judges and sponsors come from (they see the IP address of every visitor who loads a picture)
-- [ ] **Cookie notice (inside Privacy Policy):** Explain the strictly-necessary `__Host-better-auth.session_token` / `__Host-better-auth.state` cookies and Cloudflare Turnstile. _(If you never add analytics/marketing cookies, no opt-in cookie banner is required; if you add analytics later, you must add a real consent banner.)_
+- [ ] **Cookie notice (inside Privacy Policy):** Explain the strictly-necessary `__Host-better-auth.session_token` / `__Host-better-auth.state` cookies and Cloudflare Turnstile. Say that visits are counted without cookies: what is saved (source, country, city, phone or not, pressed something or not, time per section, signed up that day or not) and what is only used for a moment (IP address, browser name, session cookie) is in `server/API.md` under "Visits". Say too that on a day with a single sign-up that visit can be matched to the new account, and that Render and Cloudflare keep request logs of their own, with IP addresses. _(The site is built so that it needs no cookie banner. Ask the lawyer to confirm it. Marketing cookies or an outside analytics service would need a real consent banner.)_
 - [ ] **Event Rules / Terms of Participation (BG + EN):** Tracked in [issue #369](https://github.com/alekmiltenov/hacksofia/issues/369). The page `/rules` exists; put the approved text in `client/src/pages/legal/RulesBg.jsx` and `RulesEn.jsx`. Hackathon rules, code of conduct, eligibility, intellectual property (participants own their code), and photo/video media notice.
 - [ ] **Age & parental consent (minors):**
   - Under Bulgaria's Personal Data Protection Act (ЗЗЛД, art. 25в), the digital age of consent is **14** — confirm whether any 8th graders could be 13 at registration time (if so, parental consent is required for online signup).
@@ -70,3 +71,15 @@ Because HackSofia is in Bulgaria (EU) and accepts high-school students (grades 8
 - [ ] **No `dangerouslySetInnerHTML`, untrusted CDNs, or public source maps:** Render all user-entered text (bios, team names, project descriptions) as plain text in React, don't load third-party script CDNs (like `polyfill.io`), and keep `build.sourcemap: false` in production Vite builds.
 - [ ] **Image & sponsor rights:** Only use photos, illustrations, and sponsor logos you have permission/licenses to publish.
 - [ ] **Real event facts only:** Fill in real dates, venue details, Discord invite link, and banner through `/api/admin/settings` — verify no placeholder text remains.
+
+---
+
+## 5. SEO & AIEO (Once Production Is Live)
+
+Being found on Google (SEO) and in the answers of ChatGPT, Gemini and the like (AIEO). The code part is [issue #499](https://github.com/alekmiltenov/hacksofia/issues/499).
+
+- [ ] **Google Search Console:** Add `hacksofia.com` (it asks for a DNS record in Cloudflare) and send it the sitemap. It also shows how often the site comes up in searches and for which words, which the admin statistics can't know.
+- [ ] **Bing Webmaster Tools:** Add the site there too. It can copy it from Search Console.
+- [ ] **AI crawlers:** In Cloudflare, check that the settings for AI crawlers and bots don't block them, or AI assistants can't read the site.
+- [ ] **Links from other sites:** Ask schools, universities, Paysafe, the venue, student clubs and event calendars to link to `https://hacksofia.com`.
+- [ ] **Name our own links:** Add `?utm_source=` to the links on posters, in school emails and the like, for example `https://hacksofia.com/?utm_source=poster`. The admin statistics then show how many people came from each.
