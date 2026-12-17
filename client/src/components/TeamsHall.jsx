@@ -100,7 +100,7 @@ export default function TeamsHall() {
             </ul>
             <div className="hall__actions">
               <Button to="/teams">{list.length ? t('hall.allTeams', { count: list.length }) : t('hall.browseTeams')}</Button>
-              {!user && <Button variant="outline" to="/#register">{signUp.isOpen ? t('hall.signUpToJoin') : t('account.signIn')}</Button>}
+              {!user && <Button variant="outline" to="#register">{signUp.isOpen ? t('hall.signUpToJoin') : t('account.signIn')}</Button>}
             </div>
           </aside>
         </div>
