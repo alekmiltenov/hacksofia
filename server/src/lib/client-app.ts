@@ -1,6 +1,10 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import express, { Router } from 'express';
+import { settingsDefaults } from '../schemas/settings.js';
+import { db } from './db.js';
+import { addHomePageText } from './home-page.js';
+import { logger } from './logger.js';
 import { createRateLimiter } from './rate-limit.js';
 
 export function serveClient(dist: string) {
@@ -9,6 +13,23 @@ export function serveClient(dist: string) {
   if (!existsSync(join(dist, 'index.html'))) {
     return router;
   }
+  const page = readFileSync(join(dist, 'index.html'), 'utf8');
+  // This only guards the disk and database reads behind a page. At the venue about 500
+  // people share one address and open several pages each, so the limit is far above that.
+  const limitPages = createRateLimiter({ limit: 6000 });
+
+  router.get(['/', '/bg'], limitPages, async (req, res) => {
+    res.set('Cache-Control', 'no-cache');
+    const language = req.path === '/' ? 'en' : 'bg';
+    try {
+      const settings = await db.settings.findUnique({ where: { id: 1 } });
+      res.send(addHomePageText(page, language, settings ?? settingsDefaults));
+    } catch (err) {
+      // The site itself still opens without the database.
+      logger.error({ err }, 'Could not read the settings for the home page');
+      res.send(page);
+    }
+  });
 
   // Vite puts a content hash in these names, so a URL's content never changes.
   router.use(
@@ -37,9 +58,7 @@ export function serveClient(dist: string) {
       },
     }),
   );
-  // This only guards the disk read behind a page. At the venue about 500 people
-  // share one address and open several pages each, so the limit is far above that.
-  router.get(/.*/, createRateLimiter({ limit: 6000 }), (req, res, next) => {
+  router.get(/.*/, limitPages, (req, res, next) => {
     // A missing asset stays a 404, so an old tab never gets HTML as a script.
     if (req.path.startsWith('/assets/') || !req.accepts('html')) {
       // During a deploy the old server is asked for the new build's files. Without
