@@ -908,7 +908,6 @@
       "description": "Who visits the site, where they come from and what they read. No cookies, no personal data.",
       "loadFailed": "Couldn’t load the statistics",
       "period": "Period",
-      "lastDays_one": "Last day",
       "lastDays_other": "Last {{count}} days",
       "note": "The numbers are approximate. A person counts once a day, so someone who comes on two days counts twice. Admins and bots aren’t counted. The city is a guess from the internet connection. No cookies are used.",
       "oncePerDay": "once a day each",
@@ -927,7 +926,7 @@
       "days": {
         "title": "Visitors per day",
         "label": "Visitors per day. Move between days with the left and right arrow keys.",
-        "hint": "Hover over a bar or use ← → to see a day.",
+        "hint": "Point at or touch a bar, or use ← →, to see a day.",
         "busiest": "Busiest day, {{day}}: {{visitors}}",
         "reading": "{{day}}: {{visitors}}, {{signUps}}",
         "visitorsCount_one": "{{count}} visitor",

@@ -24,7 +24,8 @@ const GROUPS = ['search', 'ai', 'social', 'direct', 'other'];
 export default function AdminStatisticsPage() {
   const { t } = useTranslation();
   const [days, setDays] = useState(30);
-  const { data: statistics, error, loading, reload } = useApi(() => getStatistics(days), [days]);
+  const { data, error, loading, reload } = useApi(() => getStatistics(days), [days]);
+  const statistics = loading ? null : data; // the numbers of another period would stand under the new one's name
 
   return (
     <>

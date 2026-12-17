@@ -15,6 +15,13 @@ export default function StatisticsDaysChart({ days }) {
   const shownIndex = pickedIndex ?? busiestIndex;
   const shown = days[shownIndex];
 
+  // On the whole chart: with 90 days on a phone a bar is thinner than a finger, and a touch stays with the bar it began on
+  function pickUnderPointer(event) {
+    const { left, width } = event.currentTarget.getBoundingClientRect();
+    const index = Math.floor(((event.clientX - left) / width) * days.length);
+    setPickedIndex(Math.min(Math.max(index, 0), days.length - 1));
+  }
+
   function onKeyDown(event) {
     const last = days.length - 1;
     const next = { ArrowLeft: Math.max(shownIndex - 1, 0), ArrowRight: Math.min(shownIndex + 1, last), Home: 0, End: last }[event.key];
@@ -37,13 +44,23 @@ export default function StatisticsDaysChart({ days }) {
               signUps: t('admin.statistics.days.signUpsCount', { count: shown.signUps }),
             })}
       </figcaption>
-      <div className="admin-statistics__chart" role="group" tabIndex={0} aria-label={t('admin.statistics.days.label')} onKeyDown={onKeyDown}>
+      <div
+        className="admin-statistics__chart"
+        role="group"
+        tabIndex={0}
+        aria-label={t('admin.statistics.days.label')}
+        onKeyDown={onKeyDown}
+        onPointerDown={pickUnderPointer}
+        onPointerMove={pickUnderPointer}
+      >
         {days.map((day, i) => (
-          <span key={day.day} className="admin-statistics__column" aria-hidden="true" onPointerEnter={() => setPickedIndex(i)}>
-            <span
-              className={`admin-statistics__column-bar${i === pickedIndex ? ' admin-statistics__column-bar--picked' : ''}`}
-              style={{ height: `${mostVisitors > 0 ? (day.visitors / mostVisitors) * 100 : 0}%` }}
-            />
+          <span key={day.day} className="admin-statistics__column" aria-hidden="true">
+            {day.visitors > 0 && (
+              <span
+                className={`admin-statistics__column-bar${pickedIndex === null || i === pickedIndex ? '' : ' admin-statistics__column-bar--dim'}`}
+                style={{ height: `${(day.visitors / mostVisitors) * 100}%` }}
+              />
+            )}
           </span>
         ))}
       </div>

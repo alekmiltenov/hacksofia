@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { getStatistics } from '../../api/adminApi.js';
@@ -35,7 +35,9 @@ const STATISTICS = {
 
 beforeAll(() => i18n.changeLanguage('en'));
 afterEach(() => i18n.changeLanguage('en'));
-beforeEach(() => vi.mocked(getStatistics).mockReset().mockResolvedValue(STATISTICS));
+beforeEach(() => {
+  vi.mocked(getStatistics).mockReset().mockResolvedValue(STATISTICS);
+});
 
 it('shows the counts, the time on site and the lists, asking for 30 days at first', async () => {
   render(<AdminStatisticsPage />);
@@ -88,12 +90,14 @@ it('loads the other periods', async () => {
   render(<AdminStatisticsPage />);
   await screen.findByText('2 min 10 s');
 
+  vi.mocked(getStatistics).mockReturnValue(new Promise(() => {}));
   await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Period' }), '90');
 
   expect(getStatistics).toHaveBeenLastCalledWith(90);
+  expect(screen.queryByText('2 min 10 s')).not.toBeInTheDocument(); // not the 30 days' number, while the 90 days load
 });
 
-it('moves between days with the arrow keys, and gives screen readers the days as a table', async () => {
+it('shows the day picked with the arrow keys or the pointer, and gives screen readers the days as a table', async () => {
   const user = userEvent.setup();
   render(<AdminStatisticsPage />);
   const chart = await screen.findByRole('group', { name: /Visitors per day/ });
@@ -104,6 +108,10 @@ it('moves between days with the arrow keys, and gives screen readers the days as
   expect(screen.getByText('16 Dec: 4 visitors, 0 signed up')).toBeInTheDocument();
   await user.keyboard('{End}');
   expect(screen.getByText('18 Dec: 0 visitors, 0 signed up')).toBeInTheDocument();
+
+  chart.getBoundingClientRect = () => ({ left: 100, width: 300 });
+  fireEvent.pointerMove(chart, { clientX: 250 });
+  expect(screen.getByText('17 Dec: 10 visitors, 1 signed up')).toBeInTheDocument();
 
   const table = screen.getByRole('table', { name: 'Visitors per day' });
   expect(within(table).getAllByRole('row')).toHaveLength(1 + STATISTICS.days.length);
