@@ -24,7 +24,7 @@ export default function FactsBand() {
   const { venue } = event;
 
   return (
-    <section className="facts ink-block" aria-label={t('facts.label')}>
+    <section data-section="facts" className="facts ink-block" aria-label={t('facts.label')}>
       <div className="container">
         <div ref={ref} className={`facts__hero${inView ? ' facts__hero--visible' : ''}`}>
           <WhenCalendar play={inView} />

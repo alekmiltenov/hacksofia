@@ -14,7 +14,7 @@ export default function HowItWorks() {
   const content = useEventContent();
   const steps = getSteps(content, t);
   return (
-    <section id="how" className="section" aria-label={t('how.title')}>
+    <section id="how" data-section="how" className="section" aria-label={t('how.title')}>
       <div className="container">
         <PageHeader
           titleAs="h2"

@@ -14,7 +14,7 @@ export default function Faq() {
   if (!faq.length) return null;
   const half = Math.ceil(faq.length / 2);
   return (
-    <section id="faq" aria-labelledby="faq-title">
+    <section id="faq" data-section="faq" aria-labelledby="faq-title">
       <div className="faq__head">
         <h2 id="faq-title" className="faq__title font-display">{t('faq.title')}</h2>
         <Button variant="ghost" size="s" className="faq__cta" href={`mailto:${EVENT.contactEmail}`}>{t('faq.email')}</Button>

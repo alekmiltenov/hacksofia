@@ -256,6 +256,28 @@ Send no request body or query parameters. IDs use ASCII letters, digits, hyphens
 - When no settings exist yet, every organizer setting is `null` or `false`, except `signUpsOpen`, which is `true`, and `prizeEuros`, which is `1000`.
 - Errors include `400 validation_failed`, `413 payload_too_large`, and `500 internal_error`.
 
+## Visits
+
+### `POST /api/visits`
+
+- Access is public, from the site itself: the `Origin` header must match. The site sends it as a beacon a few seconds after it opens and whenever its tab is hidden or left, with the seconds since the last report. No query parameters are accepted.
+- Send JSON with exactly these fields:
+
+```json
+{
+  "utmSource": "poster",
+  "referrer": "www.google.com",
+  "hasInteracted": true,
+  "seconds": { "hero": 12, "signUp": 30 }
+}
+```
+
+- `utmSource` is the `utm_source` of the opened link (1-50 characters) and `referrer` the host name of the site before ours; either can be `null`, and a value that can't be read counts as `null`. `hasInteracted` is `true` once the person has pressed a link, button or field. `seconds` has whole seconds from 1 to 3600 for any of `hero`, `facts`, `how`, `sponsors`, `teams`, `signUp`, `faq`, `teamsPage`, `teamPage`, `mentorsPage`, `leaderboardPage`, `hackerPage`, `accountPage`, `joinPage`, `signInPage` and `legalPage`.
+- Returns `204 No Content`. Reports of admins and of bots (by `User-Agent`) get the same answer and aren't counted.
+- The reports of one visitor on one day (in Sofia) add up in one row, which keeps the source of the first one. A visitor is a keyed hash of the address and `User-Agent`. The key is random, lives only in the server's memory and is replaced every day, so nobody is followed from one day to the next. People behind one address with the same browser count as one, and a restart of the server counts that day's visitors again.
+- Saved: source, country and city from Cloudflare's `CF-IPCountry` and `CF-IPCity` headers, phone or not, whether they pressed something, whether the signed-in account was created the same day, and the seconds. Not saved: the address, the account or the time of day. Nothing is stored in the browser.
+- Errors are `400 validation_failed`, `403 forbidden` for another origin, `413 payload_too_large`, `429 too_many_requests` after 600 requests per minute per IP, and `500 internal_error`.
+
 ## Admin API
 
 Admin requests use a database-backed session cookie. Every method except `GET` and `HEAD` requires an `Origin` header exactly matching the origin of `BETTER_AUTH_URL`. A missing or mismatched origin returns `403 forbidden` for an authenticated admin.
@@ -288,6 +310,35 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 - Emails everybody waiting, in the language they used the site in, that registration is open, with a link to the website. It isn't a sign-in link. Nothing is sent by itself when sign-ups open.
 - Returns `200 OK` with `{"sent":12}`. Emails go out 100 at a time, oldest first. Each batch that went out leaves the list, together with addresses the email provider refused (not counted in `sent`), and writes a `waiting_emails.send` log entry with `after: {"sent","rejected"}`.
 - Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, `409 sign_ups_not_open` while `signUpsOpen` is `false` or the registration deadline has passed, `503 email_delivery_failed` (whoever wasn't emailed yet stays on the list: send the request again), and `500 internal_error`.
+
+### `GET /api/admin/statistics?days=30`
+
+- Requires the same admin session as the settings. `days` is required: `7`, `30` or `90`, counting today (in Sofia). Send no request body.
+- Returns `200 OK` with `Cache-Control: no-store`:
+
+```json
+{
+  "statistics": {
+    "visitors": 120,
+    "interacted": 80,
+    "sawSignUp": 40,
+    "signUps": 12,
+    "onPhone": 90,
+    "averageSeconds": 75,
+    "days": [{ "day": "2026-12-17", "visitors": 10, "signUps": 1 }],
+    "sources": [
+      { "source": "Google", "group": "search", "visitors": 50, "signUps": 5 }
+    ],
+    "places": [{ "country": "BG", "city": "Sofia", "visitors": 50 }],
+    "sections": [{ "section": "hero", "visitors": 100, "averageSeconds": 12 }]
+  }
+}
+```
+
+- One person counts once a day, so someone who comes on three days is three visitors. `sawSignUp` had the sign-up form on screen, and `signUps` are visitors whose account was created that day: someone who signs up on one device and opens the site on another the same day counts twice. `averageSeconds` is per visitor, and in `sections` per visitor who saw the section.
+- `days` has every day of the period, oldest first. `sources` and `places` start with the most visitors, `sections` with the longest average time.
+- `group` is `search`, `ai`, `social`, `direct` or `other`. `source` is a name such as `Google` or `ChatGPT`, the host name of another site, the `utm_source` of a link, or `direct` when the browser didn't tell. `country` is a two-letter code and `city` English text; both can be `null`.
+- Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, and `500 internal_error`.
 
 ### `GET /api/admin/log`
 
