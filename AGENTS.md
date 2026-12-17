@@ -390,7 +390,7 @@ The master admin's role comes from `MASTER_ADMIN_EMAIL` on every request, not fr
 - The database is not publicly reachable; daily backups on.
 - GitHub secret scanning with push protection, Dependabot and CodeQL turned on.
 - Participants include minors (14+): store only the fields in section 6.
-- Visits are counted without cookies, and never with an IP address, an account or a time of day. No outside analytics service.
+- Visits are counted without a cookie of their own, and no IP address, account or time of day is saved with them (`server/API.md`, "Visits"). No outside analytics service.
 - Before launch: load-test with k6 at 500 virtual users.
 
 ---

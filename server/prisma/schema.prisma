@@ -217,8 +217,9 @@ model WaitingEmail {
   createdAt DateTime @default(now())
 }
 
-// One row per visitor per day. It holds nothing that leads back to the person:
-// the hash can't be made again once the day's salt is gone.
+// One row per visitor per day, without a name, an address or an account. The
+// hash can't be made again once the day's salt is gone. server/API.md, "Visits",
+// says what can still be guessed from a row.
 model Visit {
   day           DateTime      @db.Date // In Sofia
   visitorHash   String

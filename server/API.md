@@ -338,7 +338,7 @@ Admin requests use a database-backed session cookie. Every method except `GET` a
 ```
 
 - One person counts once a day, so someone who comes on three days is three visitors. `sawSignUp` had the sign-up form on screen, and `signUps` are visitors whose account was created that day: someone who signs up on one device and opens the site on another the same day counts twice. `averageSeconds` is per visitor, and in `sections` per visitor who saw the section.
-- `days` has every day of the period, oldest first. `sources` (at most 100) and `places` start with the most visitors, `sections` with the longest average time.
+- `days` has every day of the period, oldest first. `sources` and `places` (at most 100 each) start with the most visitors, `sections` with the longest average time.
 - `group` is `search`, `ai`, `social`, `direct` or `other`. `source` is a name such as `Google` or `ChatGPT`, the host name of another site, the `utm_source` of a link, or `direct` when the browser didn't tell. `country` is a two-letter code and `city` English text; both can be `null`.
 - Errors include `400 validation_failed`, `401 not_logged_in`, `403 forbidden`, and `500 internal_error`.
 
