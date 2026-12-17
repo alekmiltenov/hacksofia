@@ -29,12 +29,10 @@ const NOINDEX_PATHS =
 export function createApp(clientDist: string) {
   const app = express();
 
-  // Staging must stay out of search results; a robots.txt would not do that.
-  // On every site, pages with participants (many are under 18) and links that
-  // carry a secret stay out too.
-  const isStaging = process.env.NOINDEX === 'true';
+  // Pages with participants (many are under 18) and links that carry a secret
+  // must stay out of search results; a robots.txt would not do that.
   app.use((req, res, next) => {
-    if (isStaging || NOINDEX_PATHS.test(req.path)) {
+    if (NOINDEX_PATHS.test(req.path)) {
       res.set('X-Robots-Tag', 'noindex');
     }
     next();

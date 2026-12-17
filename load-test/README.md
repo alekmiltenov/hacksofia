@@ -40,10 +40,10 @@ A cookie signs in as that user, so sign out in the browser after the test.
 
 Run these from the repository root, in bash or PowerShell. In Git Bash on Windows, put `MSYS_NO_PATHCONV=1` in front.
 
-Against staging (the full 500 users):
+Against the live site (the full 500 users). It slows the site down for everybody, so do it at a quiet time while sign-ups are closed, and delete any test data afterwards:
 
 ```sh
-docker run --rm -e BASE_URL=https://STAGING_ADDRESS -e SESSION_COOKIES -v "${PWD}/load-test:/load-test:ro" grafana/k6 run /load-test/visitors.js
+docker run --rm -e BASE_URL=https://hacksofia.com -e SESSION_COOKIES -v "${PWD}/load-test:/load-test:ro" grafana/k6 run /load-test/visitors.js
 ```
 
 Against a local server, started with `npm run build` and `npm start` (5 users for half a minute, to check the script itself):
@@ -61,7 +61,7 @@ docker run --rm --add-host=host.docker.internal:host-gateway -e BASE_URL=http://
 
 ## Last result
 
-2026-12-15, staging on its plans in `render.yaml` (server 0.5 CPU, database 0.1 CPU), with 10 teams, 25 mentors, 8 sponsors and 3 tracks.
+2026-12-15, on the staging site of that time, with the same plans as in `render.production.yaml` (server 0.5 CPU, database 0.1 CPU), with 10 teams, 25 mentors, 8 sponsors and 3 tracks.
 
 **500 visitors for 8 minutes:**
 
@@ -88,9 +88,9 @@ All 500 virtual users come from one IP address, which real users don't. Without 
 
 **The server (`express-rate-limit`): nothing to change.** None of the reads above is limited. The limits are on sign-in, on changes by a signed-in person (60 per minute per person) and on opening a page by its address (6000 per minute per IP), and the script does none of these.
 
-**Cloudflare: allow the test machine.** Its rules are set in the dashboard, not in this repository. If staging is behind Cloudflare Access, also add a policy with the action **Bypass** for the test machine's IP to the staging Access application, or every request gets the Access login page and the run stops at the start.
+**Cloudflare: allow the test machine.** Its rules are set in the dashboard, not in this repository.
 
 1. Find the public IP of the machine that runs k6.
 2. Add an [IP Access rule](https://developers.cloudflare.com/waf/tools/ip-access-rules/) for it with the action **Allow**. It bypasses custom rules, rate limiting rules and managed rules, and stops Bot Fight Mode from triggering.
-3. An IP Access rule isn't documented to cover DDoS protection. Only if Security Events shows that the HTTP DDoS rules acted on the test, lower their sensitivity to **Essentially Off** for the run ([override parameters](https://developers.cloudflare.com/ddos-protection/managed-rulesets/http/override-parameters/)). Unless the plan is Enterprise with Advanced DDoS Protection, which can limit an override to some requests, it applies to every request to the Cloudflare zone (the whole domain). If staging and production share the zone, that is **production too**, so keep that run short.
-4. After the test, straight away: delete the IP Access rule, delete the Access Bypass policy if you added one, and restore the DDoS sensitivity if you changed it.
+3. An IP Access rule isn't documented to cover DDoS protection. Only if Security Events shows that the HTTP DDoS rules acted on the test, lower their sensitivity to **Essentially Off** for the run ([override parameters](https://developers.cloudflare.com/ddos-protection/managed-rulesets/http/override-parameters/)). Unless the plan is Enterprise with Advanced DDoS Protection, which can limit an override to some requests, it applies to every request to the whole domain, so keep that run short.
+4. After the test, straight away: delete the IP Access rule, and restore the DDoS sensitivity if you changed it.
