@@ -214,6 +214,15 @@ it('takes the email of new people while sign-ups are off', async () => {
   expect(screen.queryByText('CHECK YOUR INBOX.')).not.toBeInTheDocument();
 });
 
+it('does not ask someone who is signed in for their email', async () => {
+  vi.mocked(getEventSettings).mockResolvedValue({ signUpsOpen: false });
+  vi.mocked(getMe).mockResolvedValue({ ...SIGNED_OUT, user: { id: 'u1', email: 'ana@example.com', name: 'Ana' } });
+  renderTicket();
+
+  expect(await screen.findByRole('heading', { level: 2, name: 'WHAT’S NEXT' })).toBeInTheDocument();
+  expect(screen.queryByText('LEAVE YOUR EMAIL')).not.toBeInTheDocument();
+});
+
 it.each([
   ['is in the future', '2099-01-01T00:00:00.000Z'],
   ['is not set', null],
