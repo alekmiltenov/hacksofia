@@ -1,6 +1,8 @@
 /* Statistics: the period choice, the day chart and the lists with a bar per row. The bars are all one colour. */
 .admin-statistics__period { max-width: 260px; margin-bottom: var(--space-5); }
 .admin__stats.admin-statistics__stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* a label that takes two lines leaves the numbers of a row in line */
+.admin-statistics__stats .admin__stat { grid-template-rows: 1fr auto auto; }
 .admin__stat-value.admin-statistics__time { font-size: var(--type-display-m); line-height: var(--leading-tight); }
 .admin-statistics__section { margin-bottom: var(--space-7); }
 .admin-statistics__lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 0 var(--space-5); }
