@@ -35,16 +35,18 @@ it('has the facts and the FAQ in English on / and in Bulgarian on /bg', async ()
       // 5 February in Sofia
       startsAt: new Date('2027-02-04T22:30Z'),
       endsAt: new Date('2027-02-07T15:00Z'),
-      locationBg: 'Капитал Форт, София',
+      locationBg: 'Капитал Форт, Цариградско шосе 90',
       prizeEuros: 1500,
     },
   });
 
   const english = await getPage('/');
   expect(english).toContain('<html lang="en"');
-  expect(english).toContain(
-    '<h3>Where and when?</h3><p>Капитал Форт, София. 5–7 February 2027.</p>',
+  // The dash and the spaces around it depend on the ICU version
+  expect(english).toMatch(
+    /<h3>Where and when\?<\/h3><p>Капитал Форт, Цариградско шосе 90\. 5.+7 February 2027\.<\/p>/,
   );
+  expect(english).toContain('<p>Build it, together, at Капитал Форт.</p>');
   expect(english).toContain('Teams are 2–5 people.');
   expect(english).toContain('€1,500+ in prizes.');
 
@@ -52,7 +54,7 @@ it('has the facts and the FAQ in English on / and in Bulgarian on /bg', async ()
   expect(bulgarian).toContain('<html lang="bg"');
   expect(bulgarian).toContain('<h3>Кой може да участва?</h3>');
   expect(bulgarian).toMatch(
-    /<p>Капитал Форт, София · 5.–.7.февруари.2027.г\.<\/p>/,
+    /<p>Капитал Форт, Цариградско шосе 90 · 5.+7.февруари.2027.г\.<\/p>/,
   );
   expect(bulgarian).toMatch(/name="description" content="[^"]*хакатон/);
 
@@ -107,6 +109,16 @@ it('never guesses what an admin has not set', async () => {
   ]);
 });
 
+it.each([
+  [{}, 'OPEN NOW'],
+  [{ signUpsOpen: false }, 'NOT OPEN YET'],
+  [{ registrationDeadline: new Date('2020-01-01') }, 'CLOSED'],
+  [{ registrationDeadline: new Date('2099-01-10') }, 'OPEN UNTIL 10 January'],
+])('says whether sign-ups are open: %o', async (data, status) => {
+  await db.settings.create({ data });
+  expect(await getPage('/')).toContain(`<h3>SIGN UP (${status})</h3>`);
+});
+
 it('keeps text from the settings inside its place', async () => {
   const locationEn = '</script><script>alert("$&")</script>';
   await db.settings.create({ data: { locationEn, startsAt: new Date() } });
@@ -131,6 +143,13 @@ it('leaves the other pages as they are', async () => {
 it.each(['/', '/bg'])('still opens %s without the database', async (path) => {
   vi.spyOn(db.settings, 'findUnique').mockRejectedValue(new Error('down'));
   expect(await getPage(path)).toBe(page);
+});
+
+it('does not wait long for a slow database', async () => {
+  vi.spyOn(db.settings, 'findUnique').mockReturnValue(
+    new Promise(() => {}) as never,
+  );
+  expect(await getPage('/')).toBe(page);
 });
 
 async function getPage(path: string) {
