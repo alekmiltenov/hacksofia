@@ -910,7 +910,9 @@
       "period": "Period",
       "lastDays_one": "Last day",
       "lastDays_other": "Last {{count}} days",
-      "note": "The numbers are approximate. Nothing is stored in the browser and nobody is followed from one day to the next, so a person who visits on two days counts twice, and visits where the report is blocked are missing.",
+      "note": "The numbers are approximate. A person counts once a day, so someone who comes on two days counts twice. Admins and bots aren’t counted. The city is a guess from the internet connection. No cookies are used.",
+      "share": "{{percent}}% of visitors",
+      "showAll": "SHOW ALL {{count}}",
       "visitors": "Visitors",
       "interacted": "Pressed something",
       "sawSignUp": "Saw the sign-up",
@@ -918,6 +920,8 @@
       "onPhone": "On a phone",
       "averageTime": "Time on site",
       "empty": "Nothing yet.",
+      "noVisits": "No visits yet",
+      "noVisitsText": "Nobody has visited the site in this period.",
       "days": {
         "title": "Visitors per day",
         "label": "Visitors per day. Move between days with the left and right arrow keys.",
@@ -932,16 +936,17 @@
         "visitors": "Visitors",
         "signUps": "Signed up"
       },
+      "groups": {
+        "title": "How they find us",
+        "search": "Search engines",
+        "ai": "AI assistants",
+        "social": "Social networks",
+        "direct": "Direct: typed or bookmarked",
+        "other": "Other sites and our own links"
+      },
       "sources": {
         "title": "Where they come from",
-        "direct": "Direct",
-        "groups": {
-          "search": "Search engine",
-          "ai": "AI assistant",
-          "social": "Social network",
-          "direct": "Typed or bookmarked",
-          "other": "Another site"
-        }
+        "direct": "Direct"
       },
       "places": {
         "title": "Where they are",

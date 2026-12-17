@@ -9,6 +9,11 @@ export function formatSeconds(total) {
   return i18n.t('admin.statistics.minutesSeconds', { m: minutes, s: seconds % 60 });
 }
 
+/** How many of all visitors: "66% of visitors". */
+export function formatShare(count, visitors) {
+  return i18n.t('admin.statistics.share', { percent: Math.round((count / visitors) * 100) });
+}
+
 /** "Bulgaria, Sofia" in the site's language; the city is English text from the API. */
 export function placeName({ country, city }) {
   const countryName = country ? new Intl.DisplayNames(i18n.language, { type: 'region' }).of(country) : i18n.t('admin.statistics.places.unknown');

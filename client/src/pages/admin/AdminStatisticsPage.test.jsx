@@ -23,6 +23,8 @@ const STATISTICS = {
   sources: [
     { source: 'Google', group: 'search', visitors: 50, signUps: 5 },
     { source: 'direct', group: 'direct', visitors: 30, signUps: 2 },
+    { source: 'ChatGPT', group: 'ai', visitors: 12, signUps: 1 },
+    { source: 'Bing', group: 'search', visitors: 10, signUps: 0 },
   ],
   places: [
     { country: 'BG', city: 'Sofia', visitors: 50 },
@@ -43,13 +45,43 @@ it('shows the counts, the time on site and the lists, asking for 30 days at firs
   const sources = screen.getByRole('region', { name: 'Where they come from' });
   expect(within(sources).getByText('Google')).toBeInTheDocument();
   expect(within(sources).getByText('Direct')).toBeInTheDocument();
-  expect(within(sources).getByText('Search engine · 5 signed up')).toBeInTheDocument();
+  expect(within(sources).getByText('5 signed up')).toBeInTheDocument();
+  expect(screen.getByText('67% of visitors')).toBeInTheDocument(); // pressed something
+  const groups = within(screen.getByRole('region', { name: 'How they find us' })).getAllByRole('listitem');
+  expect(groups.map((row) => row.textContent)).toEqual([
+    'Search engines6050% of visitors',
+    'AI assistants1210% of visitors',
+    'Social networks00% of visitors',
+    'Direct: typed or bookmarked3025% of visitors',
+    'Other sites and our own links00% of visitors',
+  ]);
   const places = screen.getByRole('region', { name: 'Where they are' });
   expect(within(places).getByText('Bulgaria, Sofia')).toBeInTheDocument();
   expect(within(places).getByText('Unknown')).toBeInTheDocument();
   const sections = screen.getByRole('region', { name: 'What they read' });
   expect(within(sections).getByText('Top of the home page')).toBeInTheDocument();
   expect(within(sections).getByText('45 s')).toBeInTheDocument();
+});
+
+it('shows the first 10 rows of a long list, and the rest on request', async () => {
+  const places = Array.from({ length: 12 }, (_, i) => ({ country: 'BG', city: `City ${i + 1}`, visitors: 12 - i }));
+  vi.mocked(getStatistics).mockResolvedValue({ ...STATISTICS, places });
+  render(<AdminStatisticsPage />);
+  const list = within(await screen.findByRole('region', { name: 'Where they are' }));
+  expect(list.getAllByRole('listitem')).toHaveLength(10);
+
+  await userEvent.click(list.getByRole('button', { name: 'SHOW ALL 12' }));
+
+  expect(list.getAllByRole('listitem')).toHaveLength(12);
+  expect(list.queryByRole('button')).not.toBeInTheDocument();
+});
+
+it('says so when nobody has visited yet', async () => {
+  vi.mocked(getStatistics).mockResolvedValue({ ...STATISTICS, visitors: 0 });
+  render(<AdminStatisticsPage />);
+
+  expect(await screen.findByText('No visits yet')).toBeInTheDocument();
+  expect(screen.queryByText('Visitors per day')).not.toBeInTheDocument();
 });
 
 it('loads the other periods', async () => {

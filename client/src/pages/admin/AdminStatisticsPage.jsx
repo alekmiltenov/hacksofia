@@ -4,6 +4,7 @@ import { getStatistics } from '../../api/adminApi.js';
 import { useApi } from '../../hooks/useApi.js';
 import { errorMessage, formatNumber } from '../../i18n/format.js';
 import Card from '../../ui/Card.jsx';
+import EmptyState from '../../ui/EmptyState.jsx';
 import ErrorState from '../../ui/ErrorState.jsx';
 import Field from '../../ui/Field.jsx';
 import PageHeader from '../../ui/PageHeader.jsx';
@@ -13,11 +14,12 @@ import Skeleton from '../../ui/Skeleton.jsx';
 import Spinner from '../../ui/Spinner.jsx';
 import StatisticsBars from './StatisticsBars.jsx';
 import StatisticsDaysChart from './StatisticsDaysChart.jsx';
-import { formatSeconds, placeName } from './statisticsFormat.js';
+import { formatSeconds, formatShare, placeName } from './statisticsFormat.js';
 import './AdminStatistics.css';
 
 const PERIODS = [7, 30, 90]; // server/API.md, GET /api/admin/statistics
 const COUNT_KEYS = ['visitors', 'interacted', 'sawSignUp', 'signUps', 'onPhone'];
+const GROUPS = ['search', 'ai', 'social', 'direct', 'other'];
 
 export default function AdminStatisticsPage() {
   const { t } = useTranslation();
@@ -38,6 +40,8 @@ export default function AdminStatisticsPage() {
         <ErrorState title={t('admin.statistics.loadFailed')} onRetry={reload}>
           {errorMessage(error.code)}
         </ErrorState>
+      ) : statistics?.visitors === 0 ? (
+        <EmptyState title={t('admin.statistics.noVisits')}>{t('admin.statistics.noVisitsText')}</EmptyState>
       ) : (
         <>
           {loading && <Spinner className="visually-hidden" />}
@@ -46,6 +50,11 @@ export default function AdminStatisticsPage() {
               <Card key={key} className="admin__stat">
                 <dt className="admin__stat-label">{t(`admin.statistics.${key}`)}</dt>
                 <dd className="admin__stat-value">{statistics ? formatNumber(statistics[key]) : <Skeleton width="2ch" />}</dd>
+                {key !== 'visitors' && (
+                  <dd className="admin-statistics__detail">
+                    {statistics ? formatShare(statistics[key], statistics.visitors) : <Skeleton width="12ch" />}
+                  </dd>
+                )}
               </Card>
             ))}
             <Card className="admin__stat">
@@ -55,8 +64,8 @@ export default function AdminStatisticsPage() {
               </dd>
             </Card>
           </dl>
-          <p className="admin__note">{t('admin.statistics.note')}</p>
           {statistics && <Charts statistics={statistics} />}
+          <p className="admin__note">{t('admin.statistics.note')}</p>
         </>
       )}
     </>
@@ -65,11 +74,22 @@ export default function AdminStatisticsPage() {
 
 function Charts({ statistics }) {
   const { t } = useTranslation();
+  const groups = GROUPS.map((group) => {
+    const inGroup = statistics.sources.filter((row) => row.group === group);
+    const visitors = inGroup.reduce((total, row) => total + row.visitors, 0);
+    return {
+      key: group,
+      label: t(`admin.statistics.groups.${group}`),
+      valueText: formatNumber(visitors),
+      detail: formatShare(visitors, statistics.visitors),
+      value: visitors,
+    };
+  });
   const sources = statistics.sources.map((row) => ({
     key: `${row.group}-${row.source}`,
     label: row.group === 'direct' ? t('admin.statistics.sources.direct') : row.source,
     valueText: formatNumber(row.visitors),
-    detail: `${t(`admin.statistics.sources.groups.${row.group}`)} · ${t('admin.statistics.days.signUpsCount', { count: row.signUps })}`,
+    detail: t('admin.statistics.days.signUpsCount', { count: row.signUps }),
     value: row.visitors,
   }));
   const places = statistics.places.map((row) => ({
@@ -95,6 +115,7 @@ function Charts({ statistics }) {
       </Section>
       <div className="admin-statistics__lists">
         {[
+          ['groups', groups],
           ['sources', sources],
           ['places', places],
           ['sections', sections],

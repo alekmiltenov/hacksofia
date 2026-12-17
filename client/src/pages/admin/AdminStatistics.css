@@ -3,7 +3,7 @@
 .admin__stats.admin-statistics__stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .admin__stat-value.admin-statistics__time { font-size: var(--type-display-m); line-height: var(--leading-tight); }
 .admin-statistics__section { margin-bottom: var(--space-7); }
-.admin-statistics__lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 0 var(--space-5); }
+.admin-statistics__lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 0 var(--space-5); }
 /* each list spans the title row and the card row, so titles of different lengths still line the cards up */
 .admin-statistics__lists > .ui-section { display: grid; grid-row: span 2; grid-template-rows: subgrid; align-content: start; margin: 0 0 var(--space-6); }
 
@@ -20,6 +20,7 @@
 .admin-statistics__bar-row { display: grid; gap: var(--space-1); }
 .admin-statistics__bar-head { display: flex; justify-content: space-between; gap: var(--space-3); margin: 0; overflow-wrap: anywhere; }
 .admin-statistics__bar-head b { flex: none; font-family: var(--font-mono); font-weight: 700; }
+.admin-statistics__show-all { margin-top: var(--space-4); }
 .admin-statistics__track { display: block; height: 6px; background: var(--line-1); }
 .admin-statistics__fill { display: block; height: 100%; background: var(--accent-readable); }
 
