@@ -20,7 +20,12 @@ export function serveClient(dist: string) {
 
   router.get(['/', '/bg'], limitPages, async (req, res) => {
     res.set('Cache-Control', 'no-cache');
-    const language = req.path === '/' ? 'en' : 'bg';
+    const isBulgarian = req.path !== '/';
+    // /bg/ and /BG: the site and search engines know one address for a page
+    if (isBulgarian && req.path !== '/bg') {
+      return res.redirect(301, `/bg${req.url.slice(req.path.length)}`);
+    }
+    const language = isBulgarian ? 'bg' : 'en';
     try {
       const settings = await db.settings.findUnique({ where: { id: 1 } });
       res.send(addHomePageText(page, language, settings ?? settingsDefaults));

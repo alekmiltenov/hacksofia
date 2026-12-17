@@ -117,6 +117,13 @@ it('keeps text from the settings inside its place', async () => {
   });
 });
 
+it.each([
+  ['/bg/', '/bg'],
+  ['/BG?utm_source=poster', '/bg?utm_source=poster'],
+])('sends %s to %s', async (path, address) => {
+  await request(site).get(path).expect(301).expect('Location', address);
+});
+
 it('leaves the other pages as they are', async () => {
   expect(await getPage('/mentors')).toBe(page);
 });
