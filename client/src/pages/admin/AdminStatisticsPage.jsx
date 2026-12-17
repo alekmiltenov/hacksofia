@@ -50,11 +50,9 @@ export default function AdminStatisticsPage() {
               <Card key={key} className="admin__stat">
                 <dt className="admin__stat-label">{t(`admin.statistics.${key}`)}</dt>
                 <dd className="admin__stat-value">{statistics ? formatNumber(statistics[key]) : <Skeleton width="2ch" />}</dd>
-                {key !== 'visitors' && (
-                  <dd className="admin-statistics__detail">
-                    {statistics ? formatShare(statistics[key], statistics.visitors) : <Skeleton width="12ch" />}
-                  </dd>
-                )}
+                <dd className="admin-statistics__detail">
+                  {key === 'visitors' ? t('admin.statistics.oncePerDay') : statistics ? formatShare(statistics[key], statistics.visitors) : <Skeleton width="12ch" />}
+                </dd>
               </Card>
             ))}
             <Card className="admin__stat">
@@ -62,6 +60,7 @@ export default function AdminStatisticsPage() {
               <dd className="admin__stat-value admin-statistics__time">
                 {statistics ? formatSeconds(statistics.averageSeconds) : <Skeleton width="4ch" />}
               </dd>
+              <dd className="admin-statistics__detail">{t('admin.statistics.perVisitor')}</dd>
             </Card>
           </dl>
           {statistics && <Charts statistics={statistics} />}

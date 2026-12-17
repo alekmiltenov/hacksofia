@@ -911,6 +911,8 @@
       "lastDays_one": "Last day",
       "lastDays_other": "Last {{count}} days",
       "note": "The numbers are approximate. A person counts once a day, so someone who comes on two days counts twice. Admins and bots aren’t counted. The city is a guess from the internet connection. No cookies are used.",
+      "oncePerDay": "once a day each",
+      "perVisitor": "on average per visitor",
       "share": "{{percent}}% of visitors",
       "showAll": "SHOW ALL {{count}}",
       "visitors": "Visitors",
@@ -954,7 +956,6 @@
       },
       "sections": {
         "title": "What they read",
-        "average": "{{time}} on average",
         "names": {
           "hero": "Top of the home page",
           "facts": "Event info",
