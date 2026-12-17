@@ -5,12 +5,14 @@ import Nav from './components/Nav.jsx';
 import Footer from './components/Footer.jsx';
 import ShownAccount from './components/ShownAccount.jsx';
 import ThemePicker from './components/ThemePicker.jsx';
+import { useVisitReport } from './hooks/useVisitReport.js';
 import { ToastProvider } from './ui/Toast.jsx';
 import { scrollBehavior } from './utils/motion.js';
 
 // Frame around every page: navigation, page content, footer, colour picker.
 export default function Layout() {
   useScrollOnNavigate();
+  useVisitReport();
   return (
     <ToastProvider>
       <ShownAccount />

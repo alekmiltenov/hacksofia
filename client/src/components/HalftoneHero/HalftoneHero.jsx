@@ -51,6 +51,7 @@ export default function HalftoneHero() {
   return (
     <section
       ref={heroRef}
+      data-section="hero"
       className={`hero${glitching && visible && canFlash ? ' hero--glitch' : ''}`}
       style={{ '--hero-bg': colours.background, '--hero-paper': colours.paper, '--hero-ink': colours.text }}
       aria-label={t('hero.label', { name: EVENT.name, hours: EVENT.durationHours, city: localized(EVENT.venue, 'city') })}

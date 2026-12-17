@@ -20,6 +20,7 @@ import { settings } from './routes/settings.js';
 import { sponsors } from './routes/sponsors.js';
 import { teams } from './routes/teams.js';
 import { tracks } from './routes/tracks.js';
+import { visits } from './routes/visits.js';
 
 // Case-insensitive, like the router that serves them.
 const NOINDEX_PATHS =
@@ -79,6 +80,7 @@ export function createApp(clientDist: string) {
   app.use('/api/sponsors', sponsors);
   app.use('/api/teams', teams);
   app.use('/api/tracks', tracks);
+  app.use('/api/visits', visits);
   app.use('/api', () => {
     throw new AppError(404, 'not_found', 'This API route does not exist.');
   });

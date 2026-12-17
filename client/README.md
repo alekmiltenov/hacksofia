@@ -226,7 +226,7 @@ src/
                            (drawn over the static SVG; with reduced motion the SVG just stays still)
       dotGrid.js           the picture, as dot sizes (generated — don't hand-edit)
   ui/                    ← the UI kit: buttons, fields, dialogs, tables (see ui/README.md)
-  hooks/                 ← useApi (data, error, loading, reload), useEventContent, useSession, useJoinRequest, useTurnstile, useTheme, useDeviceTilt, useTiltEffect (lean + light vars), useInView, useHasOpened (turns true when an opening time passes), useFocusAfterRemoval (where the focus goes when the pressed button disappears with its row)
+  hooks/                 ← useApi (data, error, loading, reload), useEventContent, useSession, useJoinRequest, useTurnstile, useTheme, useDeviceTilt, useTiltEffect (lean + light vars), useInView, useHasOpened (turns true when an opening time passes), useVisitReport (seconds per section, for the admins’ statistics), useFocusAfterRemoval (where the focus goes when the pressed button disappears with its row)
   styles/global.css      ← colour/font tokens and shared layout helpers
   utils/focusClickedButtons.js ← gives a clicked button the focus in Safari too
   utils/theme.js         ← colour theme → CSS variables + hero colours
