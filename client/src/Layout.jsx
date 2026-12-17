@@ -5,8 +5,8 @@ import Nav from './components/Nav.jsx';
 import Footer from './components/Footer.jsx';
 import ShownAccount from './components/ShownAccount.jsx';
 import ThemePicker from './components/ThemePicker.jsx';
-import { setLanguage } from './i18n/i18n.js';
 import { useVisitReport } from './hooks/useVisitReport.js';
+import { setLanguage } from './i18n/i18n.js';
 import { ToastProvider } from './ui/Toast.jsx';
 import { scrollBehavior } from './utils/motion.js';
 
@@ -14,14 +14,11 @@ import { scrollBehavior } from './utils/motion.js';
 export default function Layout() {
   const { pathname } = useLocation();
   useScrollOnNavigate();
-<<<<<<< HEAD
+  useVisitReport();
   // /bg is Bulgarian, also when the visitor got there with the back button
   useEffect(() => {
     if (pathname === '/bg') setLanguage('bg');
   }, [pathname]);
-=======
-  useVisitReport();
->>>>>>> origin/main
   return (
     <ToastProvider>
       <ShownAccount />
