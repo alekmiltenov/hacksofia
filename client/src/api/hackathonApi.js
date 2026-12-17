@@ -2,7 +2,7 @@
 // request() in client.js.
 // Paths and response shapes are documented in server/API.md.
 
-import { request } from './client.js';
+import { API_URL, request } from './client.js';
 import { toLeaderboard, toMe, toPerson, toTeam } from './adapters.js';
 
 const PATHS = {
@@ -24,6 +24,7 @@ const PATHS = {
   signInLinkConfirm: '/auth/magic-link/verify',
   googleSignIn: '/auth/sign-in/google',
   signOut: '/auth/sign-out',
+  visits: '/visits',
 };
 
 export async function listTeams() {
@@ -131,4 +132,9 @@ export async function getMentors() {
 
 export async function getJudges() {
   return (await request('/judges')).judges;
+}
+
+/** A beacon still goes out while the page is being closed. Nobody waits for the answer. */
+export function sendVisitReport(report) {
+  navigator.sendBeacon(API_URL + PATHS.visits, new Blob([JSON.stringify(report)], { type: 'application/json' }));
 }

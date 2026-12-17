@@ -32,3 +32,10 @@ it('offers no sign-up to someone who is signed in', () => {
 
   expect(screen.queryByRole('link', { name: 'SIGN UP →' })).not.toBeInTheDocument();
 });
+
+it('keeps the sign-up button on the Bulgarian address', () => {
+  vi.mocked(useEventContent).mockReturnValue({ signUp: { isOpen: true, when: 'SOON' }, dates: 'TBA', venue: {} });
+  render(<MemoryRouter initialEntries={['/bg']}><HowItWorks /></MemoryRouter>);
+
+  expect(screen.getByRole('link', { name: 'SIGN UP →' })).toHaveAttribute('href', '/bg#register');
+});

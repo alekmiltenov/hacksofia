@@ -217,6 +217,33 @@ model WaitingEmail {
   createdAt DateTime @default(now())
 }
 
+// One row per visitor per day, without a name, an address or an account. The
+// hash can't be made again once the day's salt is gone. server/API.md, "Visits",
+// says what can still be guessed from a row.
+model Visit {
+  day           DateTime      @db.Date // In Sofia
+  visitorHash   String
+  source        String
+  country       String?
+  city          String?
+  isOnPhone     Boolean
+  hasInteracted Boolean       @default(false)
+  hasSignedUp   Boolean       @default(false)
+  sections      SectionTime[]
+
+  @@id([day, visitorHash])
+}
+
+model SectionTime {
+  day         DateTime @db.Date
+  visitorHash String
+  section     String
+  seconds     Int
+  visit       Visit    @relation(fields: [day, visitorHash], references: [day, visitorHash], onDelete: Cascade)
+
+  @@id([day, visitorHash, section])
+}
+
 model AdminLog {
   id         String   @id @default(uuid())
   // Keep the actor ID after the account is deleted.

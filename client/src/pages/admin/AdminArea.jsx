@@ -13,6 +13,7 @@ import AdminParticipantsPage from './AdminParticipantsPage.jsx';
 import AdminResultsPage from './AdminResultsPage.jsx';
 import AdminSettingsPage from './AdminSettingsPage.jsx';
 import AdminSponsorsPage from './AdminSponsorsPage.jsx';
+import AdminStatisticsPage from './AdminStatisticsPage.jsx';
 import AdminTeamsPage from './AdminTeamsPage.jsx';
 import AdminTracksPage from './AdminTracksPage.jsx';
 import './Admin.css';
@@ -20,6 +21,7 @@ import './Admin.css';
 // The admin sections, in menu order. A new one needs its <Route> below too.
 const SECTIONS = [
   { key: 'dashboard', to: '/admin', end: true },
+  { key: 'statistics', to: '/admin/statistics' },
   { key: 'settings', to: '/admin/settings' },
   { key: 'participants', to: '/admin/participants' },
   { key: 'teams', to: '/admin/teams' },
@@ -43,6 +45,7 @@ export default function AdminArea() {
       <div className="admin__page">
         <Routes>
           <Route index element={<AdminDashboard />} />
+          <Route path="statistics" element={<AdminStatisticsPage />} />
           <Route path="settings" element={<AdminSettingsPage />} />
           <Route path="participants" element={<AdminParticipantsPage />} />
           <Route path="teams" element={<AdminTeamsPage />} />

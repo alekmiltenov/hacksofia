@@ -98,6 +98,7 @@ itself; the screens only follow it.
 - **Calls:** `api/adminApi.js`, through the same `request` as the public calls, so errors are `ApiError`s with `code` and
   `fields` for `errorMessage()`. The CSV exports are plain links (`PARTICIPANTS_CSV_URL`, `TEAMS_CSV_URL`).
 - **Dashboard:** `AdminDashboard.jsx`, the counts, the CSV downloads and the repo snapshot.
+- **Statistics:** `AdminStatisticsPage.jsx`, the visit counts for the last 7, 30 or 90 days (`getStatistics` in `adminApi.js`). The charts are plain HTML and CSS: `StatisticsDaysChart.jsx` (one tab stop, ← → pick a day, a hidden table for screen readers) and `StatisticsBars.jsx` (a bar per row, for groups, sources, places and sections). The numbers are approximate and the page says so.
 - **Settings:** `AdminSettingsPage.jsx` loads them; `SettingsForm.jsx` saves only what changed (`settingsForm.js`) and asks
   before revealing the theme or publishing the leaderboard. Dates are typed in Sofia time and sent with its offset
   (`sofiaTime.js`).
@@ -226,7 +227,7 @@ src/
                            (drawn over the static SVG; with reduced motion the SVG just stays still)
       dotGrid.js           the picture, as dot sizes (generated — don't hand-edit)
   ui/                    ← the UI kit: buttons, fields, dialogs, tables (see ui/README.md)
-  hooks/                 ← useApi (data, error, loading, reload), useEventContent, useSession, useJoinRequest, useTurnstile, useTheme, useDeviceTilt, useTiltEffect (lean + light vars), useInView, useHasOpened (turns true when an opening time passes), useFocusAfterRemoval (where the focus goes when the pressed button disappears with its row)
+  hooks/                 ← useApi (data, error, loading, reload), useEventContent, useSession, useJoinRequest, useTurnstile, useTheme, useDeviceTilt, useTiltEffect (lean + light vars), useInView, useHasOpened (turns true when an opening time passes), useVisitReport (seconds per section, for the admins’ statistics), useFocusAfterRemoval (where the focus goes when the pressed button disappears with its row)
   styles/global.css      ← colour/font tokens and shared layout helpers
   utils/focusClickedButtons.js ← gives a clicked button the focus in Safari too
   utils/theme.js         ← colour theme → CSS variables + hero colours
