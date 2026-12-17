@@ -10,7 +10,7 @@ Full step-by-step commands and env vars are in `README.md` (Deploy section) and 
 
 - [x] **Render (Frankfurt):** Production's database and web service run from `render.production.yaml` since 2026-12-17.
 - [ ] **Private database:** Check in the database's **Info → Networking** in Render that no outside address may connect.
-- [ ] **Deploys only by hand:** Check in the production Blueprint's settings in Render that **Auto Sync** is **No**.
+- [ ] **Deploys only by hand:** Changes are checked in the local demo, merged with green checks, and then you deploy them: the steps are in `README.md` under "Deploy a change". Migrations in them are safe for the version still running (`AGENTS.md`, section 13). Check once in the production Blueprint's settings in Render that **Auto Sync** is **No**.
 - [ ] **Staging leftovers:** The staging site is deleted. Delete what only it used too: its Blueprint in Render (a sync could create the paid service and database again), its Turnstile widget and its Resend key.
 - [ ] **Render daily backups:** Confirm automatic daily Postgres backups are enabled on the production database.
 - [x] **Environment variables in Render:** Set when production was created: `MASTER_ADMIN_EMAIL`, `RESEND_API_KEY`, `EMAIL_FROM`, `TURNSTILE_SECRET_KEY`, `VITE_TURNSTILE_SITE_KEY` (the Turnstile site key, read when the frontend is built), and (if using Google sign-in) `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.

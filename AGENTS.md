@@ -401,7 +401,7 @@ The master admin's role comes from `MASTER_ADMIN_EMAIL` on every request, not fr
 - Render managed Postgres, not publicly reachable.
 - Domain: added to Cloudflare (nameservers at the registrar point to Cloudflare), custom domain added in Render, DNS record proxied (orange cloud), SSL mode Full (strict). SPF, DKIM and DMARC records for the email provider.
 - There is only production, https://hacksofia.com; no staging. Merging to `main` deploys nothing: Alek deploys by hand in Render (`README.md`, "Deploy a change").
-- **Migrations must be safe for the version that is still running.** It keeps answering on the new tables until the deploy is done, and one deploy can carry several merges. So a migration only adds: new tables, and new columns that are optional or have a default, but no stricter rule (required, unique) on a column that exists. Rename or remove something only once a version that doesn't use it runs in production.
+- **Migrations must be safe for the version that is still running.** It keeps answering on the changed database until the deploy is done, and one deploy can carry several merges. So a migration only adds: new tables, and new columns that are optional or have a default in the database (not only in Prisma, such as `cuid()` or `@updatedAt`), but no stricter rule (required, unique) on a column that exists. Rename or remove something only once a version that doesn't use it runs in production.
 
 ---
 
