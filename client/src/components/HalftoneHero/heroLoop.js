@@ -16,7 +16,7 @@ export function createHeroLoop(els, { tilt, live }) {
     els, tilt, live, reduced, touch, mobile,
     quality: createQuality(mobile ? 1.25 : 2),
     f: { pointer: { x: -9999, y: -9999, strength: 0 }, shift: { x: 0, y: 0 }, motion: reduced ? 0 : 1 },
-    input: { x: null, y: null, held: false, targetX: 0, targetY: 0, speedX: 0, speedY: 0 },
+    input: { x: null, y: null, held: false, isSettling: false, targetX: 0, targetY: 0, speedX: 0, speedY: 0 },
     title: { ctx: titleCtx, dots: titleCtx ? createTitleDots() : null, box: { left: 0, top: 0, width: 0 }, frame: { pointer: {} }, lastDraw: -Infinity },
     renderer: null,
     activeCanvas: null,
