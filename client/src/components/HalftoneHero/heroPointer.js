@@ -1,4 +1,4 @@
-// Where the hero's swollen spot is: the mouse or finger, else a ball the phone tilt rolls, else (touch screens) a slow wander.
+// Where the hero's swollen spot is: the mouse or finger (and after a tap, the tapped place), else a ball the phone tilt rolls, else (touch screens) a slow wander.
 
 // The rolling ball, per ms so it moves the same at any frame rate
 const PUSH = 0.001; // speed (px/ms) gained each ms at full tilt
@@ -14,25 +14,33 @@ export function listenPointer(hero, input, isActive) {
     rect ??= hero.getBoundingClientRect();
     input.targetX = e.clientX - rect.left;
     input.targetY = e.clientY - rect.top;
-    if (!input.held) { input.x = input.targetX; input.y = input.targetY; }
+    // A mouse's spot is hidden until it moves, so it starts under the cursor. On a touch screen the spot is
+    // always shown, so it slides to the finger.
+    if (!input.held && e.pointerType !== 'touch') { input.x = input.targetX; input.y = input.targetY; }
     input.held = true;
   };
-  const release = () => { input.held = false; };
-  const releaseTouch = (e) => { if (e.pointerType === 'touch') release(); };
+  // After a tap the spot slides on to the tapped place first.
+  const letGo = (e) => {
+    input.held = false;
+    input.isSettling = e.pointerType === 'touch';
+  };
+  const letGoTouch = (e) => { if (e.pointerType === 'touch') letGo(e); };
   window.addEventListener('scroll', clearRect, { capture: true, passive: true });
+  hero.addEventListener('pointerdown', move);
   hero.addEventListener('pointermove', move);
-  hero.addEventListener('pointerleave', release);
-  hero.addEventListener('pointercancel', release);
-  hero.addEventListener('pointerup', releaseTouch);
+  hero.addEventListener('pointerleave', letGo);
+  hero.addEventListener('pointercancel', letGo);
+  hero.addEventListener('pointerup', letGoTouch);
   return {
     clearRect,
-    release,
+    release() { input.held = input.isSettling = false; },
     stop() {
       window.removeEventListener('scroll', clearRect, true);
+      hero.removeEventListener('pointerdown', move);
       hero.removeEventListener('pointermove', move);
-      hero.removeEventListener('pointerleave', release);
-      hero.removeEventListener('pointercancel', release);
-      hero.removeEventListener('pointerup', releaseTouch);
+      hero.removeEventListener('pointerleave', letGo);
+      hero.removeEventListener('pointercancel', letGo);
+      hero.removeEventListener('pointerup', letGoTouch);
     },
   };
 }
@@ -41,14 +49,15 @@ export function listenPointer(hero, input, isActive) {
 export function steerPointer(f, input, tilt, touch, dt) {
   const pace = dt / (1000 / 60);
   const shiftEase = 1 - 0.94 ** pace;
-  const isRolling = !input.held && tilt.active;
-  let strength = Number(input.held || isRolling);
+  const isSteered = input.held || input.isSettling;
+  const isRolling = !isSteered && tilt.active;
+  let strength = Number(isSteered || isRolling);
   input.x ??= f.width / 2;
   input.y ??= f.height / 2;
   if (isRolling) {
     roll(input, tilt, f, dt);
   } else {
-    if (!input.held && touch) {
+    if (!isSteered && touch) {
       input.targetX = f.width * (0.55 + 0.33 * Math.sin(f.time * 0.31));
       input.targetY = f.height * (0.55 + 0.3 * Math.sin(f.time * 0.47 + 1));
       strength = 0.8;
@@ -56,6 +65,7 @@ export function steerPointer(f, input, tilt, touch, dt) {
     const positionEase = 1 - 0.88 ** pace;
     input.x += (input.targetX - input.x) * positionEase;
     input.y += (input.targetY - input.y) * positionEase;
+    if (Math.hypot(input.targetX - input.x, input.targetY - input.y) < 1) input.isSettling = false;
     input.speedX = input.speedY = 0;
   }
   f.pointer.x = input.x;
