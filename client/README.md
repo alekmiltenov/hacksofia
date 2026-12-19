@@ -163,7 +163,7 @@ Shared by the content pages:
 
 ## Deploy
 
-The Express server serves the built site and the API from the same domain (see the root `README.md`).
+The Express server serves the built site and the API from the same domain (see [DEPLOY.md](../DEPLOY.md)).
 
 ## Where things are
 
