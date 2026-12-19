@@ -1,4 +1,4 @@
-# Production, deployed by hand after the first time: see Deploy in README.md.
+# Production, deployed by hand after the first time: see DEPLOY.md.
 services:
   - type: web
     name: hacksofia
