@@ -1,6 +1,17 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fallbackLang, gradeName, localized } from './format.js';
+import { fallbackLang, formatDateRange, gradeName, localized } from './format.js';
 import i18n from './i18n.js';
+
+it.each(['index.html', 'src/i18n/en.json', 'src/i18n/bg.json'])('has no long dashes in %s', (file) => {
+  expect(readFileSync(file, 'utf8')).not.toMatch(/[–—]/);
+});
+
+it.each(['en', 'bg'])('writes the days of an event with a plain dash in %s', async (language) => {
+  await i18n.changeLanguage(language);
+  expect(formatDateRange(new Date('2027-02-05T16:00Z'), new Date('2027-02-07T16:00Z'))).toMatch(/^5\s?-\s?7 /);
+  await i18n.changeLanguage('en');
+});
 
 it('starts in English for a visitor who hasn’t picked a language', () => {
   expect(i18n.language).toBe('en');

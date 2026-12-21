@@ -64,7 +64,7 @@ export default function FormExample({ number }) {
 function validate(form) {
   const errors = {};
   const name = form.name.trim();
-  if (name.length < 2 || name.length > 60) errors.name = 'Your name must be 2–60 characters';
+  if (name.length < 2 || name.length > 60) errors.name = 'Your name must be 2-60 characters';
   if (!form.grade) errors.grade = 'Choose your grade';
   if (form.skills.length === 0) errors.skills = 'Pick at least one skill';
   return errors;

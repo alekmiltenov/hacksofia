@@ -44,10 +44,10 @@ it('has the facts and the FAQ in English on / and in Bulgarian on /bg', async ()
   expect(english).toContain('<html lang="en"');
   // The dash and the spaces around it depend on the ICU version
   expect(english).toMatch(
-    /<h3>Where and when\?<\/h3><p>Капитал Форт, Цариградско шосе 90\. 5.+7 February 2027\.<\/p>/,
+    /<h3>Where and when\?<\/h3><p>Капитал Форт, Цариградско шосе 90\. 5\s?-\s?7 February 2027\.<\/p>/,
   );
   expect(english).toContain('<p>Build it, together, at Капитал Форт.</p>');
-  expect(english).toContain('Teams are 2–5 people.');
+  expect(english).toContain('Teams are 2-5 people.');
   expect(english).toContain('€1,500+ in prizes.');
 
   const bulgarian = await getPage('/bg');

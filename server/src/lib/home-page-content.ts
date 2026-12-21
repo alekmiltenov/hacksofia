@@ -104,7 +104,7 @@ function getDates(language: Language, { startsAt, endsAt }: EventSettings) {
     timeZone: 'Europe/Sofia',
   });
   return endsAt
-    ? format.formatRange(startsAt, endsAt)
+    ? format.formatRange(startsAt, endsAt).replace('–', '-')
     : format.format(startsAt);
 }
 
