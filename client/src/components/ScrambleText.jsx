@@ -5,7 +5,7 @@ import { prefersReducedMotion } from '../utils/motion.js';
 const GLYPHS = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&@';
 // Cyrillic text flickers in Cyrillic, which keeps its width close to the final word
 const CYRILLIC_GLYPHS = 'АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩЮЯ0123456789#%&@';
-const KEEP = /[\s[\]–,·.]/; // characters that never scramble
+const KEEP = /[\s[\],·.-]/; // characters that never scramble
 const STEPS = 20;
 const STEP_MS = 38;
 

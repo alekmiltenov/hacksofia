@@ -20,7 +20,7 @@ export default function AdminMentorsPage() {
       sortable: true,
       render: (mentor) => <NameCell name={mentor.name} imageUrl={mentor.photoUrl} isVisible={mentor.isVisible} />,
     },
-    { key: 'company', label: t('admin.content.company'), sortable: true, render: (mentor) => mentor.company ?? '—' },
+    { key: 'company', label: t('admin.content.company'), sortable: true, render: (mentor) => mentor.company ?? '-' },
     { key: 'expertise', label: t('admin.mentors.expertise'), render: (mentor) => localized(mentor, 'expertise') },
     {
       key: 'teamCount',

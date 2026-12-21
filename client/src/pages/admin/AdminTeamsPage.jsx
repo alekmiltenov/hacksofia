@@ -52,8 +52,8 @@ export default function AdminTeamsPage() {
         </span>
       ),
     },
-    { key: 'track', label: t('admin.teams.track'), sortable: true, sortValue: trackName, render: (team) => trackName(team) || '—' },
-    { key: 'mentor', label: t('admin.teams.mentor'), sortable: true, sortValue: (team) => team.mentor?.name, render: (team) => team.mentor?.name ?? '—' },
+    { key: 'track', label: t('admin.teams.track'), sortable: true, sortValue: trackName, render: (team) => trackName(team) || '-' },
+    { key: 'mentor', label: t('admin.teams.mentor'), sortable: true, sortValue: (team) => team.mentor?.name, render: (team) => team.mentor?.name ?? '-' },
     { key: 'project', label: t('admin.teams.project'), sortable: true, sortValue: filledProjectCount, render: (team) => <ProjectBadge team={team} /> },
   ];
 

@@ -17,7 +17,7 @@ export default function AdminJudgesPage() {
       sortable: true,
       render: (judge) => <NameCell name={judge.name} imageUrl={judge.photoUrl} isVisible={judge.isVisible} />,
     },
-    { key: 'company', label: t('admin.content.company'), sortable: true, render: (judge) => judge.company ?? '—' },
+    { key: 'company', label: t('admin.content.company'), sortable: true, render: (judge) => judge.company ?? '-' },
   ];
   return (
     <AdminResource

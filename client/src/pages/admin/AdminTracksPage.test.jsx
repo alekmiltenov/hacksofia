@@ -34,7 +34,7 @@ it('lists the tracks, with a dash for a missing English name', async () => {
   renderPage();
 
   expect(await screen.findByRole('cell', { name: 'Здраве' })).toBeInTheDocument();
-  expect(within(rowOf('Образование')).getAllByRole('cell')[1]).toHaveTextContent('—');
+  expect(within(rowOf('Образование')).getAllByRole('cell')[1]).toHaveTextContent('-');
 });
 
 it('searches both names and sorts by a column', async () => {

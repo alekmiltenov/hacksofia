@@ -33,7 +33,7 @@ export default function AdminSponsorsPage() {
         sponsor.websiteUrl ? (
           <a className="admin__link" href={sponsor.websiteUrl} target="_blank" rel="noreferrer">{sponsor.websiteUrl}</a>
         ) : (
-          '—'
+          '-'
         ),
     },
   ];

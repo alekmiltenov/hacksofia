@@ -14,7 +14,7 @@ export default function FormsDemo({ number }) {
   return (
     <Section eyebrow={number} title="Forms">
       <div className="sg-grid">
-        <Field label="Name" hint="2–60 characters" required>
+        <Field label="Name" hint="2-60 characters" required>
           <TextInput defaultValue="Ana Petrova" autoComplete="off" />
         </Field>
         <Field label="Email (focus)">

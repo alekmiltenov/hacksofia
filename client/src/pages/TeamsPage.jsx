@@ -41,7 +41,7 @@ export default function TeamsPage() {
     <section className="section teams ink-block" aria-label={t('teams.label')}>
       <div className="container">
         <PageHeader
-          eyebrow={<><b>{teams ? formatNumber(teams.length) : error ? '–' : '…'}</b> {t('teams.registered', { count: teams?.length ?? 0 })}</>}
+          eyebrow={<><b>{teams ? formatNumber(teams.length) : error ? '-' : '…'}</b> {t('teams.registered', { count: teams?.length ?? 0 })}</>}
           title={t('teams.title')}
           actions={(
             <>

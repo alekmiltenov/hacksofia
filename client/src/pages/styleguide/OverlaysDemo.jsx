@@ -39,7 +39,7 @@ function RenameTeam() {
     <>
       <Button onClick={() => setIsOpen(true)}>Rename team</Button>
       <Dialog open={isOpen} onClose={() => setIsOpen(false)} title="Rename team" actions={actions}>
-        <Field label="Team name" hint="3–40 characters, not used by another team" required>
+        <Field label="Team name" hint="3-40 characters, not used by another team" required>
           <TextInput defaultValue="Null Pointers" maxLength={40} />
         </Field>
       </Dialog>

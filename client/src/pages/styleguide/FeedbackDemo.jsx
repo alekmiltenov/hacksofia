@@ -24,7 +24,7 @@ export default function FeedbackDemo({ number }) {
       <Demo label="Alert" column>
         <Alert tone="info">Mentor selection isn’t open yet. You can already look through the mentors.</Alert>
         <Alert tone="success">Join request sent. The leader gets an email.</Alert>
-        <Alert tone="warning" title="Your team has one member">Teams need 2–5 people. Invite someone or ask the organizers to match you.</Alert>
+        <Alert tone="warning" title="Your team has one member">Teams need 2-5 people. Invite someone or ask the organizers to match you.</Alert>
         <DismissibleAlert />
       </Demo>
       <Demo label="Toast">

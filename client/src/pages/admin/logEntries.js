@@ -61,7 +61,7 @@ export function targetLabel({ targetType, targetId }, names) {
 
 /** A snapshot's value as text: ids by name where we know it, dates in Sofia time. */
 export function formatValue(value, names) {
-  if (value === undefined || value === null) return '—';
+  if (value === undefined || value === null) return '-';
   if (value === DELETED) return i18n.t('admin.log.erased');
   if (value === TEXT) return i18n.t('admin.log.text');
   if (value === CHANGED_TEXT) return i18n.t('admin.log.changedText');
@@ -77,7 +77,7 @@ function formatResult({ place, awardBg, awardEn, order }) {
   const parts = [place, awardBg, awardEn].filter((part) => part !== null);
   // Entries from before the order was kept have none
   if (order !== undefined) parts.push(i18n.t('admin.log.order', { order }));
-  return parts.join(' · ') || '—';
+  return parts.join(' · ') || '-';
 }
 
 function flatten(snapshot, prefix = '') {

@@ -84,7 +84,7 @@ function LogDiff({ entry, names, caption }) {
 // The teams a snapshot run couldn't record. Most runs record every team, and none reads better than []
 function FailedTeams({ teams }) {
   const { t } = useTranslation();
-  if (!teams?.length) return '—';
+  if (!teams?.length) return '-';
   return (
     <ul className="admin-log__failed">
       {teams.map((team) => (

@@ -20,7 +20,7 @@ const STATUS_TONES = { leader: 'accent', member: 'outline', teamless: 'warning' 
 const COLUMNS = [
   { key: 'name', label: 'Name', sortable: true },
   { key: 'grade', label: 'Grade', sortable: true },
-  { key: 'team', label: 'Team', sortable: true, render: (person) => person.team || '—' },
+  { key: 'team', label: 'Team', sortable: true, render: (person) => person.team || '-' },
   { key: 'status', label: 'Status', render: (person) => <Badge tone={STATUS_TONES[person.status]}>{person.status}</Badge> },
   { key: 'actions', label: 'Actions', align: 'end', render: () => <Button variant="outline" size="s">Edit</Button> },
 ];

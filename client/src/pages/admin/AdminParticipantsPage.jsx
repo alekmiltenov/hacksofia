@@ -40,7 +40,7 @@ export default function AdminParticipantsPage() {
 
 function useColumns() {
   const { t } = useTranslation();
-  const dash = '—';
+  const dash = '-';
   return [
     {
       key: 'name',

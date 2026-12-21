@@ -110,7 +110,7 @@ it('says who was added to a team', async () => {
 
   const rows = within(screen.getByRole('table', { name: 'Member added: Team · Rakia' })).getAllByRole('row').slice(1);
   expect(rows.map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))).toEqual([
-    ['teamId', '—', 'Rakia'],
+    ['teamId', '-', 'Rakia'],
     ['userId', 'Ana', 'Ana'],
   ]);
 });
@@ -288,7 +288,7 @@ it.each([
 it('shows a dash, not [], when every team was recorded', async () => {
   await renderSnapshotRun('en', { ...SNAPSHOT_RUN, after: { ...SNAPSHOT_RUN.after, failed: [] } });
 
-  expect(await afterCell('failed')).toHaveTextContent(/^—$/);
+  expect(await afterCell('failed')).toHaveTextContent(/^-$/);
 });
 
 it('shows a new order of one team’s results by award, or by id when there is none', async () => {

@@ -13,9 +13,9 @@ export function formatDate(value, options = { dateStyle: 'long' }) {
   return new Intl.DateTimeFormat(LOCALES[i18n.language], { timeZone: 'Europe/Sofia', ...options }).format(date);
 }
 
-/** Like formatDate, for two days of an event: "6 – 8 February 2027". */
+/** Like formatDate, for two days of an event: "6 - 8 February 2027". The site uses no long dashes. */
 export function formatDateRange(start, end) {
-  return new Intl.DateTimeFormat(LOCALES[i18n.language], { timeZone: 'Europe/Sofia', dateStyle: 'long' }).formatRange(start, end);
+  return new Intl.DateTimeFormat(LOCALES[i18n.language], { timeZone: 'Europe/Sofia', dateStyle: 'long' }).formatRange(start, end).replace('–', '-');
 }
 
 export function formatNumber(value) {

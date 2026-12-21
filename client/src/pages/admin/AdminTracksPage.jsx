@@ -10,7 +10,7 @@ export default function AdminTracksPage() {
   const { t } = useTranslation();
   const columns = [
     { key: 'nameBg', label: t('admin.tracks.nameBg'), sortable: true },
-    { key: 'nameEn', label: t('admin.tracks.nameEn'), sortable: true, render: (track) => track.nameEn ?? '—' },
+    { key: 'nameEn', label: t('admin.tracks.nameEn'), sortable: true, render: (track) => track.nameEn ?? '-' },
   ];
   return (
     <AdminResource
